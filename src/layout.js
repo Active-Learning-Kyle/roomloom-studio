@@ -1,0 +1,89 @@
+// Coordinates are in metres. X and Z lie on the floor; Y is vertical.
+export const TYPES={
+ table:['书桌',[1.05,.55,.74],'#b88e64'],seat:['椅子',[.44,.46,.82],'#718277'],bench:['收纳凳',[.72,.34,.44],'#c7b89c'],
+ sofa:['沙发',[1.45,.67,.75],'#c4b29b'],bed:['床',[1.15,1.9,.78],'#dad4c0'],cabinet:['收纳柜',[.65,.42,1.15],'#a78464'],
+ rug:['地毯',[1.1,.72,.012],'#b99a80'],plant:['盆栽',[.24,.23,.36],'#657f59'],art:['挂画',[.46,.035,.58],'#bb7659'],
+ wallShelf:['墙搁板',[.62,.19,.12],'#ad8863'],mirror:['穿衣镜',[.38,.18,1.5],'#abbabb'],small:['摆件',[.19,.16,.23],'#cead84'],
+ deskLamp:['台灯',[.22,.22,.36],'#d5b48b'],floorLamp:['落地灯',[.31,.31,1.38],'#cbbca5'],ceilingLamp:['吸顶灯',[.34,.34,.075],'#ebd9ba'],wallLamp:['壁灯',[.19,.10,.25],'#dcc7a5'],
+ counter:['台面',[1,.5,.8],'#ddd'],fixture:['固定设施',[1,.5,.8],'#ddd']};
+export const isLamp=i=>['deskLamp','floorLamp','ceilingLamp','wallLamp'].includes(i.type);
+export function mounts(t){if(['art','wallShelf','wallLamp'].includes(t))return ['wall'];if(t==='ceilingLamp')return ['ceiling'];if(['small','plant','deskLamp'].includes(t))return ['floor','top'];return ['floor']}
+export const surface=i=>['table','cabinet','bench','wallShelf','counter'].includes(i.type);
+export const uid=()=>crypto.randomUUID?.()||'i'+Date.now().toString(36)+Math.random().toString(36).slice(2);
+export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function sample(data){
+ const doc=structuredClone(data);doc.version=1;doc.kind='sample';doc.name='我的第一套方案';
+ for(const i of doc.items){Object.assign(i,{asset:i.id,angle:0,stored:false,mount:i.parent?'top':mounts(i.type)[0]});if(isLamp(i))Object.assign(i,{on:false,warm:true})}
+ for(const r of doc.rooms){const [a,b,c,d]=r.bounds;doc.items.push({id:'light-'+r.id,name:r.name+'顶灯',type:'ceilingLamp',room:r.id,x:(a+c)/2,z:(b+d)/2,y:r.height-.075,size:[.32,.32,.075],angle:0,mount:'ceiling',on:false,warm:true,stored:false,color:'#eee6d2'})}
+ return doc
+}
+export function corners(i){
+ const [w,d]=i.size,a=(i.angle||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+ return [[-w,-d],[w,-d],[w,d],[-w,d]].map(([x,z])=>[i.x+(c*x+s*z)/2,i.z+(-s*x+c*z)/2])
+}
+function overlap(a,b){
+ const A=corners(a),B=corners(b);
+ for(const p of [A,B])for(let k=0;k<2;k++){
+  const u=p[k],v=p[k+1],len=Math.hypot(v[0]-u[0],v[1]-u[1]);if(!len)continue;
+  const dot=q=>(q[0]*(u[1]-v[1])+q[1]*(v[0]-u[0]))/len;
+  const x=A.map(dot),y=B.map(dot);
+  if(Math.min(Math.max(...x),Math.max(...y))-Math.max(Math.min(...x),Math.min(...y))<=.002)return false
+ }return true
+}
+export function family(doc,id){const seen=new Set([id]);for(let k=0;k<doc.items.length;k++){const n=seen.size;for(const i of doc.items)if(seen.has(i.parent))seen.add(i.id);if(n===seen.size)break}return doc.items.filter(i=>seen.has(i.id))}
+export function surfaceY(i){const ratios={'living-console':.80,'living-pc':.64,'closet-desk':.887,'bed-desk':.87,'fixed-1':.922,'fixed-2':.96};return i.y+i.size[2]*(ratios[i.asset]||1)}
+export function fits(doc,i,ignore=new Set()){
+ const r=doc.rooms.find(r=>r.id===i.room);if(!r)return '请选择房间';
+ const [l,n,h,s]=r.bounds;if(i.y<-.007||i.y+i.size[2]>r.height+.003)return '高度超过地面或天花板';
+ if(corners(i).some(([x,z])=>x<l-.003||x>h+.003||z<n-.003||z>s+.003))return '物品超出房间边界';
+ if(!mounts(i.type).includes(i.mount)&&!i.fixed)return '这种物品不支持这个安装面';
+ if(i.mount==='top'){
+  const p=doc.items.find(p=>p.id===i.parent&&!p.stored&&p.room===i.room);if(!p||!surface(p))return '请选择承托台面';
+  const a=(p.angle||0)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a);
+  if(corners(i).some(([x,z])=>Math.abs(c*(x-p.x)-sn*(z-p.z))>p.size[0]/2+.003||Math.abs(sn*(x-p.x)+c*(z-p.z))>p.size[1]/2+.003))return '物品超出台面边缘'
+ }
+ for(const o of doc.items){
+  if(o.id===i.id||o.id===i.parent||o.parent===i.id||ignore.has(o.id)||o.stored||o.room!==i.room)continue;
+  if((o.type==='rug')!==(i.type==='rug'))continue;
+  if(Math.min(i.y+i.size[2],o.y+o.size[2])-Math.max(i.y,o.y)<=.006)continue;
+  if(overlap(i,o))return '碰到'+o.name
+ }return ''
+}
+export function attach(i,room,x,z,mount,target,alt){
+ const [l,n,r,s]=room.bounds;i.x=x;i.z=z;i.mount=mount;delete i.parent;
+ if(mount==='wall'){
+  const sides=[z-n,r-x,s-z,x-l];const side=sides.indexOf(Math.min(...sides));
+  const thinX=i.size[0]<i.size[1];i.angle=[0,90,180,270][side]+(thinX?90:0);
+  const thick=Math.min(i.size[0],i.size[1])/2+.004;
+  if(side===0)i.z=n+thick;if(side===1)i.x=r-thick;if(side===2)i.z=s-thick;if(side===3)i.x=l+thick;
+  i.y=clamp(alt??i.y??1.15,0,Math.max(0,room.height-i.size[2]))
+ }else if(mount==='ceiling')i.y=room.height-i.size[2];
+ else if(mount==='top'&&target){i.y=surfaceY(target)+.002;i.parent=target.id}
+ else{i.mount='floor';i.y=i.type==='rug'?.005:.02}
+ const pts=corners(i),xx=pts.map(p=>p[0]-i.x),zz=pts.map(p=>p[1]-i.z);
+ i.x=clamp(i.x,l-Math.min(...xx),r-Math.max(...xx));i.z=clamp(i.z,n-Math.min(...zz),s-Math.max(...zz));return i
+}
+export function transform(doc,id,proposal){
+ const list=family(doc,id),old=list.find(i=>i.id===id);const a=(proposal.angle-old.angle)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const changes=[proposal];
+ for(const i of list.filter(o=>o!==old)){const dx=i.x-old.x,dz=i.z-old.z;changes.push({...i,x:proposal.x+c*dx+s*dz,z:proposal.z-s*dx+c*dz,y:i.y+proposal.y-old.y+surfaceY({...proposal,y:0})-surfaceY({...old,y:0}),angle:i.angle+proposal.angle-old.angle,room:proposal.room,stored:proposal.stored})}
+ const map=new Map(changes.map(i=>[i.id,i]));const projected={...doc,items:doc.items.map(i=>map.get(i.id)||i)};
+ for(const i of changes){const err=fits(projected,i);if(err)return err}
+ return changes
+}
+export function findSpace(doc,i,room,target=null){
+ const r=doc.rooms.find(r=>r.id===room),m=target?'top':mounts(i.type)[0],[l,n,h,s]=r.bounds;
+ const source={...i,room,stored:false}, x=target?.x??(l+h)/2,z=target?.z??(n+s)/2;
+ const tryAt=(xx,zz)=>{const o=attach({...source},r,xx,zz,m,target,1.15);if(doc.items.some(it=>it.id===i.id))return Array.isArray(transform(doc,i.id,o))?o:null;return fits(doc,o)?null:o};
+ let ok=tryAt(x,z);if(ok)return ok;
+ const xmin=target?x-Math.max(...target.size.slice(0,2))/2:l,xmax=target?2*x-xmin:h,zmin=target?z-Math.max(...target.size.slice(0,2))/2:n,zmax=target?2*z-zmin:s;
+ for(let zz=zmin;zz<=zmax+.04;zz+=.09)for(let xx=xmin;xx<=xmax+.04;xx+=.09){ok=tryAt(xx,zz);if(ok)return ok}
+ return null
+}
+export function createItem(type,room,props={}){const [name,size,color]=TYPES[type];return {id:uid(),name,type,room,size:[...size],color,x:0,y:0,z:0,mount:mounts(type)[0],angle:0,stored:false,...(isLamp({type})?{on:true,warm:true}:{}),...props}}
+export function validDoc(d){
+ if(!d||d.version!==1||!['sample','custom'].includes(d.kind)||!Array.isArray(d.rooms)||!d.rooms.length||d.rooms.length>60||!Array.isArray(d.items)||d.items.length>1000)return false;
+ const ids=new Set(),rooms=new Set();const number=v=>Number.isFinite(v)&&Math.abs(v)<=200;
+ for(const r of d.rooms){if(typeof r.id!=='string'||rooms.has(r.id)||typeof r.name!=='string'||!Array.isArray(r.bounds)||r.bounds.length!==4||!r.bounds.every(number)||r.bounds[0]>=r.bounds[2]||r.bounds[1]>=r.bounds[3]||!number(r.height)||r.height<=0)return false;rooms.add(r.id)}
+ for(const i of d.items){if(typeof i.id!=='string'||ids.has(i.id)||!rooms.has(i.room)||!Object.hasOwn(TYPES,i.type)||typeof i.name!=='string'||!Array.isArray(i.size)||i.size.length!==3||!i.size.every(v=>number(v)&&v>0)||![i.x,i.y,i.z,i.angle].every(number)||i.profile&&(!Array.isArray(i.profile)||i.profile.length>128||!i.profile.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1))))return false;ids.add(i.id)}
+ const by=new Map(d.items.map(i=>[i.id,i]));for(const i of d.items){let p=i;const seen=new Set();while(p.parent){if(!by.has(p.parent)||seen.has(p.id))return false;seen.add(p.id);p=by.get(p.parent)}}return true
+}

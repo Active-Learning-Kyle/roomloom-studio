@@ -1,0 +1,9 @@
+node_modules/
+*.log
+*.blend
+*.mp4
+*.mov
+*.zip
+*.roomloom.json
+.DS_Store
+
