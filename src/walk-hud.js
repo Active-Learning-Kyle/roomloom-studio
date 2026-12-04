@@ -1,0 +1,149 @@
+import { t } from './i18n.js'
+import { fullscreenControl } from './fullscreen.js'
+
+export function walkHud(actions) {
+  const byId = id => document.getElementById(id)
+  const hud = byId('walkHud'), nav = byId('walkNav'), handle = byId('itemsHandle')
+  const tray = byId('itemTray'), grip = byId('trayGrip'), cards = byId('trayCards')
+  const options = byId('walkOptions'), menu = byId('walkMenu'), bar = byId('selectionBar')
+  const full = fullscreenControl(byId('fullscreen'), t)
+  const cache = new Map(), pending = new Set()
+  let frame = 0, lastSelection = '', lastCards = '', open = false
+  const compact = matchMedia('(pointer:coarse), (max-width:680px)')
+  function nextImage() {
+    frame = 0
+    const img = pending.values().next().value
+    if (!img) return
+    pending.delete(img)
+    if (img.isConnected && open) {
+      const url = cache.get(img.dataset.key) || actions.preview(img.dataset.id)
+      if (url) {
+        img.src = url
+        if (cache.size >= 160) cache.delete(cache.keys().next().value)
+        cache.set(img.dataset.key, url)
+      }
+    }
+    if (pending.size) frame = requestAnimationFrame(nextImage)
+  }
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting && open) pending.add(entry.target)
+      else pending.delete(entry.target)
+    }
+    if (!frame && pending.size) frame = requestAnimationFrame(nextImage)
+  }, { root: cards, rootMargin: '0px 70px' })
+  function trayOpen(value) {
+    open = value
+    handle.setAttribute('aria-expanded', String(open))
+    tray.inert = !open
+    tray.classList.toggle('open', open)
+    if (open) {
+      menuOpen(false)
+      actions.stop()
+      actions.update()
+    } else {
+      observer.disconnect()
+      pending.clear()
+      lastCards = ''
+    }
+  }
+  function menuOpen(value) {
+    options.setAttribute('aria-expanded', String(value))
+    menu.hidden = !value
+    if (value) {
+      trayOpen(false)
+      actions.stop()
+      menu.replaceChildren()
+      for (const [name, run] of actions.menu()) {
+        const b = document.createElement('button')
+        b.textContent = t(name)
+        b.onclick = () => { menuOpen(false); run() }
+        menu.append(b)
+      }
+    }
+  }
+  function swipe(button, clickAction) {
+    let gesture
+    button.onpointerdown = e => {
+      if (e.button !== 0 || !e.isPrimary) return
+      gesture = { id: e.pointerId, y: e.clientY, swiped: false }
+      button.setPointerCapture(e.pointerId)
+    }
+    button.onpointermove = e => {
+      if (gesture?.id !== e.pointerId || gesture.swiped || Math.abs(e.clientY - gesture.y) < 13) return
+      gesture.swiped = true
+      trayOpen(e.clientY > gesture.y)
+    }
+    button.onpointerup = e => {
+      if (gesture?.id !== e.pointerId) return
+      const tap = !gesture.swiped
+      gesture = null
+      if (tap) clickAction()
+    }
+    button.onpointercancel = button.onlostpointercapture = () => { gesture = null }
+    // Keyboard and assistive activation do not produce a pointer sequence.
+    button.onclick = e => { if (e.detail === 0) clickAction() }
+  }
+  swipe(handle, () => trayOpen(!open))
+  swipe(grip, () => trayOpen(false))
+  byId('trayAdd').onclick = () => { trayOpen(false); actions.add() }
+  options.onclick = () => menuOpen(menu.hidden)
+  byId('walkRoom').onclick = () => { trayOpen(false); menuOpen(false); actions.rooms() }
+  byId('showDetails').onclick = () => { document.body.classList.add('detailsOpen'); actions.stop() }
+  byId('clearPick').onclick = actions.clear
+  document.addEventListener('pointerdown', e => {
+    if (!tray.contains(e.target) && !handle.contains(e.target) && open) trayOpen(false)
+    if (!menu.contains(e.target) && !options.contains(e.target) && !menu.hidden) menuOpen(false)
+  })
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { trayOpen(false); menuOpen(false) }
+  })
+  function render({walking, room, items, selected, count, selectionKey}) {
+    hud.hidden = !walking
+    full.mode(walking)
+    full.sync()
+    byId('walkRoom').querySelector('b').textContent = t(room)
+    handle.querySelector('span').textContent = t('物品')
+    byId('trayAdd').textContent = t('＋ 添加物品')
+    byId('showDetails').textContent = t('属性')
+    nav.hidden = !walking
+    if (!walking || !compact.matches) {
+      if (open) trayOpen(false)
+      if (!menu.hidden) menuOpen(false)
+    }
+    if (lastSelection !== selectionKey || !count) document.body.classList.remove('detailsOpen')
+    lastSelection = selectionKey
+    bar.hidden = !count
+    bar.querySelector('b').textContent = selected ? t(selected.name) : count ? actions.selectedText(count) : ''
+    if (!open) return
+    tray.querySelector('h2').textContent = t(room) + ' · ' + t('物品')
+    const signature = JSON.stringify(items.map(i => [i.id, t(i.name), i.color, i.size, i.profile, i.open, i.hidden]).concat(selectionKey))
+    if (lastCards === signature) return
+    lastCards = signature
+    const scroll = cards.scrollLeft
+    pending.clear()
+    observer.disconnect()
+    cards.replaceChildren()
+    for (const i of items) {
+      const b = document.createElement('button'), img = document.createElement('img')
+      b.className = 'trayCard'
+      b.setAttribute('aria-pressed', String(selected?.id === i.id))
+      img.alt = ''
+      img.draggable = false
+      img.dataset.id = i.id
+      img.dataset.key = JSON.stringify([i.asset || i.type, i.color, i.size, i.profile, i.open])
+      const url = cache.get(img.dataset.key)
+      if (url) img.src = url
+      const label = document.createElement('span')
+      label.textContent = t(i.name)
+      b.append(img, label)
+      b.onclick = () => { trayOpen(false); actions.select(i.id) }
+      cards.append(b)
+      if (!url) observer.observe(img)
+    }
+    if (!items.length) cards.textContent = t('这个房间还没有家具。')
+    cards.scrollLeft = scroll
+  }
+  compact.addEventListener('change', () => actions.update())
+  return { render, busy: () => open || !menu.hidden }
+}

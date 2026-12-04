@@ -8,19 +8,19 @@
   <label><input id="lightsLayer" type="checkbox"><span>顶灯与中心线</span></label>
   <button id="addCeilingLight">＋ 添加吸顶灯</button>
 </div></details></div>
-<div id="loading" role="status">正在打开空间模型…</div><div id="crumb">全屋</div><div id="toolbar"><button id="mobileRooms">空间</button><button id="tape">测距</button><button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button><button id="resetView">归位</button><button id="mobileAdd" class="primary">＋ 物品</button></div>
-<div id="walk" hidden aria-label="漫游控制">
-  <div class="turnPad" role="group" aria-label="转向">
-    <button type="button" data-walk="turnLeft" aria-label="向左转" title="向左转">⟲</button>
-    <button type="button" data-walk="turnRight" aria-label="向右转" title="向右转">⟳</button>
-  </div>
-  <div class="movePad" role="group" aria-label="移动">
-    <button type="button" data-walk="forward" aria-label="前进" title="前进">↑</button>
-    <button type="button" data-walk="left" aria-label="向左平移" title="向左平移">←</button>
-    <button type="button" data-walk="right" aria-label="向右平移" title="向右平移">→</button>
-    <button type="button" data-walk="back" aria-label="后退" title="后退">↓</button>
-  </div>
+<div id="loading" role="status">正在打开空间模型…</div><div id="crumb">全屋</div><div id="toolbar"><button id="mouseLook" title="移动鼠标环视，Esc 退出" hidden>鼠标环视</button><button id="mobileRooms">空间</button><button id="tape">测距</button><button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button><button id="resetView">归位</button><button id="mobileAdd" class="primary">＋ 物品</button></div>
+<div id="walkHud" hidden>
+  <nav id="walkNav" aria-label="漫游工具">
+    <button id="walkRoom" class="glassPill"><span aria-hidden="true">⌂</span> <b></b></button>
+    <button id="itemsHandle" class="glassPill" aria-expanded="false" aria-controls="itemTray"><span>物品</span><i class="chevron"></i></button>
+    <button id="walkOptions" class="glassPill" aria-label="视图与设置" aria-expanded="false" aria-controls="walkMenu">•••</button>
+  </nav>
+  <button id="fullscreen" type="button" aria-pressed="false" class="glassPill" aria-label="进入全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="expand" d="M14 10l6-6m-6 0h6v6M10 14l-6 6m0-6v6h6"/><path class="contract" d="M20 4l-6 6m0-6v6h6M4 20l6-6m-6 0h6v6"/></svg></button>
+  <section id="itemTray" aria-label="房间物品" inert><div class="trayHead"><h2></h2><button id="trayAdd">＋ 添加物品</button></div><div id="trayCards"></div><button id="trayGrip" aria-label="收起物品"></button></section>
+  <div id="walkMenu" hidden></div>
 </div>
+<div id="walk" hidden aria-label="漫游控制"><div id="joystick" role="group" aria-label="移动摇杆"><i></i></div></div>
+<div id="selectionBar" hidden><b></b><button id="showDetails">属性</button><button id="clearPick" aria-label="取消选择">×</button></div>
 <div id="inspector" hidden></div><div id="toast" role="status" aria-live="polite"></div></section></main>
 <dialog id="dialog"><div class="dialoghead"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="dialogBody"></div></dialog>
 <script src="studio.js?v={{build}}" defer></script></body></html>

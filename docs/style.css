@@ -781,79 +781,109 @@ header #planRename {
   padding: 4px 11px;
   font-size: 14px;
 }
-#walk {
-  --key: clamp(48px, 6.3vmin, 59px);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  user-select: none;
+#stage canvas, #stage .sceneHandles, #walkHud, #walk {
   -webkit-user-select: none;
+  user-select: none;
   -webkit-touch-callout: none;
 }
-.turnPad, .movePad {
-  position: absolute;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  display: grid;
-  gap: 3px;
+#walkHud { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+#walkHud button, #itemTray.open, #walkMenu { pointer-events: auto; }
+#walkHud button, #joystick { -webkit-tap-highlight-color: transparent; }
+#walkHud .glassPill:active { filter: brightness(.92); }
+#walkNav, #itemTray, #walkMenu, #selectionBar, #joystick { display: none; }
+#walkHud .glassPill {
+  height: 44px; border: 1px solid #fff9; border-radius: 22px;
+  color: #243b31; background: #faf9efdf;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 12px #1e2c2521;
 }
-.turnPad {
-  left: max(18px, env(safe-area-inset-left));
-  grid-template-columns: repeat(2, var(--key));
-  gap: 8px;
+#fullscreen {
+  position: absolute; top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 44px; display: grid; place-content: center; padding: 0;
 }
-.movePad {
-  right: max(18px, env(safe-area-inset-right));
-  grid-template: repeat(3, var(--key)) / repeat(3, var(--key));
+#fullscreen svg { width: 21px; height: 21px; }
+#fullscreen .contract, #fullscreen[aria-pressed=true] .expand { display: none; }
+#fullscreen[aria-pressed=true] .contract { display: inline; }
+#walkHud #fullscreen[aria-pressed=true] { background: #f8f7eb85; border-color: #fff6; color: #172c23; }
+#walkHud #fullscreen:focus-visible { outline: 3px solid #e3ab64; outline-offset: 2px; }
+#walk { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+#joystick {
+  position: absolute; bottom: max(23px, env(safe-area-inset-bottom));
+  left: max(23px, env(safe-area-inset-left)); width: clamp(100px, 23vmin, 122px); aspect-ratio: 1;
+  place-items: center; pointer-events: auto; touch-action: none; border-radius: 50%;
+  border: 1.5px solid #fffc; background: #27372e55;
+  box-shadow: inset 0 0 0 7px #ffffff0f, 0 2px 12px #15261b30;
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
 }
-#walk button {
-  pointer-events: auto;
-  touch-action: none;
-  width: var(--key);
-  height: var(--key);
-  display: grid;
-  place-content: center;
-  padding: 0;
-  border: 1.5px solid #fff9;
-  border-radius: 50%;
-  background: #28362d73;
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  box-shadow: 0 1px 6px #17221b40;
-  color: white;
-  text-shadow: 0 1px 3px #18241b;
-  font: 500 27px/1 'Segoe UI Symbol', system-ui, sans-serif;
+#joystick::before { content: ''; position: absolute; inset: 16%; border: 1px solid #ffffff48; border-radius: 50%; }
+#joystick i {
+  width: 36%; aspect-ratio: 1; border: 1px solid #fff9; border-radius: 50%; background: #f8f6e9ad;
+  box-shadow: 0 2px 7px #16302140; transform: translate(var(--x, 0), var(--y, 0)); pointer-events: none;
 }
-#walk button.held { background: #214835cd; border-color: #fafff6; }
-#walk [data-walk='forward'] { grid-area: 1 / 2; }
-#walk [data-walk='left'] { grid-area: 2 / 1; }
-#walk [data-walk='right'] { grid-area: 2 / 3; }
-#walk [data-walk='back'] { grid-area: 3 / 2; }
-.walking #inspector { z-index: 3; }
-@media (pointer: coarse) {
-  .walking #crumb { display: none; }
+#joystick.held i { background: #faf9eee6; }
+.mouseLook::after {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 5px; height: 5px;
+  transform: translate(-50%, -50%); border: 1px solid white; background: #1833279c;
+  border-radius: 50%; pointer-events: none;
 }
-@media (max-width: 680px) {
-  .walking .toptools { gap: 3px; max-width: 100%; }
-  .walking #toolbar { bottom: max(8px, env(safe-area-inset-bottom)); }
-  .walking #browser { bottom: 56px; }
-  .turnPad, .movePad { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 53px); }
-  .turnPad { left: max(12px, env(safe-area-inset-left)); }
-  .movePad { right: max(12px, env(safe-area-inset-right)); }
-  #walk:has(~ #inspector:not([hidden])) { visibility: hidden; }
+.walkFullscreen header, .walkFullscreen #crumb, .walkFullscreen #toolbar, .walkFullscreen .toptools { display: none; }
+.walkFullscreen main { height: 100dvh; }
+.walking #inspector { z-index: 5; }
+@media (pointer:coarse), (max-width:680px) {
+  .walking header, .walking #toolbar, .walking .toptools, .walking #crumb { display: none; }
+  .walking main { height: 100vh; height: 100dvh; }
+  #joystick { display: grid; }
+  #walkNav {
+    display: flex; position: absolute; top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left)); right: calc(max(12px, env(safe-area-inset-right)) + 52px);
+    align-items: center; gap: 8px; pointer-events: none;
+  }
+  #walkNav button { padding: 0 15px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  #walkRoom b { font-weight: 600; max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #walkRoom span { font-size: 23px; line-height: 1; }
+  #walkOptions { margin-left: auto; letter-spacing: 1px; }
+  #itemsHandle, #trayGrip { touch-action: none; }
+  #itemsHandle[aria-expanded=true] { background: #284839eb; color: #fff; }
+  .chevron { width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+  [aria-expanded=true] .chevron { transform: translateY(2px) rotate(225deg); }
+  #itemTray, #walkMenu {
+    position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+    border-radius: 20px; background: #fcfbf4f5; border: 1px solid #fff9;
+    box-shadow: 0 5px 24px #19291d30; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  #itemTray {
+    display: block; left: max(12px, env(safe-area-inset-left)); width: min(465px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    opacity: 0; visibility: hidden; transform: translateY(-12px); pointer-events: none;
+    transition: opacity .16s ease, transform .18s ease, visibility .18s;
+  }
+  #itemTray.open { opacity: 1; visibility: visible; transform: translateY(0); }
+  .trayHead { display: flex; align-items: center; justify-content: space-between; padding: 8px 13px 3px; }
+  .trayHead h2 { font-size: 15px; margin: 0; color: #34483e; }
+  #trayAdd { border: 0; font-size: 14px; padding: 8px; color: #315442; background: transparent; }
+  #trayCards { display: flex; gap: 7px; overflow-x: auto; padding: 2px 12px 5px; overscroll-behavior-x: contain; }
+  #trayCards .trayCard { background: #f0efe6; padding: 4px; flex: 0 0 92px; min-width: 0; border: 1px solid #dfdfd1; border-radius: 12px; }
+  #trayCards img { display: block; width: 72px; height: 46px; margin: auto; object-fit: contain; }
+  #trayCards img:not([src]) { visibility: hidden; }
+  .trayCard span { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #trayCards .trayCard[aria-pressed=true] { border-color: #375a47; box-shadow: inset 0 0 0 1px #375a47; }
+  #trayGrip { display: grid; place-items: center; width: 100%; border: 0; height: 25px; padding: 0; background: none; }
+  #trayGrip::after { content: ''; width: 35px; height: 4px; background: #a6afa3; border-radius: 2px; }
+  #walkMenu:not([hidden]) { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 8px; right: max(12px, env(safe-area-inset-right)); }
+  #walkMenu button { font-size: 14px; padding: 9px 12px; border: 0; background: transparent; }
+  #walkMenu button:active { background: #e4e9dc; }
+  #selectionBar:not([hidden]) { position: absolute; z-index: 3; display: flex; align-items: center; gap: 6px;
+    right: max(12px, env(safe-area-inset-right)); bottom: max(65px, env(safe-area-inset-bottom)); max-width: 58%;
+    background: #fcfbf2ed; padding: 3px 4px 3px 11px; border-radius: 14px; box-shadow: 0 3px 15px #25382b30; }
+  .walking #selectionBar { bottom: max(16px, env(safe-area-inset-bottom)); }
+  #selectionBar b { font-size: 14px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  #selectionBar button { border: 0; background: transparent; padding: 8px; color: #315542; white-space: nowrap; }
+  body:not(.detailsOpen) #inspector, body.detailsOpen #selectionBar { display: none; }
+  .walking #inspector { top: 66px; bottom: auto; max-height: calc(100% - 84px); left: auto; right: 8px; width: min(300px, calc(100% - 16px)); }
+  .walking #browser { inset: 64px auto 8px max(6px, env(safe-area-inset-left)); border-radius: 15px; }
+  .walkFullscreen #walkNav { display: none; }
 }
-@media (max-height: 520px) and (orientation: landscape) {
-  .walking header { height: 42px; padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right)); }
-  .walking main { height: calc(100dvh - 42px); }
-  .walking .toptools { top: 6px; }
-  .walking #crumb { display: none; }
-  .turnPad, .movePad { bottom: max(10px, env(safe-area-inset-bottom)); }
-  .walking #browser .objhead { margin-top: 3px; padding-top: 4px; }
-  .walking #browser #rooms { display: flex; overflow-x: auto; flex-shrink: 0; }
-  .walking #browser #rooms button { flex: none; }
-  .walking #inspector { top: 49px; bottom: auto; left: auto; right: 6px; width: 210px; max-height: calc(100% - 62px); }
-  #walk:has(~ #inspector:not([hidden])) .movePad { visibility: hidden; }
-}
+@media (prefers-reduced-motion: reduce) { #itemTray { transition: none; } }
 #newHome {
   font-size: 16px;
   min-height: 36px;

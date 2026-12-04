@@ -4,6 +4,7 @@ import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { roomLights, upgradeLights, setTimeOfDay, centerCeilingLight } from './layout.js'
 import { view } from './view.js'
+import { walkHud } from './walk-hud.js'
 import { bindWalkControls } from './walk.js'
 import {
   TYPES,
@@ -223,9 +224,11 @@ function selectionText(count) {
 function pick(id, toggle = false) {
   const i = doc.items.find((o) => o.id === id)
   if (!i || (i.fixed && !i.curtain)) return
-  if (i.curtain && !bulk && toggle) {
+  const action = i.curtain ? 'open' : mode !== 'inside' ? null :
+    isLamp(i) ? 'on' : i.asset === 'living-tv' ? 'powered' : null
+  if (action && !bulk && toggle) {
     selected = id
-    change(() => (i.open = !i.open))
+    change(() => (i[action] = !i[action]))
     return
   }
   if (bulk) {
@@ -254,9 +257,9 @@ function refresh() {
     '  ·  ' +
     t(
       mode === 'inside'
-        ? '方向键移动 · A / D 转向 · 向上拖动抬头'
+        ? 'WASD 移动 · 鼠标拖动环视'
         : matchMedia('(pointer:coarse)').matches
-          ? '长按物品移动'
+          ? '轻点选择，再拖动移动'
           : '拖动物品移动 · 拖动空白处旋转'
     )
   const rn = $('#rooms')
@@ -318,6 +321,13 @@ function refresh() {
   scene.highlightGroup(bulk || [])
   if (bulk) batchPanel()
   else inspect()
+  const here = getRoom(room) || doc.rooms[0]
+  hud.render({
+    walking: mode === 'inside', room: here.name,
+    items: all.filter(i => i.room === here.id),
+    selected: doc.items.find(i => i.id === selected),
+    count: chosen.size, selectionKey: [...chosen].join(','),
+  })
 }
 document.addEventListener('pointerdown', (e) => {
   if (!$('#categoryMenu').contains(e.target)) $('#categoryMenu').open = false
@@ -550,6 +560,8 @@ function inspect() {
     ),
     colorControls([i])
   )
+  if (i.asset === 'living-tv')
+    box.append(button(i.powered ? '关闭电视' : '打开电视', () => change(() => (i.powered = !i.powered))))
   if (i.curtain) {
     box.append(
       button(i.open ? '合上窗帘' : '拉开窗帘', () => change(() => (i.open = !i.open)), 'primary')
@@ -970,6 +982,7 @@ function setMode(m) {
   document.body.classList.toggle('walking', m === 'inside')
   mode = m
   scene.setMode(m)
+  $('#mouseLook').hidden = m !== 'inside' || !('requestPointerLock' in HTMLCanvasElement.prototype)
   $('#layers').open = false
   $('#layers').hidden = m !== 'orbit'
   $('#allLights').hidden = $('#walk').hidden = m !== 'inside'
@@ -990,9 +1003,32 @@ $('#time').onclick = () => change(() => setTimeOfDay(doc, !night))
 const stopWalking = bindWalkControls(
   $('#walk'),
   () => scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
-    !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
+    !hud.busy() && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
   (side, forward, turn) => scene.walk(side, forward, turn)
 )
+const hud = walkHud({
+  update: refresh, stop: stopWalking, add: library,
+  preview: id => scene?.preview(id), selectedText: selectionText,
+  rooms: () => $('#mobileRooms').click(),
+  select(id) { bulk = null; pick(id) },
+  clear() { selected = ''; bulk = null; refresh() },
+  menu: () => [
+    ['3D 鸟瞰', () => setMode('orbit')], ['2D 平面', () => setMode('plan')],
+    [night ? '☀ 日间' : '☾ 夜间', () => $('#time').click()], ['灯光', lights],
+    ['归位', () => scene.fit(room)], ['设置', plans],
+    ['撤销', () => swap(past, future)], ['重做', () => swap(future, past)],
+    [language() === 'zh' ? 'English' : '中文', () => $('#language').click()],
+  ],
+})
+$('#mouseLook').onclick = async () => {
+  try { await scene.mouseLook() }
+  catch { say('按住画面拖动即可环视') }
+}
+document.addEventListener('pointerdown', e => {
+  const sidebar = $('#browser')
+  if (mode === 'inside' && sidebar.classList.contains('open') && !sidebar.contains(e.target) &&
+      !e.target.closest('#mobileRooms, #walkRoom')) sidebar.classList.remove('open')
+})
 function updateLayers() {
   scene.setLayers({ walls: $('#wallsLayer').checked, ceiling: $('#ceilingLayer').checked, lights: $('#lightsLayer').checked })
 }

@@ -1,4 +1,13 @@
 const english = {
+  进入全屏: 'Enter fullscreen', 退出全屏: 'Exit fullscreen',
+  物品: 'Objects', 属性: 'Details', 移动摇杆: 'Movement joystick',
+  收起物品: 'Close object tray', 漫游工具: 'Walk tools', 视图与设置: 'Views and settings',
+  取消选择: 'Clear selection', 鼠标环视: 'Mouse look',
+  打开电视: 'Turn on TV', 关闭电视: 'Turn off TV',
+  '移动鼠标环视，Esc 退出': 'Move the mouse to look around. Esc releases it.',
+  '按住画面拖动即可环视': 'Drag the scene to look around.',
+  'WASD 移动 · 鼠标拖动环视': 'WASD to move · drag to look around',
+  '轻点选择，再拖动移动': 'Tap to select, then drag to move',
   图层: 'Layers',
   房间: 'Room',
   添加: 'Add',
@@ -369,6 +378,7 @@ export function localizeChrome() {
   for (const e of document.querySelectorAll(
     'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button,#walk button,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
   )) {
+    if (e.id === 'fullscreen') continue
     let v = originals.get(e)
     if (!v) {
       v = {}

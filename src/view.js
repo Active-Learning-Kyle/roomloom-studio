@@ -2,6 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { thumbnailRenderer } from './thumbnails.js'
 import { model } from './models.js'
 import { rugFinish } from './weave.js'
 import { isLamp, surface, surfaces, surfacePlane, rugLifts, clamp } from './layout.js'
@@ -18,6 +19,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   const cv = renderer.domElement
   cv.setAttribute('aria-label', '家居空间，可转动或选择家具')
   host.prepend(cv)
+  cv.addEventListener('contextmenu', e => e.preventDefault())
+  cv.addEventListener('selectstart', e => e.preventDefault())
   const scene = new T.Scene(),
     env = new T.PMREMGenerator(renderer),
     studio = new RoomEnvironment(),
@@ -429,6 +432,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }
   async function setMode(m) {
     cancel()
+    if (document.pointerLockElement === cv) document.exitPointerLock()
     active.clear()
     mode = m
     cam = m === 'inside' ? eye : ortho
@@ -467,6 +471,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
             m.material = m.material.clone()
             m.userData.shared = true
             if (i.color) m.material.color.set(i.color)
+            if (i.asset === 'living-tv') {
+              m.geometry.computeBoundingBox()
+              const bounds = m.geometry.boundingBox
+              m.userData.screen = bounds.min.y > 0.50 && bounds.max.x - bounds.min.x > 0.7
+            }
             if (i.asset === 'living-rug') rugFinish(m, i.color)
           }
         })
@@ -504,6 +513,14 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       !hideUpper && !hideWallFitting &&
       (mode === 'inside' || !focus || i.room === focus) &&
       (mode === 'inside' || i.mount !== 'ceiling' || selection === i.id || (mode === 'orbit' && layers.lights))
+    if (i.asset === 'living-tv') {
+      o.traverse(m => {
+        if (m.userData.screen) {
+          m.material.emissive.set(i.powered ? '#6794b5' : '#000000')
+          m.material.emissiveIntensity = i.powered ? 1.2 : 0
+        }
+      })
+    }
     if (isLamp(i)) {
       let light = lamps.get(i.id)
       if (!light) {
@@ -662,7 +679,6 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     active = new Set()
   function cancel(revert = true) {
     if (press) {
-      clearTimeout(press.timer)
       if (press.drag && revert) onDrag('cancel')
       press = null
     }
@@ -675,8 +691,12 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       return
     }
     if (e.button !== 0) return
-    const hit = objects(e)[0],
-      id = hit?.id
+    const locked = document.pointerLockElement === cv
+    const bounds = cv.getBoundingClientRect()
+    const cursor = locked ? {clientX: bounds.left + bounds.width / 2, clientY: bounds.top + bounds.height / 2} : e
+    const hit = objects(cursor)[0]
+    const walls = mode === 'inside' && hit ? hits(cursor, [...shells.children, customShell].filter(o => o?.visible))[0] : null
+    const id = hit && (!walls || hit.distance < walls.distance + 0.015) ? hit.id : null
     press = {
       id,
       x: e.clientX,
@@ -697,40 +717,46 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     const i = doc.items.find((i) => i.id === id)
     if (!i || i.fixed || isBatch?.()) return
-    // First click selects; dragging an unselected area indoors looks around.
-    if (mode === 'inside' && e.pointerType === 'mouse' && selection !== id) return
-    const begin = () => {
-      if (!press || press.moved) return
-      control.enabled = false
-      press.drag = true
-      press.obj = i
-      const p = point(e, i.y)
-      press.dx = p ? i.x - p.x : 0
-      press.dz = p ? i.z - p.z : 0
-      onPick(id)
-      onDrag('begin', id)
-      cv.setPointerCapture(e.pointerId)
-    }
-    if (e.pointerType === 'mouse' && mode !== 'inside') {
-      begin()
-      e.stopImmediatePropagation()
-    } else press.timer = setTimeout(begin, 430)
+    if (locked || (selection !== id && (mode === 'inside' || e.pointerType !== 'mouse'))) return
+    // Once selected, the first movement starts the drag. A stationary tap can still activate a lamp.
+    const p = point(e, i.y)
+    press.obj = i
+    press.dx = p ? i.x - p.x : 0
+    press.dz = p ? i.z - p.z : 0
+    control.enabled = false
+    cv.setPointerCapture(e.pointerId)
+    e.stopImmediatePropagation()
   }
+  function turnBy(dx, dy) {
+    const sensitivity = clamp(1.65 / Math.min(cv.clientWidth, cv.clientHeight), 0.0016, 0.0042)
+    yaw += dx * sensitivity
+    pitch = clamp(pitch - dy * sensitivity, -1.48, 1.48)
+    look()
+  }
+  document.addEventListener('mousemove', e => {
+    if (mode === 'inside' && document.pointerLockElement === cv) turnBy(e.movementX, e.movementY)
+  })
+  cv.addEventListener('wheel', e => {
+    if (mode !== 'inside' || e.ctrlKey || document.pointerLockElement === cv) return
+    e.preventDefault()
+    const k = e.deltaMode === 1 ? 12 : e.deltaMode === 2 ? 160 : 1
+    turnBy(e.deltaX * k * 0.6, e.deltaY * k * 0.6)
+  }, { passive: false })
   function move(e) {
     if (!press || press.pid !== e.pointerId || active.size !== 1) return
     const dx = e.clientX - press.lastX,
       dy = e.clientY - press.lastY
     press.lastX = e.clientX
     press.lastY = e.clientY
-    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) {
-      press.moved = true
-      clearTimeout(press.timer)
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 5) press.moved = true
+    if (press.moved && press.obj && !press.drag) {
+      press.drag = true
+      if (selection !== press.id) onPick(press.id)
+      onDrag('begin', press.id)
     }
+    if (mode === 'inside' && document.pointerLockElement === cv) return
     if (mode === 'inside' && press.moved && !press.drag) {
-      const sensitivity = clamp(1.65 / Math.min(cv.clientWidth, cv.clientHeight), 0.0016, 0.0042)
-      yaw += dx * sensitivity
-      pitch = clamp(pitch - dy * sensitivity, -1.48, 1.48)
-      look()
+      turnBy(dx, dy)
       return
     }
     if (!press.drag || !press.moved) return
@@ -763,7 +789,6 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   function up(e) {
     active.delete(e.pointerId)
     if (!press || press.pid !== e.pointerId) return
-    clearTimeout(press.timer)
     if (press.drag) {
       onDrag('end')
       if (e.pointerType === 'mouse') e.stopImmediatePropagation()
@@ -798,11 +823,21 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     active.delete(e.pointerId)
     cancel()
   })
+  cv.addEventListener('lostpointercapture', e => {
+    active.delete(e.pointerId)
+    if (press?.pid === e.pointerId) cancel()
+  })
+  document.addEventListener('pointerlockchange', () => {
+    host.classList.toggle('mouseLook', document.pointerLockElement === cv)
+  })
+  const thumbnail = thumbnailRenderer(renderer, envMap.texture)
   new ResizeObserver(size).observe(host)
   controls()
   lighting(false)
   return {
     sync,
+    preview(id) { return thumbnail(nodes.get(id)) },
+    mouseLook() { return cv.requestPointerLock() },
     fit,
     setMode,
     highlight,
