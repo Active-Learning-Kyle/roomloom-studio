@@ -117,6 +117,11 @@ export function model(item) {
         tube(0.25, 0.49, 0.3, 0, 0.85, 0)
         break
       case 'ceilingLamp':
+        if (item.fixtureStyle === 'batten') {
+          box(1,.54,.98,0,.73,0,'#e1e1dc')
+          box(.97,.48,.88,0,.24,0,'#fffdf1')
+          break
+        }
         tube(0.49, 0.47, 0.82, 0, 0.55, 0)
         tube(0.445, 0.42, 0.17, 0, 0.09, 0, '#fff0cf')
         break

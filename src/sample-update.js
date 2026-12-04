@@ -1,3 +1,4 @@
+import { updateFurnishings } from './furnishing-update.js'
 import { overlap, centerCeilingLight, family } from './layout.js'
 import { surfacePlane, supportPoint } from './supports.js'
 function alignSampleLights(doc) {
@@ -124,5 +125,6 @@ export function upgradeGeometry(doc, base) {
   if (doc.kind !== 'sample') return doc
   if (!(doc.geometryRevision >= 3)) upgradeToRevisionThree(doc, base)
   if (doc.geometryRevision === 3) updateBathroom(doc, base)
+  updateFurnishings(doc, base)
   return alignSampleLights(doc)
 }

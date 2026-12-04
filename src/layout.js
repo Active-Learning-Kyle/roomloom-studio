@@ -56,7 +56,7 @@ export function sample(data) {
   for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
   doc.lightRevision = 2
   doc.lightCenterRevision = 1
-  doc.geometryRevision = 4
+  doc.geometryRevision = 5
   return doc
 }
 
@@ -65,6 +65,7 @@ export function roomLights(room, kind) {
   const [x, z, X, Z] = room.bounds
   const center = (z + Z) / 2
   const offsets = kind === 'sample' && room.id === 'bed' ? [-0.24, 0.24] : [0]
+  const batten = kind === 'sample' && room.id === 'kitchen'
   return offsets.map((offset, k) => ({
     id: 'light-' + room.id + (k ? '-2' : ''),
     name: room.name + '顶灯' + (offsets.length === 2 ? ' ' + (k + 1) : ''),
@@ -75,8 +76,9 @@ export function roomLights(room, kind) {
     angle: 0,
     x: (x + X) / 2,
     z: center + offset,
-    y: room.height - 0.075,
-    size: [0.32, 0.32, 0.075],
+    y: room.height - (batten ? 0.052 : 0.075),
+    size: batten ? [1.04, 0.10, 0.052] : [0.32, 0.32, 0.075],
+    ...(batten ? { fixtureStyle: 'batten' } : {}),
     on: false,
     warm: false,
     stored: false,
@@ -175,6 +177,23 @@ export function overlap(a, b) {
     }
   return true
 }
+// Open furniture has separate solid components. Its enclosing box also contains usable air.
+function collisionParts(i, y) {
+  if (!i.solids) return [{...i, y}]
+  const [w,d,h] = i.size, a = (i.angle || 0) * Math.PI / 180
+  return i.solids.map(([x,z,cy,sw,sd,sh]) => ({
+    x: i.x + x*w*Math.cos(a) + z*d*Math.sin(a),
+    z: i.z - x*w*Math.sin(a) + z*d*Math.cos(a),
+    y: y + (cy-sh/2)*h, angle: i.angle, size: [sw*w,sd*d,sh*h],
+  }))
+}
+function solidContact(a, ay, b, by) {
+  if (!overlap(a,b)) return false
+  if (!a.solids && !b.solids) return true
+  const right = collisionParts(b,by)
+  return collisionParts(a,ay).some(p => right.some(q =>
+    Math.min(p.y+p.size[2],q.y+q.size[2])-Math.max(p.y,q.y) > .006 && overlap(p,q)))
+}
 export function family(doc, id) {
   const seen = new Set([id])
   for (let k = 0; k < doc.items.length; k++) {
@@ -247,7 +266,7 @@ export function fits(doc, i, ignore = new Set(), previous = doc) {
     if ((o.type === 'rug') !== (i.type === 'rug')) continue
     const oy = o.y + (lifts.get(o.id) || 0)
     if (Math.min(physicalY + i.size[2], oy + o.size[2]) - Math.max(physicalY, oy) <= 0.006) continue
-    if (overlap(i, o)) return '碰到' + o.name
+    if (solidContact(i, physicalY, o, oy)) return '碰到' + o.name
   }
   if (i.type === 'rug') {
     const before = rugLifts(previous)
@@ -279,7 +298,8 @@ export function fits(doc, i, ignore = new Set(), previous = doc) {
           ) - Math.max(o.y + (map.get(o.id) || 0), obstacle.y + (map.get(obstacle.id) || 0))
         // Installation raises furniture. Only reject a newly introduced vertical collision.
         // Overlapping floor footprints may already share an envelope (e.g. a lamp beside a sofa).
-        if (separation(before) <= 0.006 && separation(lifts) > 0.006 && overlap(o, obstacle))
+        if (separation(before) <= 0.006 && separation(lifts) > 0.006 &&
+            solidContact(o, o.y + lifts.get(o.id), obstacle, obstacle.y + lifts.get(obstacle.id)))
           return '碰到' + obstacle.name
       }
     }
@@ -479,6 +499,10 @@ export function validDoc(d) {
       i.size.length !== 3 ||
       !i.size.every((v) => number(v) && v > 0) ||
       (![i.x, i.y, i.z].every(number) || !Number.isFinite(i.angle)) ||
+      (i.solids !== undefined &&
+        (!Array.isArray(i.solids) || i.solids.length === 0 || i.solids.length > 200 ||
+          !i.solids.every(p => Array.isArray(p) && p.length === 6 && p.every(number) &&
+            p.slice(3).every(v => v >= 0 && v <= 1.01)))) ||
       (i.foot !== undefined &&
         (!Array.isArray(i.foot) ||
           i.foot.length !== 4 ||

@@ -65,7 +65,7 @@ test('bath revision, surveyed TV and operable curtains migrate once; retain pers
   assert(validDoc(base))
   const door = base.items.find((i) => i.id === 'fixed-13')
   assert.equal(door.size[0], 0.627)
-  assert.equal(door.z, 4.696)
+  assert.ok(Math.abs(door.z + door.size[0]/2 * Math.sin(door.angle * Math.PI/180) - 4.696) < .00001)
   delete d.geometryRevision
   d.items = d.items.filter((i) => !i.curtain)
   tv.x = 2.72

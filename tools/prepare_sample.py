@@ -8,6 +8,7 @@ import struct
 import sys
 from pathlib import Path
 import numpy as np
+import fixture_details as details
 from sample_adjustments import BATH_WALL_SHIFT, CURTAINS, adjust_vertices
 
 ROOMS = [
@@ -43,8 +44,28 @@ def matrix(n):
     r=np.array([[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]])
     m=np.eye(4);m[:3,:3]=r@np.diag(n.get('scale',[1,1,1]));m[:3,3]=n.get('translation',[0,0,0]);return m
 def pad(b,fill=b'\0'):return b+fill*((-len(b))%4)
+def horizontal_bounds(pos, idx, split):
+    """Clip triangle edges at a horizontal plane for a sloped object's collision bounds."""
+    triangles=pos[idx.reshape(-1,3)]
+    edges=np.stack((triangles, np.roll(triangles,-1,axis=1)),axis=2).reshape(-1,2,3)
+    crossing=edges[(edges[:,0,1]-split)*(edges[:,1,1]-split)<0]
+    a,b=crossing[:,0],crossing[:,1]
+    cross=a+(b-a)*((split-a[:,1])/(b[:,1]-a[:,1]))[:,None]
+    for subset in (pos[pos[:,1]<=split], pos[pos[:,1]>=split]):
+        if len(subset):
+            band=np.concatenate((subset,cross))
+            yield band.min(axis=0),band.max(axis=0)
+
 def bake(path,out,full):
     data=path.read_bytes(); length=struct.unpack_from('<I',data,12)[0];j=json.loads(data[20:20+length]);binary=data[28+length:];batches={};entries={};mins={};maxs={};planes={}
+    solids={}; doors={}; attachments=[]
+    def collect(key,mat,pos,norm,idx, bounds=True, solid=False):
+        batches.setdefault(key,{}).setdefault(mat,[]).append((pos,norm,idx))
+        low,high=pos.min(axis=0),pos.max(axis=0)
+        if bounds:
+            mins[key]=np.minimum(mins.get(key,np.inf),low)
+            maxs[key]=np.maximum(maxs.get(key,-np.inf),high)
+        if solid and key in details.OPEN: solids.setdefault(key,[]).append((low,high))
     def read(i):
         a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];dt=np.dtype({5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]);n={'VEC3':3,'SCALAR':1}[a['type']]
         return np.ndarray((a['count'],n),dtype=dt,buffer=binary,offset=v.get('byteOffset',0)+a.get('byteOffset',0),strides=(v.get('byteStride',n*dt.itemsize),dt.itemsize))
@@ -69,8 +90,19 @@ def bake(path,out,full):
                 normal=read(p['attributes']['NORMAL'])@np.linalg.pinv(m[:3,:3]);normal/=np.maximum(np.linalg.norm(normal,axis=1)[:,None],1e-9)
                 idx=read(p['indices']).ravel() if 'indices' in p else np.arange(len(pos))
                 if np.linalg.det(m[:3,:3])<0:idx=idx.reshape(-1,3)[:,[0,2,1]].ravel()
-                candidate=entries.get(key,{})
-                if key!='living-console' and (candidate.get('type') in ('table','cabinet','seat','sofa','bench','wallShelf','counter') or key=='fixed-0'):
+                part=details.group(key,name,pos)
+                if part is None or (full and part not in ('shell','architecture') and part!=key):continue
+                details.refine(pos,part,name)
+                if key in details.DOORS: doors[key]=(pos,m)
+                if key=='shell' and part in details.DOORS:
+                    attachments.append((part,p.get('material',0),pos,normal,idx))
+                    continue
+                if part in details.ITEMS:
+                    label,typ=details.ITEMS[part]
+                    entries[part]=dict(id=part,room=part.split('-')[0],name=label,type=typ)
+                    if typ=='fixture':entries[part]['fixed']=True
+                candidate=entries.get(part,{})
+                if part!='living-console' and (candidate.get('type') in ('table','cabinet','seat','sofa','bench','wallShelf','counter') or key=='fixed-0'):
                     triangles=pos[idx.reshape(-1,3)]
                     normals=np.cross(triangles[:,1]-triangles[:,0],triangles[:,2]-triangles[:,0])
                     flat=(normals[:,1]>1e-7)&(normals[:,1]>.99*np.linalg.norm(normals,axis=1))&(np.ptp(triangles[:,:,1],axis=1)<.002)
@@ -80,13 +112,19 @@ def bake(path,out,full):
                         points=triangles[mask].reshape(-1,3);lo=points.min(axis=0);hi=points.max(axis=0)
                         w,d=(hi-lo)[[0,2]];area=normals[mask,1].sum()/2
                         if min(w,d)>.115 and area>.023 and area>.60*w*d:
-                            planes.setdefault(key,[]).append((area,lo,hi))
-                group = key
-                if not full and key == 'shell' and re.sub(r'\.\d{3}$', '', name) not in CUTAWAY_CONTENT:
+                            planes.setdefault(part,[]).append((area,lo,hi))
+                group = part
+                if not full and part == 'shell' and re.sub(r'\.\d{3}$', '', name) not in CUTAWAY_CONTENT:
                     group = 'architecture'
-                batches.setdefault(group,{}).setdefault(p.get('material',0),[]).append((pos,normal,idx))
-                mins[group]=np.minimum(mins.get(group,np.inf),pos.min(axis=0))
-                maxs[group]=np.maximum(maxs.get(group,-np.inf),pos.max(axis=0))
+                ceramic = group=='fixed-5' and name.split('.')[0]=='一体陶瓷坐便器'
+                collect(group,p.get('material',0),pos,normal,idx,solid=not ceramic and group!='bed-curtain')
+                if group=='bed-curtain':solids.setdefault(group,[]).extend(horizontal_bounds(pos,idx,1.04))
+                if ceramic:
+                    # Slice at actual mesh rings so the footstool can straddle the pedestal.
+                    levels=np.unique(pos[:,1].round(4))
+                    for a,b in zip(levels,levels[1:]):
+                        band=pos[(pos[:,1]>=a-.00006)&(pos[:,1]<=b+.00006)]
+                        solids.setdefault(group,[]).append((band.min(axis=0),band.max(axis=0)))
         for k in n.get('children',[]):visit(k,m,key)
     for i in j['scenes'][j.get('scene',0)]['nodes']:visit(i,np.eye(4))
     mats=[]
@@ -99,6 +137,23 @@ def bake(path,out,full):
             m.update(alphaMode='OPAQUE',doubleSided=True)
             m['pbrMetallicRoughness'].update(baseColorFactor=[.59,.60,.55,1],roughnessFactor=.42,metallicFactor=.04)
         mats.append(m)
+    for key,mat,pos,norm,idx in attachments:collect(key,mat,pos,norm,idx,False)
+    indices={}
+    for name,(r,g,b,m,rough) in details.MATERIAL.items():
+        indices[name]=len(mats)
+        mats.append({'pbrMetallicRoughness':{'baseColorFactor':[r,g,b,1],'roughnessFactor':rough,'metallicFactor':m}})
+    def emit(key,material,mesh):
+        if full:
+            if key!='architecture':return
+            key='shell'
+        elif key in details.ITEMS and key not in entries:
+            label,typ=details.ITEMS[key]
+            entries[key]=dict(id=key,name=label,room=key.split('-')[0],type=typ)
+            if typ=='fixture':entries[key]['fixed']=True
+        collect(key,indices[material],*mesh,bounds=key not in details.DOORS,solid=key=='fixed-1')
+    if not full:
+        for key,(slab,basis) in doors.items():details.knobs(emit,key,slab,basis)
+    details.extras(emit)
     result={'asset':{'version':'2.0','generator':'Roomloom'},'scenes':[{'nodes':[]}],'scene':0,'nodes':[],'meshes':[],'materials':mats,'bufferViews':[],'accessors':[]};buf=bytearray()
     def acc(array,typ,component):
         raw=array.tobytes();v={'buffer':0,'byteOffset':len(buf),'byteLength':len(raw)};buf.extend(pad(raw));a={'bufferView':len(result['bufferViews']),'componentType':component,'count':len(array),'type':typ}
@@ -108,6 +163,9 @@ def bake(path,out,full):
         lo,hi=mins[key],maxs[key];center=(lo+hi)/2;center[1]=lo[1];origin=center if key!='shell' else np.zeros(3);prims=[]
         if key in entries:
             entries[key].update(x=round(center[0],5),y=round(lo[1],5),z=round(center[2],5),size=np.round((hi-lo)[[0,2,1]],5).tolist())
+        if key in solids and key in entries:
+            ext=np.maximum(.0001,hi-lo)
+            entries[key]['solids']=[np.round(np.r_[((a+b)/2-center)[[0,2,1]]/ext[[0,2,1]],(b-a)[[0,2,1]]/ext[[0,2,1]]],5).tolist() for a,b in solids[key]]
         if key in entries and entries[key]['type'] in ('small','plant','deskLamp'):
             all_points=np.concatenate([p for group in parts.values() for p,_,_ in group])
             sole=all_points[all_points[:,1]<=lo[1]+min(.018,(hi[1]-lo[1])*.065)]
@@ -133,7 +191,17 @@ def bake(path,out,full):
             points=np.concatenate(positions).astype('<f4');norm=np.concatenate(normals).astype('<f4');ind=np.concatenate(indices).astype('<u2' if count<65536 else '<u4')
             prims.append({'attributes':{'POSITION':acc(points,'VEC3',5126),'NORMAL':acc(norm,'VEC3',5126)},'indices':acc(ind,'SCALAR',5123 if count<65536 else 5125),'material':mat})
         node={'name':key,'mesh':len(result['meshes']),'translation':origin.tolist()}
-        if key=='living-tv':
+        if key=='fixed-13':
+            # Leave clearance for the rear knob at the kitchen partition, retaining the hinge.
+            a=np.radians(4.3);x=1.154+.3135*np.cos(a);z=4.696-.3135*np.sin(a)
+            entries[key].update(x=round(x,5),z=round(z,5),angle=4.3)
+            node.update(translation=[x,float(origin[1]),z],rotation=[0,float(np.sin(a/2)),0,float(np.cos(a/2))])
+        elif key=='living-tv-screen':
+            rad=np.radians(5);dx,dz=origin[[0,2]]-[3.01213,.28599]
+            x=2.831+dx*np.cos(rad)+dz*np.sin(rad);z=.37-dx*np.sin(rad)+dz*np.cos(rad)
+            entries[key].update(x=round(x,5),z=round(z,5),angle=5)
+            node.update(translation=[x,float(origin[1]),z],rotation=[0,float(np.sin(rad/2)),0,float(np.cos(rad/2))])
+        elif key=='living-tv':
             entries[key].update(x=2.831,z=.37,angle=5)
             node['translation']=[2.831,float(origin[1]),.37]
             rad=np.radians(5)/2
@@ -149,7 +217,12 @@ def bake(path,out,full):
 if __name__=='__main__':
     cut,full,out=map(Path,sys.argv[1:4]);palette=json.loads(Path(sys.argv[4]).read_text('utf8')) if len(sys.argv)>4 else {}
     items=bake(cut,out/'home.glb',False);bake(full,out/'walls.glb',True)
-    for child,parent in {'living-plant':'living-console','bed-lamp':'bed-desk','bed-fan':'bed-desk','closet-monitor':'closet-desk','kitchen-plant':'kitchen-fridge','kitchen-hob':'fixed-1'}.items():
-        next(i for i in items if i['id']==child)['parent']=parent
+    for child,parent in {'living-plant':'living-console','bed-lamp':'bed-desk','bed-fan':'bed-desk','closet-monitor':'closet-desk','kitchen-plant':'kitchen-fridge','kitchen-hob':'fixed-1','living-tv-screen':'living-tv','living-monitor':'living-pc','living-input':'living-pc','closet-input':'closet-desk','closet-laptop-stand':'closet-desk'}.items():
+        item=next(i for i in items if i['id']==child)
+        item['parent']=parent
+        support=next(i for i in items if i['id']==parent)
+        if support.get('faces'):
+            def height(face):return support['y']+support['size'][2]*face['h']
+            face=min(support['faces'],key=lambda f:abs(height(f)-item['y']))
+            item.update(y=round(height(face)+.002,5),surfaceId=face['id'])
     (out/'home.json').write_text(json.dumps({'rooms':[dict(id=i,name=n,bounds=b,height=h) for i,n,b,h in ROOMS],'items':items},ensure_ascii=False,indent=1),'utf8')
-

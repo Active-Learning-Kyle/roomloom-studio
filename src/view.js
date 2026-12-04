@@ -248,6 +248,12 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       if (door) {
         eye.position.set(x - 0.27, 1.48, door.z - door.size[0] / 2)
         lookAt(X - 0.32, 0.13, z + 1.10)
+      } else if (doc.kind === 'sample' && active.id === 'kitchen') {
+        eye.position.set(.57,1.54,z+.10)
+        lookAt(.83,.96,Z-.24)
+      } else if (doc.kind === 'sample' && active.id === 'bed') {
+        eye.position.set(1.28,1.53,Z-.30)
+        lookAt(.80,.82,z+.20)
       } else {
         eye.position.set(x + (X - x) * 0.32, Math.min(1.58, active.height * 0.64), Z - 0.23)
         lookAt(X - (X - x) * 0.28, 1.04, z + 0.1)
@@ -461,7 +467,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     highlight(selection)
   }
   function refreshItem(i) {
-    const signature = JSON.stringify([i.asset || i.type, i.color, i.profile])
+    const signature = JSON.stringify([i.asset || i.type, i.color, i.profile, i.fixtureStyle])
     let o = nodes.get(i.id)
     if (o && cache.get(i.id) !== signature) {
       dispose(o)
@@ -477,10 +483,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
             m.material = m.material.clone()
             m.userData.shared = true
             if (i.color) m.material.color.set(i.color)
-            if (i.asset === 'living-tv') {
+            if (i.asset === 'living-tv-screen') {
               m.geometry.computeBoundingBox()
               const bounds = m.geometry.boundingBox
-              m.userData.screen = bounds.min.y > 0.50 && bounds.max.x - bounds.min.x > 0.7
+              m.userData.screen = bounds.min.y > 0.129 && bounds.max.x - bounds.min.x > 0.7
             }
             if (i.asset === 'living-rug') rugFinish(m, i.color)
           }
@@ -519,7 +525,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       !hideUpper && !hideWallFitting &&
       (mode === 'inside' || !focus || i.room === focus) &&
       (mode === 'inside' || i.mount !== 'ceiling' || selection === i.id || (mode === 'orbit' && layers.lights))
-    if (i.asset === 'living-tv') {
+    if (i.asset === 'living-tv-screen') {
       o.traverse(m => {
         if (m.userData.screen) {
           m.material.emissive.set(i.powered ? '#6794b5' : '#000000')

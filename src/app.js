@@ -225,7 +225,7 @@ function pick(id, toggle = false) {
   const i = doc.items.find((o) => o.id === id)
   if (!i || (i.fixed && !i.curtain)) return
   const action = i.curtain ? 'open' : mode !== 'inside' ? null :
-    isLamp(i) ? 'on' : i.asset === 'living-tv' ? 'powered' : null
+    isLamp(i) ? 'on' : i.asset === 'living-tv-screen' ? 'powered' : null
   if (action && !bulk && toggle) {
     selected = id
     change(() => (i[action] = !i[action]))
@@ -560,7 +560,7 @@ function inspect() {
     ),
     colorControls([i])
   )
-  if (i.asset === 'living-tv')
+  if (i.asset === 'living-tv-screen')
     box.append(button(i.powered ? '关闭电视' : '打开电视', () => change(() => (i.powered = !i.powered))))
   if (i.curtain) {
     box.append(
