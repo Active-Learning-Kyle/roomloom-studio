@@ -243,9 +243,15 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if (mode === 'inside') {
       const active = doc.rooms.find((q) => q.id === room) || doc.rooms[0]
       const [x, z, X, Z] = active.bounds
-      eye.position.set(x + (X - x) * 0.32, Math.min(1.58, active.height * 0.64), Z - 0.23)
       eye.up.set(0, 1, 0)
-      lookAt(X - (X - x) * 0.28, 1.04, z + 0.1)
+      const door = active.id === 'bath' && doc.kind === 'sample' && doc.items.find(i => i.id === 'fixed-13')
+      if (door) {
+        eye.position.set(x - 0.27, 1.48, door.z - door.size[0] / 2)
+        lookAt(X - 0.32, 0.13, z + 1.10)
+      } else {
+        eye.position.set(x + (X - x) * 0.32, Math.min(1.58, active.height * 0.64), Z - 0.23)
+        lookAt(X - (X - x) * 0.28, 1.04, z + 0.1)
+      }
     } else {
       cam.up.set(0, mode === 'plan' ? 0 : 1, mode === 'plan' ? -1 : 0)
       control.target.set(cx, mode === 'plan' ? 0 : 0.34, cz)

@@ -65,7 +65,7 @@ test('bath revision, surveyed TV and operable curtains migrate once; retain pers
   assert(validDoc(base))
   const door = base.items.find((i) => i.id === 'fixed-13')
   assert.equal(door.size[0], 0.627)
-  assert.equal(door.z, 4.556)
+  assert.equal(door.z, 4.696)
   delete d.geometryRevision
   d.items = d.items.filter((i) => !i.curtain)
   tv.x = 2.72
@@ -77,4 +77,41 @@ test('bath revision, surveyed TV and operable curtains migrate once; retain pers
   assert.equal(tv.x, 2.72)
   assert.equal(tv.angle, 25)
   assert.equal(d.items.filter((i) => i.curtain).length, 3)
+})
+
+test('doorway revision reaches existing plans once and preserves edited mats, lights and supported objects', () => {
+  const base = example()
+  const doc = structuredClone(base)
+  const get = id => doc.items.find(i => i.id === id)
+  const baseline = id => base.items.find(i => i.id === id)
+  const curb = baseline('fixed-3'), glass = baseline('fixed-6'), toilet = baseline('fixed-5')
+  const right = i => i.z + i.size[1] / 2
+  assert.ok(Math.abs(right(curb) - right(glass)) < .002)
+  assert.ok(Math.abs(toilet.z - toilet.size[1] / 2 - right(curb) - .17) < .002)
+  assert.equal(baseline('bath-rug').size[1], .47)
+  doc.geometryRevision = 3
+  Object.assign(get('bath-rug'), {x: 1.568, z: 3.607, size: [.623,.23,.012], color: '#225544'})
+  get('fixed-1').z -= .14
+  get('kitchen-hob').z -= .12 // two centimetres off centre, still on the hob counter
+  get('fixed-13').z = 4.556
+  get('light-kitchen').z -= .07
+  get('light-bath').x += .08
+  const customLight = {...get('light-bath')}
+  const edited = structuredClone(doc)
+  const editedMat = edited.items.find(i => i.id === 'bath-rug')
+  editedMat.x -= .04
+  editedMat.size[1] = .31
+  upgradeGeometry(edited, base)
+  assert.equal(editedMat.x, 1.528)
+  assert.equal(editedMat.size[1], .31)
+  upgradeGeometry(doc, base)
+  assert.deepEqual(get('bath-rug').size, baseline('bath-rug').size)
+  assert.equal(get('bath-rug').color, '#225544')
+  assert.deepEqual(get('fixed-13'), baseline('fixed-13'))
+  assert.ok(Math.abs(get('kitchen-hob').z - baseline('kitchen-hob').z - .02) < 1e-8)
+  assert.equal(get('light-kitchen').z, baseline('light-kitchen').z)
+  assert.deepEqual(get('light-bath'), customLight)
+  const once = structuredClone(doc)
+  upgradeGeometry(doc, base)
+  assert.deepEqual(doc, once)
 })

@@ -1,4 +1,4 @@
-import { overlap, centerCeilingLight } from './layout.js'
+import { overlap, centerCeilingLight, family } from './layout.js'
 import { surfacePlane, supportPoint } from './supports.js'
 function alignSampleLights(doc) {
   if (doc.lightCenterRevision === 1) return doc
@@ -15,9 +15,7 @@ function alignSampleLights(doc) {
   return doc
 }
 
-export function upgradeGeometry(doc, base) {
-  if (doc.kind !== 'sample') return doc
-  if (doc.geometryRevision === 3) return alignSampleLights(doc)
+function upgradeToRevisionThree(doc, base) {
   const originals = new Map(base.items.map((i) => [i.id, i]))
   for (const r of doc.rooms) {
     const current = base.rooms.find((o) => o.id === r.id)
@@ -69,5 +67,62 @@ export function upgradeGeometry(doc, base) {
   for (const i of base.items.filter((o) => o.curtain))
     if (!doc.items.some((o) => o.id === i.id)) doc.items.push(structuredClone(i))
   doc.geometryRevision = 3
+}
+
+const revisedFixtures = ['fixed-0', 'fixed-1', 'fixed-3', 'fixed-4', 'fixed-6', 'fixed-9', 'fixed-10', 'fixed-13']
+const near = (a, b) => Math.abs(a - b) < 0.0002
+
+function updateBathroom(doc, base) {
+  const originals = new Map(base.items.map(i => [i.id, i]))
+  const bounds = id => base.rooms.find(r => r.id === id).bounds
+  const wallShift = bounds('bath')[3] - 4.605
+  for (const room of doc.rooms) {
+    if (['bath', 'kitchen', 'hall'].includes(room.id)) room.bounds = [...bounds(room.id)]
+  }
+  for (const id of revisedFixtures) {
+    const item = doc.items.find(i => i.id === id && i.fixed)
+    if (!item) continue
+    const next = originals.get(id)
+    for (const child of doc.items.filter(i => i.parent === id)) {
+      // The sink stays put. Only the counter between its bowl and the hob gets shorter.
+      const dz = id === 'fixed-0' ? wallShift * Math.min(1, Math.max(0, (5.34 - child.z) / (5.34 - 4.745))) : next.z - item.z
+      for (const part of family(doc, child.id)) {
+        part.x += next.x - item.x
+        part.z += dz
+      }
+    }
+    Object.assign(item, {x: next.x, z: next.z, size: [...next.size]})
+    if (next.faces) item.faces = structuredClone(next.faces)
+  }
+  const mat = doc.items.find(i => i.id === 'bath-rug' && i.room === 'bath' && !i.stored)
+  if (mat && near(mat.size[1], 0.23)) {
+    const next = originals.get(mat.id)
+    mat.size[1] = next.size[1]
+    if (near(mat.x, 1.568) && near(mat.z, 3.607) && near(mat.angle || 0, 0)) {
+      mat.x = next.x
+      mat.z = next.z
+    }
+  }
+  for (const i of doc.items.filter(i => !i.fixed && !i.parent && !i.stored)) {
+    if (i.room !== 'bath' && i.room !== 'kitchen') continue
+    const rad = (i.angle || 0) * Math.PI / 180
+    const half = (Math.abs(Math.sin(rad)) * i.size[0] + Math.abs(Math.cos(rad)) * i.size[1]) / 2
+    const atBathWall = i.room === 'bath' && i.mount === 'wall' && Math.abs(i.z + half - 4.605) < 0.025
+    const atKitchenWall = i.room === 'kitchen' && ['wall', 'floor'].includes(i.mount) &&
+      i.z - half >= 4.665 && i.z - half < bounds('kitchen')[1]
+    if (atBathWall || atKitchenWall) {
+      for (const part of family(doc, i.id)) part.z += wallShift
+    } else if (i.id === 'light-' + i.room && i.mainLight) {
+      const next = originals.get(i.id)
+      if (next && near(i.x, next.x) && near(i.z, next.z - wallShift / 2)) i.z = next.z
+    }
+  }
+  doc.geometryRevision = 4
+}
+
+export function upgradeGeometry(doc, base) {
+  if (doc.kind !== 'sample') return doc
+  if (!(doc.geometryRevision >= 3)) upgradeToRevisionThree(doc, base)
+  if (doc.geometryRevision === 3) updateBathroom(doc, base)
   return alignSampleLights(doc)
 }

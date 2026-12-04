@@ -8,12 +8,12 @@ import struct
 import sys
 from pathlib import Path
 import numpy as np
-from sample_adjustments import CURTAINS, adjust_vertices
+from sample_adjustments import BATH_WALL_SHIFT, CURTAINS, adjust_vertices
 
 ROOMS = [
     ('living','客厅',[0,0,3.645,2.898],2.52), ('bed','卧室',[0,-3.12,1.635,-.1],2.7),
-    ('closet','衣帽间',[1.735,-3.12,3.645,-.1],2.7), ('hall','走廊',[.14,2.998,1,4.64],2.52),
-    ('kitchen','厨房',[.12,4.69,2.52,6.63],2.48), ('bath','卫生间',[1.1,3,2.82,4.605],2.48)]
+    ('closet','衣帽间',[1.735,-3.12,3.645,-.1],2.7), ('hall','走廊',[.14,2.998,1,round(4.64+BATH_WALL_SHIFT,3)],2.52),
+    ('kitchen','厨房',[.12,round(4.69+BATH_WALL_SHIFT,3),2.52,6.63],2.48), ('bath','卫生间',[1.1,3,2.82,round(4.605+BATH_WALL_SHIFT,3)],2.48)]
 LIVE={'rug':'rug','tv':'cabinet','piano':'cabinet','stool':'seat','pc':'table','sofa':'sofa','console':'table','device':'cabinet','lamp':'floorLamp','rack':'cabinet','narrow':'cabinet','bench':'bench','plant':'plant'}
 BED={'bed':'bed','cab':'cabinet','desk':'table','lamp':'deskLamp','fan':'small','shelf':'wallShelf','board':'art','posters':'art'}
 CLOSET={'desk':'table','ward':'cabinet','monitor':'small','chair':'seat','rail':'cabinet','mirror':'mirror','seat':'sofa','cart':'cabinet','shelves':'wallShelf'}

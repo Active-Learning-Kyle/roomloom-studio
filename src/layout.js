@@ -56,7 +56,7 @@ export function sample(data) {
   for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
   doc.lightRevision = 2
   doc.lightCenterRevision = 1
-  doc.geometryRevision = 3
+  doc.geometryRevision = 4
   return doc
 }
 

@@ -1668,11 +1668,14 @@ async function start() {
   )
   save()
   refresh()
-  scene.fit('')
-  const entryView = new URLSearchParams(location.search).get('view')
+  const entry = new URLSearchParams(location.search)
+  const entryRoom = getRoom(entry.get('room'))
+  if (entryRoom) chooseRoom(entryRoom.id)
+  else scene.fit('')
+  const entryView = entry.get('view')
   if (entryView === 'walk' || (!entryView && matchMedia('(pointer: coarse)').matches)) {
     setMode('inside')
-  }
+  } else if (entryView === 'plan') setMode('plan')
   $('#loading').hidden = true
   localizeChrome()
   $('#time').textContent = t(night ? '☾ 夜间' : '☀ 日间')
