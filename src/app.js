@@ -26,6 +26,7 @@ function chooseRoom(id){room=id;selected='';$('#browser').classList.remove('open
 function pick(id){const i=doc.items.find(o=>o.id===id);if(!i||i.fixed)return;if(mode==='inside'){if(isLamp(i)){change(()=>i.on=!i.on);say(i.name+(i.on?'已打开':'已关闭'))}return}
  selected=id;$('#browser').classList.remove('open');refresh()}
 function refresh(){if(!scene)return;if(!doc.items.some(i=>i.id===selected&&!i.stored))selected='';
+ if(night!==!!doc.night){night=!!doc.night;scene.lighting(night);$('#time').textContent=night?'☾ 夜间':'☀ 日间'}
  $('#projectName').textContent=doc.name;$('#historyBack').disabled=!past.length;$('#historyNext').disabled=!future.length;
  $('#crumb').textContent=(room?getRoom(room).name:'全屋')+'  ·  '+(mode==='inside'?'拖动环视':matchMedia('(pointer:coarse)').matches?'长按物品移动':'拖动物品移动 · 拖动空白处旋转');const rn=$('#rooms');rn.replaceChildren();for(const r of [{id:'',name:'全屋'},...doc.rooms])rn.append(button(r.name,()=>chooseRoom(r.id),room===r.id?'active':''));
  const list=doc.items.filter(i=>!i.fixed&&!i.stored&&(!room||i.room===room));$('#count').textContent=list.length+' 件';const objs=$('#objects');objs.replaceChildren();
@@ -85,7 +86,7 @@ function photo(r){const f=input('file');f.accept='image/*';const nm=input('text'
 }
 function lights(){const d=div('');for(const i of doc.items.filter(i=>isLamp(i)&&!i.stored&&(!room||i.room===room))){const row=div('listrow',el('span',i.name),button(i.on?'关灯':'开灯',()=>{change(()=>i.on=!i.on);lights()}),button(i.warm?'暖光':'白光',()=>{change(()=>i.warm=!i.warm);lights()}));d.append(row)}modal('独立灯光',d)}
 function setMode(m){mode=m;selected='';scene.setMode(m);$('#walk').hidden=m!=='inside';$('#tape').hidden=m==='inside';$('#zoomOut').hidden=$('#zoomIn').hidden=m==='inside';if(m==='inside'){measuring=false;scene.measure(false);$('#tape').classList.remove('active')}for(const b of $('#modes').children)b.classList.toggle('active',b.dataset.mode===m);refresh()}
-$('#modes').onclick=e=>{if(e.target.dataset.mode)setMode(e.target.dataset.mode)};$('#time').onclick=()=>{night=!night;scene.lighting(night);$('#time').textContent=night?'☾ 夜间':'☀ 日间'};
+$('#modes').onclick=e=>{if(e.target.dataset.mode)setMode(e.target.dataset.mode)};$('#time').onclick=()=>change(()=>doc.night=!night);
 $('#walk').onclick=e=>{if(e.target.dataset.step)scene.walk(...e.target.dataset.step.split(',').map(Number))};$('#allLights').onclick=lights;
 $('#mobileRooms').onclick=()=>$('#browser').classList.toggle('open');$('#mobileAdd').onclick=$('#library').onclick=library;$('#storage').onclick=storage;
 $('#zoomIn').onclick=()=>scene.zoom(1.22);$('#zoomOut').onclick=()=>scene.zoom(1/1.22);$('#resetView').onclick=()=>scene.fit(room);
@@ -130,7 +131,7 @@ function plans(){const nm=input('text',doc.name);nm.maxLength=60;const f=input('
  const d=div('');try{for(const k of Object.keys(localStorage).filter(k=>k.startsWith(prefix)&&k!==prefix+'active')){try{const saved=JSON.parse(localStorage.getItem(k));if(!validDoc(saved))continue;d.append(div('listrow',el('span',saved.name),button(k===prefix+current?'当前':'打开',()=>{current=k.slice(prefix.length);doc=saved;room=selected='';past.length=future.length=0;save();refresh();scene.fit('');close()})))}catch{}}}catch{}
  modal('我的方案',hint('自动保存到本机。原始示例可随时重新打开。'),label('当前方案名称',nm),div('row',button('保存名称',()=>{change(()=>doc.name=nm.value.trim()||doc.name);plans()}),button('另存为副本',()=>{newPlan({...doc,name:(nm.value.trim()||doc.name)+' 副本'});plans()})),d,
  div('row panelgroup',button('导出备份',download),button('导入备份',()=>f.click()),button('跨设备链接',share)),f,
- div('row',button('从原始示例新建',()=>{newPlan({...base,name:'原始布局 · 副本'});close();setMode('orbit')}),button('导入其他户型',floorplan)))}
+ div('row',button('从原始示例新建',()=>{newPlan({...base,name:'原始布局 · 副本'});close();setMode('orbit')}),button('导入其他户型',floorplan)),button('手机扫码打开工作室',()=>{const img=el('img');img.alt='工作室网址二维码';img.width=210;img.height=210;img.style.display='block';img.style.margin='10px auto';img.src=window.ROOMLOOM?'data:image/png;base64,'+window.ROOMLOOM['open-mobile.png']:'./open-mobile.png';modal('手机扫码打开工作室',img,hint('用相机扫码打开公开示例。要接着编辑当前布局，请在「我的方案」选择「跨设备链接」。'))}))}
 $('#plans').onclick=plans;
 async function start(){
  const data=JSON.parse(new TextDecoder().decode(await asset('home.json')));base=sample(data);let shared;

@@ -52,7 +52,9 @@ export async function view(host,onPick,onDrag,onMeasure,asset){
  const cut=await load('home.glb');for(const o of [...cut.children]){if(o.name==='shell'){cutShell=prep(o);shells.add(o)}else{templates.set(o.name,o);o.removeFromParent()}}
  function shellVisible(){if(cutShell)cutShell.visible=doc.kind==='sample'&&(mode!=='inside'||!fullShell);if(fullShell)fullShell.visible=doc.kind==='sample'&&mode==='inside'}
  function dispose(root){if(!root)return;root.traverse(o=>{if(o.isMesh){if(!o.userData.shared)o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose()}});root.removeFromParent()}
- function custom(){if(customShell)dispose(customShell);customShell=null;if(doc.kind!=='custom')return;
+ let ceilingGroup;function ceilings(){if(ceilingGroup)dispose(ceilingGroup);ceilingGroup=null;if(mode!=='inside')return;ceilingGroup=new T.Group();
+ for(const r of doc.rooms){const [x,z,X,Z]=r.bounds;const ceiling=new T.Mesh(new T.BoxGeometry(X-x,.045,Z-z),new T.MeshStandardMaterial({color:'#eeeae1',roughness:.94}));ceiling.position.set((x+X)/2,r.height+.0225,(z+Z)/2);ceiling.receiveShadow=true;ceilingGroup.add(ceiling)}shells.add(ceilingGroup)}
+ function custom(){ceilings();if(customShell)dispose(customShell);customShell=null;if(doc.kind!=='custom')return;
  customShell=new T.Group();const block=(x,y,z,w,h,d,color)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}));o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;customShell.add(o)};
  for(const r of doc.rooms){const [x,z,X,Z]=r.bounds,w=X-x,d=Z-z,h=mode==='inside'?r.height:mode==='plan'?.07:.5;block((x+X)/2,-.04,(z+Z)/2,w,.08,d,'#c9a988');
  const openings=r.openings??[{side:2,t:.5,kind:'door',width:.78}];
