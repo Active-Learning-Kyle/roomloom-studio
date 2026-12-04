@@ -1,4 +1,6 @@
 import { t, language, switchLanguage, localizeChrome } from './i18n.js'
+import { upgradeGeometry } from './sample-update.js'
+import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { roomLights, upgradeLights, setTimeOfDay } from './layout.js'
 import { view } from './view.js'
@@ -56,6 +58,7 @@ function input(type, val) {
 }
 const label = (s, control) => {
   const l = el('label', s)
+  control.setAttribute('aria-label', t(s))
   l.append(control)
   return l
 }
@@ -158,7 +161,7 @@ $('#historyBack').onclick = () => swap(past, future)
 $('#historyNext').onclick = () => swap(future, past)
 function newPlan(d) {
   current = uid()
-  doc = upgradeLights(clone(d))
+  doc = upgradeGeometry(upgradeLights(clone(d)), base)
   bulk = null
   filter = ''
   selected = ''
@@ -177,9 +180,15 @@ function chooseRoom(id) {
   refresh()
   scene.fit(id)
 }
-function pick(id) {
+function pick(id, toggle = false) {
   const i = doc.items.find((o) => o.id === id)
-  if (!i || i.fixed) return
+  if (!i || (i.fixed && !i.curtain)) return
+  if (i.curtain && !bulk && toggle) {
+    selected = id
+    change(() => (i.open = !i.open))
+    return
+  }
+  if (bulk && i.fixed) return
   if (bulk) {
     if (bulk.has(id)) bulk.delete(id)
     else bulk.add(id)
@@ -217,7 +226,9 @@ function refresh() {
   rn.replaceChildren()
   for (const r of [{ id: '', name: '全屋' }, ...doc.rooms])
     rn.append(button(r.name, () => chooseRoom(r.id), room === r.id ? 'active' : ''))
-  const all = doc.items.filter((i) => !i.fixed && !i.stored && (!room || i.room === room))
+  const all = doc.items.filter(
+    (i) => (!i.fixed || (i.curtain && !bulk)) && !i.stored && (!room || i.room === room)
+  )
   const list = all.filter((i) => !filter || category(i) === filter)
   const categorySelect = $('#category')
   categorySelect.replaceChildren(
@@ -376,7 +387,10 @@ function apply(i, o) {
         doc.items.find((it) => it.id === next.id),
         next
       )
-    if (!o.parent) delete i.parent
+    if (!o.parent) {
+      delete i.parent
+      delete i.surfaceId
+    }
   })
   return true
 }
@@ -425,6 +439,9 @@ function colorControls(i) {
   color.onchange = () => change(() => (i.color = color.value))
   return label('物品颜色', color)
 }
+function tLabel(obj, face) {
+  return t(face.label) + ' ' + Math.round(surfacePlane(obj, face.id).y * 100) + ' cm'
+}
 function lightControls(i) {
   const row = div(
     'row',
@@ -459,6 +476,13 @@ function inspect() {
         ({ top: '台面', wall: '墙面', floor: '地面', ceiling: '天花板' }[i.mount] || '')
     )
   )
+  if (i.curtain) {
+    box.lastChild.textContent = t(getRoom(i.room).name) + ' · ' + t(i.open ? '已拉开' : '已合上')
+    box.append(
+      button(i.open ? '合上窗帘' : '拉开窗帘', () => change(() => (i.open = !i.open)), 'primary')
+    )
+    return
+  }
   const fields = i.size.map((v) => {
     const n = input('number', +(v * 100).toFixed(1))
     n.step = '.1'
@@ -537,10 +561,24 @@ function inspect() {
     const targets = doc.items.filter(
       (t) => t.id !== i.id && t.room === i.room && !t.stored && surface(t)
     )
-    const s = select([['', '地面'], ...targets.map((t) => [t.id, t.name])], i.parent || '')
+    const options = targets
+      .filter((obj) => !obj.hidden)
+      .flatMap((obj) =>
+        surfaces(obj).map((f) => [
+          JSON.stringify([obj.id, f.id]),
+          t(obj.name) + ' · ' + tLabel(obj, f),
+        ])
+      )
+    const parent = targets.find((t) => t.id === i.parent)
+    const active = parent && surfacePlane(parent, i.surfaceId)
+    const s = select(
+      [['', '地面'], ...options],
+      active ? JSON.stringify([parent.id, active.id]) : ''
+    )
     s.onchange = () => {
-      const t = targets.find((t) => t.id === s.value),
-        o = findSpace(doc, i, i.room, t)
+      const [pid, face] = s.value ? JSON.parse(s.value) : []
+      const t = targets.find((t) => t.id === pid),
+        o = findSpace(doc, i, i.room, t, face)
       if (o) apply(i, o)
       else {
         say('所选位置没有足够空间')
@@ -558,7 +596,7 @@ function inspect() {
     )
   )
 }
-function dragging(phase, id, x, z, targetId) {
+function dragging(phase, id, x, z, targetId, faceId) {
   if (phase === 'begin') {
     drag = { before: clone(doc), id, changed: false }
     return
@@ -584,7 +622,7 @@ function dragging(phase, id, x, z, targetId) {
   else if (phase === 'scale') {
     o = { ...src, size: src.size.map((v) => v * x) }
     if (o.mount === 'ceiling') o.y = getRoom(o.room).height - o.size[2]
-  } else o = attach({ ...src }, getRoom(src.room), x, z, m, target, src.y)
+  } else o = attach({ ...src }, getRoom(src.room), x, z, m, target, src.y, faceId)
   const result = transform(drag.before, id, o)
   if (!Array.isArray(result)) {
     say(result)
@@ -594,12 +632,16 @@ function dragging(phase, id, x, z, targetId) {
   for (const next of result) {
     const obj = doc.items.find((i) => i.id === next.id)
     Object.assign(obj, next)
-    if (!next.parent) delete obj.parent
+    if (!next.parent) {
+      delete obj.parent
+      delete obj.surfaceId
+    }
   }
   drag.changed = true
   scene.sync(doc, base.items)
   scene.highlight(id)
-  if (target) say('放到' + target.name)
+  if (target && m === 'top')
+    say(t('放到') + t(target.name) + ' · ' + tLabel(target, surfacePlane(target, faceId)))
 }
 function add(type, roomId, props = {}) {
   const i = createItem(type, roomId, props)
@@ -691,17 +733,23 @@ function library() {
   const catalog = Object.entries(TYPES)
     .filter(([type]) => !['fixture', 'counter'].includes(type))
     .map(([type, [name, , color]]) => ({ type, name, color }))
-  for (const { type, name, asset, size } of base.items.filter((i) => category(i) === '电器')) {
-    catalog.push({ type, name, asset, size })
+  for (const { type, name, asset, size, faces, foot } of base.items.filter(
+    (i) => category(i) === '电器'
+  )) {
+    catalog.push({ type, name, asset, size, faces, foot })
   }
   const choose = select([['', '全部分类'], ...categories.map((c) => [c, c])], '')
   function populate() {
     grid.replaceChildren()
     for (const entry of catalog) {
       if (choose.value && category(entry) !== choose.value) continue
-      const { type, name, color, asset, size } = entry
+      const { type, name, color, asset, size, faces, foot } = entry
       const b = button('', () =>
-        add(type, r.value, asset ? { name, asset, size: [...size], color: undefined } : {})
+        add(
+          type,
+          r.value,
+          asset ? { name, asset, size: [...size], faces, foot, color: undefined } : {}
+        )
       )
       const s = el('i')
       s.className = 'swatch'
@@ -880,9 +928,12 @@ $('#tape').onclick = () => {
 }
 window.addEventListener('keydown', (e) => {
   if (D.open || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+  const key = e.key.toLowerCase()
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
     e.preventDefault()
-    e.shiftKey ? swap(future, past) : swap(past, future)
+    if (key === 'y' || e.shiftKey) swap(future, past)
+    else swap(past, future)
+    return
   }
   if (
     mode === 'inside' &&
@@ -1354,7 +1405,7 @@ function plans() {
             el('span', saved.named ? saved.name : t(saved.name)),
             button(k === prefix + current ? '当前' : '打开', () => {
               current = k.slice(prefix.length)
-              doc = upgradeLights(saved)
+              doc = upgradeGeometry(upgradeLights(saved), base)
               filter = ''
               bulk = null
               room = selected = ''
@@ -1461,7 +1512,7 @@ async function start() {
     current = uid()
     doc = clone(base)
   }
-  upgradeLights(doc)
+  upgradeGeometry(upgradeLights(doc), base)
   scene = await view(
     $('#stage'),
     pick,

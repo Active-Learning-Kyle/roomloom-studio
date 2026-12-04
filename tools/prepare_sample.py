@@ -8,11 +8,12 @@ import struct
 import sys
 from pathlib import Path
 import numpy as np
+from sample_adjustments import CURTAINS, adjust_vertices
 
 ROOMS = [
     ('living','客厅',[0,0,3.645,2.898],2.52), ('bed','卧室',[0,-3.12,1.635,-.1],2.7),
-    ('closet','衣帽间',[1.735,-3.12,3.645,-.1],2.7), ('hall','走廊',[.14,2.998,1,4.48],2.52),
-    ('kitchen','厨房',[.12,4.53,2.52,6.47],2.48), ('bath','卫生间',[1.1,3,2.82,4.445],2.48)]
+    ('closet','衣帽间',[1.735,-3.12,3.645,-.1],2.7), ('hall','走廊',[.14,2.998,1,4.64],2.52),
+    ('kitchen','厨房',[.12,4.69,2.52,6.63],2.48), ('bath','卫生间',[1.1,3,2.82,4.605],2.48)]
 LIVE={'rug':'rug','tv':'cabinet','piano':'cabinet','stool':'seat','pc':'table','sofa':'sofa','console':'table','device':'cabinet','lamp':'floorLamp','rack':'cabinet','narrow':'cabinet','bench':'bench','plant':'plant'}
 BED={'bed':'bed','cab':'cabinet','desk':'table','lamp':'deskLamp','fan':'small','shelf':'wallShelf','board':'art','posters':'art'}
 CLOSET={'desk':'table','ward':'cabinet','monitor':'small','chair':'seat','rail':'cabinet','mirror':'mirror','seat':'sofa','cart':'cabinet','shelves':'wallShelf'}
@@ -32,13 +33,19 @@ def matrix(n):
     m=np.eye(4);m[:3,:3]=r@np.diag(n.get('scale',[1,1,1]));m[:3,3]=n.get('translation',[0,0,0]);return m
 def pad(b,fill=b'\0'):return b+fill*((-len(b))%4)
 def bake(path,out,full):
-    data=path.read_bytes(); length=struct.unpack_from('<I',data,12)[0];j=json.loads(data[20:20+length]);binary=data[28+length:];batches={};entries={};mins={};maxs={}
+    data=path.read_bytes(); length=struct.unpack_from('<I',data,12)[0];j=json.loads(data[20:20+length]);binary=data[28+length:];batches={};entries={};mins={};maxs={};planes={}
     def read(i):
         a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];dt=np.dtype({5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]);n={'VEC3':3,'SCALAR':1}[a['type']]
         return np.ndarray((a['count'],n),dtype=dt,buffer=binary,offset=v.get('byteOffset',0)+a.get('byteOffset',0),strides=(v.get('byteStride',n*dt.itemsize),dt.itemsize))
     def visit(i,m,key='shell'):
         n=j['nodes'][i];name=n.get('name','');m=m@matrix(n);obj=classify(n)
-        if obj:
+        panel='走廊门上亮子 · 可见色块'
+        if name in (panel,panel+'.001'):return
+        curtain=CURTAINS.get(name.split('.')[0])
+        if curtain:
+            if full:return
+            room,label=curtain;key=room+'-curtain';entries[key]=dict(id=key,room=room,type='fixture',name=label,fixed=True,curtain=True)
+        elif obj:
             if full:return
             room,id,typ=obj;key=room+'-'+id;entries[key]=dict(id=key,room=room,type=typ,name=name.split(' · ')[-1])
         elif name in FIXED:
@@ -47,9 +54,22 @@ def bake(path,out,full):
             for p in j['meshes'][n['mesh']]['primitives']:
                 if p.get('mode',4)!=4:continue
                 pos=read(p['attributes']['POSITION'])@m[:3,:3].T+m[:3,3]
+                adjust_vertices(pos,name,key)
                 normal=read(p['attributes']['NORMAL'])@np.linalg.pinv(m[:3,:3]);normal/=np.maximum(np.linalg.norm(normal,axis=1)[:,None],1e-9)
                 idx=read(p['indices']).ravel() if 'indices' in p else np.arange(len(pos))
                 if np.linalg.det(m[:3,:3])<0:idx=idx.reshape(-1,3)[:,[0,2,1]].ravel()
+                candidate=entries.get(key,{})
+                if key!='living-console' and (candidate.get('type') in ('table','cabinet','seat','sofa','bench','wallShelf','counter') or key=='fixed-0'):
+                    triangles=pos[idx.reshape(-1,3)]
+                    normals=np.cross(triangles[:,1]-triangles[:,0],triangles[:,2]-triangles[:,0])
+                    flat=(normals[:,1]>1e-7)&(normals[:,1]>.99*np.linalg.norm(normals,axis=1))&(np.ptp(triangles[:,:,1],axis=1)<.002)
+                    level=np.round(triangles[:,0,1],3)
+                    for elevation in np.unique(level[flat]):
+                        mask=flat&(level==elevation)
+                        points=triangles[mask].reshape(-1,3);lo=points.min(axis=0);hi=points.max(axis=0)
+                        w,d=(hi-lo)[[0,2]];area=normals[mask,1].sum()/2
+                        if min(w,d)>.115 and area>.023 and area>.60*w*d:
+                            planes.setdefault(key,[]).append((area,lo,hi))
                 batches.setdefault(key,{}).setdefault(p.get('material',0),[]).append((pos,normal,idx));mins[key]=np.minimum(mins.get(key,np.inf),pos.min(axis=0));maxs[key]=np.maximum(maxs.get(key,-np.inf),pos.max(axis=0))
         for k in n.get('children',[]):visit(k,m,key)
     for i in j['scenes'][j.get('scene',0)]['nodes']:visit(i,np.eye(4))
@@ -59,6 +79,9 @@ def bake(path,out,full):
         if 'baseColorFactor' not in p and src.get('name') in palette:
             m['pbrMetallicRoughness']['baseColorFactor']=palette[src['name']]
         if 'alphaMode' in src:m['alphaMode']=src['alphaMode']
+        if src.get('name')=='亮子插片2':
+            m.update(alphaMode='OPAQUE',doubleSided=True)
+            m['pbrMetallicRoughness'].update(baseColorFactor=[.59,.60,.55,1],roughnessFactor=.42,metallicFactor=.04)
         mats.append(m)
     result={'asset':{'version':'2.0','generator':'Roomloom'},'scenes':[{'nodes':[]}],'scene':0,'nodes':[],'meshes':[],'materials':mats,'bufferViews':[],'accessors':[]};buf=bytearray()
     def acc(array,typ,component):
@@ -69,12 +92,42 @@ def bake(path,out,full):
         lo,hi=mins[key],maxs[key];center=(lo+hi)/2;center[1]=lo[1];origin=center if key!='shell' else np.zeros(3);prims=[]
         if key in entries:
             entries[key].update(x=round(center[0],5),y=round(lo[1],5),z=round(center[2],5),size=np.round((hi-lo)[[0,2,1]],5).tolist())
+        if key in entries and entries[key]['type'] in ('small','plant','deskLamp'):
+            all_points=np.concatenate([p for group in parts.values() for p,_,_ in group])
+            sole=all_points[all_points[:,1]<=lo[1]+min(.018,(hi[1]-lo[1])*.065)]
+            a,b=sole.min(axis=0),sole.max(axis=0)
+            extent=np.maximum(.0001,hi-lo)
+            mid=((a+b)/2-center)/extent
+            entries[key]['foot']=[round(v,5) for v in (mid[0],mid[2],(b[0]-a[0])/extent[0],(b[2]-a[2])/extent[2])]
+        if key in planes and key in entries:
+            selected=[]
+            for area,a,b in sorted(planes[key],key=lambda v:v[0],reverse=True):
+                if b[1]-lo[1]<min(.12,.48*(hi[1]-lo[1])):continue
+                if any(abs(b[1]-f[2][1])<.032 for f in selected):continue
+                selected.append((area,a,b))
+                if len(selected)>=4:break
+            faces=[]
+            for k,(_,a,b) in enumerate(sorted(selected,key=lambda f:f[2][1])):
+                rel=((a+b)/2-center)/np.maximum(hi-lo,.001);span=(b-a)/np.maximum(hi-lo,.001)
+                faces.append(dict(id='face'+str(k),label='台面',x=round(rel[0],5),z=round(rel[2],5),w=round(span[0],5),d=round(span[2],5),h=round((b[1]-lo[1])/(hi[1]-lo[1]),5)))
+            if faces:entries[key]['faces']=faces
         for mat,lists in parts.items():
             positions=[];normals=[];indices=[];count=0
             for pos,norm,idx in lists:positions.append(pos-origin);normals.append(norm);indices.append(idx.astype('uint32')+count);count+=len(pos)
             points=np.concatenate(positions).astype('<f4');norm=np.concatenate(normals).astype('<f4');ind=np.concatenate(indices).astype('<u2' if count<65536 else '<u4')
             prims.append({'attributes':{'POSITION':acc(points,'VEC3',5126),'NORMAL':acc(norm,'VEC3',5126)},'indices':acc(ind,'SCALAR',5123 if count<65536 else 5125),'material':mat})
-        result['scenes'][0]['nodes'].append(len(result['nodes']));result['nodes'].append({'name':key,'mesh':len(result['meshes']),'translation':origin.tolist()});result['meshes'].append({'primitives':prims})
+        node={'name':key,'mesh':len(result['meshes']),'translation':origin.tolist()}
+        if key=='living-tv':
+            entries[key].update(x=2.831,z=.37,angle=5)
+            node['translation']=[2.831,float(origin[1]),.37]
+            rad=np.radians(5)/2
+            node['rotation']=[0,float(np.sin(rad)),0,float(np.cos(rad))]
+        elif key=='living-plant':
+            entries[key].update(y=.9385,z=2.70,surfaceId='shelf')
+            node['translation']=[float(origin[0]),.9385,2.70]
+        result['scenes'][0]['nodes'].append(len(result['nodes']))
+        result['nodes'].append(node)
+        result['meshes'].append({'primitives':prims})
     result['buffers']=[{'byteLength':len(buf)}];header=pad(json.dumps(result,separators=(',',':')).encode(),b' ');out.write_bytes(struct.pack('<4sIIII','glTF'.encode(),2,28+len(buf)+len(header),len(header),0x4e4f534a)+header+struct.pack('<II',len(buf),0x004e4942)+buf)
     return list(entries.values())
 if __name__=='__main__':

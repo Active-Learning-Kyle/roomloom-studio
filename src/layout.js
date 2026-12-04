@@ -1,4 +1,6 @@
 // Coordinates are in metres. X and Z lie on the floor; Y is vertical.
+import { surfaces, surface, surfacePlane, supportPoint } from './supports.js'
+export { surfaces, surface, surfacePlane } from './supports.js'
 export const TYPES = {
   table: ['书桌', [1.05, 0.55, 0.74], '#b88e64'],
   seat: ['椅子', [0.44, 0.46, 0.82], '#718277'],
@@ -26,7 +28,6 @@ export function mounts(t) {
   if (['small', 'plant', 'deskLamp'].includes(t)) return ['floor', 'top']
   return ['floor']
 }
-export const surface = (i) => ['table', 'cabinet', 'bench', 'wallShelf', 'counter'].includes(i.type)
 export const uid = () =>
   crypto.randomUUID?.() || 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2)
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
@@ -38,14 +39,23 @@ export function sample(data) {
   for (const i of doc.items) {
     Object.assign(i, {
       asset: i.id,
-      angle: 0,
+      angle: i.angle || 0,
       stored: false,
       mount: i.parent ? 'top' : mounts(i.type)[0],
     })
+    if (i.curtain) i.open = i.id === 'living-curtain'
     if (isLamp(i)) Object.assign(i, { on: false, warm: true })
+  }
+  for (const i of doc.items.filter((i) => i.parent && !i.surfaceId)) {
+    const p = doc.items.find((o) => o.id === i.parent)
+    if (p?.faces?.length)
+      i.surfaceId = p.faces.reduce((a, b) =>
+        Math.abs(surfaceY(p, a.id) - i.y) < Math.abs(surfaceY(p, b.id) - i.y) ? a : b
+      ).id
   }
   for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
   doc.lightRevision = 2
+  doc.geometryRevision = 3
   return doc
 }
 
@@ -123,7 +133,7 @@ export function corners(i) {
     [-w, d],
   ].map(([x, z]) => [i.x + (c * x + s * z) / 2, i.z + (-s * x + c * z) / 2])
 }
-function overlap(a, b) {
+export function overlap(a, b) {
   const A = corners(a),
     B = corners(b)
   for (const p of [A, B])
@@ -152,39 +162,54 @@ export function family(doc, id) {
   }
   return doc.items.filter((i) => seen.has(i.id))
 }
-export function surfaceY(i) {
-  const ratios = {
-    'living-console': 0.8,
-    'living-pc': 0.64,
-    'closet-desk': 0.887,
-    'bed-desk': 0.87,
-    'fixed-1': 0.922,
-    'fixed-2': 0.96,
-  }
-  return i.y + i.size[2] * (ratios[i.asset] || 1)
+export function surfaceY(i, id) {
+  return surfacePlane(i, id)?.y ?? i.y + i.size[2]
 }
-export function fits(doc, i, ignore = new Set()) {
+// Keep saved positions floor-relative. Every child inherits the same rug lift as its furniture.
+export function rugLifts(doc) {
+  const layers = doc.items.filter((i) => i.type === 'rug' && !i.stored && !i.hidden)
+  const lifts = new Map(),
+    byId = new Map(doc.items.map((i) => [i.id, i]))
+  function lift(i) {
+    if (lifts.has(i.id)) return lifts.get(i.id)
+    let value = 0
+    if (!i.stored && !i.fixed && i.type !== 'rug') {
+      if (i.parent && byId.has(i.parent)) value = lift(byId.get(i.parent))
+      else if (i.mount === 'floor') {
+        for (const rug of layers)
+          if (rug.room === i.room && overlap(i, rug))
+            value = Math.max(value, rug.y + rug.size[2] - i.y)
+      }
+    }
+    lifts.set(i.id, value)
+    return value
+  }
+  doc.items.forEach(lift)
+  return lifts
+}
+export function fits(doc, i, ignore = new Set(), previous = doc) {
   const r = doc.rooms.find((r) => r.id === i.room)
   if (!r) return '请选择房间'
   const [l, n, h, s] = r.bounds
-  if (i.y < -0.007 || i.y + i.size[2] > r.height + 0.003) return '高度超过地面或天花板'
+  const projected = { ...doc, items: doc.items.filter((o) => o.id !== i.id).concat(i) }
+  const lifts = rugLifts(projected),
+    physicalY = i.y + lifts.get(i.id)
+  if (i.y < -0.007 || physicalY + i.size[2] > r.height + 0.003) return '高度超过地面或天花板'
   if (corners(i).some(([x, z]) => x < l - 0.003 || x > h + 0.003 || z < n - 0.003 || z > s + 0.003))
     return '物品超出房间边界'
   if (!mounts(i.type).includes(i.mount) && !i.fixed) return '这种物品不支持这个安装面'
   if (i.mount === 'top') {
     const p = doc.items.find((p) => p.id === i.parent && !p.stored && p.room === i.room)
     if (!p || !surface(p)) return '请选择承托台面'
-    const a = ((p.angle || 0) * Math.PI) / 180,
-      c = Math.cos(a),
-      sn = Math.sin(a)
-    if (
-      corners(i).some(
-        ([x, z]) =>
-          Math.abs(c * (x - p.x) - sn * (z - p.z)) > p.size[0] / 2 + 0.003 ||
-          Math.abs(sn * (x - p.x) + c * (z - p.z)) > p.size[1] / 2 + 0.003
-      )
-    )
+    const plane = surfacePlane(p, i.surfaceId),
+      centered = supportPoint(i, plane, i.x, i.z)
+    if (!centered || Math.hypot(centered.x - i.x, centered.z - i.z) > 0.004)
       return '物品超出台面边缘'
+    for (const f of surfaces(p)) {
+      const upper = surfacePlane(p, f.id)
+      if (upper.y <= plane.y + 0.03 || upper.y > i.y + i.size[2] + 0.01) continue
+      if (overlap(i, { ...upper, size: [upper.w, upper.d, 0.02] })) return '物品碰到上层搁板'
+    }
   }
   for (const o of doc.items) {
     if (
@@ -193,20 +218,58 @@ export function fits(doc, i, ignore = new Set()) {
       o.parent === i.id ||
       ignore.has(o.id) ||
       o.stored ||
+      o.curtain ||
       o.room !== i.room
     )
       continue
     if ((o.type === 'rug') !== (i.type === 'rug')) continue
-    if (Math.min(i.y + i.size[2], o.y + o.size[2]) - Math.max(i.y, o.y) <= 0.006) continue
+    const oy = o.y + (lifts.get(o.id) || 0)
+    if (Math.min(physicalY + i.size[2], oy + o.size[2]) - Math.max(physicalY, oy) <= 0.006) continue
     if (overlap(i, o)) return '碰到' + o.name
+  }
+  if (i.type === 'rug') {
+    const before = rugLifts(previous)
+    for (const o of projected.items) {
+      const delta = lifts.get(o.id)
+      if (o.room !== i.room || o.stored || !delta) continue
+      if (o.y + delta + o.size[2] > r.height + 0.003) return '高度超过地面或天花板'
+      if (delta <= (before.get(o.id) || 0) + 0.001) continue
+      for (const obstacle of projected.items) {
+        if (
+          obstacle.room !== o.room ||
+          obstacle.stored ||
+          obstacle.type === 'rug' ||
+          obstacle.curtain ||
+          obstacle === o ||
+          o.parent === obstacle.id ||
+          obstacle.parent === o.id
+        )
+          continue
+        if (
+          (lifts.get(obstacle.id) || 0) - (before.get(obstacle.id) || 0) >=
+          delta - (before.get(o.id) || 0) - 0.001
+        )
+          continue
+        const separation = (map) =>
+          Math.min(
+            o.y + (map.get(o.id) || 0) + o.size[2],
+            obstacle.y + (map.get(obstacle.id) || 0) + obstacle.size[2]
+          ) - Math.max(o.y + (map.get(o.id) || 0), obstacle.y + (map.get(obstacle.id) || 0))
+        // Installation raises furniture. Only reject a newly introduced vertical collision.
+        // Overlapping floor footprints may already share an envelope (e.g. a lamp beside a sofa).
+        if (separation(before) <= 0.006 && separation(lifts) > 0.006 && overlap(o, obstacle))
+          return '碰到' + obstacle.name
+      }
+    }
   }
   return ''
 }
-export function attach(i, room, x, z, mount, target, alt) {
+export function attach(i, room, x, z, mount, target, alt, surfaceId) {
   const [l, n, r, s] = room.bounds
   i.x = x
   i.z = z
   i.mount = mount
+  delete i.surfaceId
   delete i.parent
   if (mount === 'wall') {
     const sides = [z - n, r - x, s - z, x - l]
@@ -221,11 +284,16 @@ export function attach(i, room, x, z, mount, target, alt) {
     i.y = clamp(alt ?? i.y ?? 1.15, 0, Math.max(0, room.height - i.size[2]))
   } else if (mount === 'ceiling') i.y = room.height - i.size[2]
   else if (mount === 'top' && target) {
-    i.y = surfaceY(target) + 0.002
+    const plane = surfacePlane(target, surfaceId)
+    if (!plane) return i
+    const spot = supportPoint(i, plane, x, z)
+    if (spot) Object.assign(i, spot)
+    i.surfaceId = plane.id
+    i.y = plane.y + 0.002
     i.parent = target.id
   } else {
     i.mount = 'floor'
-    i.y = i.type === 'rug' ? 0.005 : 0.02
+    i.y = i.type === 'rug' ? 0.005 : 0.006
   }
   const pts = corners(i),
     xx = pts.map((p) => p[0] - i.x),
@@ -248,7 +316,12 @@ export function transform(doc, id, proposal) {
       ...i,
       x: proposal.x + c * dx + s * dz,
       z: proposal.z - s * dx + c * dz,
-      y: i.y + proposal.y - old.y + surfaceY({ ...proposal, y: 0 }) - surfaceY({ ...old, y: 0 }),
+      y:
+        i.y +
+        proposal.y -
+        old.y +
+        surfaceY({ ...proposal, y: 0 }, i.surfaceId) -
+        surfaceY({ ...old, y: 0 }, i.surfaceId),
       angle: i.angle + proposal.angle - old.angle,
       room: proposal.room,
       stored: proposal.stored,
@@ -257,20 +330,21 @@ export function transform(doc, id, proposal) {
   const map = new Map(changes.map((i) => [i.id, i]))
   const projected = { ...doc, items: doc.items.map((i) => map.get(i.id) || i) }
   for (const i of changes) {
-    const err = fits(projected, i)
+    const err = fits(projected, i, undefined, doc)
     if (err) return err
   }
   return changes
 }
-export function findSpace(doc, i, room, target = null) {
+export function findSpace(doc, i, room, target = null, surfaceId) {
   const r = doc.rooms.find((r) => r.id === room),
     m = target ? 'top' : mounts(i.type)[0],
     [l, n, h, s] = r.bounds
   const source = { ...i, room, stored: false },
-    x = target?.x ?? (l + h) / 2,
-    z = target?.z ?? (n + s) / 2
+    plane = target && surfacePlane(target, surfaceId),
+    x = plane?.x ?? (l + h) / 2,
+    z = plane?.z ?? (n + s) / 2
   const tryAt = (xx, zz) => {
-    const o = attach({ ...source }, r, xx, zz, m, target, 1.15)
+    const o = attach({ ...source }, r, xx, zz, m, target, 1.15, surfaceId)
     if (doc.items.some((it) => it.id === i.id))
       return Array.isArray(transform(doc, i.id, o)) ? o : null
     return fits(doc, o) ? null : o
@@ -368,7 +442,30 @@ export function validDoc(d) {
       !Array.isArray(i.size) ||
       i.size.length !== 3 ||
       !i.size.every((v) => number(v) && v > 0) ||
-      ![i.x, i.y, i.z, i.angle].every(number) ||
+      (![i.x, i.y, i.z].every(number) || !Number.isFinite(i.angle)) ||
+      (i.foot !== undefined &&
+        (!Array.isArray(i.foot) ||
+          i.foot.length !== 4 ||
+          !i.foot.every(number) ||
+          i.foot.slice(2).some((v) => v < 0 || v > 1.01))) ||
+      (i.faces !== undefined &&
+        (!Array.isArray(i.faces) ||
+          i.faces.length > 16 ||
+          !i.faces.every(
+            (f) =>
+              f &&
+              typeof f.id === 'string' &&
+              typeof f.label === 'string' &&
+              [f.x, f.z, f.w, f.d, f.h].every(number) &&
+              f.w > 0 &&
+              f.d > 0 &&
+              f.w <= 1.01 &&
+              f.d <= 1.01 &&
+              f.h >= 0 &&
+              f.h <= 1.01 &&
+              Math.abs(f.x) <= 0.51 &&
+              Math.abs(f.z) <= 0.51
+          ))) ||
       (i.profile &&
         (!Array.isArray(i.profile) ||
           i.profile.length > 128 ||

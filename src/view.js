@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { model } from './models.js'
 import { rugFinish } from './weave.js'
-import { isLamp, surface, clamp } from './layout.js'
+import { isLamp, surface, surfaces, surfacePlane, rugLifts, clamp } from './layout.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -83,12 +83,13 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   for (const [action, text] of [
     ['rotate', '旋转'],
     ['scale', '缩放'],
+    ['move', '移动'],
   ]) {
     const b = document.createElement('button')
     b.type = 'button'
-    b.title = '拖动以' + text + '家具'
+    b.title = action === 'move' ? '拖动地毯' : '拖动以' + text + '家具'
     b.ariaLabel = b.title
-    b.textContent = action === 'rotate' ? '⟳' : '⤢'
+    b.textContent = action === 'rotate' ? '⟳' : action === 'move' ? '✥' : '⤢'
     handles.append(b)
     grips.push(b)
     b.style.touchAction = 'none'
@@ -103,6 +104,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         cy = rect.top + ((1 - p.y) * rect.height) / 2
       start = {
         id: i.id,
+        planeY: i.y,
+        grab: action === 'move' ? point(e, i.y) : null,
+        originalX: i.x,
+        originalZ: i.z,
         cx,
         cy,
         x: e.clientX,
@@ -117,6 +122,18 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     b.onpointermove = (e) => {
       if (!start) return
       const { id, cx, cy, a, r } = start
+      if (action === 'move') {
+        const p = point(e, start.planeY)
+        if (p && start.grab)
+          onDrag(
+            'move',
+            id,
+            start.originalX + p.x - start.grab.x,
+            start.originalZ + p.z - start.grab.z,
+            null
+          )
+        return
+      }
       const angle = (-(Math.atan2(e.clientY - cy, e.clientX - cx) - a) * 180) / Math.PI
       const factor = clamp(Math.hypot(e.clientX - cx, e.clientY - cy) / r, 0.15, 5)
       onDrag(action, id, action === 'rotate' ? angle : factor)
@@ -133,7 +150,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   function placeHandles() {
     const o = nodes.get(selection),
       i = doc?.items.find((x) => x.id === selection)
-    handles.hidden = !o || !o.visible || !i
+    handles.hidden = !o || !o.visible || !i || i.fixed
     if (handles.hidden) return
     const bb = new T.Box3().setFromObject(o),
       pts = []
@@ -152,6 +169,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       x = clamp(((1 + Math.max(...pts.map((p) => p.x))) * w) / 2 + 10, 24, w - 24),
       y = clamp(((1 - Math.max(...pts.map((p) => p.y))) * h) / 2, 55, h - 100)
     grips[0].hidden = i.mount === 'wall'
+    grips[2].hidden = i.type !== 'rug'
     grips.forEach((b, k) => {
       b.style.left = x + 'px'
       b.style.top = y + k * 34 + 'px'
@@ -426,9 +444,22 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     const orig = templates.has(i.asset) ? originals.get(i.asset) : null
     const [w, d, h] = orig?.size || [1, 1, 1]
-    o.position.set(i.x, i.y, i.z)
+    o.position.set(i.x, i.y + (lifts.get(i.id) || 0), i.z)
     o.rotation.y = (i.angle * Math.PI) / 180
     o.scale.set(i.size[0] / w, i.size[2] / h, i.size[1] / d)
+    if (i.curtain) {
+      const isLiving = i.asset === 'living-curtain'
+      const width = i.open
+        ? isLiving
+          ? i.size[0]
+          : Math.min(i.size[0], 0.3)
+        : isLiving
+          ? 1.326
+          : i.size[0]
+      const actual = i.open === undefined && isLiving ? i.size[0] : width
+      o.scale.x = actual / w
+      o.position.x = i.x + (i.size[0] - actual) / 2
+    }
     const hideUpper = i.fixed && i.y > 1.12 && mode !== 'inside'
     o.visible =
       !i.stored &&
@@ -449,7 +480,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       light.intensity = i.type === 'ceilingLamp' ? 13 : 5
       light.distance = i.type === 'ceilingLamp' ? 5 : 2.8
       light.decay = 2
-      light.position.set(i.x, i.mount === 'ceiling' ? i.y - 0.09 : i.y + i.size[2] * 0.8, i.z)
+      light.position.set(
+        i.x,
+        i.mount === 'ceiling' ? i.y - 0.09 : i.y + (lifts.get(i.id) || 0) + i.size[2] * 0.8,
+        i.z
+      )
       o.traverse((m) => {
         if (m.isMesh && m.material.emissive) {
           m.material.emissive.copy(light.color)
@@ -458,9 +493,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       })
     }
   }
-  let originals = new Map()
+  let originals = new Map(),
+    lifts = new Map()
   function sync(d, original) {
     doc = d
+    lifts = rugLifts(doc)
     if (original) originals = new Map(original.map((i) => [i.id, i]))
     const ids = new Set(d.items.map((i) => i.id))
     for (const [id, o] of nodes) {
@@ -542,16 +579,41 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     return ray.intersectObjects(arr, true)
   }
   function objects(e) {
-    return hits(
+    const intersections = hits(
       e,
       [...nodes.values()].filter((o) => o.visible)
     )
       .map((hit) => {
         let a = hit.object
         while (a && !a.userData.item) a = a.parent
-        return { id: a?.userData.item, p: hit.point }
+        return {
+          id: a?.userData.item,
+          distance: hit.distance,
+          p: hit.point,
+          up:
+            hit.face?.normal
+              .clone()
+              .applyNormalMatrix(new T.Matrix3().getNormalMatrix(hit.object.matrixWorld)).y || 0,
+        }
       })
       .filter((h) => h.id)
+    // In plan view a vertical fold can be narrower than a pixel. Pick its rail span.
+    if (mode === 'plan') {
+      for (const item of doc.items.filter((item) => item.curtain)) {
+        const cloth = nodes.get(item.id)
+        if (!cloth?.visible) continue
+        const bounds = new T.Box3().setFromObject(cloth)
+        bounds.expandByVector(V(0.012, 0, 0.025))
+        const point = ray.ray.intersectBox(bounds, V())
+        if (point) {
+          intersections.push({
+            id: item.id, p: point, distance: ray.ray.origin.distanceTo(point), up: 0,
+          })
+        }
+      }
+      intersections.sort((a, b) => a.distance - b.distance)
+    }
+    return intersections
   }
   function point(e, y) {
     hits(e, [])
@@ -634,12 +696,23 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const i = press.obj
     let p = point(e, i.mount === 'ceiling' ? i.y : 0)
     const hs = objects(e)
-    const hit = hs.find(
-      (h) =>
-        h.id !== i.id && doc.items.some((a) => a.id === h.id && a.room === i.room && surface(a))
-    )
-    if (hit && ['plant', 'small', 'deskLamp'].includes(i.type)) {
-      onDrag('move', i.id, hit.p.x, hit.p.z, hit.id)
+    let support
+    if (['plant', 'small', 'deskLamp'].includes(i.type)) {
+      for (const h of hs) {
+        if (h.id === i.id) continue
+        const t = doc.items.find((a) => a.id === h.id && a.room === i.room && !a.hidden)
+        if (!t || !surface(t) || h.up < 0.8) continue
+        const face = surfaces(t).find(
+          (f) => Math.abs(surfacePlane(t, f.id).y + (lifts.get(t.id) || 0) - h.p.y) < 0.035
+        )
+        if (face) {
+          support = { h, face }
+          break
+        }
+      }
+    }
+    if (support) {
+      onDrag('move', i.id, support.h.p.x, support.h.p.z, support.h.id, support.face.id)
     } else {
       p = point(e, i.mount === 'floor' ? i.y : 0) || p
       if (p) onDrag('move', i.id, p.x + press.dx, p.z + press.dz, null)
@@ -673,7 +746,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
           paint()
         }
       }
-    } else if (!press.moved && press.id) onPick(press.id)
+    } else if (!press.moved && press.id) onPick(press.id, true)
     cancel(false)
   }
   cv.addEventListener('pointerdown', down, true)

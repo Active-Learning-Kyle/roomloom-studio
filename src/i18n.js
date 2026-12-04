@@ -1,4 +1,17 @@
 const english = {
+  拖动地毯: 'Drag rug',
+  合上窗帘: 'Close curtain',
+  拉开窗帘: 'Open curtain',
+  已拉开: 'Open',
+  已合上: 'Closed',
+  客厅窗帘: 'Living room curtain',
+  卧室窗帘: 'Bedroom curtain',
+  衣帽间窗帘: 'Dressing room curtain',
+  桌面: 'Tabletop',
+  上层搁板: 'Raised shelf',
+  放到: 'Place on ',
+  物品碰到上层搁板: 'Object intersects the shelf above',
+  '重做 Ctrl+Y / Ctrl+Shift+Z': 'Redo Ctrl+Y / Ctrl+Shift+Z',
   白光主灯: 'Main lights',
   只留暖光小灯: 'Warm lamps only',
   空间: 'Spaces',
@@ -329,7 +342,8 @@ export function localizeChrome() {
       v = {}
       for (const k of ['title', 'aria-label']) if (e.hasAttribute(k)) v[k] = e.getAttribute(k)
       if (
-        e.matches('button,h1,h2,#loading') && !e.children.length &&
+        e.matches('button,h1,h2,#loading') &&
+        !e.children.length &&
         !['projectName', 'historyBack', 'historyNext', 'batchToggle', 'language', 'time'].includes(
           e.id
         )
