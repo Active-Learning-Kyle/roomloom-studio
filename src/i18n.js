@@ -1,4 +1,6 @@
 const english = {
+  物品清单: 'Object list', 清单: 'List',
+  编辑工具: 'Editor tools', 切换到日间: 'Switch to day', 切换到夜间: 'Switch to night',
   进入全屏: 'Enter fullscreen', 退出全屏: 'Exit fullscreen',
   物品: 'Objects', 属性: 'Details', 移动摇杆: 'Movement joystick',
   收起物品: 'Close object tray', 漫游工具: 'Walk tools', 视图与设置: 'Views and settings',
@@ -387,9 +389,9 @@ export function localizeChrome() {
   document.documentElement.lang = locale === 'en' ? 'en' : 'zh-Hans'
   document.title = 'Roomloom · ' + t('家居布局工作室')
   for (const e of document.querySelectorAll(
-    'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button,#walk button,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
+    'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button, #walk button,#trayList,#walkOptions,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
   )) {
-    if (e.id === 'fullscreen') continue
+    if (['fullscreen', 'time'].includes(e.id)) continue
     let v = originals.get(e)
     if (!v) {
       v = {}

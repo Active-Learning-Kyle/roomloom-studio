@@ -482,7 +482,7 @@ input[type='file'] {
     display: none;
   }
 }
-@media (max-width: 680px) {
+@media (max-width: 820px) {
   header {
     height: 49px;
     padding: 0 9px;
@@ -722,7 +722,7 @@ header #planRename {
 .moreSettings > button {
   margin: 6px 6px 0 0;
 }
-@media (max-width: 680px) {
+@media (max-width: 820px) {
   header .divider {
     display: none;
   }
@@ -740,47 +740,6 @@ header #planRename {
     bottom: 60px;
   }
 }
-/* Keep room and object tools within reach while giving the walkthrough the whole stage. */
-.walking main {
-  position: relative;
-}
-.walking #browser {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: min(284px, 80vw);
-  z-index: 6;
-  transform: none;
-  visibility: hidden;
-  border-radius: 0 16px 16px 0;
-  box-shadow: 4px 10px 24px #263c3028;
-}
-.walking #browser.open {
-  visibility: visible;
-}
-.walking:has(#browser.open) #walk { visibility: hidden; }
-.walking #mobileRooms, .walking #mobileAdd { display: block; }
-.walking #toolbar, .walking .seg, .walking .float {
-  border-radius: 18px;
-  background: #fbfaf1eb;
-  box-shadow: 0 2px 12px #293b2e25;
-  backdrop-filter: blur(10px);
-}
-.walking #toolbar, .walking .toptools { z-index: 3; }
-.walking .seg button, .walking #toolbar button { border-radius: 14px; }
-.walking .toptools {
-  left: 50%;
-  transform: translateX(-50%);
-}
-.walking #crumb {
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 69px;
-  white-space: nowrap;
-  background: #fbfaf1d9;
-  border-radius: 14px;
-  padding: 4px 11px;
-  font-size: 14px;
-}
 #stage canvas, #stage .sceneHandles, #walkHud, #walk {
   -webkit-user-select: none;
   user-select: none;
@@ -790,7 +749,7 @@ header #planRename {
 #walkHud button, #itemTray.open, #walkMenu { pointer-events: auto; }
 #walkHud button, #joystick { -webkit-tap-highlight-color: transparent; }
 #walkHud .glassPill:active { filter: brightness(.92); }
-#walkNav, #itemTray, #walkMenu, #selectionBar, #joystick { display: none; }
+#walkNav, #itemTray, #walkMenu, #selectionBar, #joystick, #compactModes, #compactProject, #walkOptions, #closeRooms { display: none; }
 #walkHud .glassPill {
   height: 44px; border: 1px solid #fff9; border-radius: 22px;
   color: #243b31; background: #faf9efdf;
@@ -827,22 +786,20 @@ header #planRename {
   transform: translate(-50%, -50%); border: 1px solid white; background: #1833279c;
   border-radius: 50%; pointer-events: none;
 }
-.walkFullscreen header, .walkFullscreen #crumb, .walkFullscreen #toolbar, .walkFullscreen .toptools { display: none; }
-.walkFullscreen main { height: 100dvh; }
-.walking #inspector { z-index: 5; }
-@media (pointer:coarse), (max-width:680px) {
-  .walking header, .walking #toolbar, .walking .toptools, .walking #crumb { display: none; }
-  .walking main { height: 100vh; height: 100dvh; }
+@media (pointer:coarse), (max-width:820px) {
+  body header, #editorRail, #roomBadge, #crumb, #mobileRooms, #mobileAdd,
+  .walking #toolbar, .toptools, #mouseLook { display: none; }
+  main { height: 100vh; height: 100dvh; position: relative; }
   #joystick { display: grid; }
   #walkNav {
     display: flex; position: absolute; top: max(12px, env(safe-area-inset-top));
-    left: max(12px, env(safe-area-inset-left)); right: calc(max(12px, env(safe-area-inset-right)) + 52px);
+    left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
     align-items: center; gap: 8px; pointer-events: none;
   }
   #walkNav button { padding: 0 15px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
   #walkRoom b { font-weight: 600; max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #walkRoom span { font-size: 23px; line-height: 1; }
-  #walkOptions { margin-left: auto; letter-spacing: 1px; }
+
+
   #itemsHandle, #trayGrip { touch-action: none; }
   #itemsHandle[aria-expanded=true] { background: #284839eb; color: #fff; }
   .chevron { width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
@@ -880,8 +837,8 @@ header #planRename {
   #selectionBar button { border: 0; background: transparent; padding: 8px; color: #315542; white-space: nowrap; }
   body:not(.detailsOpen) #inspector, body.detailsOpen #selectionBar { display: none; }
   .walking #inspector { top: 66px; bottom: auto; max-height: calc(100% - 84px); left: auto; right: 8px; width: min(300px, calc(100% - 16px)); }
-  .walking #browser { inset: 64px auto 8px max(6px, env(safe-area-inset-left)); border-radius: 15px; }
-  .walkFullscreen #walkNav { display: none; }
+
+
 }
 @media (prefers-reduced-motion: reduce) { #itemTray { transition: none; } }
 #newHome {
@@ -892,4 +849,120 @@ header #planRename {
 #dialogBody input,
 #dialogBody select {
   font-size: 16px;
+}
+
+#browser.roomsOnly :is(.objhead, #categoryMenu, #objects, .sidefoot) { display: none; }
+.trayHead h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#trayList { padding: 6px 9px; border: 0; font-size: 14px; color: #315442; background: transparent; }
+@media (pointer:coarse), (max-width:820px) {
+  #browser.itemList :is(#rooms, #compactProject, #compactModes, #newHome, #walkOptions, .sectionhead h1) { display: none; }
+  #browser.itemList .sectionhead:first-of-type { margin: 0; }
+  #browser.itemList #closeRooms { position: absolute; top: 5px; right: 5px; }
+  #browser.itemList .objhead { margin-top: 0; border: 0; padding-top: 0; }
+  #browser.itemList #objects { max-height: 45dvh; }
+}
+/* Shared controls for the edit workspace and the touch walkthrough. */
+.uiIcon {
+  width: 21px; height: 21px; flex: none; fill: none;
+  stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
+}
+.timeSwitch { display: grid; place-items: center; padding: 0; }
+.timeSwitch svg:last-child, .timeSwitch[data-night=true] svg:first-child { display: none; }
+.timeSwitch[data-night=true] svg:last-child { display: block; }
+#roomBadge {
+  position: absolute; top: 16px; left: 16px; z-index: 1; align-items: center; gap: 7px;
+  padding: 7px 11px; background: #fcfcf5e8; border-radius: 10px; pointer-events: none;
+  color: #3f584b; font-size: 14px; font-weight: 600;
+}
+#roomBadge svg { width: 17px; height: 17px; }
+@media (min-width:821px) and (pointer:fine) {
+  header { position: relative; z-index: 2; height: 62px; padding: 0 16px; background: #fcfcf8; }
+  header #projectName { max-width: min(21vw, 270px); font-size: 16px; }
+  #headerModes { flex: 1; display: flex; justify-content: center; }
+  #headerTools { display: flex; align-items: center; gap: 6px; }
+  #headerTools button { position: static; border: 1px solid #d5ded5; border-radius: 10px;
+    min-width: 40px; height: 39px; display: grid; place-items: center; padding: 0 7px; background: #fdfdf9; }
+  #headerTools #fullscreen { width: 40px; }
+  header #modes { padding: 3px; background: #e9ede6; border: 0; box-shadow: none; }
+  header #modes button { font-weight: 550; font-family: inherit; font-size: 15px; line-height: 1.4;
+    border: 0; border-radius: 8px; background: transparent; color: #57695c; padding: 6px 12px; }
+  header #modes button.active { color: #244536 !important; background: #fffefa !important; }
+  main { height: calc(100dvh - 62px); }
+  #editorRail { display: flex; flex-direction: column; align-items: center; gap: 12px;
+    width: 62px; flex: none; padding: 16px 0; background: #f6f8f2; border-right: 1px solid #d6ddd4; }
+  #editorRail button { width: 42px; height: 42px; padding: 0; display: grid; place-items: center;
+    border: 0; border-radius: 10px; background: transparent; color: #526958; }
+  #editorRail button:is(:hover,:focus-visible) { background: #e9eee4; }
+  #editorRail button:is([aria-expanded=true],[aria-pressed=true]) { background: #dce9de; color: #22513e; }
+  #editorRail #plans { margin-top: auto; }
+  .walking #railMeasure, #toolbar #tape { display: none; }
+  #browser { width: clamp(215px, 19.8vw, 278px); padding: 18px 13px 14px; background: #fcfcf8; }
+  #browser h1 { font-size: 21px; }
+  #rooms .active { color: #254b39 !important; background: #e1ecdf !important; border-color: #c4d7c5 !important; }
+  .panelClosed #browser { display: none; }
+  #roomBadge { display: flex; }
+  .toptools { left: auto; right: 14px; transform: none; top: 14px; }
+  #allLights { display: none; }
+  #inspector { position: static; width: clamp(225px, 19vw, 290px); flex: none; height: 100%;
+    max-height: none; border: 0; border-left: 1px solid #d4ddd2; border-radius: 0;
+    padding: 20px 15px; background: #fcfcf8; box-shadow: none; }
+  #inspector h2 { font-size: 20px; }
+  .inspectorThumb { width: 112px; height: 76px; object-fit: contain; border-radius: 10px; display: block; margin: 11px 0; }
+  #toolbar { left: auto; right: 12px; transform: none; bottom: 12px; }
+  #crumb { left: 12px; bottom: 15px; max-width: calc(100% - 218px); overflow: hidden; white-space: nowrap;
+    text-overflow: ellipsis; background: #fbfcf3e8; border-radius: 9px; padding: 5px 9px; }
+  @media (max-width:1020px) {
+    header .divider { display: none; }
+    header .brand { font-size: 22px; }
+    header #projectName { max-width: 15vw; }
+    header #modes button { padding-inline: 8px; }
+    #editorRail { width: 49px; }
+    #crumb { display: none; }
+  }
+  .walkFullscreen header { display: contents; }
+  .walkFullscreen header > :not(#headerTools), .walkFullscreen #headerTools > :not(#fullscreen),
+  .walkFullscreen #editorRail, .walkFullscreen #browser, .walkFullscreen #inspector,
+  .walkFullscreen #roomBadge, .walkFullscreen #toolbar, .walkFullscreen #crumb, .walkFullscreen .toptools { display: none; }
+  .walkFullscreen #headerTools { display: contents; }
+  .walkFullscreen #headerTools #fullscreen { position: fixed; top: 12px; right: 12px; z-index: 8; background: #fcfcf3ad; }
+  .walkFullscreen main { height: 100dvh; }
+}
+@media (pointer:coarse), (max-width:820px) {
+  #walkNav { gap: 6px; }
+  #walkNav .glassPill { border-radius: 16px; padding: 0 10px; gap: 5px; background: #fcfcf3e6; }
+  #walkNav .uiIcon { width: 18px; height: 18px; }
+  #walkNav #itemsHandle[aria-expanded=true], #walkNav #walkRoom[aria-expanded=true] { background: #2f5646ef; color: white; }
+  #compactTools { margin-left: auto; display: flex; align-items: center; gap: 6px; pointer-events: none; }
+  #compactTools button { position: static; height: 44px; width: 44px; padding: 0; display: grid; place-items: center;
+    border-radius: 16px; border: 1px solid #fffc; color: #284537; background: #fcfcf3e6; backdrop-filter: blur(12px); }
+  #compactTools #fullscreen[aria-pressed=true] { background: #f6f7e999; }
+  #walkHud .glassPill:active, #compactTools button:active { background: #e4edde; }
+  #browser { position: absolute; inset: calc(max(12px, env(safe-area-inset-top)) + 52px) auto auto max(10px, env(safe-area-inset-left));
+    transform: none; visibility: hidden; z-index: 7; width: min(335px, calc(100vw - 20px)); max-height: calc(100% - 80px - env(safe-area-inset-bottom));
+    border: 1px solid #d8e0d2; background: #fcfcf8fa; border-radius: 16px; padding: 12px; box-shadow: 0 6px 22px #273b3030;
+    overflow-y: auto; overscroll-behavior: contain; }
+  #browser.open { visibility: visible; }
+  #browser #objects { min-height: 80px; max-height: 26dvh; flex: 1 0 auto; }
+  #browser #rooms button { min-height: 38px; }
+  #compactProject { display: block; margin-bottom: 8px; }
+  #compactProject #projectName { max-width: 100%; padding: 3px; background: transparent; border: 0; font-weight: 650; }
+  #compactModes { display: block; margin-bottom: 10px; }
+  #compactModes #modes { display: grid; grid-template-columns: repeat(3,1fr); box-shadow: none; background: #ecf0e8; border: 0; }
+  #compactModes button { min-height: 38px; padding-inline: 3px; font-size: 14px; }
+  #browser .sectionhead h1 { font-size: 20px; }
+  #closeRooms { display: block; order: 3; background: transparent; border: 0; font-size: 22px; }
+  #walkOptions { display: block; margin-top: 6px; text-align: center; background: transparent; border: 0; min-height: 40px; }
+  #itemTray { border-radius: 16px; }
+  #trayCards .trayCard { background: #fffef8; }
+  #trayGrip { height: 26px; }
+  #joystick { width: clamp(86px, 23vmin, 108px); bottom: max(22px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left)); }
+  #toolbar { z-index: 2; }
+  #toolbar #mobileAdd, #toolbar #mobileRooms { display: none; }
+  #toolbar #layers { order: 1; }
+  #toolbar .layerOptions { bottom: calc(100% + 5px); top: auto; }
+  #inspector, .walking #inspector { position: absolute; z-index: 6; top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+    right: max(10px, env(safe-area-inset-right)); left: auto; bottom: auto; width: min(310px, calc(100% - 20px));
+    max-height: calc(100% - 84px - env(safe-area-inset-bottom)); }
+  .walkFullscreen #walkNav > :not(#compactTools), .walkFullscreen #compactTools #time,
+  .walkFullscreen #selectionBar, .walkFullscreen #toolbar { display: none; }
 }

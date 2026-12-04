@@ -4,6 +4,7 @@ import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { roomLights, upgradeLights, setTimeOfDay, centerCeilingLight } from './layout.js'
 import { view } from './view.js'
+import { compactLayout, editorShell, updateTimeButton } from './editor-shell.js'
 import { walkHud } from './walk-hud.js'
 import { bindWalkControls } from './walk.js'
 import {
@@ -102,7 +103,7 @@ function say(s, persistent = false) {
 }
 function modal(title, ...content) {
   stopWalking()
-  $('#browser').classList.remove('open')
+  shell.closeRooms()
   $('#dialogTitle').textContent = t(title)
   body.replaceChildren(...content)
   if (!D.open) D.showModal()
@@ -180,7 +181,7 @@ function chooseRoom(id) {
   filter = ''
   room = id
   selected = ''
-  $('#browser').classList.remove('open')
+  shell.closeRooms()
   $('#categoryMenu').open = false
   refresh()
   scene.fit(id)
@@ -236,7 +237,7 @@ function pick(id, toggle = false) {
     return
   }
   selected = id
-  $('#browser').classList.remove('open')
+  shell.closeRooms()
   refresh()
 }
 function refresh() {
@@ -247,7 +248,7 @@ function refresh() {
   if (night !== !!doc.night) {
     night = !!doc.night
     scene.lighting(night)
-    $('#time').textContent = t(night ? '☾ 夜间' : '☀ 日间')
+    updateTimeButton(night)
   }
   $('#projectName').textContent = doc.named ? doc.name : t(doc.name)
   $('#historyBack').disabled = !past.length
@@ -262,6 +263,7 @@ function refresh() {
           ? '轻点选择，再拖动移动'
           : '拖动物品移动 · 拖动空白处旋转'
     )
+  $('#roomBadge span').textContent = t(room ? getRoom(room).name : '全屋')
   const rn = $('#rooms')
   rn.replaceChildren()
   for (const r of [{ id: '', name: '全屋' }, ...doc.rooms])
@@ -323,8 +325,8 @@ function refresh() {
   else inspect()
   const here = getRoom(room) || doc.rooms[0]
   hud.render({
-    walking: mode === 'inside', room: here.name,
-    items: all.filter(i => i.room === here.id),
+    room: (room || mode === 'inside') ? here.name : '全屋',
+    items: room || mode !== 'inside' ? all : all.filter(i => i.room === here.id),
     selected: doc.items.find(i => i.id === selected),
     count: chosen.size, selectionKey: [...chosen].join(','),
   })
@@ -533,6 +535,7 @@ function lightControls(i) {
   )
   return row
 }
+let lastPreview = { key: '', url: '' }
 function inspect() {
   const box = $('#inspector'),
     i = doc.items.find((i) => i.id === selected && !i.stored)
@@ -557,12 +560,23 @@ function inspect() {
         t(i.curtain ? (i.open ? '已拉开' : '已合上') :
           ({ top: '台面', wall: '墙面', floor: '地面', ceiling: '天花板' }[i.mount] || ''))),
       visibilityButton(family(doc, i.id))
-    ),
-    colorControls([i])
+    )
   )
+  if (!compactLayout.matches) {
+    const key = JSON.stringify([current, i.id, i.asset || i.type, i.color, i.size, i.profile, i.open, i.on, i.powered])
+    if (lastPreview.key !== key) lastPreview = { key, url: scene.preview(i.id) }
+    if (lastPreview.url) {
+      const image = el('img')
+      image.className = 'inspectorThumb'
+      image.alt = ''
+      image.src = lastPreview.url
+      box.append(image)
+    }
+  }
   if (i.asset === 'living-tv-screen')
     box.append(button(i.powered ? '关闭电视' : '打开电视', () => change(() => (i.powered = !i.powered))))
   if (i.curtain) {
+    box.append(colorControls([i]))
     box.append(
       button(i.open ? '合上窗帘' : '拉开窗帘', () => change(() => (i.open = !i.open)), 'primary')
     )
@@ -617,6 +631,7 @@ function inspect() {
     h.onchange = () => apply(i, { ...i, y: h.valueAsNumber / 100 })
     box.append(label('底边离地 cm', h))
   }
+  box.append(colorControls([i]))
   const origin = getRoom(i.room).bounds
   const xField = input('number', +((i.x - origin[0]) * 100).toFixed(1))
   const zField = input('number', +((i.z - origin[1]) * 100).toFixed(1))
@@ -978,7 +993,7 @@ function lights() {
 }
 function setMode(m) {
   stopWalking()
-  $('#browser').classList.remove('open')
+  shell.closeRooms()
   document.body.classList.toggle('walking', m === 'inside')
   mode = m
   scene.setMode(m)
@@ -992,6 +1007,7 @@ function setMode(m) {
     measuring = false
     scene.measure(false)
     $('#tape').classList.remove('active')
+    $('#railMeasure').setAttribute('aria-pressed', 'false')
   }
   for (const b of $('#modes').children) b.classList.toggle('active', b.dataset.mode === m)
   refresh()
@@ -1009,25 +1025,26 @@ const stopWalking = bindWalkControls(
 const hud = walkHud({
   update: refresh, stop: stopWalking, add: library,
   preview: id => scene?.preview(id), selectedText: selectionText,
-  rooms: () => $('#mobileRooms').click(),
+  rooms: () => shell.toggleRooms(), list: () => shell.showList(),
+  closeRooms: () => shell.closeRooms(),
   select(id) { bulk = null; pick(id) },
   clear() { selected = ''; bulk = null; refresh() },
   menu: () => [
-    ['3D 鸟瞰', () => setMode('orbit')], ['2D 平面', () => setMode('plan')],
-    [night ? '☀ 日间' : '☾ 夜间', () => $('#time').click()], ['灯光', lights],
+    ['灯光', lights], ['收纳箱', storage],
     ['归位', () => scene.fit(room)], ['设置', plans],
     ['撤销', () => swap(past, future)], ['重做', () => swap(future, past)],
     [language() === 'zh' ? 'English' : '中文', () => $('#language').click()],
   ],
 })
+const shell = editorShell({ stop: stopWalking, update: refresh, lights })
 $('#mouseLook').onclick = async () => {
   try { await scene.mouseLook() }
   catch { say('按住画面拖动即可环视') }
 }
 document.addEventListener('pointerdown', e => {
   const sidebar = $('#browser')
-  if (mode === 'inside' && sidebar.classList.contains('open') && !sidebar.contains(e.target) &&
-      !e.target.closest('#mobileRooms, #walkRoom')) sidebar.classList.remove('open')
+  if (compactLayout.matches && sidebar.classList.contains('open') && !sidebar.contains(e.target) &&
+      !e.target.closest('#mobileRooms, #walkRoom')) shell.closeRooms()
 })
 function updateLayers() {
   scene.setLayers({ walls: $('#wallsLayer').checked, ceiling: $('#ceilingLayer').checked, lights: $('#lightsLayer').checked })
@@ -1053,10 +1070,7 @@ $('#addCeilingLight').onclick = () => {
   }, 'primary'))
 }
 $('#allLights').onclick = lights
-$('#mobileRooms').onclick = () => {
-  stopWalking()
-  $('#browser').classList.toggle('open')
-}
+$('#mobileRooms').onclick = shell.toggleRooms
 $('#mobileAdd').onclick = $('#library').onclick = library
 $('#storage').onclick = storage
 $('#zoomIn').onclick = () => scene.zoom(1.22)
@@ -1066,6 +1080,7 @@ $('#tape').onclick = () => {
   measuring = !measuring
   scene.measure(measuring)
   $('#tape').classList.toggle('active', measuring)
+  $('#railMeasure').setAttribute('aria-pressed', String(measuring))
   if (measuring) say('在平面上依次点两个位置，测量水平距离')
 }
 window.addEventListener('keydown', (e) => {
@@ -1080,7 +1095,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     bulk = null
     stopWalking()
-    $('#browser').classList.remove('open')
+    shell.closeRooms()
     selected = ''
     refresh()
   }
@@ -1450,7 +1465,7 @@ nameField.onkeydown = (e) => {
 $('#language').onclick = () => {
   switchLanguage()
   localizeChrome()
-  $('#time').textContent = t(night ? '☾ 夜间' : '☀ 日间')
+  updateTimeButton(night)
   refresh()
 }
 localizeChrome()
@@ -1673,12 +1688,12 @@ async function start() {
   if (entryRoom) chooseRoom(entryRoom.id)
   else scene.fit('')
   const entryView = entry.get('view')
-  if (entryView === 'walk' || (!entryView && matchMedia('(pointer: coarse)').matches)) {
+  if (entryView === 'walk' || (!entryView && compactLayout.matches)) {
     setMode('inside')
   } else if (entryView === 'plan') setMode('plan')
   $('#loading').hidden = true
   localizeChrome()
-  $('#time').textContent = t(night ? '☾ 夜间' : '☀ 日间')
+  updateTimeButton(night)
   if ('serviceWorker' in navigator && window.isSecureContext && !window.ROOMLOOM) {
     const worker = new URL('sw.js', document.baseURI)
     navigator.serviceWorker

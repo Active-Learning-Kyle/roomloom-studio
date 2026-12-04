@@ -1,7 +1,7 @@
 // Fullscreen the document so dialogs, the touch controls and the exit button stay usable.
 export function fullscreenControl(button, translate) {
   const root = document.documentElement
-  let active = false, busy = false, inWalk = false
+  let active = false, busy = false
   const native = () => document.fullscreenElement || document.webkitFullscreenElement
   function sync() {
     const label = translate(active ? '退出全屏' : '进入全屏')
@@ -19,7 +19,7 @@ export function fullscreenControl(button, translate) {
     sync()
   }
   async function toggle() {
-    if (busy || !inWalk) return
+    if (busy) return
     busy = true
     try {
       if (active) await leave()
@@ -28,8 +28,7 @@ export function fullscreenControl(button, translate) {
         try {
           if (request) await request.call(root)
         } catch { /* Embedded browsers can still offer a page-filling view. */ }
-        active = inWalk
-        if (!inWalk && native() === root) await leave()
+        active = true
       }
     } finally {
       busy = false
@@ -38,7 +37,7 @@ export function fullscreenControl(button, translate) {
   }
   button.onclick = () => toggle().catch(sync)
   function changed() {
-    active = inWalk && native() === root
+    active = native() === root
     sync()
   }
   document.addEventListener('fullscreenchange', changed)
@@ -46,11 +45,5 @@ export function fullscreenControl(button, translate) {
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && active && !native()) leave()
   })
-  return {
-    sync,
-    mode(walking) {
-      inWalk = walking
-      if (!walking && active) leave().catch(sync)
-    },
-  }
+  return { sync }
 }

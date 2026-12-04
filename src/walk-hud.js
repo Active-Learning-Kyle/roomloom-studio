@@ -1,3 +1,4 @@
+import { compactLayout } from './editor-shell.js'
 import { t } from './i18n.js'
 import { fullscreenControl } from './fullscreen.js'
 
@@ -9,7 +10,6 @@ export function walkHud(actions) {
   const full = fullscreenControl(byId('fullscreen'), t)
   const cache = new Map(), pending = new Set()
   let frame = 0, lastSelection = '', lastCards = '', open = false
-  const compact = matchMedia('(pointer:coarse), (max-width:680px)')
   function nextImage() {
     frame = 0
     const img = pending.values().next().value
@@ -39,6 +39,8 @@ export function walkHud(actions) {
     tray.classList.toggle('open', open)
     if (open) {
       menuOpen(false)
+      actions.closeRooms()
+      document.body.classList.remove('detailsOpen')
       actions.stop()
       actions.update()
     } else {
@@ -52,6 +54,7 @@ export function walkHud(actions) {
     menu.hidden = !value
     if (value) {
       trayOpen(false)
+      actions.closeRooms()
       actions.stop()
       menu.replaceChildren()
       for (const [name, run] of actions.menu()) {
@@ -65,7 +68,7 @@ export function walkHud(actions) {
   function swipe(button, clickAction) {
     let gesture
     button.onpointerdown = e => {
-      if (e.button !== 0 || !e.isPrimary) return
+      if (e.button !== 0 || gesture) return
       gesture = { id: e.pointerId, y: e.clientY, swiped: false }
       button.setPointerCapture(e.pointerId)
     }
@@ -86,6 +89,7 @@ export function walkHud(actions) {
   }
   swipe(handle, () => trayOpen(!open))
   swipe(grip, () => trayOpen(false))
+  byId('trayList').onclick = () => { trayOpen(false); actions.list() }
   byId('trayAdd').onclick = () => { trayOpen(false); actions.add() }
   options.onclick = () => menuOpen(menu.hidden)
   byId('walkRoom').onclick = () => { trayOpen(false); menuOpen(false); actions.rooms() }
@@ -94,20 +98,19 @@ export function walkHud(actions) {
   document.addEventListener('pointerdown', e => {
     if (!tray.contains(e.target) && !handle.contains(e.target) && open) trayOpen(false)
     if (!menu.contains(e.target) && !options.contains(e.target) && !menu.hidden) menuOpen(false)
-  })
+  }, true)
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { trayOpen(false); menuOpen(false) }
   })
-  function render({walking, room, items, selected, count, selectionKey}) {
-    hud.hidden = !walking
-    full.mode(walking)
+  function render({room, items, selected, count, selectionKey}) {
+    hud.hidden = !compactLayout.matches
     full.sync()
     byId('walkRoom').querySelector('b').textContent = t(room)
     handle.querySelector('span').textContent = t('物品')
     byId('trayAdd').textContent = t('＋ 添加物品')
     byId('showDetails').textContent = t('属性')
-    nav.hidden = !walking
-    if (!walking || !compact.matches) {
+    nav.hidden = !compactLayout.matches
+    if (!compactLayout.matches) {
       if (open) trayOpen(false)
       if (!menu.hidden) menuOpen(false)
     }
@@ -144,6 +147,5 @@ export function walkHud(actions) {
     if (!items.length) cards.textContent = t('这个房间还没有家具。')
     cards.scrollLeft = scroll
   }
-  compact.addEventListener('change', () => actions.update())
   return { render, busy: () => open || !menu.hidden }
 }
