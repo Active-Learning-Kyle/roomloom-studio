@@ -33,7 +33,7 @@ export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export function sample(data) {
   const doc = structuredClone(data)
   doc.version = 1
-  doc.kind = 'sample'
+  doc.kind = data.kind || 'sample'
   doc.name = '我的第一套方案'
   for (const i of doc.items) {
     Object.assign(i, {
@@ -44,27 +44,73 @@ export function sample(data) {
     })
     if (isLamp(i)) Object.assign(i, { on: false, warm: true })
   }
-  for (const r of doc.rooms) {
-    const [a, b, c, d] = r.bounds
-    doc.items.push({
-      id: 'light-' + r.id,
-      name: r.name + '顶灯',
-      type: 'ceilingLamp',
-      room: r.id,
-      x: (a + c) / 2,
-      z: (b + d) / 2,
-      y: r.height - 0.075,
-      size: [0.32, 0.32, 0.075],
-      angle: 0,
-      mount: 'ceiling',
-      on: false,
-      warm: true,
-      stored: false,
-      color: '#eee6d2',
-    })
-  }
+  for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
+  doc.lightRevision = 2
   return doc
 }
+
+export function roomLights(room, kind) {
+  if (kind === 'sample' && !['living', 'bed', 'bath', 'kitchen'].includes(room.id)) return []
+  const [x, z, X, Z] = room.bounds
+  const center = (z + Z) / 2
+  const offsets = kind === 'sample' && room.id === 'bed' ? [-0.24, 0.24] : [0]
+  return offsets.map((offset, k) => ({
+    id: 'light-' + room.id + (k ? '-2' : ''),
+    name: room.name + '顶灯' + (offsets.length === 2 ? ' ' + (k + 1) : ''),
+    room: room.id,
+    type: 'ceilingLamp',
+    mainLight: true,
+    mount: 'ceiling',
+    angle: 0,
+    x: (x + X) / 2,
+    z: center + offset,
+    y: room.height - 0.075,
+    size: [0.32, 0.32, 0.075],
+    on: false,
+    warm: false,
+    stored: false,
+    color: '#eee6d2',
+  }))
+}
+
+export function setTimeOfDay(doc, night) {
+  doc.night = night
+  for (const light of doc.items.filter(isLamp)) {
+    light.on = night && !!light.mainLight && !light.stored && !light.hidden
+    if (light.mainLight) light.warm = false
+  }
+}
+
+export function upgradeLights(doc) {
+  if (doc.lightRevision === 2) return doc
+  for (const room of doc.rooms) {
+    const id = 'light-' + room.id
+    const existing = doc.items.find((i) => i.id === id && i.type === 'ceilingLamp')
+    if (!existing) continue
+    const wanted = roomLights(room, doc.kind)
+    if (!wanted.length) {
+      // Keep lamps the owner intentionally moved or put away.
+      if (existing.room === room.id && !existing.stored)
+        doc.items = doc.items.filter((i) => i !== existing)
+      continue
+    }
+    Object.assign(existing, { mainLight: true, warm: false })
+    if (wanted.length === 2) {
+      const center = (room.bounds[1] + room.bounds[3]) / 2
+      if (Math.abs(existing.z - center) < 0.001) existing.z = wanted[0].z
+      if (existing.name === room.name + '顶灯') existing.name = wanted[0].name
+      if (!doc.items.some((i) => i.id === wanted[1].id)) doc.items.push(wanted[1])
+    }
+    if (doc.night && !existing.stored && !existing.hidden) existing.on = true
+  }
+  if (doc.night) {
+    const second = doc.items.find((i) => i.id === 'light-bed-2')
+    if (second && !second.stored && !second.hidden) second.on = true
+  }
+  doc.lightRevision = 2
+  return doc
+}
+
 export function corners(i) {
   const [w, d] = i.size,
     a = ((i.angle || 0) * Math.PI) / 180,

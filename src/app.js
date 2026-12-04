@@ -1,3 +1,6 @@
+import { t, language, switchLanguage, localizeChrome } from './i18n.js'
+import { categories, category, members, shiftGroup } from './organize.js'
+import { roomLights, upgradeLights, setTimeOfDay } from './layout.js'
 import { view } from './view.js'
 import {
   TYPES,
@@ -20,7 +23,7 @@ import { readPicture, detectRooms, silhouette } from './images.js'
 const $ = (s) => document.querySelector(s),
   el = (tag, txt) => {
     const e = document.createElement(tag)
-    if (txt != null) e.textContent = txt
+    if (txt != null) e.textContent = t(txt)
     return e
   }
 function button(txt, fn, cl = '') {
@@ -73,6 +76,8 @@ let base,
   measuring = false,
   drag = null,
   timer
+let filter = '',
+  bulk = null
 const past = [],
   future = [],
   clone = structuredClone
@@ -87,12 +92,12 @@ function say(s, persistent = false) {
     d.setAttribute('role', 'status')
     body.append(d)
   }
-  d.textContent = s
+  d.textContent = t(s)
   if (!persistent) timer = setTimeout(() => (d.textContent = ''), 3400)
 }
 function modal(title, ...content) {
   $('#browser').classList.remove('open')
-  $('#dialogTitle').textContent = title
+  $('#dialogTitle').textContent = t(title)
   body.replaceChildren(...content)
   if (!D.open) D.showModal()
 }
@@ -121,7 +126,7 @@ function save() {
     localStorage.setItem(prefix + current, JSON.stringify(doc))
     localStorage.setItem(prefix + 'active', current)
   } catch {
-    say('浏览器保存空间不足，请在「我的方案」导出备份', true)
+    say('浏览器保存空间不足，请在「设置」导出备份', true)
   }
 }
 function record(before) {
@@ -149,7 +154,9 @@ $('#historyBack').onclick = () => swap(past, future)
 $('#historyNext').onclick = () => swap(future, past)
 function newPlan(d) {
   current = uid()
-  doc = clone(d)
+  doc = upgradeLights(clone(d))
+  bulk = null
+  filter = ''
   selected = ''
   room = ''
   past.length = future.length = 0
@@ -158,6 +165,8 @@ function newPlan(d) {
   scene.fit('')
 }
 function chooseRoom(id) {
+  bulk = null
+  filter = ''
   room = id
   selected = ''
   $('#browser').classList.remove('open')
@@ -167,11 +176,10 @@ function chooseRoom(id) {
 function pick(id) {
   const i = doc.items.find((o) => o.id === id)
   if (!i || i.fixed) return
-  if (mode === 'inside') {
-    if (isLamp(i)) {
-      change(() => (i.on = !i.on))
-      say(i.name + (i.on ? '已打开' : '已关闭'))
-    }
+  if (bulk) {
+    if (bulk.has(id)) bulk.delete(id)
+    else bulk.add(id)
+    refresh()
     return
   }
   selected = id
@@ -180,45 +188,177 @@ function pick(id) {
 }
 function refresh() {
   if (!scene) return
+  if (bulk)
+    bulk = new Set([...bulk].filter((id) => doc.items.some((i) => i.id === id && !i.stored)))
   if (!doc.items.some((i) => i.id === selected && !i.stored)) selected = ''
   if (night !== !!doc.night) {
     night = !!doc.night
     scene.lighting(night)
-    $('#time').textContent = night ? '☾ 夜间' : '☀ 日间'
+    $('#time').textContent = t(night ? '☾ 夜间' : '☀ 日间')
   }
-  $('#projectName').textContent = doc.name
+  $('#projectName').textContent = doc.named ? doc.name : t(doc.name)
   $('#historyBack').disabled = !past.length
   $('#historyNext').disabled = !future.length
   $('#crumb').textContent =
-    (room ? getRoom(room).name : '全屋') +
+    t(room ? getRoom(room).name : '全屋') +
     '  ·  ' +
-    (mode === 'inside'
-      ? '拖动环视'
-      : matchMedia('(pointer:coarse)').matches
-        ? '长按物品移动'
-        : '拖动物品移动 · 拖动空白处旋转')
+    t(
+      mode === 'inside'
+        ? '拖动环视'
+        : matchMedia('(pointer:coarse)').matches
+          ? '长按物品移动'
+          : '拖动物品移动 · 拖动空白处旋转'
+    )
   const rn = $('#rooms')
   rn.replaceChildren()
   for (const r of [{ id: '', name: '全屋' }, ...doc.rooms])
     rn.append(button(r.name, () => chooseRoom(r.id), room === r.id ? 'active' : ''))
-  const list = doc.items.filter((i) => !i.fixed && !i.stored && (!room || i.room === room))
-  $('#count').textContent = list.length + ' 件'
+  const all = doc.items.filter((i) => !i.fixed && !i.stored && (!room || i.room === room))
+  const list = all.filter((i) => !filter || category(i) === filter)
+  const categorySelect = $('#category')
+  categorySelect.replaceChildren(
+    ...[
+      ['', '全部分类'],
+      ...categories.filter((c) => all.some((i) => category(i) === c)).map((c) => [c, c]),
+    ].map(([id, name]) => {
+      const o = el('option', name)
+      o.value = id
+      return o
+    })
+  )
+  categorySelect.value = filter
+  $('#count').textContent = t(list.length + ' 件')
+  $('#batchToggle').textContent = t(bulk ? '结束多选' : '全选')
   const objs = $('#objects')
   objs.replaceChildren()
+  let lastCategory = ''
+  list.sort((a, b) => categories.indexOf(category(a)) - categories.indexOf(category(b)))
   for (const i of list) {
-    const b = button('', () => pick(i.id), 'obj' + (selected === i.id ? ' selected' : ''))
+    if (!filter && category(i) !== lastCategory) {
+      lastCategory = category(i)
+      const title = el('h3', lastCategory)
+      title.className = 'itemGroup'
+      objs.append(title)
+    }
+    const b = button(
+      '',
+      () => pick(i.id),
+      'obj' + (selected === i.id || bulk?.has(i.id) ? ' selected' : '')
+    )
+    if (bulk) {
+      b.setAttribute('aria-pressed', String(bulk.has(i.id)))
+      b.append(el('span', bulk.has(i.id) ? '☑' : '☐'))
+    }
     const s = el('i')
     s.className = 'swatch'
     s.style.backgroundColor = i.color || TYPES[i.type][2]
     b.append(s, el('span', i.name))
+    if (i.hidden) b.append(el('small', '已隐藏'))
     if (isLamp(i)) b.append(el('small', i.on ? '开' : '关'))
     objs.append(b)
   }
   if (!list.length) objs.append(hint('这个房间还没有家具。'))
-  $('#storage').textContent = '收纳箱 ' + doc.items.filter((i) => i.stored && !i.parent).length
+  $('#storage').textContent =
+    t('收纳箱') + ' ' + doc.items.filter((i) => i.stored && !i.parent).length
   scene.sync(doc, base.items)
   scene.highlight(selected)
-  inspect()
+  scene.highlightGroup(bulk || [])
+  if (bulk) batchPanel()
+  else inspect()
+}
+$('#category').onchange = (e) => {
+  filter = e.target.value
+  refresh()
+}
+$('#batchToggle').onclick = () => {
+  selected = ''
+  bulk = bulk
+    ? null
+    : new Set(
+        doc.items
+          .filter((i) => !i.fixed && !i.stored && (!room || room === i.room))
+          .map((i) => i.id)
+      )
+  $('#browser').classList.remove('open')
+  refresh()
+}
+function batchPanel() {
+  const box = $('#inspector')
+  box.hidden = false
+  box.replaceChildren()
+  const group = members(doc, bulk),
+    title = el('h2', t('已选择') + ' ' + bulk.size)
+  box.append(
+    div(
+      'line',
+      title,
+      button(
+        '×',
+        () => {
+          bulk = null
+          refresh()
+        },
+        'closemini'
+      )
+    ),
+    hint('点清单中的物品可增减选择。')
+  )
+  if (!group.length) return
+  const visibility = (hidden) =>
+    change(() => {
+      for (const i of group) i.hidden = hidden
+    })
+  const color = input('color', '#a58a6b')
+  color.onchange = () =>
+    change(() => {
+      for (const i of group) i.color = color.value
+    })
+  const dx = input('number', 0),
+    dz = input('number', 0)
+  box.append(
+    div(
+      'row',
+      button('隐藏', () => visibility(true)),
+      button('显示', () => visibility(false))
+    ),
+    label('统一颜色', color),
+    div('positionFields', label('平移 X（cm）', dx), label('平移 Z（cm）', dz)),
+    button('应用平移', () => {
+      if (!Number.isFinite(dx.valueAsNumber + dz.valueAsNumber)) return
+      const moved = shiftGroup(doc, bulk, dx.valueAsNumber / 100, dz.valueAsNumber / 100)
+      if (typeof moved === 'string') return say(moved)
+      change(() => (doc.items = moved))
+    }),
+    div(
+      'row',
+      button(
+        '删除所选',
+        () => {
+          modal(
+            '删除所选物品',
+            hint(t('将移除') + ' ' + group.length + ' ' + t('件物品，可撤销。')),
+            div(
+              'row',
+              button('取消', close),
+              button(
+                '确认删除',
+                () => {
+                  const ids = new Set(group.map((i) => i.id))
+                  change(() => {
+                    doc.items = doc.items.filter((i) => !ids.has(i.id))
+                    bulk = null
+                  })
+                  close()
+                },
+                'danger'
+              )
+            )
+          )
+        },
+        'danger'
+      )
+    )
+  )
 }
 function apply(i, o) {
   const changed = transform(doc, i.id, o)
@@ -270,7 +410,7 @@ function duplicate(i) {
 }
 function colorControls(i) {
   const color = input('color', i.color || TYPES[i.type][2])
-  color.setAttribute('aria-label', '自选颜色')
+  color.setAttribute('aria-label', t('自选颜色'))
   color.oninput = () => {
     const temp = {
       ...doc,
@@ -293,7 +433,7 @@ function lightControls(i) {
 function inspect() {
   const box = $('#inspector'),
     i = doc.items.find((i) => i.id === selected && !i.stored)
-  box.hidden = !i || mode === 'inside'
+  box.hidden = !i
   box.replaceChildren()
   if (box.hidden) return
   box.append(
@@ -341,7 +481,7 @@ function inspect() {
   fields.forEach((f, k) => (f.onchange = () => sizes(k)))
   box.append(div('cols', ...fields.map((f, k) => label(['长 cm', '宽 cm', '高 cm'][k], f))))
   const lockLabel = el('label')
-  lockLabel.append(lock, ' 锁定比例')
+  lockLabel.append(lock, ' ' + t('锁定比例'))
   box.append(lockLabel)
   const scale = input('range', 100)
   scale.min = 40
@@ -364,6 +504,29 @@ function inspect() {
     h.onchange = () => apply(i, { ...i, y: h.valueAsNumber / 100 })
     box.append(label('底边离地 cm', h))
   }
+  const origin = getRoom(i.room).bounds
+  const xField = input('number', +((i.x - origin[0]) * 100).toFixed(1))
+  const zField = input('number', +((i.z - origin[1]) * 100).toFixed(1))
+  const shift = () => {
+    const x = origin[0] + xField.valueAsNumber / 100,
+      z = origin[1] + zField.valueAsNumber / 100
+    if (!Number.isFinite(x + z)) return inspect()
+    const o =
+      i.mount === 'wall'
+        ? attach({ ...i }, getRoom(i.room), x, z, 'wall', null, i.y)
+        : { ...i, x, z }
+    if (!apply(i, o)) inspect()
+  }
+  xField.onchange = zField.onchange = shift
+  box.append(div('positionFields', label('房内 X（cm）', xField), label('房内 Z（cm）', zField)))
+  box.append(
+    button(i.hidden ? '显示物品' : '隐藏物品', () =>
+      change(() => {
+        const hidden = !i.hidden
+        for (const child of family(doc, i.id)) child.hidden = hidden
+      })
+    )
+  )
   box.append(colorControls(i))
   if (isLamp(i)) box.append(lightControls(i))
   if (mounts(i.type).includes('top')) {
@@ -445,11 +608,12 @@ function add(type, roomId, props = {}) {
   if (pos) {
     change(() => {
       doc.items.push(pos)
+      bulk = null
       selected = i.id
     })
     close()
+    if (mode !== 'inside' || room !== roomId) scene.fit(roomId)
     room = roomId
-    scene.fit(roomId)
     refresh()
     say('已加入' + getRoom(roomId).name)
   } else {
@@ -472,7 +636,7 @@ function storage() {
       ratio = input('number', 100)
     ratio.min = 1
     ratio.max = 500
-    ratio.title = '加入时缩放百分比'
+    ratio.title = t('加入时缩放百分比')
     ratio.style.width = '62px'
     const restore = () => {
       const factor = Number(ratio.value) / 100
@@ -520,19 +684,33 @@ function library() {
       room || doc.rooms[0].id
     ),
     grid = div('catalog')
-  for (const [type, [name, , color]] of Object.entries(TYPES).filter(
-    ([t]) => !['fixture', 'counter'].includes(t)
-  )) {
-    const b = button('', () => add(type, r.value))
-    const s = el('i')
-    s.className = 'swatch'
-    s.style.background = color
-    b.append(s, name)
-    grid.append(b)
+  const catalog = Object.entries(TYPES)
+    .filter(([type]) => !['fixture', 'counter'].includes(type))
+    .map(([type, [name, , color]]) => ({ type, name, color }))
+  for (const { type, name, asset, size } of base.items.filter((i) => category(i) === '电器')) {
+    catalog.push({ type, name, asset, size })
   }
+  const choose = select([['', '全部分类'], ...categories.map((c) => [c, c])], '')
+  function populate() {
+    grid.replaceChildren()
+    for (const entry of catalog) {
+      if (choose.value && category(entry) !== choose.value) continue
+      const { type, name, color, asset, size } = entry
+      const b = button('', () =>
+        add(type, r.value, asset ? { name, asset, size: [...size], color: undefined } : {})
+      )
+      const s = el('i')
+      s.className = 'swatch'
+      s.style.background = color || TYPES[type][2]
+      b.append(s, t(name))
+      grid.append(b)
+    }
+  }
+  choose.onchange = populate
+  populate()
   modal(
     '添加物品',
-    label('加入房间', r),
+    div('positionFields', label('加入房间', r), label('物品分类', choose)),
     grid,
     div(
       'row panelgroup',
@@ -624,7 +802,7 @@ function photo(r) {
 }
 function lights() {
   const d = div('')
-  for (const i of doc.items.filter((i) => isLamp(i) && !i.stored && (!room || i.room === room))) {
+  for (const i of doc.items.filter((i) => isLamp(i) && !i.stored && !i.hidden)) {
     const row = div(
       'listrow',
       el('span', i.name),
@@ -639,11 +817,31 @@ function lights() {
     )
     d.append(row)
   }
-  modal('独立灯光', d)
+  const presets = div(
+    'row',
+    button('白光主灯', () => {
+      change(() => setTimeOfDay(doc, true))
+      lights()
+    }),
+    button('只留暖光小灯', () => {
+      change(() => {
+        doc.night = true
+        for (const i of doc.items.filter(isLamp)) {
+          const accent =
+            doc.kind === 'sample'
+              ? ['living-lamp', 'bed-lamp'].includes(i.id)
+              : ['floorLamp', 'deskLamp'].includes(i.type)
+          i.on = accent && !i.stored && !i.hidden
+          if (accent) i.warm = true
+        }
+      })
+      lights()
+    })
+  )
+  modal('独立灯光', presets, d)
 }
 function setMode(m) {
   mode = m
-  selected = ''
   scene.setMode(m)
   $('#walk').hidden = m !== 'inside'
   $('#tape').hidden = m === 'inside'
@@ -659,7 +857,7 @@ function setMode(m) {
 $('#modes').onclick = (e) => {
   if (e.target.dataset.mode) setMode(e.target.dataset.mode)
 }
-$('#time').onclick = () => change(() => (doc.night = !night))
+$('#time').onclick = () => change(() => setTimeOfDay(doc, !night))
 $('#walk').onclick = (e) => {
   if (e.target.dataset.step) scene.walk(...e.target.dataset.step.split(',').map(Number))
 }
@@ -699,13 +897,111 @@ window.addEventListener('keydown', (e) => {
   }
 })
 
+function blankRoom(extend) {
+  const project = input('text', t('我的户型')),
+    name = input('text', t(extend ? '新房间' : '客厅')),
+    w = input('number', 3.6),
+    d = input('number', 3),
+    h = input('number', 2.6)
+  for (const f of [w, d, h]) {
+    f.step = '.1'
+    f.min = '.5'
+    f.max = 60
+  }
+  project.maxLength = name.maxLength = 60
+  const anchor = select(
+      doc.rooms.map((r) => [r.id, r.name]),
+      room || doc.rooms[0].id
+    ),
+    side = select(
+      [
+        ['east', '右侧'],
+        ['west', '左侧'],
+        ['north', '上方'],
+        ['south', '下方'],
+      ],
+      'east'
+    )
+  function build() {
+    const [W, D, H] = [w, d, h].map((f) => f.valueAsNumber)
+    if (![W, D, H].every((v) => Number.isFinite(v) && v >= 0.5 && v <= 60) || H > 15)
+      return say('请填写有效的房间尺寸')
+    const parent = getRoom(anchor.value),
+      [x, z, X, Z] = parent.bounds
+    let left = 0,
+      top = 0
+    if (extend) {
+      if (doc.rooms.length >= 60) return say('最多支持 60 个房间')
+      left = side.value === 'east' ? X : side.value === 'west' ? x - W : x
+      top = side.value === 'south' ? Z : side.value === 'north' ? z - D : z
+    }
+    const bounds = [left, top, left + W, top + D]
+    if (bounds.some((v) => Math.abs(v) > 200)) return say('房间超出画布范围')
+    if (
+      extend &&
+      doc.rooms.some(
+        ({ bounds: [a, b, c, d] }) =>
+          Math.min(c, bounds[2]) - Math.max(a, left) > 0.001 &&
+          Math.min(d, bounds[3]) - Math.max(b, top) > 0.001
+      )
+    )
+      return say('房间重叠，请换一侧')
+    const r = { id: uid(), name: name.value.trim() || t('新房间'), height: H, bounds, openings: [] }
+    if (extend) {
+      const direction = { north: 0, east: 1, south: 2, west: 3 }[side.value],
+        span = direction % 2 ? Math.min(D, Z - z) : Math.min(W, X - x),
+        width = Math.min(0.8, span * 0.7)
+      const join = {
+        kind: 'door',
+        width,
+        side: direction,
+        t: span / 2 / (direction % 2 ? Z - z : X - x),
+      }
+      const opening = parent.openings?.find(
+        (o) =>
+          o.side === direction &&
+          o.kind === 'door' &&
+          o.t * (direction % 2 ? Z - z : X - x) + o.width / 2 <= span
+      )
+      const point = opening ? opening.t * (direction % 2 ? Z - z : X - x) : span / 2
+      r.openings.push({
+        side: (direction + 2) % 4,
+        kind: 'door',
+        width: opening?.width || width,
+        t: point / (direction % 2 ? D : W),
+      })
+      change(() => {
+        if (!opening) (parent.openings ??= []).push(join)
+        doc.rooms.push(r)
+        doc.items.push(...roomLights(r, 'custom'))
+      })
+    } else {
+      r.openings.push({ side: 2, t: 0.5, kind: 'door', width: Math.min(0.8, W * 0.7) })
+      const next = sample({ kind: 'custom', rooms: [r], items: [] })
+      next.name = project.value.trim() || t('我的户型')
+      newPlan(next)
+    }
+    close()
+    setMode('orbit')
+    chooseRoom(r.id)
+  }
+  modal(
+    extend ? '添加相邻房间' : '新建空白户型',
+    ...(extend
+      ? [div('positionFields', label('相邻房间', anchor), label('方向', side))]
+      : [label('方案名称', project)]),
+    label('房间名称', name),
+    div('cols', label('宽（米）', w), label('深（米）', d), label('高（米）', h)),
+    div('row', button('建立房间', build, 'primary'))
+  )
+}
 function floorplan() {
   const f = input('file')
   f.accept = 'image/*'
   const cv = el('canvas')
   cv.id = 'planCanvas'
   cv.hidden = true
-  const name = input('text', '我的户型'),
+  const name = input('text', t('我的户型')),
     scale = input('number', 6),
     height = input('number', 2.6)
   let picture,
@@ -782,14 +1078,14 @@ function floorplan() {
         c.fill()
         c.fillStyle = 'white'
         c.font = '10px sans-serif'
-        c.fillText(o.kind === 'door' ? '门' : '窗', x - 5, y + 4)
+        c.fillText(t(o.kind === 'door' ? '门' : '窗'), x - 5, y + 4)
       }
     }
   }
   function rows() {
     list.replaceChildren()
     rects.forEach((r, i) => {
-      const nm = input('text', r.name)
+      const nm = input('text', t(r.name))
       nm.maxLength = 48
       nm.oninput = () => (r.name = nm.value)
       nm.onfocus = () => {
@@ -810,9 +1106,11 @@ function floorplan() {
         )
       )
     })
-    status.textContent = rects.length
-      ? '已标出 ' + rects.length + ' 个房间。核对边线后可移除或重新框选。'
-      : '请在图上拖出每个房间的内边界。'
+    status.textContent = t(
+      rects.length
+        ? '已标出 ' + rects.length + ' 个房间。核对边线后可移除或重新框选。'
+        : '请在图上拖出每个房间的内边界。'
+    )
   }
   f.onchange = async () => {
     try {
@@ -892,7 +1190,7 @@ function floorplan() {
       height: h,
       openings: r.openings || [],
     }))
-    const d = sample({ rooms, items: [] })
+    const d = sample({ kind: 'custom', rooms, items: [] })
     d.kind = 'custom'
     d.name = name.value.trim() || '我的户型'
     newPlan(d)
@@ -915,6 +1213,58 @@ function floorplan() {
   )
 }
 $('#newHome').onclick = floorplan
+const titleButton = $('#projectName'),
+  nameField = $('#planRename')
+function renamePlan() {
+  if (!doc || !nameField.hidden) return
+  nameField.value = doc.named ? doc.name : t(doc.name)
+  titleButton.hidden = true
+  nameField.hidden = false
+  nameField.focus()
+  nameField.select()
+}
+function endRename(commit) {
+  if (nameField.hidden) return
+  nameField.hidden = true
+  titleButton.hidden = false
+  const name = nameField.value.trim()
+  if (commit && name && name !== titleButton.textContent)
+    change(() => {
+      doc.name = name
+      doc.named = true
+    })
+}
+let previousTap = 0
+titleButton.ondblclick = renamePlan
+titleButton.onpointerup = (e) => {
+  if (e.pointerType !== 'touch') return
+  const now = performance.now()
+  if (previousTap && now - previousTap < 440) {
+    previousTap = 0
+    renamePlan()
+  } else previousTap = now
+}
+titleButton.onkeydown = (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    renamePlan()
+  }
+}
+nameField.onblur = () => endRename(true)
+nameField.onkeydown = (e) => {
+  if (e.key === 'Enter' || e.key === 'Escape') {
+    e.preventDefault()
+    endRename(e.key === 'Enter')
+    titleButton.focus()
+  }
+}
+$('#language').onclick = () => {
+  switchLanguage()
+  localizeChrome()
+  $('#time').textContent = t(night ? '☾ 夜间' : '☀ 日间')
+  refresh()
+}
+localizeChrome()
 function download() {
   const url = URL.createObjectURL(
       new Blob([JSON.stringify({ format: 'roomloom', version: 1, plan: doc }, null, 2)], {
@@ -967,8 +1317,9 @@ async function share() {
   }
 }
 function plans() {
-  const nm = input('text', doc.name)
-  nm.maxLength = 60
+  const more = el('details')
+  more.className = 'moreSettings'
+  more.append(el('summary', '方案与分享'))
   const f = input('file')
   f.accept = '.json,application/json'
   f.hidden = true
@@ -996,10 +1347,12 @@ function plans() {
         d.append(
           div(
             'listrow',
-            el('span', saved.name),
+            el('span', saved.named ? saved.name : t(saved.name)),
             button(k === prefix + current ? '当前' : '打开', () => {
               current = k.slice(prefix.length)
-              doc = saved
+              doc = upgradeLights(saved)
+              filter = ''
+              bulk = null
               room = selected = ''
               past.length = future.length = 0
               save()
@@ -1012,38 +1365,23 @@ function plans() {
       } catch {}
     }
   } catch {}
-  modal(
-    '我的方案',
-    hint('自动保存到本机。原始示例可随时重新打开。'),
-    label('当前方案名称', nm),
-    div(
-      'row',
-      button('保存名称', () => {
-        change(() => (doc.name = nm.value.trim() || doc.name))
-        plans()
-      }),
-      button('另存为副本', () => {
-        newPlan({ ...doc, name: (nm.value.trim() || doc.name) + ' 副本' })
-        plans()
-      })
-    ),
+  more.append(
     d,
     div(
-      'row panelgroup',
-      button('导出备份', download),
-      button('导入备份', () => f.click()),
+      'row',
+      button('另存为副本', () => {
+        newPlan({ ...doc, name: doc.name + ' ' + t('副本') })
+        plans()
+      }),
       button('跨设备链接', share)
     ),
-    f,
-    div(
-      'row',
-      button('从原始示例新建', () => {
-        newPlan({ ...base, name: '原始布局 · 副本' })
-        close()
-        setMode('orbit')
-      }),
-      button('导入其他户型', floorplan)
-    ),
+    button('从原始示例新建', () => {
+      newPlan({ ...base, name: '原始布局 · 副本' })
+      close()
+      setMode('orbit')
+    })
+  )
+  more.append(
     button('手机扫码打开工作室', () => {
       const img = el('img')
       img.alt = '工作室网址二维码'
@@ -1057,10 +1395,19 @@ function plans() {
       modal(
         '手机扫码打开工作室',
         img,
-        hint('用相机扫码打开公开示例。要接着编辑当前布局，请在「我的方案」选择「跨设备链接」。')
+        hint('用相机扫码打开公开示例。当前布局可通过「设置」里的「跨设备链接」分享。')
       )
     })
   )
+  const actions = div(
+    'settingsGrid',
+    button('新建空白户型', () => blankRoom(false), 'primary'),
+    button('导入户型图', floorplan),
+    button('导入备份', () => f.click()),
+    button('导出备份', download)
+  )
+  if (doc.kind === 'custom') actions.append(button('添加相邻房间', () => blankRoom(true)))
+  modal('设置', actions, f, more)
 }
 $('#plans').onclick = plans
 async function start() {
@@ -1110,6 +1457,7 @@ async function start() {
     current = uid()
     doc = clone(base)
   }
+  upgradeLights(doc)
   scene = await view(
     $('#stage'),
     pick,
@@ -1120,17 +1468,27 @@ async function start() {
           ? '再点一下终点'
           : '水平距离 ' + (pts[0].distanceTo(pts[1]) * 100).toFixed(1) + ' 厘米'
       ),
-    asset
+    asset,
+    (id) => {
+      room = id
+      filter = ''
+      bulk = null
+      refresh()
+    },
+    () => !!bulk
   )
   save()
   refresh()
   scene.fit('')
   $('#loading').hidden = true
+  localizeChrome()
+  $('#time').textContent = t(night ? '☾ 夜间' : '☀ 日间')
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.ROOMLOOM)
     navigator.serviceWorker.register('./sw.js').catch(() => {})
 }
 start().catch((e) => {
-  $('#loading').textContent =
+  $('#loading').textContent = t(
     '模型未能打开。请使用支持 WebGL 2 的 Safari、Edge 或 Chrome，刷新重试。'
+  )
   console.error(e)
 })

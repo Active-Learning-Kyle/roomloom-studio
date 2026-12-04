@@ -3,9 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { model } from './models.js'
+import { rugFinish } from './weave.js'
 import { isLamp, surface, clamp } from './layout.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
-export async function view(host, onPick, onDrag, onMeasure, asset) {
+export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
   renderer.setSize(100, 100, false)
@@ -93,7 +94,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
     b.style.touchAction = 'none'
     let start = null
     b.onpointerdown = (e) => {
-      if (!selection || mode === 'inside') return
+      if (!selection) return
       const i = doc.items.find((o) => o.id === selection)
       const box = new T.Box3().setFromObject(nodes.get(i.id)),
         p = box.getCenter(V()).project(cam),
@@ -132,13 +133,20 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
   function placeHandles() {
     const o = nodes.get(selection),
       i = doc?.items.find((x) => x.id === selection)
-    handles.hidden = !o || !o.visible || mode === 'inside' || !i
+    handles.hidden = !o || !o.visible || !i
     if (handles.hidden) return
     const bb = new T.Box3().setFromObject(o),
       pts = []
     for (const x of [bb.min.x, bb.max.x])
       for (const y of [bb.min.y, bb.max.y])
         for (const z of [bb.min.z, bb.max.z]) pts.push(V(x, y, z).project(cam))
+    if (
+      mode === 'inside' &&
+      !pts.some((p) => p.z > 0 && p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1)
+    ) {
+      handles.hidden = true
+      return
+    }
     const w = host.clientWidth,
       h = host.clientHeight,
       x = clamp(((1 + Math.max(...pts.map((p) => p.x))) * w) / 2 + 10, 24, w - 24),
@@ -238,18 +246,18 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
   }
   function walk(side, forward) {
     if (mode !== 'inside') return
-    const room = doc.rooms.find((r) => r.id === focus) || doc.rooms[0]
-    const [x, z, X, Z] = room.bounds
-    eye.position.x = clamp(
-      eye.position.x + side * Math.cos(yaw) + forward * Math.sin(yaw),
-      x + 0.08,
-      X - 0.08
-    )
-    eye.position.z = clamp(
-      eye.position.z + side * Math.sin(yaw) - forward * Math.cos(yaw),
-      z + 0.08,
-      Z - 0.08
-    )
+    eye.position.x += side * Math.cos(yaw) + forward * Math.sin(yaw)
+    eye.position.z += side * Math.sin(yaw) - forward * Math.cos(yaw)
+    const here = doc.rooms.find((r) => {
+      const [x, z, X, Z] = r.bounds
+      return (
+        eye.position.x >= x && eye.position.x <= X && eye.position.z >= z && eye.position.z <= Z
+      )
+    })
+    if (here && here.id !== focus) {
+      focus = here.id
+      onRoom?.(focus)
+    }
     paint()
   }
   const load = async (name) => {
@@ -406,6 +414,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
             m.material = m.material.clone()
             m.userData.shared = true
             if (i.color) m.material.color.set(i.color)
+            if (i.asset === 'living-rug') rugFinish(m, i.color)
           }
         })
       } else o = model(i)
@@ -423,6 +432,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
     const hideUpper = i.fixed && i.y > 1.12 && mode !== 'inside'
     o.visible =
       !i.stored &&
+      !i.hidden &&
       !hideUpper &&
       (mode === 'inside' || !focus || i.room === focus) &&
       (mode === 'inside' || i.mount !== 'ceiling' || selection === i.id)
@@ -433,7 +443,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
         scene.add(light)
         lamps.set(i.id, light)
       }
-      light.visible = i.on && !i.stored && (mode === 'inside' || !focus || i.room === focus)
+      light.visible =
+        i.on && !i.hidden && !i.stored && (mode === 'inside' || !focus || i.room === focus)
       light.color.set(i.warm ? '#ffb575' : '#eff6ff')
       light.intensity = i.type === 'ceilingLamp' ? 13 : 5
       light.distance = i.type === 'ceilingLamp' ? 5 : 2.8
@@ -472,13 +483,33 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
     highlight(selection)
     paint()
   }
+  let groupMarks = []
+  function highlightGroup(ids) {
+    for (const m of groupMarks) {
+      m.geometry.dispose()
+      m.material.dispose()
+      m.removeFromParent()
+    }
+    groupMarks = []
+    for (const id of ids) {
+      const o = nodes.get(id)
+      if (o?.visible) {
+        const h = new T.BoxHelper(o, 0x6e8955)
+        scene.add(h)
+        groupMarks.push(h)
+      }
+    }
+    paint()
+  }
   function highlight(id) {
     selection = id
     if (doc)
       for (const i of doc.items) {
         if (i.mount === 'ceiling' && nodes.has(i.id))
           nodes.get(i.id).visible =
-            !i.stored && (mode === 'inside' || (id === i.id && (!focus || i.room === focus)))
+            !i.stored &&
+            !i.hidden &&
+            (mode === 'inside' || (id === i.id && (!focus || i.room === focus)))
       }
     if (mark) {
       mark.geometry.dispose()
@@ -487,7 +518,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
       mark = null
     }
     const o = nodes.get(id)
-    if (o && o.visible && mode !== 'inside') {
+    if (o && o.visible) {
       mark = new T.BoxHelper(o, 0xbd7145)
       scene.add(mark)
     }
@@ -556,16 +587,15 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
       drag: false,
       moved: false,
     }
-    if (mode === 'inside') {
-      control.enabled = false
-      return
-    }
+    if (mode === 'inside') control.enabled = false
     if (measure) {
       control.enabled = false
       return
     }
     const i = doc.items.find((i) => i.id === id)
-    if (!i || i.fixed) return
+    if (!i || i.fixed || isBatch?.()) return
+    // First click selects; dragging an unselected area indoors looks around.
+    if (mode === 'inside' && e.pointerType === 'mouse' && selection !== id) return
     const begin = () => {
       if (!press || press.moved) return
       control.enabled = false
@@ -593,7 +623,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
       press.moved = true
       clearTimeout(press.timer)
     }
-    if (mode === 'inside' && press.moved) {
+    if (mode === 'inside' && press.moved && !press.drag) {
       yaw += dx * 0.006
       pitch = clamp(pitch - dy * 0.005, -1.3, 1.3)
       look()
@@ -661,6 +691,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset) {
     fit,
     setMode,
     highlight,
+    highlightGroup,
     lighting,
     walk,
     zoom(f) {
