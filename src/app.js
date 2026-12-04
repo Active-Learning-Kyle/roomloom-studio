@@ -112,12 +112,16 @@ D.addEventListener('click', (e) => {
       close()
   }
 })
+const buildId = document.querySelector('meta[name="roomloom-build"]').content
+const releaseVersion = document.querySelector('meta[name="roomloom-release"]').content
+const assetUrl = (name) => new URL(name + '?v=' + buildId, document.baseURI)
+
 async function asset(name) {
   if (window.ROOMLOOM) {
     const str = atob(window.ROOMLOOM[name])
     return Uint8Array.from(str, (c) => c.charCodeAt(0)).buffer
   }
-  const res = await fetch('./' + name)
+  const res = await fetch(assetUrl(name))
   if (!res.ok) throw Error('无法读取 ' + name)
   return res.arrayBuffer()
 }
@@ -1286,8 +1290,8 @@ async function share() {
     for (const n of new Uint8Array(packed)) data += String.fromCharCode(n)
     const baseUrl =
       location.protocol === 'file:'
-        ? 'https://active-learning-kyle.github.io/roomloom-studio/'
-        : location.href.split('#')[0]
+        ? 'https://active-learning-kyle.github.io/roomloom-studio/latest/'
+        : new URL('latest/', document.baseURI).href
     const url =
       baseUrl + '#p=' + btoa(data).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
     if (url.length > 24000) return say('方案较大，请导出备份文件传给另一台设备')
@@ -1391,7 +1395,7 @@ function plans() {
       img.style.margin = '10px auto'
       img.src = window.ROOMLOOM
         ? 'data:image/png;base64,' + window.ROOMLOOM['open-mobile.png']
-        : './open-mobile.png'
+        : assetUrl('open-mobile.png').href
       modal(
         '手机扫码打开工作室',
         img,
@@ -1407,7 +1411,7 @@ function plans() {
     button('导出备份', download)
   )
   if (doc.kind === 'custom') actions.append(button('添加相邻房间', () => blankRoom(true)))
-  modal('设置', actions, f, more)
+  modal('设置', actions, f, more, hint('Roomloom ' + releaseVersion + ' · ' + buildId.slice(0, 7)))
 }
 $('#plans').onclick = plans
 async function start() {
@@ -1483,8 +1487,13 @@ async function start() {
   $('#loading').hidden = true
   localizeChrome()
   $('#time').textContent = t(night ? '☾ 夜间' : '☀ 日间')
-  if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.ROOMLOOM)
-    navigator.serviceWorker.register('./sw.js').catch(() => {})
+  if ('serviceWorker' in navigator && window.isSecureContext && !window.ROOMLOOM) {
+    const worker = new URL('sw.js', document.baseURI)
+    navigator.serviceWorker
+      .register(worker, { updateViaCache: 'none' })
+      .then((registration) => registration.active && registration.update())
+      .catch(() => {})
+  }
 }
 start().catch((e) => {
   $('#loading').textContent = t(

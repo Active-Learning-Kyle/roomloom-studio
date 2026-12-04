@@ -1,5 +1,66 @@
-const prefix='roomloom-editor-'+new URL(self.registration.scope).pathname+'-';
-const cache=prefix+'8d9abc22939f',assets=["index.html","studio.js","style.css","icon.svg","home.json","home.glb","walls.glb","open-mobile.png"];
-self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==cache).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(cache).then(async c=>{const r=await c.match(e.request);if(r)return r;if(e.request.mode==='navigate')return (await c.match('index.html'))||fetch(e.request);return fetch(e.request)}))});
+const assets = ["index.html","latest/index.html","latest/studio.js","latest/studio.js?v=dd8360cc999f","studio.js?v=dd8360cc999f","style.css?v=dd8360cc999f","icon.svg?v=dd8360cc999f","home.json?v=dd8360cc999f","home.glb?v=dd8360cc999f","walls.glb?v=dd8360cc999f","open-mobile.png?v=dd8360cc999f"]
+const scope = self.registration.scope
+const prefix = 'roomloom-editor-' + new URL(scope).pathname + '-'
+const cacheName = prefix + 'release-dd8360cc999f'
+const address = (name) => new URL(name, scope).href
+const appAssets = new Set(assets.map(address))
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(cacheName)
+      await cache.addAll(assets.map((name) => new Request(address(name), { cache: 'reload' })))
+      await self.skipWaiting()
+    })()
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      await self.clients.claim()
+      const keys = await caches.keys()
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(prefix) && key !== cacheName)
+          .map((key) => caches.delete(key))
+      )
+    })()
+  )
+})
+
+async function onlineEntry(request, fallback) {
+  try {
+    const response = await fetch(request, { cache: 'no-cache' })
+    if (response.ok) return response
+  } catch {
+    // The installed release is complete even when the network is unavailable.
+  }
+  const cache = await caches.open(cacheName)
+  return (await cache.match(address(fallback))) || Response.error()
+}
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request
+  if (request.method !== 'GET') return
+  const url = new URL(request.url)
+  const path = url.origin + url.pathname
+  if (request.mode === 'navigate') {
+    if (path === scope || path === address('index.html')) {
+      event.respondWith(onlineEntry(request, 'index.html'))
+    } else if (path === address('latest/') || path === address('latest/index.html')) {
+      event.respondWith(onlineEntry(request, 'latest/index.html'))
+    }
+    return
+  }
+  if (path === address('latest/studio.js') && !url.search) {
+    event.respondWith(onlineEntry(request, 'latest/studio.js'))
+  } else if (appAssets.has(request.url)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(cacheName)
+        return (await cache.match(request)) || fetch(request)
+      })()
+    )
+  }
+})

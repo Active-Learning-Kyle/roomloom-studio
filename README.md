@@ -2,7 +2,9 @@
 
 在手机和电脑浏览器里摆家具、试灯光、对照不同方案。内置一套已经建好的小户型，客厅、卧室、衣帽间、走廊、厨房和卫生间均可进入。
 
-**[打开在线编辑器](https://active-learning-kyle.github.io/roomloom-studio/)**
+**[打开最新版编辑器](https://active-learning-kyle.github.io/roomloom-studio/latest/)**
+
+如果曾经打开过旧版，使用上面的入口即可载入当前版本和本机已有方案。「设置」底部显示编辑器版本。
 
 ## 摆放家具
 
