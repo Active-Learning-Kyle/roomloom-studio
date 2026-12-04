@@ -55,9 +55,14 @@ export async function view(host,onPick,onDrag,onMeasure,asset){
  function custom(){if(customShell)dispose(customShell);customShell=null;if(doc.kind!=='custom')return;
  customShell=new T.Group();const block=(x,y,z,w,h,d,color)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}));o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;customShell.add(o)};
  for(const r of doc.rooms){const [x,z,X,Z]=r.bounds,w=X-x,d=Z-z,h=mode==='inside'?r.height:mode==='plan'?.07:.5;block((x+X)/2,-.04,(z+Z)/2,w,.08,d,'#c9a988');
- for(const xx of [x,X])block(xx,h/2,(z+Z)/2,.055,h,d,'#e8e4d9');block((x+X)/2,h/2,z,w,h,.055,'#e8e4d9');
- const gap=Math.min(.78,w*.5),end=(w-gap)/2;for(const xx of [x+end/2,X-end/2])block(xx,h/2,Z,end,h,.055,'#e8e4d9');
- if(mode==='inside'&&r.height>2.03)block((x+X)/2,(r.height+2.03)/2,Z,gap,r.height-2.03,.055,'#e8e4d9')}
+ const openings=r.openings??[{side:2,t:.5,kind:'door',width:.78}];
+ for(let side=0;side<4;side++){const alongX=side%2===0,length=alongX?w:d;
+ const wall=(a,b,base,head,color='#e8e4d9',thick=.055)=>{if(b-a<.001||head-base<.001)return;const mid=(a+b)/2;
+ block(alongX?x+mid:(side===1?X:x),(head+base)/2,alongX?(side===0?z:Z):z+mid,alongX?b-a:thick,head-base,alongX?thick:b-a,color)};
+ let prev=0;for(const cut of openings.filter(o=>o.side===side).sort((a,b)=>a.t-b.t)){const width=Math.min(length,cut.width||.8),center=clamp(cut.t*length,width/2,length-width/2),lo=Math.max(prev,center-width/2),hi=center+width/2;
+ wall(prev,lo,0,h);if(cut.kind==='door'){wall(lo,hi,Math.min(2.03,h),h);wall(lo,hi,0,.009,'#97795b')}
+ else{const sill=Math.min(.84,r.height*.4),head=Math.min(2.1,r.height-.08);wall(lo,hi,0,Math.min(h,sill));wall(lo,hi,Math.min(head,h),h);if(mode==='inside')wall(lo,hi,sill,head,'#bbd0ce',.018);else wall(lo,hi,h,h+.022,'#88a9ad')};prev=Math.max(prev,hi)}wall(prev,length,0,h)}
+ }
  shells.add(customShell)
  }
  async function setMode(m){mode=m;cam=m==='inside'?eye:ortho;controls();if(m==='inside'&&doc.kind==='sample'&&!loadFull){loadFull=load('walls.glb').then(root=>{fullShell=prep(root.children.find(o=>o.name==='shell'));shells.add(fullShell);shellVisible();paint()}).catch(()=>{loadFull=null})}shellVisible();custom();fit();highlight(selection)}

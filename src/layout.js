@@ -84,6 +84,7 @@ export function validDoc(d){
  if(!d||d.version!==1||!['sample','custom'].includes(d.kind)||!Array.isArray(d.rooms)||!d.rooms.length||d.rooms.length>60||!Array.isArray(d.items)||d.items.length>1000)return false;
  const ids=new Set(),rooms=new Set();const number=v=>Number.isFinite(v)&&Math.abs(v)<=200;
  for(const r of d.rooms){if(typeof r.id!=='string'||rooms.has(r.id)||typeof r.name!=='string'||!Array.isArray(r.bounds)||r.bounds.length!==4||!r.bounds.every(number)||r.bounds[0]>=r.bounds[2]||r.bounds[1]>=r.bounds[3]||!number(r.height)||r.height<=0)return false;rooms.add(r.id)}
+ for(const r of d.rooms){if(r.openings!==undefined&&(!Array.isArray(r.openings)||r.openings.length>120||!r.openings.every(o=>o&&[0,1,2,3].includes(o.side)&&['door','window'].includes(o.kind)&&number(o.t)&&o.t>=0&&o.t<=1&&number(o.width)&&o.width>0&&o.width<=5)))return false}
  for(const i of d.items){if(typeof i.id!=='string'||ids.has(i.id)||!rooms.has(i.room)||!Object.hasOwn(TYPES,i.type)||typeof i.name!=='string'||!Array.isArray(i.size)||i.size.length!==3||!i.size.every(v=>number(v)&&v>0)||![i.x,i.y,i.z,i.angle].every(number)||i.profile&&(!Array.isArray(i.profile)||i.profile.length>128||!i.profile.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1))))return false;ids.add(i.id)}
  const by=new Map(d.items.map(i=>[i.id,i]));for(const i of d.items){let p=i;const seen=new Set();while(p.parent){if(!by.has(p.parent)||seen.has(p.id))return false;seen.add(p.id);p=by.get(p.parent)}}return true
 }

@@ -62,7 +62,8 @@ function dragging(phase,id,x,z,targetId){if(phase==='begin'){drag={before:clone(
  const result=transform(drag.before,id,o);
  if(!Array.isArray(result)){say(result);return}doc=clone(drag.before);for(const next of result){const obj=doc.items.find(i=>i.id===next.id);Object.assign(obj,next);if(!next.parent)delete obj.parent}drag.changed=true;scene.sync(doc,base.items);scene.highlight(id);if(target)say('放到'+target.name)
 }
-function add(type,roomId,props={}){const i=createItem(type,roomId,props);const pos=findSpace(doc,i,roomId);
+function add(type,roomId,props={}){const i=createItem(type,roomId,props);let pos=findSpace(doc,i,roomId);
+ if(!pos&&mounts(type).includes('top'))for(const t of doc.items.filter(o=>o.room===roomId&&!o.stored&&surface(o))){pos=findSpace(doc,i,roomId,t);if(pos)break}
  if(pos){change(()=>{doc.items.push(pos);selected=i.id});close();room=roomId;scene.fit(roomId);refresh();say('已加入'+getRoom(roomId).name)}
  else {i.stored=true;change(()=>doc.items.push(i));close();say('房间没有足够空间，物品已放入收纳箱，可调小后加入')}}
 function storage(){const d=div('');const objects=doc.items.filter(i=>i.stored&&!i.parent);
@@ -97,18 +98,25 @@ window.addEventListener('keydown',e=>{if(D.open||['INPUT','SELECT','TEXTAREA'].i
 function floorplan(){
  const f=input('file');f.accept='image/*';const cv=el('canvas');cv.id='planCanvas';cv.hidden=true;const name=input('text','我的户型'),scale=input('number',6),height=input('number',2.6);
  let picture,rects=[],active=-1,start,outline;const list=div(''),status=hint('导入平面图会自动识别封闭的矩形房间，也可在图上拖动框选。');
- function draw(){if(!picture)return;const c=cv.getContext('2d');c.drawImage(picture,0,0);for(const [i,r] of [...rects,...(outline?[outline]:[])].entries()){c.fillStyle=i===active?'#ca81445c':'#557c5b44';c.strokeStyle=i===active?'#b76636':'#3e6c4f';c.lineWidth=2;c.fillRect(r.l,r.n,r.r-r.l,r.s-r.n);c.strokeRect(r.l,r.n,r.r-r.l,r.s-r.n);c.fillStyle='#21382d';c.font='bold 15px sans-serif';c.fillText(String(i+1),r.l+5,r.n+18)}}
+ const tool=select([['room','框选房间'],['door','点墙标门'],['window','点墙标窗']],'room'),openingWidth=input('number',80);openingWidth.min=12;openingWidth.max=500;
+ function openingAt(r,o){return [o.side%2===0?r.l+o.t*(r.r-r.l):o.side===1?r.r:r.l,o.side%2!==0?r.n+o.t*(r.s-r.n):o.side===0?r.n:r.s]}
+ function markOpening(x,y){const candidates=[];for(const r of rects)for(let side=0;side<4;side++){const t=clamp(side%2===0?(x-r.l)/(r.r-r.l):(y-r.n)/(r.s-r.n),0,1);const [px,py]=openingAt(r,{side,t});candidates.push({r,side,t,dist:Math.hypot(x-px,y-py)})}candidates.sort((a,b)=>a.dist-b.dist);
+ const nearest=candidates[0];if(!nearest||nearest.dist>Math.max(13,cv.width*.048))return say('请点在房间边线上');const width=openingWidth.valueAsNumber/100;if(!(width>=.12&&width<=5))return say('开口宽度可填 12 至 500 厘米');
+ const apply=c=>{const items=c.r.openings??=[];const index=items.findIndex(o=>o.side===c.side&&Math.abs(o.t-c.t)<.095);if(index>=0)items.splice(index,1);else items.push({side:c.side,t:c.t,kind:tool.value,width})};apply(nearest);
+ const neighbor=candidates.find(c=>c.r!==nearest.r&&Math.abs(c.side-nearest.side)===2&&c.dist<Math.max(12,cv.width*.032));if(neighbor)apply(neighbor);draw()
+ }
+ function draw(){if(!picture)return;const c=cv.getContext('2d');c.drawImage(picture,0,0);for(const [i,r] of [...rects,...(outline?[outline]:[])].entries()){c.fillStyle=i===active?'#ca81445c':'#557c5b44';c.strokeStyle=i===active?'#b76636':'#3e6c4f';c.lineWidth=2;c.fillRect(r.l,r.n,r.r-r.l,r.s-r.n);c.strokeRect(r.l,r.n,r.r-r.l,r.s-r.n);c.fillStyle='#21382d';c.font='bold 15px sans-serif';c.fillText(String(i+1),r.l+5,r.n+18);for(const o of r.openings||[]){const [x,y]=openingAt(r,o);c.beginPath();c.arc(x,y,8,0,2*Math.PI);c.fillStyle=o.kind==='door'?'#9c562f':'#406e8b';c.fill();c.fillStyle='white';c.font='10px sans-serif';c.fillText(o.kind==='door'?'门':'窗',x-5,y+4)}}}
  function rows(){list.replaceChildren();rects.forEach((r,i)=>{const nm=input('text',r.name);nm.maxLength=48;nm.oninput=()=>r.name=nm.value;nm.onfocus=()=>{active=i;draw()};list.append(div('line',el('span',String(i+1)),nm,button('移除',()=>{rects.splice(i,1);active=-1;rows();draw()})))});status.textContent=rects.length?'已标出 '+rects.length+' 个房间。核对边线后可移除或重新框选。':'请在图上拖出每个房间的内边界。'}
  f.onchange=async()=>{try{picture=await readPicture(f.files[0],620);cv.width=picture.width;cv.height=picture.height;cv.hidden=false;rects=detectRooms(picture);rows();draw()}catch(e){say(e.message)}};
  function point(e){const b=cv.getBoundingClientRect(),k=Math.min(b.width/cv.width,b.height/cv.height);return [clamp((e.clientX-b.left-(b.width-cv.width*k)/2)/k,0,cv.width),clamp((e.clientY-b.top-(b.height-cv.height*k)/2)/k,0,cv.height)]}
- cv.onpointerdown=e=>{start=point(e);cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!start)return;const [x,y]=point(e);outline={l:Math.min(start[0],x),r:Math.max(start[0],x),n:Math.min(start[1],y),s:Math.max(start[1],y)};draw()};
+ cv.onpointerdown=e=>{if(tool.value!=='room'){markOpening(...point(e));return}start=point(e);cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!start)return;const [x,y]=point(e);outline={l:Math.min(start[0],x),r:Math.max(start[0],x),n:Math.min(start[1],y),s:Math.max(start[1],y)};draw()};
  cv.onpointerup=()=>{if(outline&&outline.r-outline.l>7&&outline.s-outline.n>7){rects.push({...outline,name:'房间 '+(rects.length+1)});active=rects.length-1;rows()}outline=start=null;draw()};cv.onpointercancel=()=>{start=outline=null;draw()};
  function generate(){if(!rects.length||rects.length>60)return say('请标出 1 到 60 个房间');
  const val=scale.valueAsNumber,h=height.valueAsNumber;if(!(val>.1&&val<=120&&h>.5&&h<15))return say('请填写有效的宽度和层高');
  for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(Math.min(a.r,b.r)-Math.max(a.l,b.l)>2&&Math.min(a.s,b.s)-Math.max(a.n,b.n)>2)return say('第 '+(i+1)+' 和 '+(j+1)+' 个房间重叠，请重新框选')}
  const l=Math.min(...rects.map(r=>r.l)),n=Math.min(...rects.map(r=>r.n)),k=val/(Math.max(...rects.map(r=>r.r))-l);
- const rooms=rects.map((r,i)=>({id:'r'+i,name:r.name.trim()||'房间 '+(i+1),bounds:[(r.l-l)*k,(r.n-n)*k,(r.r-l)*k,(r.s-n)*k],height:h}));const d=sample({rooms,items:[]});d.kind='custom';d.name=name.value.trim()||'我的户型';newPlan(d);close();setMode('orbit');say('户型已生成，可以开始添加家具')}
- modal('从户型图生成空间',f,status,cv,list,label('方案名称',name),label('所有房间最左到最右的实际宽度（米）',scale),label('层高（米）',height),hint('生成矩形墙地和示意门洞。异形房间可分段框选，门窗位置需要核对。'),div('row',button('生成 3D 户型',generate,'primary')))
+ const rooms=rects.map((r,i)=>({id:'r'+i,name:r.name.trim()||'房间 '+(i+1),bounds:[(r.l-l)*k,(r.n-n)*k,(r.r-l)*k,(r.s-n)*k],height:h,openings:r.openings||[]}));const d=sample({rooms,items:[]});d.kind='custom';d.name=name.value.trim()||'我的户型';newPlan(d);close();setMode('orbit');say('户型已生成，可以开始添加家具')}
+ modal('从户型图生成空间',f,status,div('row',label('画图工具',tool),label('门窗宽 cm',openingWidth)),cv,list,label('方案名称',name),label('所有房间最左到最右的实际宽度（米）',scale),label('层高（米）',height),hint('要加门窗，选对应工具后点墙。再点同一处可移除。异形房间可分段框选。'),div('row',button('生成 3D 户型',generate,'primary')))
 }
 $('#newHome').onclick=floorplan;
 function download(){const url=URL.createObjectURL(new Blob([JSON.stringify({format:'roomloom',version:1,plan:doc},null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download=(doc.name||'Roomloom').replace(/[<>:"/\\|?*]/g,'-')+'.roomloom.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1800)}
