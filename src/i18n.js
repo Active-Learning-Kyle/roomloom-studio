@@ -1,4 +1,36 @@
 const english = {
+  图层: 'Layers',
+  房间: 'Room',
+  添加: 'Add',
+  墙体: 'Walls',
+  半透明天花板: 'Translucent ceilings',
+  顶灯与中心线: 'Ceiling lights and diagonals',
+  添加吸顶灯: 'Add ceiling light',
+  '＋ 添加吸顶灯': '＋ Add ceiling light',
+  对齐房间中心: 'Center in room',
+  勾选: 'Select',
+  可见: 'Visible',
+  保留摆放位置: 'Keep placement',
+  移入收纳箱: 'Move to storage',
+  可以重新放入其他房间: 'Place it again in any room',
+  删除物品: 'Delete object',
+  恢复原色: 'Reset color',
+  瓷白: 'Porcelain',
+  沙米: 'Sand',
+  暖木: 'Oak',
+  胡桃: 'Walnut',
+  苔绿: 'Moss',
+  石墨: 'Graphite',
+  '勾选清单右侧可增减物品。': 'Use the checkboxes to change the selection.',
+  '窗帘固定在窗轨上，请先取消勾选窗帘': 'Deselect the fixed curtains to move the other objects.',
+  漫游控制: 'Walk controls',
+  转向: 'Turn',
+  移动: 'Move',
+  向左转: 'Turn left',
+  向右转: 'Turn right',
+  向左平移: 'Step left',
+  向右平移: 'Step right',
+  '方向键移动 · A / D 转向 · 向上拖动抬头': 'Arrows to move · A / D to turn · Drag up to look up',
   拖动地毯: 'Drag rug',
   合上窗帘: 'Close curtain',
   拉开窗帘: 'Open curtain',
@@ -335,14 +367,14 @@ export function localizeChrome() {
   document.documentElement.lang = locale === 'en' ? 'en' : 'zh-Hans'
   document.title = 'Roomloom · ' + t('家居布局工作室')
   for (const e of document.querySelectorAll(
-    'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button,#walk button,#toolbar button,#time,#loading,[aria-label],[title]'
+    'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button,#walk button,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
   )) {
     let v = originals.get(e)
     if (!v) {
       v = {}
       for (const k of ['title', 'aria-label']) if (e.hasAttribute(k)) v[k] = e.getAttribute(k)
       if (
-        e.matches('button,h1,h2,#loading') &&
+        e.matches('button,h1,h2,#loading,#layers summary,#layers label span') &&
         !e.children.length &&
         !['projectName', 'historyBack', 'historyNext', 'batchToggle', 'language', 'time'].includes(
           e.id

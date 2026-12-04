@@ -22,12 +22,13 @@ export function category(i) {
 }
 export function members(doc, ids) {
   const chosen = new Set()
-  for (const id of ids) for (const i of family(doc, id)) if (!i.fixed && !i.stored) chosen.add(i.id)
+  for (const id of ids) for (const i of family(doc, id)) if ((!i.fixed || i.curtain) && !i.stored) chosen.add(i.id)
   return doc.items.filter((i) => chosen.has(i.id))
 }
 export function shiftGroup(doc, ids, dx, dz) {
   const group = members(doc, ids),
     keys = new Set(group.map((i) => i.id))
+  if ((dx || dz) && group.some((i) => i.curtain)) return '窗帘固定在窗轨上，请先取消勾选窗帘'
   const moved = doc.items.map((i) => (keys.has(i.id) ? { ...i, x: i.x + dx, z: i.z + dz } : i))
   const next = { ...doc, items: moved }
   for (const i of moved.filter((i) => keys.has(i.id))) {

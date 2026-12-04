@@ -55,6 +55,7 @@ export function sample(data) {
   }
   for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
   doc.lightRevision = 2
+  doc.lightCenterRevision = 1
   doc.geometryRevision = 3
   return doc
 }
@@ -81,6 +82,27 @@ export function roomLights(room, kind) {
     stored: false,
     color: '#eee6d2',
   }))
+}
+
+export function centerCeilingLight(doc, light) {
+  const room = doc.rooms.find((r) => r.id === light.room)
+  const [x, z, X, Z] = room.bounds
+  const pair = ['light-bed', 'light-bed-2']
+  const lights = doc.kind === 'sample' && room.id === 'bed' && pair.includes(light.id)
+    ? doc.items.filter((i) => pair.includes(i.id) && !i.stored && i.room === room.id)
+    : [light]
+  const proposals = lights.map((i) => ({
+    ...i, x: (x + X) / 2,
+    z: (z + Z) / 2 + (lights.length === 2 ? (i.id === pair[0] ? -0.24 : 0.24) : 0),
+    y: room.height - i.size[2],
+  }))
+  const positions = new Map(proposals.map((i) => [i.id, i]))
+  const projected = { ...doc, items: doc.items.map((i) => positions.get(i.id) || i) }
+  for (const i of proposals) {
+    const problem = fits(projected, i)
+    if (problem) return problem
+  }
+  return proposals
 }
 
 export function setTimeOfDay(doc, night) {
@@ -351,6 +373,19 @@ export function findSpace(doc, i, room, target = null, surfaceId) {
   }
   let ok = tryAt(x, z)
   if (ok) return ok
+  if (m === 'ceiling') {
+    // With an existing centre fixture, offer the closest free ceiling space first.
+    const radius = Math.hypot(h-l, s-n) / 2
+    for (let offset = 0.12; offset <= radius + 0.12; offset += 0.12) {
+      const count = Math.ceil(2 * Math.PI * offset / 0.12)
+      for (let k = 0; k < count; k++) {
+        const angle = k * 2 * Math.PI / count
+        ok = tryAt(x + offset * Math.cos(angle), z + offset * Math.sin(angle))
+        if (ok) return ok
+      }
+    }
+    return null
+  }
   const xmin = target ? x - Math.max(...target.size.slice(0, 2)) / 2 : l,
     xmax = target ? 2 * x - xmin : h,
     zmin = target ? z - Math.max(...target.size.slice(0, 2)) / 2 : n,
@@ -377,8 +412,9 @@ export function createItem(type, room, props = {}) {
     mount: mounts(type)[0],
     angle: 0,
     stored: false,
-    ...(isLamp({ type }) ? { on: true, warm: true } : {}),
+    ...(isLamp({ type }) ? { on: true, warm: type !== 'ceilingLamp' } : {}),
     ...props,
+    ...(props.color && !props.asset ? { originalColor: props.color } : {}),
   }
 }
 export function validDoc(d) {

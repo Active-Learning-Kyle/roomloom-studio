@@ -12,6 +12,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   renderer.setSize(100, 100, false)
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
+  // Walking only moves the camera. Reuse the sun's shadow map until the room or furniture changes.
+  renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFSoftShadowMap
   const cv = renderer.domElement
   cv.setAttribute('aria-label', '家居空间，可转动或选择家具')
@@ -63,9 +65,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     customShell,
     fullShell,
     cutShell,
+    cutWalls,
     base = 10,
     backgroundKind = '',
     loadFull = null
+  const layers = { walls: true, ceiling: false, lights: false }
   let pendingFrame = false
   function paint() {
     if (pendingFrame) return
@@ -179,6 +183,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   function controls() {
     control?.dispose()
     control = new OrbitControls(cam, cv)
+    control.enabled = mode !== 'inside'
     control.minZoom = 0.35
     control.maxZoom = 12
     control.maxPolarAngle = Math.PI / 2.03
@@ -205,6 +210,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     paint()
   }
   function fit(room = focus) {
+    renderer.shadowMap.needsUpdate = true
     focus = room
     const list = doc.rooms.filter((r) => !room || r.id === room)
     if (!list.length) return
@@ -262,10 +268,14 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     eye.rotation.x = pitch
     paint()
   }
-  function walk(side, forward) {
+  function walk(side, forward, turn = 0) {
     if (mode !== 'inside') return
-    eye.position.x += side * Math.cos(yaw) + forward * Math.sin(yaw)
-    eye.position.z += side * Math.sin(yaw) - forward * Math.cos(yaw)
+    // Translate along the heading halfway through this frame when walking and turning together.
+    const heading = yaw + turn / 2
+    yaw += turn
+    eye.rotation.y = -yaw
+    eye.position.x += side * Math.cos(heading) + forward * Math.sin(heading)
+    eye.position.z += side * Math.sin(heading) - forward * Math.cos(heading)
     const here = doc.rooms.find((r) => {
       const [x, z, X, Z] = r.bounds
       return (
@@ -296,19 +306,24 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if (o.name === 'shell') {
       cutShell = prep(o)
       shells.add(o)
+    } else if (o.name === 'architecture') {
+      cutWalls = prep(o)
+      shells.add(o)
     } else {
       templates.set(o.name, o)
       o.removeFromParent()
     }
   }
   function shellVisible() {
+    renderer.shadowMap.needsUpdate = true
     if (cutShell) cutShell.visible = doc.kind === 'sample' && (mode !== 'inside' || !fullShell)
+    if (cutWalls) cutWalls.visible = cutShell.visible && (mode !== 'orbit' || layers.walls)
     if (fullShell) fullShell.visible = doc.kind === 'sample' && mode === 'inside'
   }
   function dispose(root) {
     if (!root) return
     root.traverse((o) => {
-      if (o.isMesh) {
+      if (o.isMesh || o.isLine) {
         if (!o.userData.shared) o.geometry.dispose()
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) m?.dispose()
       }
@@ -319,17 +334,34 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   function ceilings() {
     if (ceilingGroup) dispose(ceilingGroup)
     ceilingGroup = null
-    if (mode !== 'inside') return
+    const roof = mode === 'inside' || (mode === 'orbit' && layers.ceiling)
+    const guides = mode === 'orbit' && layers.lights
+    if (!roof && !guides) return
     ceilingGroup = new T.Group()
     for (const r of doc.rooms) {
       const [x, z, X, Z] = r.bounds
-      const ceiling = new T.Mesh(
-        new T.BoxGeometry(X - x, 0.045, Z - z),
-        new T.MeshStandardMaterial({ color: '#eeeae1', roughness: 0.94 })
-      )
-      ceiling.position.set((x + X) / 2, r.height + 0.0225, (z + Z) / 2)
-      ceiling.receiveShadow = true
-      ceilingGroup.add(ceiling)
+      if (roof) {
+        const translucent = mode === 'orbit'
+        const ceiling = new T.Mesh(
+          new T.BoxGeometry(X - x, 0.045, Z - z),
+          new T.MeshStandardMaterial({
+            color: '#eeeae1', roughness: 0.94, transparent: translucent,
+            opacity: translucent ? 0.22 : 1, depthWrite: !translucent,
+          })
+        )
+        ceiling.position.set((x + X) / 2, r.height + 0.0225, (z + Z) / 2)
+        ceiling.receiveShadow = !translucent
+        ceilingGroup.add(ceiling)
+      }
+      if (guides) {
+        const y = r.height - 0.01
+        const lines = new T.LineSegments(
+          new T.BufferGeometry().setFromPoints([V(x,y,z), V(X,y,Z), V(X,y,z), V(x,y,Z)]),
+          new T.LineDashedMaterial({ color: '#527764', dashSize: 0.08, gapSize: 0.06, transparent: true, opacity: 0.7 })
+        )
+        lines.computeLineDistances()
+        ceilingGroup.add(lines)
+      }
     }
     shells.add(ceilingGroup)
   }
@@ -352,6 +384,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         d = Z - z,
         h = mode === 'inside' ? r.height : mode === 'plan' ? 0.07 : 0.5
       block((x + X) / 2, -0.04, (z + Z) / 2, w, 0.08, d, '#c9a988')
+      if (mode === 'orbit' && !layers.walls) continue
       const openings = r.openings ?? [{ side: 2, t: 0.5, kind: 'door', width: 0.78 }]
       for (let side = 0; side < 4; side++) {
         const alongX = side % 2 === 0,
@@ -395,6 +428,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     shells.add(customShell)
   }
   async function setMode(m) {
+    cancel()
+    active.clear()
     mode = m
     cam = m === 'inside' ? eye : ortho
     controls()
@@ -461,12 +496,14 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       o.position.x = i.x + (i.size[0] - actual) / 2
     }
     const hideUpper = i.fixed && i.y > 1.12 && mode !== 'inside'
+    const doorOrCurtain = i.curtain || /^fixed-1[3-7]$/.test(i.asset)
+    const hideWallFitting = mode === 'orbit' && !layers.walls && doorOrCurtain
     o.visible =
       !i.stored &&
       !i.hidden &&
-      !hideUpper &&
+      !hideUpper && !hideWallFitting &&
       (mode === 'inside' || !focus || i.room === focus) &&
-      (mode === 'inside' || i.mount !== 'ceiling' || selection === i.id)
+      (mode === 'inside' || i.mount !== 'ceiling' || selection === i.id || (mode === 'orbit' && layers.lights))
     if (isLamp(i)) {
       let light = lamps.get(i.id)
       if (!light) {
@@ -539,6 +576,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     paint()
   }
   function highlight(id) {
+    renderer.shadowMap.needsUpdate = true
     selection = id
     if (doc)
       for (const i of doc.items) {
@@ -546,7 +584,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
           nodes.get(i.id).visible =
             !i.stored &&
             !i.hidden &&
-            (mode === 'inside' || (id === i.id && (!focus || i.room === focus)))
+            (mode === 'inside' || ((!focus || i.room === focus) && (id === i.id || (mode === 'orbit' && layers.lights))))
       }
     if (mark) {
       mark.geometry.dispose()
@@ -649,7 +687,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       drag: false,
       moved: false,
     }
-    if (mode === 'inside') control.enabled = false
+    if (mode === 'inside') {
+      control.enabled = false
+      cv.setPointerCapture(e.pointerId)
+    }
     if (measure) {
       control.enabled = false
       return
@@ -670,7 +711,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       onDrag('begin', id)
       cv.setPointerCapture(e.pointerId)
     }
-    if (e.pointerType === 'mouse') {
+    if (e.pointerType === 'mouse' && mode !== 'inside') {
       begin()
       e.stopImmediatePropagation()
     } else press.timer = setTimeout(begin, 430)
@@ -686,8 +727,9 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       clearTimeout(press.timer)
     }
     if (mode === 'inside' && press.moved && !press.drag) {
-      yaw += dx * 0.006
-      pitch = clamp(pitch - dy * 0.005, -1.3, 1.3)
+      const sensitivity = clamp(1.65 / Math.min(cv.clientWidth, cv.clientHeight), 0.0016, 0.0042)
+      yaw += dx * sensitivity
+      pitch = clamp(pitch - dy * sensitivity, -1.48, 1.48)
       look()
       return
     }
@@ -765,6 +807,12 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     setMode,
     highlight,
     highlightGroup,
+    setLayers(options) {
+      Object.assign(layers, options)
+      custom()
+      shellVisible()
+      sync(doc)
+    },
     lighting,
     walk,
     zoom(f) {

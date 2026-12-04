@@ -1,7 +1,23 @@
-import { overlap } from './layout.js'
+import { overlap, centerCeilingLight } from './layout.js'
 import { surfacePlane, supportPoint } from './supports.js'
+function alignSampleLights(doc) {
+  if (doc.lightCenterRevision === 1) return doc
+  for (const room of doc.rooms) {
+    const fixture = doc.items.find((i) => i.mainLight && !i.stored && i.room === room.id &&
+      (i.id === 'light-' + room.id || (room.id === 'bed' && i.id === 'light-bed-2')))
+    if (!fixture) continue
+    const positions = centerCeilingLight(doc, fixture)
+    if (Array.isArray(positions)) {
+      for (const position of positions) Object.assign(doc.items.find((i) => i.id === position.id), position)
+    }
+  }
+  doc.lightCenterRevision = 1
+  return doc
+}
+
 export function upgradeGeometry(doc, base) {
-  if (doc.kind !== 'sample' || doc.geometryRevision === 3) return doc
+  if (doc.kind !== 'sample') return doc
+  if (doc.geometryRevision === 3) return alignSampleLights(doc)
   const originals = new Map(base.items.map((i) => [i.id, i]))
   for (const r of doc.rooms) {
     const current = base.rooms.find((o) => o.id === r.id)
@@ -53,5 +69,5 @@ export function upgradeGeometry(doc, base) {
   for (const i of base.items.filter((o) => o.curtain))
     if (!doc.items.some((o) => o.id === i.id)) doc.items.push(structuredClone(i))
   doc.geometryRevision = 3
-  return doc
+  return alignSampleLights(doc)
 }

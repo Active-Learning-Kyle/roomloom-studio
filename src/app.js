@@ -2,8 +2,9 @@ import { t, language, switchLanguage, localizeChrome } from './i18n.js'
 import { upgradeGeometry } from './sample-update.js'
 import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
-import { roomLights, upgradeLights, setTimeOfDay } from './layout.js'
+import { roomLights, upgradeLights, setTimeOfDay, centerCeilingLight } from './layout.js'
 import { view } from './view.js'
+import { bindWalkControls } from './walk.js'
 import {
   TYPES,
   uid,
@@ -99,6 +100,7 @@ function say(s, persistent = false) {
   if (!persistent) timer = setTimeout(() => (d.textContent = ''), 3400)
 }
 function modal(title, ...content) {
+  stopWalking()
   $('#browser').classList.remove('open')
   $('#dialogTitle').textContent = t(title)
   body.replaceChildren(...content)
@@ -172,13 +174,51 @@ function newPlan(d) {
   scene.fit('')
 }
 function chooseRoom(id) {
+  stopWalking()
   bulk = null
   filter = ''
   room = id
   selected = ''
   $('#browser').classList.remove('open')
+  $('#categoryMenu').open = false
   refresh()
   scene.fit(id)
+}
+function selectionIds() {
+  return bulk || new Set(selected ? [selected] : [])
+}
+function setChecked(ids) {
+  bulk = ids.size > 1 ? ids : null
+  selected = ids.size === 1 ? [...ids][0] : ''
+}
+function chooseItems(ids, checked) {
+  const next = new Set(selectionIds())
+  for (const id of ids) {
+    if (checked) next.add(id)
+    else next.delete(id)
+  }
+  setChecked(next)
+  refresh()
+}
+function selectionCheck(name, ids, chosen, controlId) {
+  const control = input('checkbox')
+  control.id = controlId
+  control.setAttribute('aria-label', name)
+  control.checked = ids.length > 0 && ids.every((id) => chosen.has(id))
+  control.indeterminate = !control.checked && ids.some((id) => chosen.has(id))
+  control.disabled = !ids.length
+  const hit = el('label')
+  hit.className = 'checkHit'
+  hit.title = name
+  hit.append(control)
+  control.onchange = () => {
+    chooseItems(ids, control.checked)
+    document.getElementById(controlId)?.focus({ preventScroll: true })
+  }
+  return hit
+}
+function selectionText(count) {
+  return language() === 'en' ? count + ' selected' : '已选择 ' + count + ' 件'
 }
 function pick(id, toggle = false) {
   const i = doc.items.find((o) => o.id === id)
@@ -188,11 +228,8 @@ function pick(id, toggle = false) {
     change(() => (i.open = !i.open))
     return
   }
-  if (bulk && i.fixed) return
   if (bulk) {
-    if (bulk.has(id)) bulk.delete(id)
-    else bulk.add(id)
-    refresh()
+    chooseItems([id], !bulk.has(id))
     return
   }
   selected = id
@@ -202,7 +239,7 @@ function pick(id, toggle = false) {
 function refresh() {
   if (!scene) return
   if (bulk)
-    bulk = new Set([...bulk].filter((id) => doc.items.some((i) => i.id === id && !i.stored)))
+    setChecked(new Set([...bulk].filter((id) => doc.items.some((i) => i.id === id && !i.stored))))
   if (!doc.items.some((i) => i.id === selected && !i.stored)) selected = ''
   if (night !== !!doc.night) {
     night = !!doc.night
@@ -217,7 +254,7 @@ function refresh() {
     '  ·  ' +
     t(
       mode === 'inside'
-        ? '拖动环视'
+        ? '方向键移动 · A / D 转向 · 向上拖动抬头'
         : matchMedia('(pointer:coarse)').matches
           ? '长按物品移动'
           : '拖动物品移动 · 拖动空白处旋转'
@@ -227,23 +264,27 @@ function refresh() {
   for (const r of [{ id: '', name: '全屋' }, ...doc.rooms])
     rn.append(button(r.name, () => chooseRoom(r.id), room === r.id ? 'active' : ''))
   const all = doc.items.filter(
-    (i) => (!i.fixed || (i.curtain && !bulk)) && !i.stored && (!room || i.room === room)
+    (i) => (!i.fixed || i.curtain) && !i.stored && (!room || i.room === room)
   )
+  if (filter && !all.some((i) => category(i) === filter)) filter = ''
   const list = all.filter((i) => !filter || category(i) === filter)
-  const categorySelect = $('#category')
-  categorySelect.replaceChildren(
-    ...[
-      ['', '全部分类'],
-      ...categories.filter((c) => all.some((i) => category(i) === c)).map((c) => [c, c]),
-    ].map(([id, name]) => {
-      const o = el('option', name)
-      o.value = id
-      return o
-    })
-  )
-  categorySelect.value = filter
-  $('#count').textContent = t(list.length + ' 件')
-  $('#batchToggle').textContent = t(bulk ? '结束多选' : '全选')
+  const chosen = selectionIds()
+  $('#count').textContent = selectionText(chosen.size)
+  $('#category').textContent = t(filter || '全部分类')
+  const options = $('#categoryOptions')
+  options.replaceChildren()
+  for (const id of ['', ...categories.filter((c) => all.some((i) => category(i) === c))]) {
+    const name = t(id || '全部分类')
+    const ids = all.filter((i) => !id || category(i) === id).map((i) => i.id)
+    const option = button(name, () => {
+      filter = id
+      $('#categoryMenu').open = false
+      refresh()
+      $('#categoryMenu summary').focus({ preventScroll: true })
+    }, 'categoryOption')
+    option.setAttribute('aria-pressed', String(filter === id))
+    options.append(div('checkRow', option, selectionCheck(t('勾选') + ' ' + name, ids, chosen, 'group-' + (id || 'all'))))
+  }
   const objs = $('#objects')
   objs.replaceChildren()
   let lastCategory = ''
@@ -255,22 +296,19 @@ function refresh() {
       title.className = 'itemGroup'
       objs.append(title)
     }
-    const b = button(
-      '',
-      () => pick(i.id),
-      'obj' + (selected === i.id || bulk?.has(i.id) ? ' selected' : '')
-    )
-    if (bulk) {
-      b.setAttribute('aria-pressed', String(bulk.has(i.id)))
-      b.append(el('span', bulk.has(i.id) ? '☑' : '☐'))
-    }
+    const b = button('', () => {
+      bulk = null
+      pick(i.id)
+    }, 'obj')
+    b.setAttribute('aria-pressed', String(chosen.has(i.id)))
     const s = el('i')
     s.className = 'swatch'
     s.style.backgroundColor = i.color || TYPES[i.type][2]
     b.append(s, el('span', i.name))
     if (i.hidden) b.append(el('small', '已隐藏'))
     if (isLamp(i)) b.append(el('small', i.on ? '开' : '关'))
-    objs.append(b)
+    const check = selectionCheck(t('勾选') + ' ' + t(i.name), [i.id], chosen, 'check-' + i.id)
+    objs.append(div('checkRow objectRow' + (chosen.has(i.id) ? ' checked' : ''), b, check))
   }
   if (!list.length) objs.append(hint('这个房间还没有家具。'))
   $('#storage').textContent =
@@ -281,28 +319,22 @@ function refresh() {
   if (bulk) batchPanel()
   else inspect()
 }
-$('#category').onchange = (e) => {
-  filter = e.target.value
-  refresh()
-}
-$('#batchToggle').onclick = () => {
-  selected = ''
-  bulk = bulk
-    ? null
-    : new Set(
-        doc.items
-          .filter((i) => !i.fixed && !i.stored && (!room || room === i.room))
-          .map((i) => i.id)
-      )
-  $('#browser').classList.remove('open')
-  refresh()
-}
+document.addEventListener('pointerdown', (e) => {
+  if (!$('#categoryMenu').contains(e.target)) $('#categoryMenu').open = false
+})
+$('#categoryMenu').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#categoryMenu').open) {
+    e.stopPropagation()
+    $('#categoryMenu').open = false
+    $('#categoryMenu summary').focus()
+  }
+})
 function batchPanel() {
   const box = $('#inspector')
   box.hidden = false
   box.replaceChildren()
   const group = members(doc, bulk),
-    title = el('h2', t('已选择') + ' ' + bulk.size)
+    title = el('h2', selectionText(bulk.size))
   box.append(
     div(
       'line',
@@ -316,27 +348,14 @@ function batchPanel() {
         'closemini'
       )
     ),
-    hint('点清单中的物品可增减选择。')
+    hint('勾选清单右侧可增减物品。')
   )
   if (!group.length) return
-  const visibility = (hidden) =>
-    change(() => {
-      for (const i of group) i.hidden = hidden
-    })
-  const color = input('color', '#a58a6b')
-  color.onchange = () =>
-    change(() => {
-      for (const i of group) i.color = color.value
-    })
   const dx = input('number', 0),
     dz = input('number', 0)
   box.append(
-    div(
-      'row',
-      button('隐藏', () => visibility(true)),
-      button('显示', () => visibility(false))
-    ),
-    label('统一颜色', color),
+    visibilityButton(group),
+    colorControls(group),
     div('positionFields', label('平移 X（cm）', dx), label('平移 Z（cm）', dz)),
     button('应用平移', () => {
       if (!Number.isFinite(dx.valueAsNumber + dz.valueAsNumber)) return
@@ -426,18 +445,71 @@ function duplicate(i) {
   })
   storage()
 }
-function colorControls(i) {
-  const color = input('color', i.color || TYPES[i.type][2])
-  color.setAttribute('aria-label', t('自选颜色'))
-  color.oninput = () => {
-    const temp = {
-      ...doc,
-      items: doc.items.map((o) => (o === i ? { ...i, color: color.value } : o)),
-    }
-    scene.sync(temp, base.items)
+function visibilityButton(items) {
+  const hidden = items.every((i) => i.hidden)
+  const action = t(hidden ? '显示物品' : '隐藏物品')
+  const b = button('', () => change(() => {
+    for (const i of items) i.hidden = !hidden
+  }), 'visibilityButton')
+  b.setAttribute('aria-label', action)
+  b.title = action + ' · ' + t('保留摆放位置')
+  const eye = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  eye.setAttribute('viewBox', '0 0 24 24')
+  eye.setAttribute('aria-hidden', 'true')
+  eye.innerHTML = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' +
+    (hidden ? '<path d="M3 3l18 18"/>' : '')
+  b.append(eye, el('span', hidden ? '已隐藏' : '可见'))
+  return b
+}
+const finishes = [
+  ['瓷白', '#e8e6df'], ['沙米', '#d5bf9d'], ['暖木', '#b38b60'],
+  ['胡桃', '#705344'], ['苔绿', '#74846b'], ['石墨', '#45494b'],
+]
+function colorControls(items) {
+  const selectedColor = items.every((i) => i.color === items[0].color) ? items[0].color : null
+  function originalColor(i) {
+    const original = base.items.find((o) => o.id === (i.asset || i.id))
+    return original ? original.color : (i.originalColor || TYPES[i.type][2])
   }
-  color.onchange = () => change(() => (i.color = color.value))
-  return label('物品颜色', color)
+  const changed = items.some((i) => i.color !== originalColor(i))
+  function commit(value) {
+    change(() => {
+      for (const i of items) {
+        const color = value || originalColor(i)
+        if (color) i.color = color
+        else delete i.color
+      }
+    })
+  }
+  const heading = el('h3', items.length > 1 ? '统一颜色' : '物品颜色')
+  const reset = button('恢复原色', () => commit(null), 'resetFinish')
+  reset.disabled = !changed
+  const swatches = div('finishSwatches')
+  for (const [name, hex] of finishes) {
+    const b = button('', () => commit(hex), 'finishDot')
+    b.style.setProperty('--finish', hex)
+    b.title = t(name)
+    b.setAttribute('aria-label', t(name))
+    b.setAttribute('aria-pressed', String(selectedColor?.toLowerCase() === hex))
+    swatches.append(b)
+  }
+  const custom = input('color', selectedColor || TYPES[items[0].type][2])
+  custom.setAttribute('aria-label', t('自选颜色'))
+  const ids = new Set(items.map((i) => i.id))
+  custom.oninput = () => scene.sync({
+    ...doc, items: doc.items.map((i) => ids.has(i.id) ? { ...i, color: custom.value } : i)
+  }, base.items)
+  custom.onchange = () => commit(custom.value)
+  const more = el('label')
+  more.className = 'customFinish'
+  more.title = t('自选颜色')
+  more.append(custom, el('span', '+'))
+  if (selectedColor && !finishes.some(([, hex]) => hex === selectedColor)) {
+    more.classList.add('chosen')
+    more.style.setProperty('--custom-finish', selectedColor)
+  }
+  swatches.append(more)
+  return div('finishPanel', div('line', heading, reset), swatches)
 }
 function tLabel(obj, face) {
   return t(face.label) + ' ' + Math.round(surfacePlane(obj, face.id).y * 100) + ' cm'
@@ -470,14 +542,15 @@ function inspect() {
         'closemini'
       )
     ),
-    hint(
-      getRoom(i.room).name +
-        ' · ' +
-        ({ top: '台面', wall: '墙面', floor: '地面', ceiling: '天花板' }[i.mount] || '')
-    )
+    div('itemStatus',
+      hint(t(getRoom(i.room).name) + ' · ' +
+        t(i.curtain ? (i.open ? '已拉开' : '已合上') :
+          ({ top: '台面', wall: '墙面', floor: '地面', ceiling: '天花板' }[i.mount] || ''))),
+      visibilityButton(family(doc, i.id))
+    ),
+    colorControls([i])
   )
   if (i.curtain) {
-    box.lastChild.textContent = t(getRoom(i.room).name) + ' · ' + t(i.open ? '已拉开' : '已合上')
     box.append(
       button(i.open ? '合上窗帘' : '拉开窗帘', () => change(() => (i.open = !i.open)), 'primary')
     )
@@ -547,16 +620,16 @@ function inspect() {
   }
   xField.onchange = zField.onchange = shift
   box.append(div('positionFields', label('房内 X（cm）', xField), label('房内 Z（cm）', zField)))
-  box.append(
-    button(i.hidden ? '显示物品' : '隐藏物品', () =>
-      change(() => {
-        const hidden = !i.hidden
-        for (const child of family(doc, i.id)) child.hidden = hidden
-      })
-    )
-  )
-  box.append(colorControls(i))
   if (isLamp(i)) box.append(lightControls(i))
+  if (i.mount === 'ceiling') {
+    box.append(button('对齐房间中心', () => {
+      const positions = centerCeilingLight(doc, i)
+      if (!Array.isArray(positions)) return say(positions)
+      change(() => {
+        for (const pos of positions) Object.assign(doc.items.find((o) => o.id === pos.id), pos)
+      })
+    }))
+  }
   if (mounts(i.type).includes('top')) {
     const targets = doc.items.filter(
       (t) => t.id !== i.id && t.room === i.room && !t.stored && surface(t)
@@ -587,13 +660,11 @@ function inspect() {
     }
     box.append(label('放置面', s))
   }
+  const pack = button('移入收纳箱', () => store(i))
+  pack.title = t('可以重新放入其他房间')
   box.append(
-    div(
-      'row',
-      button('收起来', () => store(i)),
-      button('复制', () => duplicate(i)),
-      button('移除', () => remove(i), 'danger')
-    )
+    div('itemActions', button('复制', () => duplicate(i)), pack),
+    div('deleteAction', button('删除物品', () => remove(i), 'danger'))
   )
 }
 function dragging(phase, id, x, z, targetId, faceId) {
@@ -687,7 +758,7 @@ function storage() {
     const restore = () => {
       const factor = Number(ratio.value) / 100
       if (!(factor > 0 && factor <= 5)) return say('请填写 1–500% 缩放比例')
-      const draft = { ...i, size: i.size.map((x) => x * factor) }
+      const draft = { ...i, hidden: false, size: i.size.map((x) => x * factor) }
       const o = findSpace(doc, draft, r.value)
       if (!o) {
         say('目标房间空间不足，可缩小或选择其他房间')
@@ -704,6 +775,7 @@ function storage() {
             doc.items.find((t) => t.id === a.id),
             a
           )
+        bulk = null
         selected = i.id
         room = r.value
       })
@@ -893,9 +965,14 @@ function lights() {
   modal('独立灯光', presets, d)
 }
 function setMode(m) {
+  stopWalking()
+  $('#browser').classList.remove('open')
+  document.body.classList.toggle('walking', m === 'inside')
   mode = m
   scene.setMode(m)
-  $('#walk').hidden = m !== 'inside'
+  $('#layers').open = false
+  $('#layers').hidden = m !== 'orbit'
+  $('#allLights').hidden = $('#walk').hidden = m !== 'inside'
   $('#tape').hidden = m === 'inside'
   $('#zoomOut').hidden = $('#zoomIn').hidden = m === 'inside'
   if (m === 'inside') {
@@ -910,11 +987,40 @@ $('#modes').onclick = (e) => {
   if (e.target.dataset.mode) setMode(e.target.dataset.mode)
 }
 $('#time').onclick = () => change(() => setTimeOfDay(doc, !night))
-$('#walk').onclick = (e) => {
-  if (e.target.dataset.step) scene.walk(...e.target.dataset.step.split(',').map(Number))
+const stopWalking = bindWalkControls(
+  $('#walk'),
+  () => scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
+    !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
+  (side, forward, turn) => scene.walk(side, forward, turn)
+)
+function updateLayers() {
+  scene.setLayers({ walls: $('#wallsLayer').checked, ceiling: $('#ceilingLayer').checked, lights: $('#lightsLayer').checked })
+}
+$('#layers').onchange = updateLayers
+document.addEventListener('pointerdown', (e) => {
+  if (!$('#layers').contains(e.target)) $('#layers').open = false
+})
+$('#layers').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#layers').open) {
+    e.stopPropagation()
+    $('#layers').open = false
+    $('#layers summary').focus()
+  }
+})
+$('#addCeilingLight').onclick = () => {
+  $('#layers').open = false
+  const target = select(doc.rooms.map((r) => [r.id, r.name]), room || doc.rooms[0].id)
+  modal('添加吸顶灯', label('房间', target), button('添加', () => {
+    $('#lightsLayer').checked = true
+    updateLayers()
+    add('ceilingLamp', target.value)
+  }, 'primary'))
 }
 $('#allLights').onclick = lights
-$('#mobileRooms').onclick = () => $('#browser').classList.toggle('open')
+$('#mobileRooms').onclick = () => {
+  stopWalking()
+  $('#browser').classList.toggle('open')
+}
 $('#mobileAdd').onclick = $('#library').onclick = library
 $('#storage').onclick = storage
 $('#zoomIn').onclick = () => scene.zoom(1.22)
@@ -935,18 +1041,10 @@ window.addEventListener('keydown', (e) => {
     else swap(past, future)
     return
   }
-  if (
-    mode === 'inside' &&
-    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].includes(e.key)
-  ) {
-    e.preventDefault()
-    const k = e.key
-    scene.walk(
-      ['a', 'ArrowLeft'].includes(k) ? -0.18 : ['d', 'ArrowRight'].includes(k) ? 0.18 : 0,
-      ['w', 'ArrowUp'].includes(k) ? 0.18 : ['s', 'ArrowDown'].includes(k) ? -0.18 : 0
-    )
-  }
   if (e.key === 'Escape') {
+    bulk = null
+    stopWalking()
+    $('#browser').classList.remove('open')
     selected = ''
     refresh()
   }
@@ -1535,6 +1633,10 @@ async function start() {
   save()
   refresh()
   scene.fit('')
+  const entryView = new URLSearchParams(location.search).get('view')
+  if (entryView === 'walk' || (!entryView && matchMedia('(pointer: coarse)').matches)) {
+    setMode('inside')
+  }
   $('#loading').hidden = true
   localizeChrome()
   $('#time').textContent = t(night ? '☾ 夜间' : '☀ 日间')

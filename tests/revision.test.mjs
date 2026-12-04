@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { sample, setTimeOfDay, upgradeLights, createItem, roomLights } from '../src/layout.js'
+import { sample, setTimeOfDay, upgradeLights, createItem, roomLights, centerCeilingLight, findSpace } from '../src/layout.js'
 import { members, shiftGroup, category } from '../src/organize.js'
 const source = JSON.parse(fs.readFileSync(new URL('../docs/home.json', import.meta.url)))
 test('night enables five white mains and day resets lights; individual overrides survive loading', () => {
@@ -19,6 +19,26 @@ test('night enables five white mains and day resets lights; individual overrides
   assert.equal(upgradeLights(structuredClone(d)).items.find((i) => i.id === main[0].id).on, false)
   setTimeOfDay(d, false)
   assert(!d.items.some((i) => i.on))
+})
+test('the ceiling plane survives cutaway view, and the centre of each light or pair matches the diagonals', () => {
+  const d = sample(source)
+  for (const room of d.rooms) {
+    const mains = d.items.filter((i) => i.mainLight && i.room === room.id)
+    if (!mains.length) continue
+    const result = centerCeilingLight(d, mains[0])
+    assert.ok(Array.isArray(result))
+    const mean = (axis) => result.reduce((n, i) => n + i[axis], 0) / result.length
+    assert.ok(Math.abs(mean('x') - (room.bounds[0] + room.bounds[2]) / 2) < 1e-8)
+    assert.ok(Math.abs(mean('z') - (room.bounds[1] + room.bounds[3]) / 2) < 1e-8)
+    assert.ok(result.every((i) => i.y + i.size[2] === room.height))
+    const extra = findSpace(d, createItem('ceilingLamp', room.id), room.id)
+    assert.ok(extra && extra.y + extra.size[2] === room.height)
+    assert.ok(Math.hypot(extra.x - mean('x'), extra.z - mean('z')) < 0.8)
+  }
+  const b = fs.readFileSync(new URL('../docs/home.glb', import.meta.url))
+  const glb = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)))
+  assert.ok(glb.nodes.some((n) => n.name === 'architecture'))
+  assert.ok(glb.nodes.some((n) => n.name === 'shell'))
 })
 test('legacy plans keep edited furniture; old stock lighting corrected once, deleted lamps stay deleted', () => {
   const d = sample(source)

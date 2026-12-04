@@ -20,6 +20,17 @@ CLOSET={'desk':'table','ward':'cabinet','monitor':'small','chair':'seat','rail':
 EXTRA={'料理设备 · 黑色单灶':('kitchen','hob','small'), '独立电器 · 滚筒洗衣机':('kitchen','washer','cabinet'), '独立电器 · 石墨色双门冰箱':('kitchen','fridge','cabinet'), '冰箱顶 · 绿萝':('kitchen','plant','plant'), '地面 · 水槽与洗衣机前的花砖纹垫':('kitchen','rug','rug'), '干区 · 浅灰地垫':('bath','rug','rug'), '坐厕前 · 白色脚踏凳':('bath','stool','seat')}
 FIXED={'短墙 · 水槽柜':('kitchen','fixture'), '左侧 · 烹饪台':('kitchen','counter'), '右侧 · 白台面与抽屉':('kitchen','counter'), '淋浴区 · 灰砖地台':('bath','fixture'), '洗面台 · 双门地柜':('bath','fixture'), '坐厕 · 白瓷马桶':('bath','fixture'),'淋浴区 · 铝框玻璃隔断':('bath','fixture')}
 FIXED.update({'门上浅木吊柜':('bed','fixture'),'门上浅木吊柜.001':('closet','fixture'),'灶上 · 木纹吊柜':('kitchen','fixture'),'灶上 · 不锈钢抽油烟机':('kitchen','fixture'),'洗衣台上方 · 浅灰木纹吊柜':('kitchen','fixture'),'冰箱上方 · 短吊柜':('kitchen','fixture'),'内开木门扇.001':('bath','fixture'),'卧室入口门扇.001':('bed','fixture'),'房门木扇.003':('closet','fixture'),'走廊门木扇':('hall','fixture'),'入户木门.001':('living','fixture')})
+# Geometry that stays when the cutaway's architectural shell is hidden.
+CUTAWAY_CONTENT = {
+    '房间剖切地台', '灰色地砖基层', '灰色地砖', '右房地台', '浅色织面地板', '卧室地台',
+    '卧室木板衬底', '沿床向木板', '走廊·地台', '走廊·地面', '走廊木地板', '客厅地台',
+    '地板衬层', '木地板', '剖切地台', '地砖砂浆', '深灰方砖', '门外局部平台',
+    '入口外浅色马赛克与深色点缀', '木门槛', '门槛金属压边', '入口金属门槛',
+    '圆角白色机身', '顶面格栅细条', '黑色顶部通风面', '不锈钢层板', '不锈钢柜侧',
+    '镜柜背板', '卫浴镜面正面', '卫浴镜面背面', '镜门背面', '挂杆', '混水阀',
+    '花洒圆盘', '花洒手柄', '花洒接墙座', '软管', '壁挂加热器', '接水弯管', '黑色操作面窗',
+}
+
 def classify(n):
     e=n.get('extras',{}); name=n.get('name','')
     for key,room,table in [('id','living',LIVE),('room_id','bed',BED),('workroom_id','closet',CLOSET)]:
@@ -70,7 +81,12 @@ def bake(path,out,full):
                         w,d=(hi-lo)[[0,2]];area=normals[mask,1].sum()/2
                         if min(w,d)>.115 and area>.023 and area>.60*w*d:
                             planes.setdefault(key,[]).append((area,lo,hi))
-                batches.setdefault(key,{}).setdefault(p.get('material',0),[]).append((pos,normal,idx));mins[key]=np.minimum(mins.get(key,np.inf),pos.min(axis=0));maxs[key]=np.maximum(maxs.get(key,-np.inf),pos.max(axis=0))
+                group = key
+                if not full and key == 'shell' and re.sub(r'\.\d{3}$', '', name) not in CUTAWAY_CONTENT:
+                    group = 'architecture'
+                batches.setdefault(group,{}).setdefault(p.get('material',0),[]).append((pos,normal,idx))
+                mins[group]=np.minimum(mins.get(group,np.inf),pos.min(axis=0))
+                maxs[group]=np.maximum(maxs.get(group,-np.inf),pos.max(axis=0))
         for k in n.get('children',[]):visit(k,m,key)
     for i in j['scenes'][j.get('scene',0)]['nodes']:visit(i,np.eye(4))
     mats=[]
