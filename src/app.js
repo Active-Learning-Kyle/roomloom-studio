@@ -978,12 +978,12 @@ function lights() {
   )
   modal('独立灯光', presets, d)
 }
-function setMode(m) {
+function setMode(m, detail = '') {
   stopWalking()
   shell.closeRooms()
   document.body.classList.toggle('walking', m === 'inside')
   mode = m
-  scene.setMode(m)
+  scene.setMode(m,detail)
   $('#mouseLook').hidden = m !== 'inside' || !('requestPointerLock' in HTMLCanvasElement.prototype)
   $('#layers').open = false
   $('#layers').hidden = m !== 'orbit'
@@ -1360,7 +1360,7 @@ async function start() {
   else scene.fit('')
   const entryView = entry.get('view')
   if (entryView === 'walk' || (!entryView && compactLayout.matches)) {
-    setMode('inside')
+    setMode('inside',entry.get('detail'))
   } else if (entryView === 'plan') setMode('plan')
   $('#loading').hidden = true
   localizeChrome()

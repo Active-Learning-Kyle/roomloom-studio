@@ -175,6 +175,35 @@ function updatePhotoFixtures(doc, base) {
   doc.geometryRevision=7
 }
 
+function updateCooktopRecess(doc, base) {
+  const counter = base.items.find(i => i.id === 'fixed-1')
+  const bin = base.items.find(i => i.id === 'kitchen-bin')
+  for (const item of doc.items.filter(i => i.asset === 'fixed-1')) {
+    // The support reaches the floor. The hob and objects already on the stone keep their heights.
+    if (!near(item.faces?.[0]?.h ?? 0, counter.faces[0].h)) {
+      const scale = item.size[2] / .37556
+      const extension = (.35294 - counter.y) * scale
+      const bottom = Math.max(0,item.y-extension)
+      item.size[2] += item.y-bottom
+      item.y = bottom
+    }
+    item.solids=structuredClone(counter.solids)
+    item.faces=structuredClone(counter.faces)
+  }
+  for (const item of doc.items.filter(i => i.asset === 'kitchen-bin')) {
+    const oldSize = [.47,.339,.3145]
+    const stock = item.room === bin.room && near(item.x,1.51) && near(item.z,5.11) &&
+      near(item.y,.0085) && near(item.angle,0) && !item.parent && item.mount === 'floor' &&
+      item.size.every((v,k)=>near(v,oldSize[k]))
+    if (stock) {
+      const proposal = {...item,x:bin.x,y:bin.y,z:bin.z,size:[...bin.size],foot:[...bin.foot]}
+      if (item.stored || !fits(doc,proposal)) Object.assign(item,proposal)
+    }
+    item.foot = [...bin.foot]
+  }
+  doc.geometryRevision=8
+}
+
 export function upgradeGeometry(doc, base) {
   const cabinets = new Set(base.items.filter(i => i.cabinetDoors).map(i => i.id))
   for (const i of doc.items) if (cabinets.has(i.asset)) i.cabinetDoors = true
@@ -191,5 +220,6 @@ export function upgradeGeometry(doc, base) {
     doc.geometryRevision = 6
   }
   if (doc.geometryRevision === 6) updatePhotoFixtures(doc, base)
+  if (doc.geometryRevision === 7) updateCooktopRecess(doc, base)
   return alignSampleLights(doc)
 }

@@ -257,7 +257,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     renderer.setSize(w, h, false)
     paint()
   }
-  function fit(room = focus) {
+  function fit(room = focus, detail = '') {
     resetStance()
     renderer.shadowMap.needsUpdate = true
     focus = room
@@ -286,6 +286,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       mode === 'plan'
         ? Math.max(d + 0.45, (w + 0.45) / aspect) * 1.08
         : Math.max(d * 0.88 + w * 0.22 + 1, (w * 0.93 + d * 0.29 + 1) / aspect) * 1.04
+    eye.fov = 69
     if (mode === 'inside') {
       const active = doc.rooms.find((q) => q.id === room) || doc.rooms[0]
       const [x, z, X, Z] = active.bounds
@@ -295,8 +296,15 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         eye.position.set(x - 0.27, 1.48, door.z - door.size[0] / 2)
         lookAt(X - 0.32, 0.13, z + 1.10)
       } else if (doc.kind === 'sample' && active.id === 'kitchen') {
-        eye.position.set(.57,1.54,z+.10)
-        lookAt(.83,.96,Z-.24)
+        if (detail === 'low-counter') {
+          // Stay in the narrow aisle so the opposite counter cannot obscure the bin.
+          eye.fov = Math.max(69, Math.min(110, T.MathUtils.radToDeg(2 * Math.atan(.69 / aspect))))
+          eye.position.set(1.40,.78,5.98)
+          lookAt(1.51,.34,5.16)
+        } else {
+          eye.position.set(.57,1.54,z+.10)
+          lookAt(.83,.96,Z-.24)
+        }
       } else if (doc.kind === 'sample' && active.id === 'bed') {
         eye.position.set(1.28,1.53,Z-.30)
         lookAt(.80,.82,z+.20)
@@ -539,7 +547,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     shells.add(walls)
     if (!shadowOnly && mode !== 'inside') custom(true)
   }
-  async function setMode(m) {
+  async function setMode(m, detail = '') {
     cancel()
     if (document.pointerLockElement === cv) document.exitPointerLock()
     active.clear()
@@ -551,7 +559,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     ensureFullShell()
     shellVisible()
     custom()
-    fit()
+    fit(focus,detail)
     highlight(selection)
   }
   function ensureFullShell() {

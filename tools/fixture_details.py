@@ -157,21 +157,6 @@ def extras(emit):
         for dx in (-.026,.026):
             turn('architecture','chrome',(x+dx,y,z+.006*sign),(0,0,sign),[(0,0),(0,.0025),(.001,.002),(.001,0)],16)
     turn('architecture','steel',(x,y,z0),(0,0,1),[(.008,0),(.008,.017),(z1-z0-.008,.017),(z1-z0-.008,0)])
-    # Wall brackets seat the five-centimetre stone top. The usable floor remains open.
-    for bx in (1.05,1.5,1.95):
-        block('fixed-1','steel',(bx,.485,4.85),(.034,.26,.024))
-        block('fixed-1','steel',(bx,.61,5.035),(.034,.012,.394))
-        a=np.array([bx,.36,4.86]);b=np.array([bx,.605,5.17]);L=np.linalg.norm(b-a)
-        turn('fixed-1','steel',a,b-a,[(0,0),(0,.009),(L,.009),(L,0)],12)
-    # Four walls, a solid floor and a rolled lip form an open storage tote.
-    bx,bz=1.51,5.11
-    block('kitchen-bin','tote',(bx,.024,bz),(.445,.031,.31),.012)
-    for side in (-1,1):
-        block('kitchen-bin','tote',(bx+side*.222,.166,bz),(.015,.29,.32),.006)
-        block('kitchen-bin','tote',(bx,.166,bz+side*.155),(.445,.29,.014),.005)
-        block('kitchen-bin','plastic',(bx+side*.224,.314,bz),(.022,.018,.337))
-        block('kitchen-bin','plastic',(bx,.314,bz+side*.159),(.458,.018,.021))
-        block('kitchen-bin','shadow',(bx,.276,bz+side*.164),(.109,.021,.004),.002)
     block('fixed-10','steel',(1.495,1.723,4.997),(.68,.034,.276))
     # L-shaped run shares the door thickness, head and shadow reveal of the existing cupboards.
     k='kitchen-fan-cabinet'

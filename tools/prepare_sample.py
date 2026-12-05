@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import fixture_details as details
 from photo_fixtures import add_parts
+from low_counter import add_recess, FINISH
 import cabinet_parts as cabinets
 from sample_adjustments import BATH_WALL_SHIFT, CURTAINS, adjust_vertices
 
@@ -185,6 +186,14 @@ def bake(path,out,full,paper_meshes):
     for name,(r,g,b,m,rough) in details.MATERIAL.items():
         indices[name]=len(mats)
         mats.append({'pbrMetallicRoughness':{'baseColorFactor':[r,g,b,1],'roughnessFactor':rough,'metallicFactor':m}})
+    if not full:
+        indices['counter-stone']=materials['棕红斑纹台面']
+        for name,(r,g,b,metal,rough,alpha) in FINISH.items():
+            indices[name]=len(mats)
+            mat={'pbrMetallicRoughness':{'baseColorFactor':[r,g,b,alpha],
+                 'metallicFactor':metal,'roughnessFactor':rough}}
+            if alpha<1: mat.update(alphaMode='BLEND',doubleSided=True)
+            mats.append(mat)
     def emit(key,material,mesh):
         if full:
             if key!='architecture':return
@@ -210,7 +219,9 @@ def bake(path,out,full,paper_meshes):
     if not full:
         for key,(slab,basis) in doors.items():details.knobs(emit,key,slab,basis)
     details.extras(emit)
-    if not full: add_parts(emit)
+    if not full:
+        add_parts(emit)
+        add_recess(emit)
     result={'asset':{'version':'2.0','generator':'Roomloom'},'scenes':[{'nodes':[]}],'scene':0,'nodes':[],'meshes':[],'materials':mats,'bufferViews':[],'accessors':[]};buf=bytearray()
     def acc(array,typ,component):
         raw=array.tobytes();v={'buffer':0,'byteOffset':len(buf),'byteLength':len(raw)};buf.extend(pad(raw));a={'bufferView':len(result['bufferViews']),'componentType':component,'count':len(array),'type':typ}

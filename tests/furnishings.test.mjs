@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {sample, fits, transform, validDoc, surfaceY} from '../src/layout.js'
+import {sample, fits, transform, validDoc, surfaceY, createItem} from '../src/layout.js'
 import {upgradeGeometry} from '../src/sample-update.js'
 
 const home = () => sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
@@ -48,4 +48,46 @@ test('a stored, rotated and scaled copy of a 1.5 TV splits into its own stand an
   const once=structuredClone(doc)
   upgradeGeometry(doc,base)
   assert.deepEqual(doc,once)
+})
+
+test('the tiled pier blocks placement but the floor beside the bin remains usable', () => {
+  const doc = home()
+  const item = createItem('small','kitchen',{size:[.08,.10,.20],x:1.27,y:.01,z:5.09})
+  assert.equal(fits(doc,item),'')
+  assert.ok(fits(doc,{...item,x:1.09}))
+  assert.ok(fits(doc,{...item,x:1.69}))
+  assert.ok(fits(doc,{...item,y:.56}))
+})
+
+test('upgrading the open counter preserves the cooking surface and personal bin edits', () => {
+  const base = home()
+  const old = structuredClone(base)
+  old.geometryRevision = 7
+  const get = (doc,id) => doc.items.find(i=>i.id===id)
+  const oldCounter = get(old,'fixed-1'), hob = get(old,'kitchen-hob')
+  Object.assign(oldCounter,{y:.35294,size:[1.0525,.512,.37556]})
+  oldCounter.faces[0].h = .83358
+  const before = surfaceY(oldCounter,oldCounter.faces[0].id)
+  const bin = get(old,'kitchen-bin')
+  Object.assign(bin,{x:1.51,y:.0085,z:5.11,size:[.47,.339,.3145]})
+  old.items.push({...structuredClone(bin),id:'stored-copy',stored:true,x:1.8,size:[.4,.3,.2]})
+  const removed = structuredClone(old)
+  removed.items = removed.items.filter(i=>i.id!==bin.id)
+  const hobY = hob.y
+  upgradeGeometry(old,base)
+  assert.equal(old.geometryRevision,8)
+  near(before,surfaceY(oldCounter,oldCounter.faces[0].id))
+  assert.equal(hob.y,hobY)
+  assert.deepEqual(bin.size,get(base,bin.id).size)
+  near(bin.x,get(base,bin.id).x)
+  near(bin.z,get(base,bin.id).z)
+  const personal = get(old,'stored-copy')
+  assert.equal(personal.x,1.8)
+  assert.deepEqual(personal.size,[.4,.3,.2])
+  assert.equal(personal.stored,true)
+  const once = structuredClone(old)
+  upgradeGeometry(old,base)
+  assert.deepEqual(old,once)
+  upgradeGeometry(removed,base)
+  assert.equal(get(removed,'kitchen-bin'),undefined)
 })
