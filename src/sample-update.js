@@ -204,13 +204,52 @@ function updateCooktopRecess(doc, base) {
   doc.geometryRevision=8
 }
 
+// Prior assets were measured on world axes with a six-degree yaw baked into the mesh.
+const oldTelevision = {
+  'living-tv': {x:2.831,y:0,z:.37,angle:5,size:[.82593,.38093,.3835]},
+  'living-tv-screen': {x:2.83277,y:.3855,z:.36984,angle:5,size:[.77384,.19498,.56294]},
+}
+function televisionLegacyBase(base) {
+  return {...base,items:base.items.map(i=>oldTelevision[i.id]?{...i,...oldTelevision[i.id]}:i)}
+}
+function updateTelevision(doc, base) {
+  const replacements = new Map()
+  for (const item of doc.items) {
+    const old = oldTelevision[item.asset]
+    const stock = old && base.items.find(i=>i.id===item.asset)
+    if (!stock) continue
+    for (const key of ['solids','faces','foot']) {
+      if (stock[key]) item[key]=structuredClone(stock[key])
+      else delete item[key]
+    }
+    // Only untouched default placements receive the squared-up nominal dimensions.
+    // User-entered positions, angles, and custom dimensions retain their values.
+    if(doc.kind==='sample' && item.id===stock.id && item.room===stock.room &&
+       item.parent===stock.parent && ['x','y','z','angle'].every(k=>near(item[k],old[k])) &&
+       item.size.every((v,k)=>near(v,old.size[k]))) {
+      replacements.set(item.id,{...item,x:stock.x,y:stock.y,z:stock.z,angle:stock.angle,size:[...stock.size]})
+    }
+  }
+  const trial = {...doc,items:doc.items.map(i=>replacements.get(i.id)||i)}
+  // A saved object on the shelf may rely on the former, larger envelope.
+  const affected = new Set([...replacements.keys()].flatMap(id=>family(trial,id).map(i=>i.id)))
+  if (trial.items.filter(i=>affected.has(i.id)&&!i.stored).every(i=>!fits(trial,i))) {
+    for(const item of doc.items) if(replacements.has(item.id)) Object.assign(item,replacements.get(item.id))
+  }
+  doc.geometryRevision=9
+}
+
 export function upgradeGeometry(doc, base) {
   const cabinets = new Set(base.items.filter(i => i.cabinetDoors).map(i => i.id))
   for (const i of doc.items) if (cabinets.has(i.asset)) i.cabinetDoors = true
-  if (doc.kind !== 'sample') return doc
-  if (!(doc.geometryRevision >= 3)) upgradeToRevisionThree(doc, base)
+  if (doc.kind !== 'sample') {
+    if (!(doc.geometryRevision>=9) && doc.items.some(i=>oldTelevision[i.asset])) updateTelevision(doc,base)
+    return doc
+  }
+  const historical = !(doc.geometryRevision>=5) ? televisionLegacyBase(base) : base
+  if (!(doc.geometryRevision >= 3)) upgradeToRevisionThree(doc, historical)
   if (doc.geometryRevision === 3) updateBathroom(doc, base)
-  updateFurnishings(doc, base)
+  updateFurnishings(doc, historical)
   if (doc.geometryRevision === 5) {
     const ids = new Set(doc.items.map(i => i.id))
     for (const paper of base.items.filter(i => i.doorPaper)) {
@@ -221,5 +260,6 @@ export function upgradeGeometry(doc, base) {
   }
   if (doc.geometryRevision === 6) updatePhotoFixtures(doc, base)
   if (doc.geometryRevision === 7) updateCooktopRecess(doc, base)
+  if (doc.geometryRevision === 8) updateTelevision(doc,base)
   return alignSampleLights(doc)
 }

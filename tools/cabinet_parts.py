@@ -57,6 +57,8 @@ def identify(key, name, points):
     axis, front = FRONTS[key]
     # Paired fronts hinge at their outer edges. The knobs on fixed-7 are all on the right.
     side = 1 if key != 'fixed-7' and idx % 2 else -1
+    # Facing the cooker hood: source panels 8, 7, 6 run left to right.
+    if key=='fixed-9':side={8:-1,7:1,6:-1}.get(idx,side)
     return idx, axis, front, side, base in DOORS
 
 def pivot(points, axis, front, side):

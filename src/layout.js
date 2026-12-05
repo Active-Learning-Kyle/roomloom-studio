@@ -56,7 +56,7 @@ export function sample(data) {
   for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
   doc.lightRevision = 3
   doc.lightCenterRevision = 2
-  doc.geometryRevision = 8
+  doc.geometryRevision = 9
   return doc
 }
 
@@ -519,6 +519,8 @@ export function validDoc(d) {
               Math.abs(f.x) <= 0.51 &&
               Math.abs(f.z) <= 0.51
           ))) ||
+      (i.doorStates !== undefined && (!i.doorStates || typeof i.doorStates!=='object' || Array.isArray(i.doorStates) ||
+        Object.keys(i.doorStates).length>16 || !Object.values(i.doorStates).every(v=>typeof v==='boolean'))) ||
       (i.topThickness !== undefined && (!number(i.topThickness) || i.topThickness < .025 || i.topThickness > .19)) ||
       (i.photoShape !== undefined && !['round','box','multi','roundTable','openShelf','stool'].includes(i.photoShape)) ||
       (['round','multi'].includes(i.photoShape) && (!Array.isArray(i.profile) || i.profile.length < 4 || i.profile.length % 2)) ||

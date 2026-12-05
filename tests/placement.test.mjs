@@ -60,7 +60,7 @@ test('bath revision, surveyed TV and operable curtains migrate once; retain pers
   const base = example(),
     d = structuredClone(base),
     tv = d.items.find((i) => i.id === 'living-tv')
-  assert.deepEqual([tv.x, tv.z, tv.angle], [2.831, 0.37, 5])
+  assert.deepEqual([tv.x, tv.z, tv.angle], [2.831, 0.37, 0])
   assert.equal(base.items.filter((i) => i.curtain).length, 3)
   assert(validDoc(base))
   const door = base.items.find((i) => i.id === 'fixed-13')

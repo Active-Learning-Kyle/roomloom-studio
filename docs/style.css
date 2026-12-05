@@ -973,10 +973,6 @@ header #planRename {
 .faceArrow svg { width:36px; height:28px; transform:rotate(var(--angle)); fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
 .sceneAction { transform:translate(-50%,0); border-radius:18px; padding:7px 14px; color:white; background:#264a3aee; border:1px solid #fff9; }
 .sceneTip { pointer-events:none; z-index:7; background:#203c30ee; color:#fff; padding:6px 9px; border-radius:6px; font-size:13px; }
-#savePrompt { width:min(350px,calc(100% - 36px)); padding:22px; color:#243b30; }
-#savePrompt h2 { margin:0 0 8px; font-size:20px; }
-#saveDescription { margin:0 0 18px; color:#506456; }
-#savePrompt .row { justify-content:flex-end; }
 #stancePad { display:none; }
 @media (pointer:coarse),(max-width:820px) {
   #stancePad { position:absolute; right:max(16px,env(safe-area-inset-right)); bottom:max(30px,env(safe-area-inset-bottom)); display:flex; gap:7px; }
@@ -1066,3 +1062,51 @@ header #planRename {
 .planLabels span { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; border-radius:5px;
   padding:3px 6px; font-size:12px; color:#2e483a; background:#f7f7eee8; box-shadow:0 1px 4px #273b3024; }
 @media (pointer:coarse),(max-width:820px) { .planLabels span { font-size:11px; padding:2px 4px; } }
+
+.sceneHandles button[data-action="stretch"] { display:grid; place-items:center; }
+.sceneHandles button[data-action="stretch"][aria-pressed=true] { background:#286c4e; border:2px solid white; box-shadow:0 0 0 2px #286c4e88; }
+.sceneHandles button[data-action="stretch"] svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.stretchStatus { position:absolute; z-index:4; top:54px; left:50%; transform:translateX(-50%);
+  max-width:calc(100% - 24px); background:#286c4eee; color:white; border:1px solid #fff9; box-shadow:0 3px 12px #273b3024;
+  border-radius:18px; padding:7px 12px; font-size:13px; white-space:nowrap; }
+@media (pointer:coarse),(max-width:820px){
+  .sceneHandles button { width:40px; height:40px; font-size:23px; }
+  .stretchStatus { top:66px; font-size:12px; }
+}
+
+/* Save controls stay visible while the inspector content scrolls. */
+#inspector { display:flex; flex-direction:column; overflow:hidden; }
+#inspectorFields { min-height:0; flex:1 1 auto; overflow:auto; overscroll-behavior:contain; }
+#editSaveBar { flex:0 0 auto; padding-top:11px; margin-top:10px; border-top:1px solid #d8ded3; background:#fcfcf8; }
+.editStatusRow { display:flex; align-items:center; justify-content:space-between; gap:5px; margin-bottom:8px; }
+#editStatus,#draftStatus { font-size:12px; color:#67776c; white-space:nowrap; }
+#editStatus.dirty,#draftStatus.dirty { color:#936126; }
+#editStatus.dirty::before,#draftStatus.dirty::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#c58c38; margin-right:5px; }
+.editButtonRow { display:flex; align-items:center; gap:5px; }
+#editSaveBar .editButtonRow button { padding:8px 6px; min-height:39px; flex:1 1 0; min-width:0; font-size:14px; white-space:nowrap; }
+#editSaveBar .editButtonRow button.primary { flex:1.15 1 0; }
+button.draftDiscard { font-size:12px; border:0; background:transparent; color:#68766e; padding:4px 3px; }
+#draftBar { display:none; }
+#headerTools #headerSave { min-width:53px; padding-inline:10px; }
+@media (pointer:coarse),(max-width:820px) {
+  #inspector { padding-bottom:10px; }
+  #editSaveBar { margin-top:5px; padding-top:8px; }
+  #editSaveBar .editButtonRow button { min-height:42px; font-size:15px; }
+  body:not(.detailsOpen) #draftBar:not([hidden]) {
+    position:absolute; z-index:5; right:max(10px,env(safe-area-inset-right)); top:66px;
+    display:flex; gap:6px; align-items:center; max-width:calc(100% - 20px);
+    background:#fcfcf3ed; border:1px solid #fff9; border-radius:13px; padding:4px 7px;
+    box-shadow:0 2px 12px #263a302a;
+  }
+  #draftBar .editButtonRow button { min-width:36px; min-height:37px; font-size:16px; padding:5px 8px; }
+  #draftBar .editButtonRow button.primary { min-width:54px; font-size:14px; }
+  #draftBar #draftStatus { font-size:11px; }
+  body.hasEditActions:not(.detailsOpen) .stretchStatus { top:115px; }
+}
+@media (pointer:fine) and (min-width:821px) {
+  .walkFullscreen #draftBar:not([hidden]) { display:flex; align-items:center; gap:8px; position:absolute; top:12px; right:64px; z-index:5;
+    padding:5px 8px; border-radius:12px; background:#fcfcf3ed; }
+}
+
+.cabinetDoorControls { display:grid; gap:7px; margin:12px 0; }
+.cabinetDoorControls button { min-height:40px; text-align:left; }

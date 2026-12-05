@@ -3,6 +3,7 @@ import { upgradeGeometry } from './sample-update.js'
 import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { interaction } from './interactions.js'
+import { cabinetPanels, cabinetPanel, cabinetAction, doorOpen, toggleCabinetDoor } from './cabinet-doors.js'
 import { stretchFace, faceNormal } from './face-resize.js'
 import { upgradeLights, setTimeOfDay, centerCeilingLight } from './layout.js'
 import { view } from './view.js'
@@ -78,6 +79,7 @@ let base,
   scene,
   current,
   selected = '',
+  selectedDoor = '',
   room = '',
   mode = 'orbit',
   night = false,
@@ -144,82 +146,103 @@ function save() {
     say('浏览器保存空间不足，请在「设置」导出备份', true)
   }
 }
-const savePrompt = $('#savePrompt')
 let pendingSave
 function checkpoint() {
-  return { current, room, selected, bulk: bulk && new Set(bulk), past: [...past], future: [...future], mode }
+  return { current, room, selected, selectedDoor, filter, bulk: bulk && new Set(bulk), past: [...past], future: [...future], mode }
 }
-function askSave(before, context) {
-  pendingSave = { before, context }
-  queueMicrotask(() => {
-    if (!pendingSave || savePrompt.open) return
-    stopWalking()
-    if (document.pointerLockElement) document.exitPointerLock()
-    $('#exportUnsaved').hidden = true
-    $('#exportUnsaved').textContent = t('导出备份')
-    $('#saveTitle').textContent = t('保存这次修改？')
-    $('#saveDescription').textContent = t('保存在当前浏览器，下次打开可以继续编辑。')
-    $('#confirmEdit').textContent = t('保存修改')
-    $('#discardEdit').textContent = t('放弃这次修改')
-    savePrompt.showModal()
-  })
+function warnUncommitted(e) {
+  e.preventDefault()
+  e.returnValue=''
+}
+function setPending(next) {
+  if(pendingSave&&!next)window.removeEventListener('beforeunload',warnUncommitted)
+  if(!pendingSave&&next)window.addEventListener('beforeunload',warnUncommitted)
+  pendingSave=next
+}
+function markDraft(before, context) {
+  if(!pendingSave)setPending({before,context})
+  // Undo can return exactly to the last saved version.
+  if(current===pendingSave.context.current && JSON.stringify(doc)===JSON.stringify(pendingSave.before))setPending(null)
+}
+function updateEditActions() {
+  const dirty=!!pendingSave
+  for(const id of ['historyBack','editUndo','draftUndo'])$('#'+id).disabled=!past.length
+  for(const id of ['historyNext','editRedo','draftRedo'])$('#'+id).disabled=!future.length
+  for(const id of ['headerSave','confirmEdit','draftSave','discardEdit','draftDiscard'])$('#'+id).disabled=!dirty
+  for(const id of ['headerSave','confirmEdit','draftSave'])$('#'+id).textContent=t('保存')
+  for(const id of ['discardEdit','draftDiscard'])$('#'+id).textContent=t('放弃修改')
+  $('#editUndo span').textContent=t('撤销')
+  $('#editRedo span').textContent=t('重做')
+  $('#draftBar').hidden=!(selected||bulk||dirty||past.length||future.length)
+  for(const id of ['editStatus','draftStatus']) {
+    const label=$('#'+id)
+    label.textContent=t(dirty?'未保存的修改':'已保存')
+    label.classList.toggle('dirty',dirty)
+  }
+  document.body.classList.toggle('hasEditActions',!$('#draftBar').hidden)
+  $('#discardEdit').hidden=$('#draftDiscard').hidden=!dirty
+}
+function commitEdits() {
+  if(drag)return false
+  if(!pendingSave)return true
+  if(!save())return false
+  setPending(null)
+  updateEditActions()
+  say('已保存修改')
+  return true
 }
 function discard() {
-  if (!pendingSave) return
-  const { before, context } = pendingSave
-  pendingSave = null
-  savePrompt.close()
-  if (D.open) close()
-  const refit = room !== context.room || current !== context.current || mode !== context.mode
-  doc = before
-  current = context.current
-  room = context.room
-  selected = context.selected
-  bulk = context.bulk
-  past.splice(0, past.length, ...context.past)
-  future.splice(0, future.length, ...context.future)
-  if (mode !== context.mode) setMode(context.mode)
-  refresh()
-  if (refit) scene.fit(room)
-}
-$('#exportUnsaved').onclick = () => download()
-$('#discardEdit').onclick = discard
-savePrompt.oncancel = e => { e.preventDefault(); discard() }
-$('#confirmEdit').onclick = () => {
-  if (!save()) {
-    $('#exportUnsaved').hidden = false
-    $('#saveDescription').textContent = t('浏览器保存空间不足，请在「设置」导出备份')
-    return
+  if(!pendingSave||drag)return
+  const {before,context}=pendingSave
+  setPending(null)
+  const switched=current!==context.current
+  doc=before
+  current=context.current
+  if(switched){
+    room=context.room;selected=context.selected;selectedDoor=context.selectedDoor;bulk=context.bulk;filter=context.filter
+    if(mode!==context.mode)setMode(context.mode)
   }
-  pendingSave = null
-  savePrompt.close()
+  if(!getRoom(room))room=''
+  past.splice(0,past.length,...context.past)
+  future.splice(0,future.length,...context.future)
+  refresh()
+  if(switched)scene.fit(room)
+  say('已放弃未保存的修改')
 }
+// A separate prompt is needed only when leaving the current plan with an unsaved draft.
+function leaveDraft(next) {
+  if(!pendingSave){next();return}
+  modal('有未保存的修改',hint('切换方案前，可以保存当前修改或放弃它们。'),
+    div('row',button('取消',plans),button('放弃后继续',()=>{discard();next()}),
+      button('保存后继续',()=>{if(commitEdits())next()},'primary')))
+}
+for(const id of ['confirmEdit','draftSave','headerSave'])$('#'+id).onclick=commitEdits
+for(const id of ['discardEdit','draftDiscard'])$('#'+id).onclick=discard
 function record(before, context) {
   if (JSON.stringify(before) === JSON.stringify(doc)) { refresh(); return }
   past.push(before)
   if (past.length > 45) past.shift()
   future.length = 0
-  askSave(before, context)
+  markDraft(before,context)
   refresh()
 }
 function change(fn) {
-  if (pendingSave) return
   const before = clone(doc), context = checkpoint()
   fn()
   record(before, context)
 }
 function swap(list, other) {
-  if (!list.length || pendingSave) return
-  const before = clone(doc), context = checkpoint()
+  if(!list.length||drag)return
+  const before=clone(doc),context=checkpoint()
   other.push(before)
-  doc = list.pop()
-  if (!getRoom(room)) room = ''
-  if (!doc.items.some((i) => i.id === selected && !i.stored)) selected = ''
-  askSave(before, context)
+  doc=list.pop()
+  if(!getRoom(room))room=''
+  if(!doc.items.some(i=>i.id===selected&&!i.stored))selected=''
+  markDraft(before,context)
   refresh()
 }
-$('#historyBack').onclick = () => swap(past, future)
-$('#historyNext').onclick = () => swap(future, past)
+for(const id of ['historyBack','editUndo','draftUndo'])$('#'+id).onclick=()=>swap(past,future)
+for(const id of ['historyNext','editRedo','draftRedo'])$('#'+id).onclick=()=>swap(future,past)
 function newPlan(d) {
   const before = doc, context = checkpoint()
   current = uid()
@@ -229,7 +252,7 @@ function newPlan(d) {
   selected = ''
   room = ''
   past.length = future.length = 0
-  askSave(before, context)
+  markDraft(before,context)
   refresh()
   scene.fit('')
 }
@@ -280,13 +303,17 @@ function selectionCheck(name, ids, chosen, controlId) {
 function selectionText(count) {
   return language() === 'en' ? count + ' selected' : '已选择 ' + count + ' 件'
 }
-function pick(id, toggle = false) {
-  const i = doc.items.find((o) => o.id === id)
-  if (!i || (i.fixed && !interaction(i))) return
-  const action = interaction(i)?.key
-  if (action && !bulk && toggle) {
-    selected = id
-    change(() => (i[action] = !i[action]))
+function pick(id,toggle=false,panel) {
+  const i=doc.items.find(o=>o.id===id)
+  if(!i||(i.fixed&&!interaction(i)))return
+  selectedDoor=cabinetPanel(i,panel||(selected===id?selectedDoor:undefined))?.key||''
+  const action=interaction(i,selectedDoor)?.key
+  if(action&&!bulk&&toggle){
+    selected=id
+    change(()=>{
+      if(action==='doorStates')toggleCabinetDoor(i,selectedDoor)
+      else i[action]=!i[action]
+    })
     return
   }
   if (bulk) {
@@ -309,8 +336,7 @@ function refresh() {
     updateTimeButton(night)
   }
   $('#projectName').textContent = doc.named ? doc.name : t(doc.name)
-  $('#historyBack').disabled = !past.length
-  $('#historyNext').disabled = !future.length
+  updateEditActions()
   $('#crumb').textContent =
     t(room ? getRoom(room).name : '全屋') +
     '  ·  ' +
@@ -376,8 +402,9 @@ function refresh() {
   if (!list.length) objs.append(hint('这个房间还没有家具。'))
   $('#storage').textContent =
     t('收纳箱') + ' ' + doc.items.filter((i) => i.stored && !i.parent).length
+  selectedDoor=cabinetPanel(doc.items.find(i=>i.id===selected),selectedDoor)?.key||''
   scene.sync(doc, base.items)
-  scene.highlight(selected)
+  scene.highlight(selected,selectedDoor)
   scene.highlightGroup(bulk || [])
   if (bulk) batchPanel()
   else inspect()
@@ -385,7 +412,7 @@ function refresh() {
   hud.render({
     room: (room || mode === 'inside') ? here.name : '全屋',
     items: room || mode !== 'inside' ? all : all.filter(i => i.room === here.id),
-    selected: doc.items.find(i => i.id === selected),
+    selected: doc.items.find(i => i.id === selected), selectedDoor,
     count: chosen.size, selectionKey: [...chosen].join(','),
   })
 }
@@ -438,12 +465,12 @@ function sheetTools(box) {
   return div('sheetControls',grip,div('sheetButtons',more,collapse))
 }
 function batchPanel() {
-  const box = $('#inspector')
-  box.hidden = false
+  const panel=$('#inspector'),box=$('#inspectorFields')
+  panel.hidden=false
   box.replaceChildren()
   const group = members(doc, bulk),
     title = el('h2', selectionText(bulk.size))
-  box.append(sheetTools(box),div(
+  box.append(sheetTools($('#inspector')),div(
       'line',
       title,
       button(
@@ -642,12 +669,12 @@ function lightControls(i) {
 }
 let lastPreview = { key: '', url: '' }
 function inspect() {
-  const box = $('#inspector'),
+  const panel=$('#inspector'),box=$('#inspectorFields'),
     i = doc.items.find((i) => i.id === selected && !i.stored)
-  box.hidden = !i
+  panel.hidden = !i
   box.replaceChildren()
-  if (box.hidden) return
-  box.append(sheetTools(box),div(
+  if (panel.hidden) return
+  box.append(sheetTools($('#inspector')),div(
       'line',
       el('h2', i.name),
       button(
@@ -667,7 +694,7 @@ function inspect() {
     )
   )
   if (!compactLayout.matches) {
-    const key = JSON.stringify([current, i.id, i.asset || i.type, i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.on, i.powered])
+    const key = JSON.stringify([current, i.id, i.asset || i.type, i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.doorStates, i.on, i.powered])
     if (lastPreview.key !== key) lastPreview = { key, url: scene.preview(i.id) }
     if (lastPreview.url) {
       const image = el('img')
@@ -676,6 +703,19 @@ function inspect() {
       image.src = lastPreview.url
       box.append(image)
     }
+  }
+  const panels=cabinetPanels(i)
+  if(panels.length){
+    box.append(div('cabinetDoorControls',...panels.map(panel=>{
+      const btn=button(cabinetAction(i,panel.key),()=>{
+        selectedDoor=panel.key
+        change(()=>toggleCabinetDoor(i,panel.key))
+      },doorOpen(i,panel.key)?'active':'')
+      btn.dataset.panel=panel.key
+      btn.setAttribute('aria-pressed',String(doorOpen(i,panel.key)))
+      return btn
+    })))
+    if(i.fixed)return
   }
   if (interaction(i)?.key === 'open' && !i.curtain) {
     box.append(button(interaction(i).label, () => change(() => { i.open = !i.open }), 'primary'))
@@ -1067,7 +1107,7 @@ $('#modes').onclick = (e) => {
 $('#time').onclick = () => change(() => setTimeOfDay(doc, !night))
 const stopWalking = bindWalkControls(
   $('#walk'),
-  () => scene && mode === 'inside' && !D.open && !pendingSave && !$('#browser').classList.contains('open') &&
+  () => scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
     !hud.busy() && !document.body.classList.contains('detailsOpen') && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
   (side, forward, turn) => scene.walk(side, forward, turn),
   action => scene.stance(action)
@@ -1082,7 +1122,7 @@ const hud = walkHud({
   quickAction(id) {
     const i=doc.items.find(o=>o.id===id)
     if (!i) return
-    if (interaction(i)) pick(id,true)
+    if (interaction(i)) pick(id,true,selectedDoor)
     else change(()=>{const hidden=!i.hidden;for(const o of family(doc,id)) o.hidden=hidden})
   },
   menu: () => [
@@ -1147,8 +1187,15 @@ $('#tape').onclick = () => {
   if (measuring) say('在平面上依次点两个位置，测量水平距离')
 }
 window.addEventListener('keydown', (e) => {
-  if (D.open || savePrompt.open || pendingSave || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return
-  const key = e.key.toLowerCase()
+  if(D.open)return
+  const key=e.key.toLowerCase()
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&key==='s'){
+    e.preventDefault()
+    document.activeElement?.blur()
+    commitEdits()
+    return
+  }
+  if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return
   if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
     e.preventDefault()
     if (key === 'y' || e.shiftKey) swap(future, past)
@@ -1156,6 +1203,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (e.key === 'Escape') {
+    if(scene?.exitStretch())return
     bulk = null
     stopWalking()
     shell.closeRooms()
@@ -1282,9 +1330,7 @@ function plans() {
       if (f.files[0].size > 3e6) throw Error('备份超过 3 MB')
       const b = JSON.parse(await f.files[0].text())
       if (b.format !== 'roomloom' || !validDoc(b.plan)) throw Error('无法识别这个 Roomloom 备份')
-      newPlan(b.plan)
-      close()
-      say('已导入为独立方案')
+      leaveDraft(()=>{newPlan(b.plan);close();say('已导入为独立方案')})
     } catch (e) {
       say(e.message)
     }
@@ -1302,6 +1348,8 @@ function plans() {
             'listrow',
             el('span', saved.named ? saved.name : t(saved.name)),
             button(k === prefix + current ? '当前' : '打开', () => {
+              if(k===prefix+current){close();return}
+              leaveDraft(()=>{
               current = k.slice(prefix.length)
               doc = upgradeGeometry(upgradeLights(saved), base)
               filter = ''
@@ -1312,6 +1360,7 @@ function plans() {
               refresh()
               scene.fit('')
               close()
+              })
             })
           )
         )
@@ -1324,14 +1373,16 @@ function plans() {
       'row',
       button('另存为副本', () => {
         newPlan({ ...doc, name: doc.name + ' ' + t('副本') })
-        plans()
+        close()
       }),
       button('跨设备链接', share)
     ),
     button('从原始示例新建', () => {
-      newPlan({ ...base, name: '原始布局 · 副本' })
-      close()
-      setMode('orbit')
+      leaveDraft(()=>{
+        newPlan({ ...base, name: '原始布局 · 副本' })
+        close()
+        setMode('orbit')
+      })
     })
   )
   more.append(
@@ -1426,7 +1477,7 @@ async function start() {
       refresh()
     },
     () => !!bulk,
-    id => pick(id, true)
+    (id,panel) => pick(id,true,panel)
   )
   save()
   refresh()

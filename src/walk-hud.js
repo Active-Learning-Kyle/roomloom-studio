@@ -105,7 +105,7 @@ export function walkHud(actions) {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { trayOpen(false); menuOpen(false) }
   })
-  function render({room, items, selected, count, selectionKey}) {
+  function render({room, items, selected, selectedDoor, count, selectionKey}) {
     hud.hidden = !compactLayout.matches
     full.sync()
     byId('walkRoom').querySelector('b').textContent = t(room)
@@ -122,13 +122,13 @@ export function walkHud(actions) {
     bar.hidden = !count
     const quick = byId('quickAction')
     quickId = selected?.id
-    const action = interaction(selected)
+    const action = interaction(selected,selectedDoor)
     quick.hidden = !selected || (!action && selected.fixed)
     quick.textContent=t(action?.label || (selected?.hidden ? '显示' : '隐藏'))
     bar.querySelector('b').textContent = selected ? t(selected.name) : count ? actions.selectedText(count) : ''
     if (!open) return
     tray.querySelector('h2').textContent = t(room) + ' · ' + t('物品')
-    const signature = JSON.stringify(items.map(i => [i.id, t(i.name), i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.hidden]).concat(selectionKey))
+    const signature = JSON.stringify(items.map(i => [i.id, t(i.name), i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.doorStates, i.hidden]).concat(selectionKey))
     if (lastCards === signature) return
     lastCards = signature
     const scroll = cards.scrollLeft
@@ -142,7 +142,7 @@ export function walkHud(actions) {
       img.alt = ''
       img.draggable = false
       img.dataset.id = i.id
-      img.dataset.key = JSON.stringify([i.asset || i.type, i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open])
+      img.dataset.key = JSON.stringify([i.asset || i.type, i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.doorStates])
       const url = cache.get(img.dataset.key)
       if (url) img.src = url
       const label = document.createElement('span')

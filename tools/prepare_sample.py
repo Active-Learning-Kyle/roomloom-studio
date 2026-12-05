@@ -116,6 +116,14 @@ def bake(path,out,full,paper_meshes):
                 part=details.group(key,name,pos)
                 if part is None or (full and part not in ('shell','architecture') and part!=key):continue
                 details.refine(pos,part,name)
+                if part in ('living-tv','living-tv-screen'):
+                    # The source TV and stand have a -6 degree yaw baked into their vertices.
+                    # Undo it before collecting bounds, contact patches, and shelf planes.
+                    a=np.radians(6)
+                    rotation=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]])
+                    pivot=np.array([3.01213,0,.28599])
+                    pos=(pos-pivot)@rotation.T+pivot
+                    normal=normal@rotation.T
                 if key in details.DOORS: doors[key]=(pos,m)
                 if key=='shell' and part in details.DOORS:
                     attachments.append((part,p.get('material',0),pos,normal,idx))
@@ -208,8 +216,14 @@ def bake(path,out,full,paper_meshes):
             axis=2 if span[0]>span[2] else 0
             front=1 if axis==2 else -1
             if material=='cabinet': mesh=cabinets.carcass(pts,axis,front)
+            elif axis==2:
+                # The return at the blind corner is a fixed infill. Only the
+                # perpendicular door beside the exhaust fan swings open.
+                if material=='steel':return
+                mesh=cabinets.veneer(pts,axis,front)
+                mat=veneer_mat
             else:
-                panel=0 if axis==2 else 1
+                panel=1
                 if material=='plastic':
                     hinges[key,panel]=cabinets.pivot(pts,axis,front,-1)
                     mesh=cabinets.veneer(pts,axis,front)
@@ -283,15 +297,14 @@ def bake(path,out,full,paper_meshes):
             entries[key].update(x=round(x,5),z=round(z,5),angle=4.3)
             node.update(translation=[x,float(origin[1]),z],rotation=[0,float(np.sin(a/2)),0,float(np.cos(a/2))])
         elif key=='living-tv-screen':
-            rad=np.radians(5);dx,dz=origin[[0,2]]-[3.01213,.28599]
-            x=2.831+dx*np.cos(rad)+dz*np.sin(rad);z=.37-dx*np.sin(rad)+dz*np.cos(rad)
-            entries[key].update(x=round(x,5),z=round(z,5),angle=5)
-            node.update(translation=[x,float(origin[1]),z],rotation=[0,float(np.sin(rad/2)),0,float(np.cos(rad/2))])
+            stand_center=(mins['living-tv']+maxs['living-tv'])/2
+            dx,dz=(origin-stand_center)[[0,2]]
+            x,z=2.831+dx,.37+dz
+            entries[key].update(x=round(x,5),z=round(z,5),angle=0)
+            node['translation']=[x,float(origin[1]),z]
         elif key=='living-tv':
-            entries[key].update(x=2.831,z=.37,angle=5)
+            entries[key].update(x=2.831,z=.37,angle=0)
             node['translation']=[2.831,float(origin[1]),.37]
-            rad=np.radians(5)/2
-            node['rotation']=[0,float(np.sin(rad)),0,float(np.cos(rad))]
         elif key=='living-plant':
             entries[key].update(y=.9385,z=2.70,surfaceId='shelf')
             node['translation']=[float(origin[0]),.9385,2.70]

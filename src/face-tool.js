@@ -6,7 +6,7 @@ import { t } from './i18n.js'
 export function faceTool(host, scene, camera, drag, paint) {
   const box = new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial({ side: T.DoubleSide }))
   const tint = new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicMaterial({
-    color: 0x65b797, side: T.DoubleSide, transparent: true, opacity: .31, depthWrite: false,
+    color: 0x65b797, side: T.DoubleSide, transparent: true, opacity: .19, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   }))
   tint.visible = false
@@ -19,18 +19,29 @@ export function faceTool(host, scene, camera, drag, paint) {
   arrow.hidden = true
   arrow.innerHTML = '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M6 16h32m-10-9 10 9-10 9"/></svg>'
   host.append(arrow)
-  let item, room, lift = 0, chosen, hover, gesture, axisDrag
+  let item, room, lift = 0, chosen, hover, gesture, axisDrag, enabled = false
   const vector = () => new T.Vector3()
   const ray = new T.Raycaster()
   function clear() { chosen = hover = null; arrow.hidden = true; tint.visible = false; normalArrow.visible = false }
+  function available() {
+    return !!item && !item.fixed && !item.hidden && !item.stored && !item.locked
+  }
+  function setEnabled(value) {
+    const next=!!value && available()
+    if (next===enabled) return
+    enabled=next
+    clear()
+    paint()
+  }
   function bind(next, offset = 0, space) {
+    const changed=next?.id!==item?.id
     room = space
-    if (next?.id !== item?.id || next?.locked || next?.hidden || next?.stored) clear()
     item = next
     lift = offset
+    if(changed || !available())setEnabled(false)
   }
   function pick(event, nearest = Infinity) {
-    if (!item || item.fixed || item.hidden || item.stored || item.locked) return null
+    if (!enabled || !available()) return null
     const rect = host.getBoundingClientRect()
     const ndc = new T.Vector2((event.clientX - rect.left) / rect.width * 2 - 1,
       1 - (event.clientY - rect.top) / rect.height * 2)
@@ -50,8 +61,8 @@ export function faceTool(host, scene, camera, drag, paint) {
   }
   function draw() {
     const face = hover || chosen
-    tint.visible = !!(item && face)
-    arrow.hidden = !item || !chosen || !movableFace(item, chosen.axis, chosen.sign, room)
+    tint.visible = enabled && !!(item && face)
+    arrow.hidden = !enabled || !item || !chosen || !movableFace(item, chosen.axis, chosen.sign, room)
     normalArrow.visible = !arrow.hidden
     if (!tint.visible) return
     function basis(f) {
@@ -95,7 +106,7 @@ export function faceTool(host, scene, camera, drag, paint) {
     arrow.dataset.sign = chosen.sign
   }
   arrow.onpointerdown = e => {
-    if (!chosen || gesture || e.button !== 0) return
+    if (!enabled || !chosen || gesture || e.button !== 0) return
     e.preventDefault()
     gesture = { ...axisDrag, ...chosen, id: item.id, x: e.clientX, y: e.clientY, pointer: e.pointerId }
     arrow.setPointerCapture(e.pointerId)
@@ -115,8 +126,9 @@ export function faceTool(host, scene, camera, drag, paint) {
   arrow.onpointerup = e => finish(e,'end')
   arrow.onpointercancel = arrow.onlostpointercapture = e => finish(e,'cancel')
   return {
-    bind, draw, pick, clear,
-    hover(f) { if (f?.axis !== hover?.axis || f?.sign !== hover?.sign) { hover = f; paint() } },
-    choose(f) { chosen = f; hover = null; paint() },
+    bind, draw, pick, clear, setEnabled, available,
+    get enabled() { return enabled },
+    hover(f) { if (enabled && (f?.axis !== hover?.axis || f?.sign !== hover?.sign)) { hover = f; paint() } },
+    choose(f) { if(enabled){chosen = f; hover = null; paint()} },
   }
 }

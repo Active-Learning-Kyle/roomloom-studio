@@ -11,6 +11,7 @@ import { wallLightFallback } from './wall-light.js'
 import { faceTool } from './face-tool.js'
 import { movableFace } from './face-resize.js'
 import { interaction } from './interactions.js'
+import { cabinetPanels, cabinetPanel, doorOpen } from './cabinet-doors.js'
 import { t } from './i18n.js'
 import { walkingStation, verticalFov } from './room-view.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -71,6 +72,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     doc,
     focus = '',
     selection = '',
+    selectedDoor = '',
     mark,
     night = false,
     measure = false,
@@ -134,6 +136,12 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   handles.className = 'sceneHandles'
   host.append(handles)
   const faces = faceTool(host, scene, () => cam, onDrag, paint)
+  const stretchStatus = document.createElement('button')
+  stretchStatus.type='button'
+  stretchStatus.className='stretchStatus'
+  stretchStatus.hidden=true
+  stretchStatus.onclick=()=>faces.setEnabled(false)
+  host.append(stretchStatus)
   const tip = document.createElement('div')
   tip.className = 'sceneTip'
   tip.hidden = true
@@ -141,39 +149,50 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   actionButton.type = 'button'
   actionButton.className = 'sceneAction'
   actionButton.hidden = true
-  actionButton.onclick = () => { if (selection) activate(selection) }
+  actionButton.onclick = () => { if (selection) activate(selection,selectedDoor) }
   host.append(tip, actionButton)
   function placeAction() {
     const item = doc?.items.find(i => i.id === selection)
-    const action = interaction(item), object = nodes.get(selection)
-    actionButton.hidden = !action || !object?.visible || measure || isBatch?.()
+    const action = interaction(item,selectedDoor), object = nodes.get(selection)
+    actionButton.hidden = !action || !object?.visible || measure || faces.enabled || isBatch?.()
     if (actionButton.hidden) return
-    const center = new T.Box3().setFromObject(object).getCenter(V()).project(cam)
+    const panel=selectedDoor&&object.getObjectByName(selectedDoor)
+    const center = new T.Box3().setFromObject(panel||object).getCenter(V()).project(cam)
     if (center.z < -1 || center.z > 1 || Math.abs(center.x)>1 || Math.abs(center.y)>1) {
       actionButton.hidden = true
       return
     }
     actionButton.textContent = t(action.label)
     actionButton.style.left = clamp((1 + center.x) * host.clientWidth / 2, 48, host.clientWidth - 48) + 'px'
-    actionButton.style.top = clamp((1 - center.y) * host.clientHeight / 2 + 46, 55, host.clientHeight - 65) + 'px'
+    const bounds=panel?null:projectedBox(item)
+    const bottom=bounds ? (1-bounds.minY)*host.clientHeight/2 : (1-center.y)*host.clientHeight/2+46
+    actionButton.style.top = clamp(bottom+12,55,host.clientHeight-74)+'px'
   }
   const grips = []
   for (const [action, text] of [
     ['rotate', '旋转'],
     ['scale', '缩放'],
+    ['stretch', '单面拉伸'],
     ['move', '移动'],
   ]) {
     const b = document.createElement('button')
     b.type = 'button'
-    b.title = action === 'move' ? '拖动地毯' : '拖动以' + text + '家具'
-    b.ariaLabel = b.title
-    b.textContent = action === 'rotate' ? '⟳' : action === 'move' ? '✥' : '⤢'
+    b.dataset.action=action
+    b.title = action==='stretch' ? t('单面拉伸') : t(action === 'move' ? '拖动地毯' : '拖动以' + text + '家具')
+    b.ariaLabel=b.title
+    if(action==='stretch'){
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v12H3z M9 6v12 M13 12h8m-3-3 3 3-3 3"/></svg>'
+      b.setAttribute('aria-pressed','false')
+      b.onclick=()=>faces.setEnabled(!faces.enabled)
+    } else b.textContent = action === 'rotate' ? '⟳' : action === 'move' ? '✥' : '⤢'
     handles.append(b)
     grips.push(b)
     b.style.touchAction = 'none'
+    if(action==='stretch')continue
     let start = null
     b.onpointerdown = (e) => {
-      if (!selection) return
+      if (!selection || e.button!==0) return
+      faces.setEnabled(false)
       const i = doc.items.find((o) => o.id === selection)
       const box = new T.Box3().setFromObject(nodes.get(i.id)),
         p = box.getCenter(V()).project(cam),
@@ -217,40 +236,51 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       onDrag(action, id, action === 'rotate' ? angle : factor)
     }
     b.onpointerup = () => {
-      if (start) onDrag('end')
-      start = null
+      const hadStart=!!start
+      start=null
+      if (hadStart) onDrag('end')
     }
-    b.onpointercancel = () => {
-      if (start) onDrag('cancel')
-      start = null
+    b.onpointercancel = b.onlostpointercapture = () => {
+      const hadStart=!!start
+      start=null
+      if (hadStart) onDrag('cancel')
     }
   }
-  function placeHandles() {
-    const o = nodes.get(selection),
-      i = doc?.items.find((x) => x.id === selection)
-    handles.hidden = !o || !o.visible || !i || i.fixed
-    if (handles.hidden) return
-    const bb = new T.Box3().setFromObject(o),
-      pts = []
-    for (const x of [bb.min.x, bb.max.x])
-      for (const y of [bb.min.y, bb.max.y])
-        for (const z of [bb.min.z, bb.max.z]) pts.push(V(x, y, z).project(cam))
-    if (
-      mode === 'inside' &&
-      !pts.some((p) => p.z > 0 && p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1)
-    ) {
-      handles.hidden = true
-      return
+  function projectedBox(item) {
+    const [w,d,h]=item.size,rotation=item.angle*Math.PI/180
+    const center=V(item.x,item.y+(lifts.get(item.id)||0)+h/2,item.z), pts=[]
+    for(const x of [-w/2,w/2])for(const y of [-h/2,h/2])for(const z of [-d/2,d/2]){
+      const p=V(x,y,z).applyAxisAngle(V(0,1,0),rotation).add(center).project(cam)
+      if(p.z>=-1&&p.z<=1)pts.push(p)
     }
-    const w = host.clientWidth,
-      h = host.clientHeight,
-      x = clamp(((1 + Math.max(...pts.map((p) => p.x))) * w) / 2 + 10, 24, w - 24),
-      y = clamp(((1 - Math.max(...pts.map((p) => p.y))) * h) / 2, 55, h - 100)
-    grips[0].hidden = i.mount === 'wall'
-    grips[2].hidden = i.type !== 'rug'
-    grips.forEach((b, k) => {
-      b.style.left = x + 'px'
-      b.style.top = y + k * 34 + 'px'
+    if(!pts.length)return null
+    return {minX:Math.min(...pts.map(p=>p.x)),maxX:Math.max(...pts.map(p=>p.x)),
+      minY:Math.min(...pts.map(p=>p.y)),maxY:Math.max(...pts.map(p=>p.y))}
+  }
+  function placeHandles() {
+    const o=nodes.get(selection),i=doc?.items.find(x=>x.id===selection)
+    const active=faces.enabled
+    stretchStatus.hidden=!active
+    stretchStatus.textContent=t('单面拉伸：选择一个面，再拖动箭头')+'  ×'
+    stretchStatus.ariaLabel=t('退出单面拉伸')
+    handles.hidden=!o||!o.visible||!i||i.fixed||measure||isBatch?.()
+    if(handles.hidden)return
+    const bounds=projectedBox(i)
+    if(!bounds||bounds.maxX<-1||bounds.minX>1||bounds.maxY<-1||bounds.minY>1){
+      handles.hidden=true;return
+    }
+    const w=host.clientWidth,h=host.clientHeight
+    const step=matchMedia('(pointer:coarse),(max-width:820px)').matches?45:37
+    const x=clamp((1+bounds.maxX)*w/2+16,26,w-26)
+    grips[0].hidden=i.mount==='wall'
+    grips[2].hidden=!faces.available()
+    grips[2].setAttribute('aria-pressed',String(active))
+    grips[2].title=grips[2].ariaLabel=t(active?'退出单面拉伸':'单面拉伸')
+    grips[3].hidden=i.type!=='rug'
+    const visible=grips.filter(b=>!b.hidden)
+    const y=clamp((1-bounds.maxY)*h/2,60,Math.max(60,h-85-step*(visible.length-1)))
+    visible.forEach((button,k)=>{
+      button.style.left=x+'px';button.style.top=y+k*step+'px'
     })
   }
 
@@ -288,6 +318,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }
   function fit(room = focus, detail = '') {
     resetStance()
+    faces.setEnabled(false)
     clearRejected()
     renderer.shadowMap.needsUpdate = true
     focus = room
@@ -566,7 +597,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     cancel()
     if (document.pointerLockElement === cv) document.exitPointerLock()
     active.clear()
-    faces.clear()
+    faces.setEnabled(false)
     tip.hidden = true
     if(m==='plan' && mode!=='plan')planTurn=!focus&&host.clientWidth>host.clientHeight*1.2
     mode = m
@@ -654,8 +685,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       (mode === 'inside' || !focus || i.room === focus) &&
       (mode === 'inside' || i.mount !== 'ceiling' || selection === i.id || (mode === 'orbit' && layers.lights))
     if (i.cabinetDoors || (!i.asset && i.type === 'cabinet' && i.photoShape !== 'openShelf')) o.traverse(part => {
-      if (part.name.startsWith('hinge-')) part.rotation.y =
-        i.open ? (part.name.startsWith('hinge-pos') ? 1 : -1) * Math.PI * .43 : 0
+      if(part.name.startsWith('hinge-')){
+        const panels=cabinetPanels(i)
+        const open=panels.length ? panels.some(p=>p.key===part.name)&&doorOpen(i,part.name):i.open
+        part.rotation.y=open?(part.name.startsWith('hinge-pos')?1:-1)*Math.PI*.43:0
+      }
     })
     if (i.asset === 'living-tv-screen') {
       o.traverse(m => {
@@ -730,6 +764,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }
   let groupMarks = []
   function highlightGroup(ids) {
+    if (ids.length || ids.size) faces.setEnabled(false)
     for (const m of groupMarks) {
       m.geometry.dispose()
       m.material.dispose()
@@ -772,12 +807,13 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     rejectedTimer=setTimeout(clearRejected,3400)
     paint()
   }
-  function highlight(id) {
-    if (id !== selection) clearRejected()
+  function highlight(id,panel) {
+    if (id !== selection) {clearRejected();selectedDoor=''}
+    if(panel!==undefined)selectedDoor=panel
     renderer.shadowMap.needsUpdate = true
     selection = id
     const item = doc?.items.find(i => i.id === id)
-    faces.bind(nodes.get(id)?.visible ? item : null, lifts.get(id) || 0, doc?.rooms.find(r => r.id === item?.room))
+    selectedDoor=cabinetPanel(item,selectedDoor)?.key||''
     if (doc)
       for (const i of doc.items) {
         if (i.mount === 'ceiling' && nodes.has(i.id))
@@ -786,6 +822,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
             !i.hidden &&
             (mode === 'inside' || ((!focus || i.room === focus) && (id === i.id || (mode === 'orbit' && layers.lights))))
       }
+    faces.bind(nodes.get(id)?.visible ? item : null, lifts.get(id) || 0, doc?.rooms.find(r => r.id === item?.room))
     if (mark) {
       mark.geometry.dispose()
       mark.material.dispose()
@@ -827,10 +864,13 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       [...nodes.values()].filter((o) => o.visible)
     )
       .map((hit) => {
-        let a = hit.object
-        while (a && !a.userData.item) a = a.parent
+        let a=hit.object,hinge
+        while(a&&!a.userData.item){
+          if(a.name.startsWith('hinge-'))hinge=a.name
+          a=a.parent
+        }
         return {
-          id: a?.userData.item,
+          id:a?.userData.item, hinge,
           distance: hit.distance,
           p: hit.point,
           up:
@@ -877,20 +917,24 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const wall = mode === 'inside' ? hits(cursor, shells.children.filter(o => o.visible))[0] : null
     const nearest = Math.min(hit?.distance ?? Infinity, wall?.distance ?? Infinity)
     const id = hit && (!wall || hit.distance <= wall.distance + .015) ? hit.id : null
-    const face = !measure && !isBatch?.() && faces.pick(cursor, nearest)
-    return { id, face }
+    const face = faces.enabled && !measure && !isBatch?.() ? faces.pick(cursor, nearest) : null
+    const item=doc.items.find(i=>i.id===id)
+    const panel=cabinetPanels(item).find(p=>p.key===hit?.hinge)?.key
+    return {id,face,panel}
   }
   function hoverAt(e) {
     if (e.pointerType !== 'mouse' || press || measure || !doc || document.pointerLockElement) return
     const hit = hitAt(e)
     faces.hover(hit.face)
     const item = doc.items.find(i => i.id === hit.id)
-    const action = interaction(item)
-    let message = item && (action || !item.fixed) ? t(item.name) + ' · ' + t(action?.label || '点击选择') : ''
+    const action = interaction(item,hit.panel)
+    let message = item && (action || !item.fixed) ? t(item.name) + ' · ' +
+      t(hit.id===selection && !item.fixed ? '拖动移动' : '点击选择') : ''
+    if(hit.panel)message=t(cabinetPanel(item,hit.panel).label)+' · '+t(action.label)
     if (hit.face) {
       const i = doc.items.find(i => i.id === selection)
       message = t(movableFace(i,hit.face.axis,hit.face.sign,doc.rooms.find(r => r.id === i?.room)) ? '点击选面，拖动箭头拉伸' : '此面固定在安装面上')
-      if (action) message += ' · ' + t(action.label)
+      // Keep face-mode hints focused on the face selection and its permitted motion.
     }
     tip.hidden = !message
     if (message) {
@@ -929,7 +973,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const objectId = pointed.id, face = locked ? null : pointed.face
     const id = face ? selection : objectId
     press = {
-      id, face,
+      id, face, panel:pointed.panel,
       x: e.clientX,
       y: e.clientY,
       lastX: e.clientX,
@@ -946,11 +990,19 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       control.enabled = false
       return
     }
+    if(face){
+      // In explicit face mode a tap chooses a face. Dragging on the face itself
+      // must not accidentally translate the object or rotate the camera.
+      control.enabled=false
+      cv.setPointerCapture(e.pointerId)
+      e.stopImmediatePropagation()
+      return
+    }
     const i = doc.items.find((i) => i.id === id)
     if (!i || i.fixed || isBatch?.()) return
-    if (locked || (selection !== id && (mode === 'inside' || e.pointerType !== 'mouse'))) return
-    // Once selected, the first movement starts the drag. A stationary tap can still activate a lamp.
-    const p = point(e, i.y)
+    if (locked || selection!==id || faces.enabled) return
+    // First tap selects; the next pointer gesture moves the selected object's body.
+    const p = point(e, i.y+(lifts.get(i.id)||0))
     press.obj = i
     press.dx = p ? i.x - p.x : 0
     press.dz = p ? i.z - p.z : 0
@@ -981,6 +1033,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     press.lastX = e.clientX
     press.lastY = e.clientY
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 5) press.moved = true
+    if(press.face){e.stopImmediatePropagation();return}
     if (press.moved && press.obj && !press.drag) {
       press.drag = true
       if (selection !== press.id) onPick(press.id)
@@ -1012,9 +1065,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       }
     }
     if (support) {
-      onDrag('move', i.id, support.h.p.x, support.h.p.z, support.h.id, support.face.id)
+      const same=support.h.id===i.parent
+      onDrag('move',i.id,support.h.p.x+(same?press.dx:0),support.h.p.z+(same?press.dz:0),support.h.id,support.face.id)
     } else {
-      p = point(e, i.mount === 'floor' ? i.y : 0) || p
+      p = point(e, i.y+(lifts.get(i.id)||0)) || p
       if (p) onDrag('move', i.id, p.x + press.dx, p.z + press.dz, null)
     }
   }
@@ -1046,8 +1100,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         }
       }
     } else if (!press.moved && press.face) faces.choose(press.face)
-    else if (!press.moved && press.id) onPick(press.id, press.id === selection)
-    else if (!press.moved) { faces.clear(); paint() }
+    else if(!press.moved&&press.id){
+      const repeatDoor=!!press.panel&&press.id===selection&&press.panel===selectedDoor
+      onPick(press.id,repeatDoor||(document.pointerLockElement===cv&&press.id===selection),press.panel)
+    }
+    else if (!press.moved) faces.setEnabled(false)
     cancel(false)
   }
   cv.addEventListener('pointerdown', down, true)
@@ -1063,6 +1120,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   })
   document.addEventListener('pointerlockchange', () => {
     host.classList.toggle('mouseLook', document.pointerLockElement === cv)
+    if(document.pointerLockElement===cv)faces.setEnabled(false)
   })
   const thumbnail = thumbnailRenderer(renderer, envMap.texture)
   new ResizeObserver(size).observe(host)
@@ -1078,6 +1136,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     highlight,
     highlightGroup,
     reject, clearRejected,
+    exitStretch() { if(!faces.enabled)return false;faces.setEnabled(false);return true },
     rotatePlan() { if(mode==='plan'){planTurn=!planTurn;fit(focus)} },
     setLayers(options) {
       Object.assign(layers, options)
@@ -1096,7 +1155,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       }
     },
     measure(v) {
-      faces.clear()
+      faces.setEnabled(false)
       measure = v
       measurePoints = []
       if (ruler) {
