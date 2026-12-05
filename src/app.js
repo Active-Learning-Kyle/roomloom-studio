@@ -4,6 +4,7 @@ import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { interaction } from './interactions.js'
 import { cabinetPanels, cabinetPanel, cabinetAction, doorOpen, toggleCabinetDoor } from './cabinet-doors.js'
+import { measureDrag, stepTracker, canRequestHaptic } from './step-feedback.js'
 import { DEFAULT_PRECISION, normalizePrecision, precisionMotion } from './precision.js'
 import { slideWall, wallDragFrame } from './wall-move.js'
 import { stretchFace, faceNormal } from './face-resize.js'
@@ -885,9 +886,15 @@ function renderPrecision(){
   $('#precisionBadge').textContent=precisionText()
   $('#snapStep').value=String(precision.step)
   $('#snapAxis').value=precision.axis
+  $('#snapHaptic').checked=precision.haptic
+  $('#hapticStatus').textContent=t(!precision.haptic?'震动已关闭；保留视觉反馈':
+    !matchMedia('(pointer:coarse)').matches?'电脑仅显示视觉反馈':
+    typeof navigator.vibrate!=='function'?'此浏览器不支持震动；仅视觉反馈':
+    !precision.step?'自由移动时仅显示厘米数':
+    '设备支持震动 API 时，合法网格步进会轻震')
 }
 function changePrecision(){
-  precision=normalizePrecision({step:Number($('#snapStep').value),axis:$('#snapAxis').value})
+  precision=normalizePrecision({step:Number($('#snapStep').value),axis:$('#snapAxis').value,haptic:$('#snapHaptic').checked})
   try{localStorage.setItem(precisionKey,JSON.stringify(precision))}catch{}
   renderPrecision()
 }
@@ -897,6 +904,7 @@ $('#snapStep').onchange=()=>{
   changePrecision()
 }
 $('#snapAxis').onchange=changePrecision
+$('#snapHaptic').onchange=changePrecision
 $('#precisionControl').addEventListener('toggle',()=>{if($('#precisionControl').open)stopWalking()})
 document.addEventListener('pointerdown',e=>{
   const p=$('#precisionControl')
@@ -906,7 +914,9 @@ function dragging(phase, id, x, z, targetId, faceId) {
   if (phase === 'begin') {
     scene.clearRejected()
     scene.clearPrecisionGuide()
-    drag = { before: clone(doc), context: checkpoint(), id, changed: false, precision:{...precision}, axis:null }
+    drag = { before: clone(doc), context: checkpoint(), id, changed: false, precision:{...precision}, axis:null,
+      haptic:canRequestHaptic(navigator,matchMedia('(pointer:coarse)').matches,x)&&precision.haptic,
+      steps:stepTracker(typeof navigator.vibrate==='function'?(n)=>navigator.vibrate(n):undefined) }
     return
   }
   if (!drag) return
@@ -946,11 +956,19 @@ function dragging(phase, id, x, z, targetId, faceId) {
   } else if(phase==='wall') o=slideWall(drag.before,src,x,z)
   else if (phase !== 'face') o = attach({ ...src }, getRoom(src.room), x, z, m, target, src.y, faceId)
   if(phase==='wall'&&!o)return
-  if(assist&&o)scene.precisionGuide(src,o,assist,phase==='wall')
+  const report=(accepted,blocked)=>{
+    if(!assist||!accepted)return
+    const reading=measureDrag(drag.before,src,accepted,phase==='wall',assist.step)
+    // An invalid candidate must never advance the cell tracker or haptic.
+    const feedback=blocked?{changed:false}:drag.steps.accept(reading,performance.now(),drag.haptic)
+    scene.precisionGuide(src,accepted,assist,phase==='wall')
+    scene.precisionReadout(reading,assist,phase==='wall',blocked,feedback.changed)
+  }
   const result = phase === 'face' ? stretchFace(drag.before, id, z, targetId, x) : transform(drag.before, id, o)
   if (!result) return
   if (!Array.isArray(result)) {
     scene.reject(o)
+    report(doc.items.find(i=>i.id===id),true)
     say(result,false,true)
     return
   }
@@ -974,6 +992,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   drag.changed = true
   scene.sync(doc, base.items)
   scene.highlight(id)
+  report(doc.items.find(i=>i.id===id),false)
   if (target && m === 'top')
     say(t('放到') + t(target.name) + ' · ' + tLabel(target, surfacePlane(target, faceId)))
 }

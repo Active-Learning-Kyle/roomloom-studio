@@ -11,13 +11,18 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.15.0-2E493D" alt="v1.15.0">
+    <img src="https://img.shields.io/badge/version-1.16.0-2E493D" alt="v1.16.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
 </div>
 
 ![Roomloom Studio 的全屋 3D 鸟瞰图](assets/screenshots/whole-home.png)
+
+## v1.16.0 更新
+
+- 拖动实时显示两个轴从起点实际移动的格数和厘米数。撞到墙或家具时保留最后一次合法读数，不触发震动。
+- 支持 Vibration API 的触屏设备可开关短促网格轻震（10ms，至少间隔60ms；快拖跨多格合并）。iPhone Safari、主屏幕 Web App 不保证支持该 API，始终提供数字和视觉步进提示。桌面不请求震动。
 
 ## v1.15.0 更新
 

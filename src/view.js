@@ -12,6 +12,7 @@ import { faceTool } from './face-tool.js'
 import { movableFace } from './face-resize.js'
 import { interaction } from './interactions.js'
 import { installedPose, isRoomDoor } from './room-doors.js'
+import { signedNumber } from './step-feedback.js'
 import { inMovementRegion } from './walk.js'
 import { wallDragFrame } from './wall-move.js'
 import { cabinetPanels, cabinetPanel, doorOpen, panelMotion, panelYaw } from './cabinet-doors.js'
@@ -217,7 +218,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         a: Math.atan2(e.clientY - cy, e.clientX - cx),
       }
       b.setPointerCapture(e.pointerId)
-      onDrag('begin', i.id)
+      onDrag('begin', i.id, e.pointerType)
       e.preventDefault()
     }
     b.onpointermove = (e) => {
@@ -805,15 +806,44 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   // fixed global floor grid; it never participates in raycast or collision.
   let precisionGroup,precisionSignature
   const precisionFeedback=document.getElementById('precisionFeedback')
-  function clearPrecisionGuide(){
+  let precisionTick
+  function clearPrecisionGeometry(){
     if(precisionGroup)dispose(precisionGroup)
-    precisionGroup=null;precisionSignature=null;precisionFeedback.hidden=true;paint()
+    precisionGroup=null;precisionSignature=null;paint()
+  }
+  function clearPrecisionGuide(){
+    clearPrecisionGeometry()
+    precisionTick?.cancel();precisionTick=null
+    precisionFeedback.hidden=true
+    precisionFeedback.classList.remove('blocked')
+  }
+  function precisionReadout(reading,assist,wall,blocked,changed){
+    const axis=assist.axis==='x'?'横向锁定':assist.axis==='z'?(wall?'上下锁定':'纵向锁定'):''
+    const title=[assist.step?t('吸附')+' '+Math.round(assist.step*100)+' cm':t('自由移动'),axis?t(axis):''].filter(Boolean).join(' · ')
+    precisionFeedback.querySelector('.precisionFeedbackTitle').textContent=title
+    const names=wall?['横向','上下']:['X','Z']
+    reading.axes.forEach((v,k)=>{
+      const row=precisionFeedback.querySelector(k===0?'#precisionReadingA':'#precisionReadingB')
+      row.querySelector('.precisionAxisName').textContent=t(names[k])
+      const grid=row.querySelector('.precisionGridCount')
+      grid.hidden=v.grids===null
+      grid.textContent=v.grids===null?'':signedNumber(v.grids)+' '+t('格')
+      row.querySelector('.precisionCmCount').textContent=signedNumber(v.cm)+' cm'
+    })
+    precisionFeedback.querySelector('.precisionBlocked').hidden=!blocked
+    precisionFeedback.querySelector('.precisionBlocked').textContent=t('位置受阻 · 保留最后合法位置')
+    precisionFeedback.classList.toggle('blocked',blocked);precisionFeedback.hidden=false
+    if(blocked){precisionTick?.cancel();precisionTick=null}
+    if(changed&&!blocked&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof precisionFeedback.animate==='function'){
+      precisionTick?.cancel()
+      precisionTick=precisionFeedback.animate([{boxShadow:'0 0 0 0 #d8f5cb00'},{boxShadow:'0 0 0 3px #d8f5cbb8'},{boxShadow:'0 0 0 0 #d8f5cb00'}],{duration:135})
+    }
   }
   function precisionGuide(start,proposal,assist,wall){
-    if(!assist.step&&!assist.axis){clearPrecisionGuide();return}
+    if(!assist.step&&!assist.axis){clearPrecisionGeometry();return}
     const k=JSON.stringify([proposal.id,proposal.x,proposal.y,proposal.z,assist.step,assist.axis,wall,mode])
     if(k===precisionSignature)return
-    clearPrecisionGuide();precisionSignature=k
+    clearPrecisionGeometry();precisionSignature=k
     const f=wall?wallDragFrame(doc,start):null
     const a=f?V(f.tx,0,f.tz):V(1,0,0),b=wall?V(0,1,0):V(0,0,1)
     const origin=installedPose(doc,start),pos=installedPose(doc,proposal)
@@ -853,9 +883,6 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       segments(pts,assist.axis==='x'?0x167e62:0x3d89b4,.9,false)
     }
     scene.add(precisionGroup)
-    const axis=assist.axis==='x'?'横向锁定':assist.axis==='z'?(wall?'上下锁定':'纵向锁定'):''
-    precisionFeedback.textContent=[assist.step?t('吸附')+' '+Math.round(assist.step*100)+' cm':'',axis?t(axis):''].filter(Boolean).join(' · ')
-    precisionFeedback.hidden=false
     paint()
   }
 
@@ -1165,7 +1192,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if (press.moved && press.obj && !press.drag) {
       press.drag = true
       if (selection !== press.id) onPick(press.id)
-      onDrag('begin', press.id)
+      onDrag('begin', press.id, e.pointerType)
     }
     if (mode === 'inside' && document.pointerLockElement === cv) return
     if (mode === 'inside' && press.moved && !press.drag) {
@@ -1279,7 +1306,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     setMode,
     highlight,
     highlightGroup,
-    reject, clearRejected, precisionGuide, clearPrecisionGuide,
+    reject, clearRejected, precisionGuide, clearPrecisionGuide, precisionReadout,
     exitStretch() { if(!faces.enabled)return false;faces.setEnabled(false);return true },
     rotatePlan() { if(mode==='plan'){planTurn=!planTurn;fit(focus)} },
     setLayers(options) {

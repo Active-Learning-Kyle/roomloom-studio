@@ -1,9 +1,10 @@
-export const DEFAULT_PRECISION=Object.freeze({step:.02,axis:'auto'})
+export const DEFAULT_PRECISION=Object.freeze({step:.02,axis:'auto',haptic:true})
 export const PRECISION_STEPS=[0,.01,.02,.05,.10]
 export const PRECISION_AXES=['auto','x','z','off']
 export function normalizePrecision(value){
   return {step:PRECISION_STEPS.includes(value?.step)?value.step:DEFAULT_PRECISION.step,
-    axis:PRECISION_AXES.includes(value?.axis)?value.axis:DEFAULT_PRECISION.axis}
+    axis:PRECISION_AXES.includes(value?.axis)?value.axis:DEFAULT_PRECISION.axis,
+    haptic:typeof value?.haptic==='boolean'?value.haptic:DEFAULT_PRECISION.haptic}
 }
 const rounded=(v,step)=>step?Math.round(v/step)*step:v
 // The starting position is the grid origin; tiny motions do not jump stock

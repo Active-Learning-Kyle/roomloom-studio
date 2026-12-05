@@ -1132,3 +1132,21 @@ button.draftDiscard { font-size:12px; border:0; background:transparent; color:#6
  #precisionFeedback{top:calc(max(12px,env(safe-area-inset-top)) + 100px)}
  body.detailsOpen #precisionControl,.walkFullscreen #precisionControl{display:none}
 }
+
+.precisionOptions .hapticSetting {grid-template-columns:1fr auto}
+.precisionOptions .hapticSetting input{width:18px;height:18px;accent-color:#355b49}
+#hapticStatus{color:#66796d;font-size:11px;line-height:1.4}
+#precisionFeedback{min-width:156px;max-width:calc(100% - 26px);white-space:normal;font-variant-numeric:tabular-nums;padding:8px 11px}
+.precisionFeedbackTitle{text-align:center;font-size:11px;color:#e7f6e8;line-height:1.4;white-space:nowrap}
+.precisionReadings{display:flex;justify-content:space-around;gap:11px;margin-top:5px}
+.precisionReadings>div{display:grid;grid-template-columns:auto auto;column-gap:5px;align-items:baseline;min-width:66px;white-space:nowrap}
+.precisionAxisName{font-size:10px;opacity:.83}
+.precisionGridCount{font-size:13px;font-weight:650}
+.precisionCmCount{grid-column:1/-1;text-align:center;font-size:12px;opacity:.94}
+#precisionFeedback.blocked{background:#704e31ed;border-color:#e9caa8}
+.precisionBlocked{text-align:center;border-top:1px solid #ffffff35;margin-top:5px;padding-top:3px;font-size:10px}
+@media (max-width:400px){.precisionReadings{gap:8px}#precisionFeedback{padding:7px 10px}}
+
+/* Keep the open precision menu trigger compact beside the mobile save bar. */
+#precisionControl summary{display:block;width:max-content}
+@media (pointer:coarse),(max-width:820px){.precisionOptions{margin-top:12px}}

@@ -1,4 +1,5 @@
 const english = {
+  '自由移动时仅显示厘米数':'Free move displays centimetres only','步进轻震':'Step vibration','震动已关闭；保留视觉反馈':'Vibration off; visual feedback stays on','电脑仅显示视觉反馈':'Desktop: visual feedback only','此浏览器不支持震动；仅视觉反馈':'This browser does not support vibration; visual feedback only','设备支持震动 API 时，合法网格步进会轻震':'On compatible devices, accepted steps request a light vibration','格':'cells','横向':'Across','上下':'Height','位置受阻 · 保留最后合法位置':'Blocked · last valid position',
   '精准移动':'Precision move','吸附':'Snap','自由移动':'Free move','网格步长':'Grid step','直线辅助':'Axis assist','智能吸附':'Smart lock','横向（X）':'Horizontal (X)','纵向 / 上下':'Depth / height','以拖动起点为网格基准；墙面挂件沿安装面移动。':'Grid starts at the drag origin; mounted objects move along their surface.','横向锁定':'Horizontal lock','纵向锁定':'Depth lock','上下锁定':'Vertical lock',
   '按住左侧移动':'Hold left to move',
   '挂件超出门板安装范围':'Item exceeds its door mounting bounds','拖动物品':'Drag item','取下并挂到墙面':'Detach and hang on wall','选中后沿安装面上下左右拖动，或输入底边离地高度。':'Select, then drag along the mounting surface, or enter height above floor.','门上挂件沿门板移动，开关门时随门一起移动。':'Door fittings move along the door and follow it when opened or closed.',
