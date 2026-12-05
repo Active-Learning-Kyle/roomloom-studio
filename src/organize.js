@@ -28,6 +28,7 @@ export function members(doc, ids) {
 export function shiftGroup(doc, ids, dx, dz) {
   const group = members(doc, ids),
     keys = new Set(group.map((i) => i.id))
+  if((dx||dz)&&group.some(i=>i.doorMount))return '请先单独移动门上挂件'
   if ((dx || dz) && group.some((i) => i.curtain)) return '窗帘固定在窗轨上，请先取消勾选窗帘'
   const moved = doc.items.map((i) => (keys.has(i.id) ? { ...i, x: i.x + dx, z: i.z + dz } : i))
   const next = { ...doc, items: moved }

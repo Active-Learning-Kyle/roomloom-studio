@@ -342,3 +342,7 @@ if __name__=='__main__':
             face=min(support['faces'],key=lambda f:abs(height(f)-item['y']))
             item.update(y=round(height(face)+.002,5),surfaceId=face['id'])
     (out/'home.json').write_text(json.dumps({'rooms':[dict(id=i,name=n,bounds=b,height=h) for i,n,b,h in ROOMS],'items':items},ensure_ascii=False,indent=1),'utf8')
+
+    # Reconstruct the independently operable furniture/door parts from the baked numeric meshes.
+    from refine_interactions import refine
+    refine(out)

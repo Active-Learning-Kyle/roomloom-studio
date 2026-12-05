@@ -23,7 +23,15 @@ export function model(item) {
     for (const x of [-0.41, 0.41])
       for (const z of [-0.4, 0.4]) box(0.065, h, 0.065, x, y, z, '#786754')
   }
-  if (item.photoShape === 'multi' && item.profile?.length>=4 && item.sideProfile?.length>=4) {
+  if(item.fixtureStyle==='trash-bin') {
+    // Slender open-top rectangular waste bin with a dark removable inner liner.
+    box(.96,.06,.96,0,.03,0,tone)
+    for(const x of [-.46,.46])box(.08,.94,1,x,.51,0,tone)
+    for(const z of [-.46,.46])box(.84,.94,.08,0,.51,z,tone)
+    for(const x of [-.42,.42])box(.08,.045,.96,x,.9775,0,'#acb1ac')
+    for(const z of [-.43,.43])box(.86,.045,.08,0,.9775,z,'#acb1ac')
+    box(.78,.012,.78,0,.065,0,'#616862')
+  } else if (item.photoShape === 'multi' && item.profile?.length>=4 && item.sideProfile?.length>=4) {
     solid(twoViewGeometry(item.profile,item.sideProfile),tone,0,0,0)
   } else if(item.photoShape==='roundTable'){
     const slab=item.topThickness||.075

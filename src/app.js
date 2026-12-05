@@ -5,7 +5,8 @@ import { categories, category, members, shiftGroup } from './organize.js'
 import { interaction } from './interactions.js'
 import { cabinetPanels, cabinetPanel, cabinetAction, doorOpen, toggleCabinetDoor } from './cabinet-doors.js'
 import { stretchFace, faceNormal } from './face-resize.js'
-import { upgradeLights, setTimeOfDay, centerCeilingLight } from './layout.js'
+import { isRoomDoor } from './room-doors.js'
+import { upgradeLights, setTimeOfDay, centerCeilingLight, doorBlocked } from './layout.js'
 import { view } from './view.js'
 import { compactLayout, editorShell, updateTimeButton } from './editor-shell.js'
 import { walkHud } from './walk-hud.js'
@@ -185,6 +186,16 @@ function updateEditActions() {
 function commitEdits() {
   if(drag)return false
   if(!pendingSave)return true
+  // Last-line structural validation: even a new editing path cannot persist a
+  // newly introduced wall/frame intersection. Existing untouched layouts remain intact.
+  const before=new Map(pendingSave.before.items.map(i=>[i.id,i]))
+  for(const i of doc.items){
+    if(i.fixed||i.stored)continue
+    const old=before.get(i.id),physical=o=>JSON.stringify([o?.x,o?.y,o?.z,o?.size,o?.angle,o?.room,o?.mount,o?.stored,o?.doorMount])
+    if(physical(old)===physical(i))continue
+    const issue=fits(doc,i)
+    if(issue){scene.reject(i);say(issue+'：'+i.name,false,true);return false}
+  }
   if(!save())return false
   setPending(null)
   updateEditActions()
@@ -310,6 +321,7 @@ function pick(id,toggle=false,panel) {
   const action=interaction(i,selectedDoor)?.key
   if(action&&!bulk&&toggle){
     selected=id
+    if(isRoomDoor(i)){const err=doorBlocked(doc,i);if(err){refresh();say(err,false,true);return}}
     change(()=>{
       if(action==='doorStates')toggleCabinetDoor(i,selectedDoor)
       else i[action]=!i[action]
@@ -550,6 +562,7 @@ function apply(i, o) {
         doc.items.find((it) => it.id === next.id),
         next
       )
+    if (!o.doorMount)delete i.doorMount
     if (!o.parent) {
       delete i.parent
       delete i.surfaceId
@@ -561,6 +574,7 @@ function store(i) {
   change(() => {
     for (const a of family(doc, i.id)) a.stored = true
     delete i.parent
+    if(!i.doorPaper)delete i.doorMount
     selected = ''
   })
   say('已收纳，可以选择其他房间重新加入')
@@ -581,6 +595,7 @@ function duplicate(i) {
       const copy = clone(o)
       copy.id = ids.get(o.id)
       copy.stored = true
+      delete copy.doorMount
       copy.name = o === i ? o.name + ' 副本' : o.name
       if (ids.has(o.parent)) copy.parent = ids.get(o.parent)
       else delete copy.parent
@@ -718,11 +733,10 @@ function inspect() {
     if(i.fixed)return
   }
   if (interaction(i)?.key === 'open' && !i.curtain) {
-    box.append(button(interaction(i).label, () => change(() => { i.open = !i.open }), 'primary'))
+    box.append(button(interaction(i).label, () => pick(i.id,true), 'primary'))
     if (i.fixed) return
   }
-  if (i.asset === 'living-tv-screen')
-    box.append(button(i.powered ? '关闭电视' : '打开电视', () => change(() => (i.powered = !i.powered))))
+  if (interaction(i)?.key==='powered')box.append(button(interaction(i).label,()=>pick(i.id,true)))
   if (i.curtain) {
     box.append(colorControls([i]))
     box.append(
@@ -836,7 +850,8 @@ function inspect() {
     }
     box.append(label('放置面', s))
   }
-  const pack = button(i.doorPaper ? '取下并收纳' : '移入收纳箱', () => store(i))
+  if(i.doorMount)box.append(hint('从门上拖动即可取下，或收纳后移到其他房间的墙面。'))
+  const pack = button(i.doorPaper || i.doorMount ? '取下并收纳' : '移入收纳箱', () => store(i))
   pack.title = t('可以重新放入其他房间')
   box.append(
     div('itemActions', button('复制', () => duplicate(i)), pack),
@@ -866,7 +881,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   }
   const src = drag.before.items.find((o) => o.id === id),
     target = doc.items.find((i) => i.id === targetId),
-    m = target && mounts(src.type).includes('top') ? 'top' : mounts(src.type)[0]
+    m = target && mounts(src.type).includes('top') ? 'top' : (src.mount==='wall'&&mounts(src.type).includes('wall')?'wall':mounts(src.type)[0])
   let o
   if (phase === 'rotate') o = { ...src, angle: Math.round((src.angle + x) / 5) * 5 }
   else if (phase === 'scale') {
@@ -891,6 +906,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   for (const next of result) {
     const obj = doc.items.find((i) => i.id === next.id)
     Object.assign(obj, next)
+    if(!next.doorMount)delete obj.doorMount
     if (!next.parent) {
       delete obj.parent
       delete obj.surfaceId
@@ -958,11 +974,11 @@ function storage() {
         return
       }
       change(() => {
-        for (const a of changes)
-          Object.assign(
-            doc.items.find((t) => t.id === a.id),
-            a
-          )
+        for (const a of changes){
+          const item=doc.items.find(t=>t.id===a.id)
+          Object.assign(item,a)
+          if(!a.doorMount)delete item.doorMount
+        }
         bulk = null
         selected = i.id
         room = r.value

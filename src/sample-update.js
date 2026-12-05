@@ -1,4 +1,5 @@
 import { updateFurnishings } from './furnishing-update.js'
+import { updateInteractions } from './interaction-update.js'
 import { overlap, centerCeilingLight, family, fits } from './layout.js'
 import { surfacePlane, supportPoint } from './supports.js'
 function alignSampleLights(doc) {
@@ -261,5 +262,6 @@ export function upgradeGeometry(doc, base) {
   if (doc.geometryRevision === 6) updatePhotoFixtures(doc, base)
   if (doc.geometryRevision === 7) updateCooktopRecess(doc, base)
   if (doc.geometryRevision === 8) updateTelevision(doc,base)
+  if (doc.geometryRevision === 9) updateInteractions(doc,base)
   return alignSampleLights(doc)
 }

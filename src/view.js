@@ -11,7 +11,8 @@ import { wallLightFallback } from './wall-light.js'
 import { faceTool } from './face-tool.js'
 import { movableFace } from './face-resize.js'
 import { interaction } from './interactions.js'
-import { cabinetPanels, cabinetPanel, doorOpen } from './cabinet-doors.js'
+import { installedPose, isRoomDoor } from './room-doors.js'
+import { cabinetPanels, cabinetPanel, doorOpen, panelMotion } from './cabinet-doors.js'
 import { t } from './i18n.js'
 import { walkingStation, verticalFov } from './room-view.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -247,6 +248,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
   }
   function projectedBox(item) {
+    item=installedPose(doc,item)
     const [w,d,h]=item.size,rotation=item.angle*Math.PI/180
     const center=V(item.x,item.y+(lifts.get(item.id)||0)+h/2,item.z), pts=[]
     for(const x of [-w/2,w/2])for(const y of [-h/2,h/2])for(const z of [-d/2,d/2]){
@@ -640,10 +642,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
             m.material = m.material.clone()
             m.userData.shared = true
             if (i.color) m.material.color.set(i.color)
-            if (i.asset === 'living-tv-screen') {
+            if (['living-tv-screen','living-monitor','closet-monitor'].includes(i.asset)) {
               m.geometry.computeBoundingBox()
               const bounds = m.geometry.boundingBox
-              m.userData.screen = bounds.min.y > 0.129 && bounds.max.x - bounds.min.x > 0.7
+              m.userData.screen = i.asset==='living-tv-screen' ? bounds.min.y > 0.129 && bounds.max.x - bounds.min.x > 0.7 : bounds.max.y-bounds.min.y>.15 && Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z)>.30 && Math.min(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z)<.045
             }
             if (i.asset === 'living-rug') rugFinish(m, i.color)
             else sampleFinish(m,i.asset,i.color)
@@ -659,8 +661,9 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     const orig = i.type !== 'plant' && templates.has(i.asset) ? originals.get(i.asset) : null
     const [w, d, h] = orig?.size || [1, 1, 1]
-    o.position.set(i.x, i.y + (lifts.get(i.id) || 0), i.z)
-    o.rotation.y = (i.angle * Math.PI) / 180
+    const posed=installedPose(doc,i)
+    o.position.set(posed.x, posed.y + (lifts.get(i.id) || 0), posed.z)
+    o.rotation.y = (posed.angle * Math.PI) / 180
     o.scale.set(i.size[0] / w, i.size[2] / h, i.size[1] / d)
     if (i.curtain) {
       const isLiving = i.asset === 'living-curtain'
@@ -676,7 +679,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       o.position.x = i.x + (i.size[0] - actual) / 2
     }
     const hideUpper = i.fixed && i.y > 1.12 && mode !== 'inside'
-    const doorOrCurtain = i.curtain || i.doorPaper || /^fixed-1[3-7]$/.test(i.asset)
+    const doorOrCurtain = i.curtain || i.doorPaper || isRoomDoor(i) || i.doorMount
     const hideWallFitting = mode === 'orbit' && !layers.walls && doorOrCurtain
     o.visible =
       !i.stored &&
@@ -685,13 +688,17 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       (mode === 'inside' || !focus || i.room === focus) &&
       (mode === 'inside' || i.mount !== 'ceiling' || selection === i.id || (mode === 'orbit' && layers.lights))
     if (i.cabinetDoors || (!i.asset && i.type === 'cabinet' && i.photoShape !== 'openShelf')) o.traverse(part => {
-      if(part.name.startsWith('hinge-')){
+      if(part.name.startsWith('hinge-')||part.name.startsWith('slide-')){
         const panels=cabinetPanels(i)
         const open=panels.length ? panels.some(p=>p.key===part.name)&&doorOpen(i,part.name):i.open
-        part.rotation.y=open?(part.name.startsWith('hinge-pos')?1:-1)*Math.PI*.43:0
+        const move=panelMotion(i,part.name,open)
+        if(move){
+          part.userData.closedPosition ||= part.position.toArray()
+          part.position.fromArray(part.userData.closedPosition).add(V(...move))
+        } else part.rotation.y=open?(part.name.startsWith('hinge-pos')?1:-1)*Math.PI*.43:0
       }
     })
-    if (i.asset === 'living-tv-screen') {
+    if (['living-tv-screen','living-monitor','closet-monitor'].includes(i.asset)) {
       o.traverse(m => {
         if (m.userData.screen) {
           m.material.emissive.set(i.powered ? '#6794b5' : '#000000')
@@ -822,7 +829,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
             !i.hidden &&
             (mode === 'inside' || ((!focus || i.room === focus) && (id === i.id || (mode === 'orbit' && layers.lights))))
       }
-    faces.bind(nodes.get(id)?.visible ? item : null, lifts.get(id) || 0, doc?.rooms.find(r => r.id === item?.room))
+    faces.bind(nodes.get(id)?.visible && !item?.doorMount ? item : null, lifts.get(id) || 0, doc?.rooms.find(r => r.id === item?.room))
     if (mark) {
       mark.geometry.dispose()
       mark.material.dispose()
@@ -835,8 +842,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       const outline = new T.BoxGeometry(size[0],size[2],size[1])
       mark = new T.LineSegments(new T.EdgesGeometry(outline), new T.LineBasicMaterial({color:0xbd7145}))
       outline.dispose()
-      mark.rotation.y = item.angle * Math.PI / 180
-      mark.position.set(item.x,item.y + (lifts.get(id)||0) + size[2]/2,item.z)
+      mark.rotation.y = o.rotation.y
+      mark.position.set(o.position.x,o.position.y+size[2]/2,o.position.z)
       scene.add(mark)
     }
     paint()
@@ -866,7 +873,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       .map((hit) => {
         let a=hit.object,hinge
         while(a&&!a.userData.item){
-          if(a.name.startsWith('hinge-'))hinge=a.name
+          if(a.name.startsWith('hinge-')||a.name.startsWith('slide-'))hinge=a.name
           a=a.parent
         }
         return {
@@ -1004,8 +1011,9 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     // First tap selects; the next pointer gesture moves the selected object's body.
     const p = point(e, i.y+(lifts.get(i.id)||0))
     press.obj = i
-    press.dx = p ? i.x - p.x : 0
-    press.dz = p ? i.z - p.z : 0
+    const posed=installedPose(doc,i)
+    press.dx = p ? posed.x - p.x : 0
+    press.dz = p ? posed.z - p.z : 0
     control.enabled = false
     cv.setPointerCapture(e.pointerId)
     e.stopImmediatePropagation()
@@ -1101,7 +1109,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       }
     } else if (!press.moved && press.face) faces.choose(press.face)
     else if(!press.moved&&press.id){
-      const repeatDoor=!!press.panel&&press.id===selection&&press.panel===selectedDoor
+      const repeatDoor=press.id===selection&&(!!press.panel&&press.panel===selectedDoor||isRoomDoor(doc.items.find(i=>i.id===press.id)))
       onPick(press.id,repeatDoor||(document.pointerLockElement===cv&&press.id===selection),press.panel)
     }
     else if (!press.moved) faces.setEnabled(false)

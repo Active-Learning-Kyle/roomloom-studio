@@ -1,5 +1,7 @@
 // Coordinates are in metres. X and Z lie on the floor; Y is vertical.
 import { surfaces, surface, surfacePlane, supportPoint } from './supports.js'
+import { isRoomDoor, doorSlab, roomDoorOpen, isMountedMirror, gatePapers } from './room-doors.js'
+import { wallObstacles } from './sample-walls.js'
 export { surfaces, surface, surfacePlane } from './supports.js'
 export const TYPES = {
   table: ['书桌', [1.05, 0.55, 0.74], '#b88e64'],
@@ -24,6 +26,7 @@ export const TYPES = {
 export const isLamp = (i) => ['deskLamp', 'floorLamp', 'ceilingLamp', 'wallLamp'].includes(i.type)
 export function mounts(t) {
   if (['art', 'wallShelf', 'wallLamp'].includes(t)) return ['wall']
+  if (t === 'mirror') return ['floor','wall']
   if (t === 'ceilingLamp') return ['ceiling']
   if (['small', 'plant', 'deskLamp'].includes(t)) return ['floor', 'top']
   return ['floor']
@@ -41,8 +44,9 @@ export function sample(data) {
       asset: i.id,
       angle: i.angle || 0,
       stored: false,
-      mount: i.parent ? 'top' : mounts(i.type)[0],
+      mount: i.parent ? 'top' : (i.mount || mounts(i.type)[0]),
     })
+    if (gatePapers.includes(i.id) && doc.items.some(o=>o.id==='living-iron-gate')) i.doorMount='living-iron-gate'
     if (i.curtain) i.open = i.id === 'living-curtain'
     if (isLamp(i)) Object.assign(i, { on: false, warm: true })
   }
@@ -56,7 +60,7 @@ export function sample(data) {
   for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
   doc.lightRevision = 3
   doc.lightCenterRevision = 2
-  doc.geometryRevision = 9
+  doc.geometryRevision = 10
   return doc
 }
 
@@ -179,6 +183,32 @@ function solidContact(a, ay, b, by) {
   return collisionParts(a,ay).some(p => right.some(q =>
     Math.min(p.y+p.size[2],q.y+q.size[2])-Math.max(p.y,q.y) > .006 && overlap(p,q)))
 }
+export function wallCollision(doc,i,y=i.y+(rugLifts(doc).get(i.id)||0)) {
+  if(i.fixed||i.stored||isMountedMirror(i)||i.doorPaper&&i.doorMount==='living-iron-gate')return ''
+  // The original paper decoration intentionally sits across the narrow trim.
+  if(i.asset==='living-pier-fu'&&i.room==='living'&&i.mount==='wall'&&Math.abs(i.x-1.684)<.001&&Math.abs(i.z-.03475)<.001&&i.size[0]<=.253&&i.size[1]<=.009)return ''
+  for(const wall of wallObstacles(doc,i.room)){
+    if(Math.min(y+i.size[2],wall.y+wall.size[2])-Math.max(y,wall.y)>.006&&solidContact(i,y,wall,wall.y))
+      return '碰到墙体或门框'
+  }
+  return ''
+}
+export function doorBlocked(doc,door) {
+  if(!isRoomDoor(door))return ''
+  const lifts=rugLifts(doc), start=roomDoorOpen(door)?1:0
+  const obstacle=doc.items.filter(i=>i.id!==door.id&&!i.stored&&!i.curtain&&i.type!=='rug'&&i.doorMount!==door.id&&!isRoomDoor(i))
+  const hits=(slab,i)=>{
+    if(!slab)return false
+    const y=i.y+(lifts.get(i.id)||0)
+    return Math.min(slab.y+slab.size[2],y+i.size[2])-Math.max(slab.y,y)>.006&&solidContact(slab,slab.y,i,y)
+  }
+  const before=doorSlab(door,start)
+  for(let k=1;k<=24;k++){
+    const slab=doorSlab(door,start+(1-2*start)*k/24)
+    for(const i of obstacle)if(hits(slab,i)&&(!hits(before,i)||k===24))return '门扇碰到'+i.name
+  }
+  return ''
+}
 export function family(doc, id) {
   const seen = new Set([id])
   for (let k = 0; k < doc.items.length; k++) {
@@ -221,6 +251,8 @@ export function fits(doc, i, ignore = new Set(), previous = doc) {
   const lifts = rugLifts(projected),
     physicalY = i.y + lifts.get(i.id)
   if (i.y < -0.007 || physicalY + i.size[2] > r.height + 0.003) return '高度超过地面或天花板'
+  if(i.doorMount==='fixed-16'&&!isMountedMirror(i))return '请先单独移动门上挂件'
+  if(isMountedMirror(i)&&doc.items.some(o=>o.id===i.doorMount&&!o.stored&&isRoomDoor(o)))return ''
   const footprint = corners(i)
   // The papered upper grille is on the outside face of the sample's entry gate,
   // just beyond the living room's interior floor bounds.
@@ -229,6 +261,15 @@ export function fits(doc, i, ignore = new Set(), previous = doc) {
     footprint.every(([x,z]) => x >= -.164 && x <= -.149 && z >= 2.16 && z <= 3.046)
   if (!onGate && footprint.some(([x, z]) => x < l - 0.003 || x > h + 0.003 || z < n - 0.003 || z > s + 0.003))
     return '物品超出房间边界'
+  const wallError=wallCollision(doc,i,physicalY)
+  if(wallError)return wallError
+  if(!i.fixed&&i.type!=='rug'&&!onGate){
+    for(const door of doc.items.filter(o=>isRoomDoor(o)&&!o.stored)){
+      const slab=doorSlab(door)
+      if(!slab||i.doorMount===door.id)continue
+      if(Math.min(physicalY+i.size[2],slab.y+slab.size[2])-Math.max(physicalY,slab.y)>.006&&solidContact(i,physicalY,slab,slab.y))return '碰到'+door.name
+    }
+  }
   if (!mounts(i.type).includes(i.mount) && !i.fixed) return '这种物品不支持这个安装面'
   if (i.mount === 'top') {
     const p = doc.items.find((p) => p.id === i.parent && !p.stored && p.room === i.room)
@@ -250,6 +291,7 @@ export function fits(doc, i, ignore = new Set(), previous = doc) {
       o.parent === i.id ||
       ignore.has(o.id) ||
       o.stored ||
+      isRoomDoor(o) || (o.doorMount && !(i.doorPaper&&o.doorPaper)) ||
       o.curtain ||
       o.room !== i.room
     )
@@ -304,6 +346,7 @@ export function attach(i, room, x, z, mount, target, alt, surfaceId) {
   i.mount = mount
   delete i.surfaceId
   delete i.parent
+  delete i.doorMount
   if (mount === 'wall') {
     const sides = [z - n, r - x, s - z, x - l]
     const side = sides.indexOf(Math.min(...sides))
@@ -370,7 +413,7 @@ export function transform(doc, id, proposal) {
 }
 export function findSpace(doc, i, room, target = null, surfaceId) {
   const r = doc.rooms.find((r) => r.id === room),
-    m = target ? 'top' : mounts(i.type)[0],
+    m = target ? 'top' : (i.mount==='wall'&&mounts(i.type).includes('wall')?'wall':mounts(i.type)[0]),
     [l, n, h, s] = r.bounds
   const source = { ...i, room, stored: false },
     plane = target && surfacePlane(target, surfaceId),
@@ -384,6 +427,7 @@ export function findSpace(doc, i, room, target = null, surfaceId) {
   }
   // Rehang a stored print at its previous location when the spot is still available.
   if (!target && i.doorPaper && i.stored && i.room === room && !fits(doc, source)) return source
+  delete source.doorMount
   let ok = tryAt(x, z)
   if (ok) return ok
   if (m === 'ceiling') {
