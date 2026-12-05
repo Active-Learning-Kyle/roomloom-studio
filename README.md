@@ -6,6 +6,7 @@
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><strong>在线体验 · Live Demo</strong></a> ·
     <a href="#快速开始">快速开始</a> ·
+    <a href="#使用指南">使用指南</a> ·
     <a href="#本地运行与开发">本地运行</a> ·
     <a href="#english">English</a>
   </p>
@@ -17,191 +18,219 @@
   </p>
 </div>
 
-![Roomloom Studio 的全屋 3D 鸟瞰图](assets/screenshots/whole-home.png)
-
-## v1.16.0 更新
-
-- 拖动实时显示两个轴从起点实际移动的格数和厘米数。撞到墙或家具时保留最后一次合法读数，不触发震动。
-- 支持 Vibration API 的触屏设备可开关短促网格轻震（10ms，至少间隔60ms；快拖跨多格合并）。iPhone Safari、主屏幕 Web App 不保证支持该 API，始终提供数字和视觉步进提示。桌面不请求震动。
-
-## v1.15.0 更新
-
-- 精准拖动：默认 2 cm 网格吸附，选中家具后可以改为 1/5/10 cm 或自由移动，支持自动与固定轴向辅助。拖动时才显示临时网格和轴线。
-- 走廊门镜子默认居中，淋浴区向马桶侧加深约 7.5 cm、马桶在剩余区域居中。
-
-## v1.14.0 更新
-
-- 手机室内体验：左下区域以首次触点为摇杆中心，松手即消失；右侧可同时环视，已选家具仍可直接拖动。
-- 排气窗旁转角柜改为相反铰链；冰箱侧浅灰吊柜由四门改为等宽三门。
-
-## v1.13.0 更新
-
-- 门板和墙面挂件可以沿实际安装面上下左右拖动；选中后也可以输入离地高度。
-- 修正镜柜、转角柜的右侧转轴、转角接缝、淋浴玻璃的平行滑轨和热水器位置。
-- 挂件超出门板或房间边界、穿入墙体时不能保存；已有方案会保留自定义位置和开关状态。
+![Roomloom Studio v1.16.0 全屋 3D 鸟瞰](assets/screenshots/whole-home.png)
 
 ## 项目简介
 
-Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模拟与家具编辑器**。项目起源于对一套真实小户型住宅的数字化复原，把空间、家具、灯光与可交互的生活物件放进同一个可以自由探索的虚拟家。
+Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模拟与家具编辑器**。项目起源于对一套真实小户型住宅的数字化复原，把空间、家具、灯光及可交互的生活物件放进同一个可自由探索的虚拟家。
 
-它想解决一个实际问题：**买新家具、换配色或重新布置之前，怎样先看看结果？** 不用安装专业建模软件，也不必反复搬动真实家具。打开网页，就可以尝试不同摆法、查看尺寸是否合适、走进房间、开关灯并保存方案。
+它想解决一个实际问题：**买新家具、换配色或重新布置之前，怎样先看看结果？** 不安装专业建模软件，也不必反复搬动真实家具。打开网页，便可比较不同摆法、检查尺寸、走进房间、开关灯并保存方案。
 
-- **内置可编辑的全屋示例**：客厅、卧室、衣帽间、走廊、厨房和卫生间共六个空间。
-- **电脑及手机均可操作**，支持简体中文与 English。
-- **无需注册、API 密钥或专用后端**，可在浏览器本地保存方案，也支持导出备份和离线使用。
+- **内置六个空间的可编辑示例住宅**：客厅、卧室、衣帽间、走廊、厨房和卫生间。
+- **电脑和手机皆可使用**，支持简体中文及 English。
+- **本地优先**：无需账户、付费 API 或独立后端；支持浏览器本地保存、JSON 备份、跨设备分享和离线使用。
 
-目前以已经建好的示例住宅为起点，主要面向家具布置与室内体验；不包含自动识别户型图或从零绘制建筑平面图的功能。示例是用于体验的近似模型，并非施工测绘成果。
+当前版本从已有示例住宅开始，重点是家具布置和室内体验，而不是自动识别户型图、从零绘制建筑图或施工测绘。
+
+## 当前版本 · v1.16.0
+
+- **精准拖动**：默认 2 cm 网格；可切换 1 / 2 / 5 / 10 cm 或自由移动，支持智能直线辅助与指定轴锁定。
+- **位移反馈**：按轴显示自拖动起点实际移动的格数与厘米数。移动到新网格时有视觉步进提示；支持标准震动 API 的触屏设备可请求短促轻震，碰撞拒绝时不触发。
+- **浮动摇杆**：手机室内体验中，左下移动区域的首次触点即为摇杆中心，松手隐藏；右手可同时环视。
+- **挂件和交互模型**：墙面、门板挂件可沿安装面上下左右移动；长镜默认居中，随门开关而移动。厨房柜门、卫生间、客厅家具及光照等已多轮调整。
+- **统一草稿**：连续编辑时可撤销、重做或放弃，最后统一保存。现有方案升级时尽量保留用户自定义的布局和状态。
 
 ## 核心功能
 
 | 功能 | 说明 |
 | --- | --- |
-| 3D 鸟瞰 / 2D 平面 / 室内体验 | 在全屋布局、平面位置和第一人称视角之间切换；测距、旋转平面、显示或隐藏墙体、天花板和顶灯位置。 |
-| 家具与装饰编辑 | 添加、移动、旋转、等比缩放、单面拉伸，输入长宽高、调整位置与颜色；复制、隐藏、收纳和删除。 |
-| 合理摆放 | 墙面和天花板安装规则、桌面与搁板吸附、地毯垫在家具下、多物品跟随移动、碰撞与越界检查。 |
-| 分类与批量操作 | 按房间和物品分类查找，逐件或按类别勾选；批量移动、显隐、换色和删除。 |
-| 沉浸式漫游 | 自然步速、环视、跳跃、蹲下、全屏；手机虚拟摇杆，电脑键鼠操作。 |
-| 可交互物件 | 开关独立灯具、房门、窗帘、电视、镜柜与柜门；示例中的房门、铁门、镜柜、冰箱、洗衣机及吊柜门可操作。 |
-| 日夜光照 | 白天自然光，夜间由用户独立开灯，可切换暖光 / 白光，并考虑房间之间的光线遮挡。 |
-| 照片转物品 | 拍照或选图，裁剪、去背景、正侧背轮廓融合或结构模板，输入实际尺寸后生成可编辑的近似 3D 模型。 |
-| 方案管理 | 连续编辑后统一保存、撤销 / 重做、方案改名、另存副本、JSON 备份和跨设备链接。 |
+| 3D 鸟瞰 / 2D 平面 / 室内体验 | 查看全屋或单个房间；测距、旋转平面、显示或隐藏墙体、天花板及顶灯位置。 |
+| 家具与装饰编辑 | 添加、选中后拖动、独立旋转与缩放、单面拉伸、输入尺寸与坐标、换色、复制、隐藏、收纳和删除。 |
+| 精准摆放 | 可调细网格、移动轴锁、格数及厘米读数、视觉步进及可选触屏轻震。 |
+| 安装与碰撞 | 门板或墙面挂件、桌面与搁板吸附、吸顶灯、地毯层级、承托物品跟随移动；检查墙面、门框、家具重叠与边界。 |
+| 分类与批量操作 | 按房间、类别查找，通过清单勾选多件物品，批量平移、显隐、换色及删除。 |
+| 自由漫游 | 自然步速、第一人称环视、跳跃、蹲下和全屏；手机浮动摇杆，电脑键鼠操作。 |
+| 可交互生活物件 | 独立灯具、房门、铁门、窗帘、电视与显示器、镜柜、柜门、冰箱、洗衣机前门和抽屉等。 |
+| 日夜光照 | 白天自然光，切换夜间默认熄灯，独立开关、暖光与白光，考虑房间墙体的光线遮挡。 |
+| 照片转物品 | 拍照或选图、裁剪、去背景、正侧背轮廓融合、结构模板、实物尺寸与可编辑 3D 预览。 |
+| 方案管理 | 浏览器本地保存、撤销 / 重做、重命名、副本、JSON 备份、跨设备链接和离线使用。 |
 
 ## 快速开始
 
-1. 在支持 WebGL 的现代浏览器打开 **[Roomloom Studio 最新版](https://active-learning-kyle.github.io/roomloom-studio/latest/)**。
-2. 找到左侧空间列表（手机点击左上角房间名），进入想布置的房间。
-3. 用 **3D 鸟瞰** 看空间全貌，或用 **2D 平面** 调整布局；想观察实际人的视角时进入 **室内体验**。
-4. 点击家具选中，直接拖动；也可以从物品清单或「＋ 添加物品」选择家具。
-5. 完成一批修改后点击 **保存**。为了比较不同布置，可以在「设置 → 方案与分享」另存为副本。
-
-尝试移动一件家具、给它换色，再从室内体验观察结果，是最简单的入门方式。
+1. 在现代浏览器打开 **[Roomloom Studio 最新版](https://active-learning-kyle.github.io/roomloom-studio/latest/)**。
+2. 从左侧空间列表选择房间（手机点击左上角房间名）。在 **3D 鸟瞰、2D 平面、室内体验** 中选择需要的视角。
+3. 点击家具或物品清单中的条目进行选中，再拖动模型。选中后显示独立编辑手柄及「精准移动」入口。
+4. 按需要调整吸附步长、移动轴、尺寸、角度和颜色；遇到不合法的位置，编辑器会提示并保留最后合法状态。
+5. 一批修改完成后点击 **保存**。如要比较多个布置，进入「设置 → 方案与分享」另存为副本。
 
 ## 使用指南
 
-### 1. 查看空间和室内漫游
+### 1. 查看空间与室内漫游
 
 <table>
   <tr>
     <td width="50%"><img src="assets/screenshots/floor-plan.png" alt="全屋 2D 平面视图"><br><strong>2D 平面</strong> · 检查家具间距与动线</td>
-    <td width="50%"><img src="assets/screenshots/walkthrough.png" alt="客厅第一人称室内体验"><br><strong>室内体验</strong> · 走进房间观察真实比例感</td>
+    <td width="50%"><img src="assets/screenshots/walkthrough.png" alt="客厅第一人称室内体验"><br><strong>室内体验</strong> · 观察家具、灯光与空间比例</td>
   </tr>
 </table>
+
+电脑使用顶部的视角按钮；手机打开左上空间菜单即可切换视角，室内体验时也可通过房间全貌按钮返回鸟瞰。
 
 | 操作 | 电脑 | 手机 |
 | --- | --- | --- |
-| 鸟瞰环视 | 拖动空白区域，滚轮缩放 | 手指拖动、双指缩放 |
-| 2D 平面 | 拖动空白区域平移，滚轮缩放 | 手势平移与双指缩放 |
-| 行走 | `W A S D` 或方向键 | 左下虚拟摇杆 |
-| 转向 / 抬头 / 低头 | 拖动画面、触控板；点「鼠标环视」直接转头，`Q / E` 转向 | 滑动画面空白处 |
+| 3D 鸟瞰 | 拖动空白区域环绕，滚轮缩放 | 拖动空白区域、双指缩放 |
+| 2D 平面 | 拖动空白区域平移，滚轮缩放 | 手势平移、双指缩放 |
+| 前后左右行走 | `W A S D` 或方向键 | 按住左下移动区域，随首次触点出现浮动摇杆 |
+| 转向 / 抬头 / 低头 | 拖动画面空白处；`Q / E` 转向；点「鼠标环视」后移动鼠标 | 右侧空白区域手指滑动，可与左手摇杆同时使用 |
 | 跳跃 | `Space` | 右下「跳跃」 |
 | 蹲下 / 站起 | `C` | 右下「蹲下」 |
 | 退出鼠标环视 | `Esc` | — |
-| 全屏 | 右上双箭头按钮 | 右上双箭头按钮 |
+| 全屏 / 退出全屏 | 右上双箭头按钮 | 右上双箭头按钮 |
 
-在鸟瞰中点击「图层」，可以按需隐藏墙体、显示半透明天花板或顶灯与中心线。室内体验中的「房间全貌」可以快速返回当前房间鸟瞰。使用测距工具时，依次点击平面上的起点和终点即可读取水平距离。
+在鸟瞰的「图层」中，可隐藏墙体、显示半透明天花板或顶灯与中心线。使用测距工具时，依次点击平面上的起点与终点，读取水平距离。**室内体验的相机允许穿过墙和物体；家具编辑的碰撞检查仍然有效。**
 
-### 2. 添加和编辑家具
+### 2. 添加、移动和编辑家具
 
-![在 3D 鸟瞰中选中电视，右侧显示尺寸、颜色和位置属性](assets/screenshots/furniture-edit.png)
+![选中电视柜后显示编辑手柄、精准移动入口与属性](assets/screenshots/furniture-edit.png)
 
-1. 从当前房间的「＋ 添加物品」选择家具、地毯、挂画、植物、灯具或其他物件。
-2. 点击物件或物品列表选中它，再拖动模型本体移动。旋转、缩放和单面拉伸有独立的控制按钮。
-3. 右侧属性面板（手机点击「属性」）可精确输入厘米尺寸、房内 X / Z 坐标、旋转角度，选择或自定义颜色。
-4. 用眼睛图标隐藏物品，或使用「移入收纳箱」「复制」「删除物品」。隐藏保留原位置；收纳可以将物品重新放进任意房间。
-5. 点击「保存」提交一批修改，而不是每个动作都确认一次。
+1. 从当前房间的「＋ 添加物品」选择家具、地毯、挂画、植物、灯具或其他物件；手机也可打开「物品」抽屉中的添加入口。
+2. 第一次点击或轻触选择物品；选中后直接拖动其模型本体移动，无需每次长按等待。地毯与墙面挂件还提供专用移动手柄。
+3. 独立手柄负责 **旋转、整体缩放、单面拉伸**。旋转和移动是不同操作，不会在普通拖动时自动改变朝向。
+4. 在属性面板中输入长宽高（cm）、房内 X / Z（cm）及旋转角度，选择或自定义颜色；墙面挂件改用「底边离地 cm」控制高度。启用锁定比例可联动三个尺寸。
+5. 用眼睛图标隐藏物品，或使用「复制」「移入收纳箱」「删除物品」。隐藏保留位置；收纳可跨房间重新放置。
+6. 连续编辑后点击「保存」统一提交。
 
-**单面拉伸与整体缩放的区别：**
+**整体缩放与单面拉伸：**
 
-- 等比缩放会同时改变长、宽、高的比例。
-- 单面拉伸：点击选中物品旁的拉伸按钮，选择一个面，再沿垂直箭头拖动；只调整这一方向，另一端保持原位。再次点击按钮或按 `Esc` 退出。
-- 房间边界、实际伸入室内的门框、天花板和家具重叠检查仍然生效；无效摆放会出现红色提示并保留合法位置。仅室内漫游视角可以穿过墙体。
+- 整体缩放按比例修改三个尺寸。
+- 单面拉伸：点选中物品旁的拉伸按钮，选择包围盒的一个面，再拖动垂直于该面的箭头。只修改这个方向，另一端保持原位；受安装面或碰撞限制的方向不会无限拉伸。再次点按钮或按 `Esc` 退出。
+- 改变尺寸、角度及位置后仍需满足边界和碰撞规则。
 
-![在 2D 平面视图中进入单面拉伸模式](assets/screenshots/face-stretch.png)
+![2D 平面中的独立单面拉伸模式](assets/screenshots/face-stretch.png)
 
-**摆放与批量操作：** 地毯可以直接拖到家具下方，并在厚度范围内承托家具。灯、植物和摆件可吸附到可用的水平表面，也能通过「放置面」选择桌面、搁板等；挂画安装在墙上，吸顶灯安装在天花板。选中房间物品清单右侧的方框，可进行整类或多件家具的显隐、换色、平移与删除。跨房间移动时将家具移入收纳箱，再加入目标房间。
-
-### 3. 手机触屏操作
-
-<div align="center">
-  <img src="assets/screenshots/mobile-walk.png" alt="手机室内漫游与摇杆" width="29%">
-  <img src="assets/screenshots/mobile-items.png" alt="手机物品抽屉" width="29%">
-  <img src="assets/screenshots/mobile-properties.png" alt="手机家具属性面板和保存历史" width="29%">
-</div>
-<p align="center"><sub>第一人称漫游 · 物品抽屉 · 可收起和展开的底部属性面板</sub></p>
-
-- 点左上「物品」或下拉该按钮，展开物品抽屉；点击缩图选中后即可触摸并拖动家具。
-- 点「属性」打开底部面板，拖动顶部把手或点「展开全部」查看更多设置。
-- 底部的撤销、重做、保存随时可用；收起属性面板时仍保留快捷操作条。
-- 漫游时左手控制摇杆，右手滑动环视，使用右下方跳跃和蹲下按钮。
-
-### 4. 操作灯光、柜门和其他生活物件
+### 3. 精准移动 · 网格、轴向与轻震
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/screenshots/night-lighting.png" alt="夜间模式下客厅主灯开启"><br><strong>夜间灯光</strong></td>
-    <td width="50%"><img src="assets/screenshots/cabinet-doors.png" alt="厨房吊柜独立开合的操作面板"><br><strong>独立柜门</strong></td>
+    <td width="64%"><img src="assets/screenshots/precision-desktop.png" alt="电脑端网格吸附和横轴位移读数"><br><strong>电脑</strong> · 临时网格、轴锁和位移反馈</td>
+    <td width="30%"><img src="assets/screenshots/precision-mobile.png" alt="手机端门板挂件的格数和厘米位移读数"><br><strong>手机</strong> · 墙面上下移动，显示 +3 格 / +6 cm</td>
   </tr>
 </table>
 
-选中有交互能力的物品后，点击场景中的操作提示或属性面板的按钮，例如开灯、关灯、拉开窗帘、打开电视、打开柜门。电脑将鼠标悬停在物品上可查看操作提示。
+选中可移动物品后，场景左上会出现 **「吸附 2 cm」** 按钮。打开它即可调整：
 
-点击日夜切换按钮进入夜间模式时，所有灯默认熄灭；按需要打开各空间主灯、落地灯和台灯，并可选择暖光或白光。「灯光」面板可以独立控制所有灯具或应用灯光组合。示例中的灯具位置尽量与各房间天花板中心对齐。
+| 设置 | 效果 |
+| --- | --- |
+| 网格步长 | 1 / 2（默认）/ 5 / 10 cm；自由移动时不做网格量化。 |
+| 智能吸附 | 接近水平或垂直轴向的拖动自动保持直线，明显的斜向拖动仍可自由移动。 |
+| 横向（X） | 锁定到水平移动轴；墙面挂件对应安装面的横向。 |
+| 纵向 / 上下 | 地面对应 Z 轴；墙挂或门挂件对应安装面的竖直向。 |
+| 关闭直线辅助 | 允许在两个方向移动，仍可保留选定的网格步长。 |
+| 步进轻震 | 支持的触屏浏览器可开启/关闭短促震动请求；视觉读数不受开关影响。 |
 
-新版的卧室、衣帽间、走廊、卫生间及入户木门可绕实际铰链开关，入户铁门沿门轨滑动。若家具挡住门扇，编辑器会提示；浴室镜柜、厨房吊柜、冰箱两扇门、洗衣机前门、抽屉、收纳凳及淋浴玻璃门也支持各自开合。走廊门上的长镜可以单独拖移或收纳后挂到其他墙面。
+网格以**本次拖动的起点**为基准，不会突然把原有家具吸到无关的全局网格。拖动时显示临时网格和轴线，浮层按两轴显示 **相对起点的净位移**，例如 `X +3 格 / +6 cm`、`Z 0 格 / 0 cm`；遇到安装边界而只移动不足一格时，读数可显示小数。自由移动显示实际厘米数。
 
-### 5. 从照片创建自己的家具
+**震动与兼容性**：对于有标准 `navigator.vibrate()` 的粗指针触屏浏览器，每次进入新的合法网格位置可请求一次 10 ms 脉冲，脉冲至少间隔 60 ms；快速跨多格时合并请求，不排队、不连续震动。停在原格、无效碰撞、自由移动、关闭开关或鼠标拖动均不请求震动。
 
-![照片建模界面，包括正侧背照片、尺寸和旋转预览](assets/screenshots/photo-model.png)
+iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也不能保证实体震动。Roomloom 会显示兼容提示，并保留数字和视觉步进反馈。即使 API 存在，实际硬件、系统设置、浏览器权限仍可能影响震动。已在移动 Chromium 的模拟 API 与无 API 回退环境测试请求逻辑，**不声称已在真实 iPhone 或 Android 马达上验证**。参见 [Can I use · Vibration API](https://caniuse.com/vibration) 与 [MDN · Navigator.vibrate](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate)。
 
-如果准备买一件新物品，可以直接用商品图片、自己拍的照片或简单轮廓图创建一个尺寸准确的近似模型：
-
-1. 点击「照片物品」或「添加物品 → 从照片添加物品」。
-2. 上传或拍摄正面照片；可补充侧面、背面以改善轮廓。
-3. 使用裁剪、去除背景和背景容差，将物体和背景分离。点击照片可取色。
-4. 选择适合的物品类型（例如轮廓模型、圆形单柱桌、开放式搁架或无靠背凳），填写 **左右宽、前后深、总高（cm）**。
-5. 在 3D 预览中拖动观察，确认颜色、结构和比例，选择房间并点击「放进房间」。如果暂时没有空间，物件会进入收纳箱。
-
-> **关于建模精度：** 这不是云端 AI 三维扫描或摄影测量服务。它使用图像轮廓、手动尺寸和结构模板在本地生成可编辑几何体。复杂曲面、纹理及不可见结构属于近似结果，不应代替真实商品的实测尺寸。截图使用自行绘制的示例轮廓，并非私人照片。
-
-### 6. 保存、撤销和跨设备分享
+### 4. 安装面、碰撞与批量整理
 
 <div align="center">
-  <img src="assets/screenshots/mobile-edit.png" width="32%" alt="手机端编辑时的撤销、重做和保存快捷条">
+  <img src="assets/screenshots/collision-mobile.png" alt="电视柜触墙时保留最后一次合法位置的位移读数" width="32%">
 </div>
-<p align="center"><sub>一个连续编辑草稿，随时撤销、重做，最后统一保存。</sub></p>
+
+- 地毯允许放在家具下方，并按厚度承托相应物品；植物、摆件、台灯可吸附到可用的水平面，也可在「放置面」选择桌面或搁板。
+- 挂画、墙搁板、壁灯及可挂镜子沿墙面移动；门上长镜和门饰可沿门板上下左右移动，仍随门开关。镜子可以取下并改挂墙面，或收纳到其他房间。
+- 吸顶灯使用天花板安装面，支持对齐房间中心。
+- 对家具的移动、旋转、缩放及保存进行边界和碰撞检查：碰到实际门框、墙体、其他物品或越界时出现红色提示。拖动读数停在最后合法位置，不产生新的步进轻震。
+- 勾选物品清单右侧的方框可逐件或分类多选。批量平移使用输入的位移数值；还可批量显隐、换色及删除。跨房间移动时，可将家具放入收纳箱，再加入目标房间。
+
+布局是用于家居参考的近似空间，并不是建筑安全、门扇扫掠或真实施工的精确工程仿真。
+
+### 5. 手机触屏与草稿操作
+
+<div align="center">
+  <img src="assets/screenshots/mobile-walk.png" alt="手机第一人称浮动摇杆" width="29%">
+  <img src="assets/screenshots/mobile-items.png" alt="手机物品抽屉" width="29%">
+  <img src="assets/screenshots/mobile-properties.png" alt="手机属性底部面板" width="29%">
+</div>
+<p align="center"><sub>浮动摇杆 · 物品抽屉 · 可展开或收起的属性面板</sub></p>
+
+- 轻触左上「物品」或下拉按钮打开物品抽屉，点击缩图选择，亦可进入分类清单勾选。
+- 室内体验：左下按住移动区域，以手指落点为中心出现摇杆。手指偏离中心控制方向和速度；松手即停止并隐藏摇杆。右侧手指环视，已选可编辑物品的直接拖动及独立手柄仍用于编辑。
+- 点选物品后，快捷条提供相应交互、隐藏、属性与取消选择。点击「属性」打开底部面板，拖动顶部把手或点「展开全部」查看更多设置。
+- 收起属性时，**顶部快捷条**仍可撤销、重做和保存；展开属性时，保存与历史操作在属性面板底部。
+- 右上双箭头切换全屏，右下跳跃与蹲下按钮仅用于漫游。
+
+### 6. 灯光、柜门和生活交互
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/night-lighting.png" alt="夜间室内体验，客厅顶灯开启"><br><strong>夜间灯光</strong> · 独立开关与光色</td>
+    <td width="50%"><img src="assets/screenshots/cabinet-doors.png" alt="冰箱旁三扇等宽独立吊柜门"><br><strong>独立柜门</strong> · 厨房三扇柜门可单独操作</td>
+  </tr>
+</table>
+
+选中可互动的物品后，点击场景操作提示、手机快捷条或属性里的按钮，例如开灯/关灯、拉开窗帘、打开电视或开合柜门。电脑悬停时也会显示相应提示。
+
+切换日间/夜间时灯具重置为熄灭；夜间按需要点亮各空间主灯、落地灯和台灯，白光与暖光可分别选择。独立灯光面板中有「白光主灯」「只留暖光小灯」两个组合。示例顶灯位置与空间中心对齐，并考虑实体墙对光线的遮挡。
+
+真实的铰链及滑轨模型可开合，包括卧室、衣帽间、走廊、卫生间、入户木门、入户铁门、浴室镜柜、厨房吊柜、冰箱门、洗衣机前门、抽屉、收纳凳与现有淋浴玻璃滑门。部分房门开合若被家具阻挡会提示；示例厨房靠冰箱的浅灰吊柜当前为三扇等宽门。
+
+### 7. 从照片创建自己的家具
+
+![从虚构商品轮廓创建尺寸可调的家具，左图与右侧三维预览](assets/screenshots/photo-model.png)
+
+1. 点击「照片物品」或「添加物品 → 从照片添加物品」。
+2. 上传或拍摄正面图片，可补充侧面、背面以改善轮廓。
+3. 使用裁剪、去背景、背景容差分离物体；点击图片可取色。
+4. 选择合适的物品类型、轮廓模型或结构模板（圆形单柱桌、开放搁架、无靠背凳等），填写 **左右宽、前后深、总高（cm）**，设置名称与颜色。
+5. 拖动 3D 预览观察，再选择房间并「放进房间」。如果暂无合适空间，可以先放入收纳箱。
+
+> 这是本地的几何近似和结构模板，不是云端 AI 三维扫描或摄影测量。复杂曲面、材质纹理和不可见结构只能近似，不能替代商品的实测尺寸。本页截图使用程序绘制的虚构示例轮廓，不包含私人实拍照片。
+
+### 8. 保存、撤销和跨设备分享
+
+<div align="center">
+  <img src="assets/screenshots/mobile-edit.png" width="32%" alt="手机编辑后显示未保存修改，撤销、重做与保存">
+</div>
+<p align="center"><sub>一组连续编辑草稿，随时回退，最后统一保存。</sub></p>
 
 | 功能 | 使用方式 |
 | --- | --- |
-| 撤销 | 面板中的 ↶，或 `Ctrl+Z`（macOS: `Cmd+Z`） |
-| 重做 | 面板中的 ↷，或 `Ctrl+Y` / `Ctrl+Shift+Z` |
-| 保存 | 面板中的「保存」，或 `Ctrl+S`（macOS: `Cmd+S`） |
+| 撤销 | 点击 ↶，或 `Ctrl+Z`（macOS: `Cmd+Z`） |
+| 重做 | 点击 ↷，或 `Ctrl+Y` / `Ctrl+Shift+Z`（macOS: `Cmd+Shift+Z`） |
+| 保存 | 点击「保存」，或 `Ctrl+S`（macOS: `Cmd+S`） |
 | 放弃修改 | 恢复到最近一次保存的方案 |
-| 重命名 | 双击左上方方案名称 |
+| 重命名 | 双击方案名称；手机双击空间菜单中的方案名 |
 | 新方案与副本 | 「设置 → 方案与分享」中的「从原始示例新建」或「另存为副本」 |
 | 导出 / 导入 | 「设置」中导出和导入 JSON 备份 |
-| 跨设备链接 | 「设置 → 方案与分享 → 跨设备链接」，在另一台设备打开独立副本 |
+| 跨设备链接 | 「设置 → 方案与分享 → 跨设备链接」，在另一设备中打开独立副本 |
 
-保存数据位于当前浏览器，不会自动在电脑与手机之间同步。跨设备链接包含当前方案的压缩副本，收到链接的人也能查看其中的布局；仅分享给你愿意提供布局的人。较大的方案请通过 JSON 文件传递。清理浏览器存储、换浏览器或重装系统前，建议先导出备份。
+日夜、物品状态和家具编辑均可纳入草稿。保存数据位于当前浏览器，电脑与手机**不会自动同步**。跨设备链接含当前布局的压缩副本，收到链接的人可以查看其中的布局；只分享给你愿意提供布局的人。较大的方案可用 JSON 文件传递。清除浏览器存储或切换设备前建议先导出备份。
 
-### 常见问题
+## 常见问题
 
-- **还是看到旧版本？** 请使用顶部的「在线体验」入口，刷新页面后在设置中查看版本。
-- **画面不能加载？** 确认浏览器支持 WebGL 2、启用了硬件加速；建议使用现代 Chrome、Edge 或 Safari。
-- **无法拍照？** 摄像头权限需要浏览器授权（通常需要 HTTPS 或 localhost）；也可直接选择照片。
-- **布局不见了？** 方案属于当前浏览器与站点的存储，请检查是否更换浏览器、清除了数据或进入了无痕模式；可恢复此前导出的 JSON 备份。
+- **仍看到旧版本？** 使用顶部 [在线体验](https://active-learning-kyle.github.io/roomloom-studio/latest/) 地址并刷新，在「设置」中核对版本。
+- **画面不能加载？** 确认浏览器支持 WebGL 2 和硬件加速，建议采用较新的 Chrome、Edge 或 Safari。
+- **iPhone 无震动？** 这是浏览器 API 限制，不是模型或网格故障；位移读数、视觉步进和保存仍可使用。
+- **家具不能放在某处？** 检查红色碰撞提示、边界、承托面、相邻家具及当前尺寸。可调整为 1 cm 或自由移动以微调合法位置。
+- **无法拍照？** 浏览器需要相机权限，通常要求 HTTPS 或 localhost；也可直接选择已有图片。
+- **布局不见了？** 方案属于当前浏览器与站点的本地存储。检查是否换了设备、浏览器、无痕模式或清除了数据；可导入此前导出的 JSON 备份。
 
 ## 隐私与离线使用
 
-- 不需要账户、付费 API 或上传照片的服务器。照片处理、建模和布局编辑均在浏览器中完成。
-- 保存使用浏览器本地存储；方案文件保存模型参数、颜色、位置等数据，而不是原始照片。
-- 支持 Service Worker 的浏览器在首次成功加载并完成缓存后，可离线打开编辑器。也能在本地构建为单文件 HTML。
-- 公共仓库中的截图为示例模型和实际编辑器界面（部分为 v1.11 实测截图）；不附原始住宅实拍照片。
+- 不需要账户、付费 API 或照片上传服务器。图像处理、近似建模和布局编辑在浏览器本地完成。
+- 浏览器方案及导出文件保存布局、模型参数、颜色、位置和交互状态等，不包含原始上传照片。
+- 支持 Service Worker 的浏览器在首次成功加载并完整缓存后，可离线运行。也可构建为一个独立 HTML 文件。
+- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
 
 ## 本地运行与开发
 
 ### 直接运行已有构建
 
-如果只是想在本机体验，不需要重新打包。克隆仓库后运行静态 HTTP 服务（需要 Python 3）：
+如果只想在本机体验，不需要重新打包。克隆仓库后启动静态 HTTP 服务（需要 Python 3）：
 
 ```bash
 git clone https://github.com/Active-Learning-Kyle/roomloom-studio.git
@@ -213,7 +242,7 @@ python -m http.server 8000 --directory docs
 
 ### 修改代码与重新构建
 
-开发环境建议使用 Node.js 22 或更新版本：
+建议 Node.js 22 或更新版本：
 
 ```bash
 npm ci
@@ -228,45 +257,74 @@ python -m http.server 8000 --directory docs
 node tools/build.mjs roomloom-offline.html
 ```
 
-GitHub Pages 可从 `main` 分支的 `/docs` 发布。项目采用原生 JavaScript、Three.js、WebGL、Pointer Events 和 esbuild，无需独立后端。
+GitHub Pages 从 `main` 分支的 `/docs` 发布；`/latest/` 是稳定的最新版入口。项目采用原生 JavaScript、Three.js、WebGL、Pointer Events、Service Worker 与 esbuild，无需独立后端。
+
+### 测试与兼容性
+
+`npm test` 运行 Node.js 自动化测试；v1.16.0 的 57 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
 
 ### 目录结构
 
 ```text
 roomloom-studio/
-├── src/                   # 编辑器源码：界面、场景、家具、灯光、照片建模
-├── docs/                  # 静态网页、GLB 模型、JSON 场景和离线缓存
-│   └── latest/            # 最新版体验入口
+├── src/                   # 编辑器、场景、家具、灯光、触屏与照片建模
+│   ├── precision.js       # 网格吸附、轴向辅助和偏好
+│   ├── step-feedback.js   # 合法步进读数与可选震动请求
+│   └── wall-move.js       # 门板和墙面挂件的安装面移动
+├── docs/                  # 静态网页、GLB、JSON 与离线缓存
+│   └── latest/            # 最新版入口
 ├── tools/                 # 资源处理与构建脚本
-├── tests/                 # 模型、摆放、交互规则与方案迁移测试
-├── assets/screenshots/    # README 中使用的实际操作截图
+├── tests/                 # 模型、摆放、交互与方案迁移测试
+├── assets/screenshots/    # README 的实际操作截图
 ├── README.md
 └── LICENSE
 ```
 
-场景以米为内部单位，Y 轴为竖直方向；界面以厘米显示家具尺寸。可以修改 `docs/home.json` 和对应的场景资产，或继续开发自己的示例住宅。完整几何整理脚本位于 `tools/`（需要 NumPy；互动几何后处理还需要 SciPy），重新整理示例需要相应的源模型；使用和构建现有编辑器不需要源模型。
+场景以米为内部单位（Y 轴竖直），界面以厘米显示。可以修改 `docs/home.json` 和对应场景资产，或继续开发自己的示例住宅。几何整理脚本位于 `tools/`，需要 NumPy，部分后处理还需 SciPy 和相应源模型；使用和构建现有编辑器不需要源模型。
 
 ## 贡献与许可
 
-欢迎通过 [Issues](https://github.com/Active-Learning-Kyle/roomloom-studio/issues) 反馈功能建议、适配问题或操作体验，也欢迎提交 Pull Request。提交功能修改前请运行 `npm test` 和 `npm run build`。
+欢迎通过 [Issues](https://github.com/Active-Learning-Kyle/roomloom-studio/issues) 反馈功能、浏览器适配与操作体验，也欢迎 Pull Request。提交功能修改前请运行 `npm test` 与 `npm run build`。
 
-本项目和内置示例采用 [MIT License](LICENSE)。3D 渲染使用 [Three.js](https://github.com/mrdoob/three.js)（[许可](docs/Three-LICENSE.txt)）；户型编辑交互参考 [Blueprint3D](https://github.com/furnishup/blueprint3d) 的平面与 3D 视图设计。
+本项目和内置示例采用 [MIT License](LICENSE)。3D 渲染使用 [Three.js](https://github.com/mrdoob/three.js)（[许可](docs/Three-LICENSE.txt)）；户型编辑交互参考 [Blueprint3D](https://github.com/furnishup/blueprint3d) 的平面和 3D 视图设计。
 
 ---
 
 ## English
 
-**Roomloom Studio** is an open-source, browser-based home layout editor. It includes a furnished six-space demo home and lets you explore it in 3D, edit furniture in 2D or 3D, walk through rooms, experiment with lighting, and build approximate furniture models from photos and user-entered dimensions.
+**Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 
-**[Try the live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — switch to English in the interface.
+**[Try the v1.16.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
 
-- **Edit:** click to select, drag to move, and use the separate rotate, scale and face-stretch controls. Change dimensions and colours in the properties panel; objects can attach to shelves, walls and ceilings, and rugs may sit under furniture.
-- **Explore:** use WASD or arrow keys to move, drag to look around, Space to jump and C to crouch. On mobile, use the joystick and swipe the scene. Switch between 3D, floor plan and first-person views.
-- **Interact:** open individual cabinet doors, curtains and the TV; toggle warm or white light independently in each room.
-- **Add from photos:** choose or capture photos, crop and remove the background, select a shape or furniture template, set real dimensions, preview and place the model. This is local geometric approximation, not cloud AI scanning.
-- **Save:** undo and redo multiple edits, then save to the current browser. Export a JSON backup or share a compressed layout link; devices do not automatically synchronize.
+### Explore and edit
 
-The current release starts from a fixed sample home rather than importing arbitrary floor plans. No account, API key or backend is required. Run locally using the commands above; the project is MIT-licensed.
+| Feature | How to use |
+| --- | --- |
+| Views | Switch between 3D overview, 2D floor plan and first-person walkthrough; measure horizontal distances, rotate the plan and show/hide architectural layers. |
+| Select and move | Click/tap once to select; then drag the selected object's body. Rugs and mounted items have a dedicated move grip. Use separate rotate, scale and face-stretch handles; a face stretch changes one side/dimension rather than scaling the entire object. |
+| Properties | Edit dimensions and room-relative coordinates in centimetres, rotation, colour and proportional locking. Wall or door fittings move along their mounting plane; set height above the floor, detach the hallway mirror and rehang it, or store an item to place it in another room. |
+| Placement | Attach small objects to suitable tabletops and shelves, rugs under furniture and lamps to the ceiling. Mounted door decorations follow their door. Collisions, wall/door-frame intersections and room/ceiling boundaries reject invalid edits; the last legal position is retained. |
+| Bulk editing | Filter by room/category, tick multiple items, translate by entered offsets, hide/show, recolour or delete them. |
+| Walkthrough | WASD or arrow keys move, Q/E turn, drag an empty area or use mouse-look, Space jumps and C toggles crouch. On touch devices, the lower-left movement area creates a **floating joystick at the first touch point**; let go to stop and hide it. A second finger on the right looks around. Tap and drag selected furniture separately. Full screen, jump and crouch are also available. Furniture collision rules do not restrict the walkthrough camera. |
+| Interact | Operate individual room/entry doors, the sliding iron gate, cabinet doors, drawers, mirror cabinet, existing shower sliding door, fridge, washer, curtains, TV and monitors. Day/night switching resets lights to off; toggle each lamp and select warm or white light independently. |
+
+### Precision feedback
+
+Select an editable object and open the **Snap 2 cm** chip. Choose 1, 2, 5 or 10 cm, or Free move; use Smart lock, Horizontal (X), Depth/Height or Off for axis assistance. Snapping is **relative to the drag origin**, not an unrelated global grid. During a drag, temporary guides and the two-axis readout show actual signed net displacement (cells and cm, or cm alone in free move); vertical fittings use across/height. Blocked placements show the last valid readout and no new haptic pulse.
+
+**Optional step vibration:** coarse touch pointers on browsers exposing the standard Vibration API can request a short 10 ms pulse at a newly accepted grid cell, with a minimum 60 ms interval. Rapid events are coalesced rather than queued. Rejected or repeated cells, free motion, mouse editing and the disabled setting do not request vibration.
+
+**iPhone compatibility:** Safari on iOS does not support the standard [Vibration API](https://caniuse.com/vibration); a home-screen web app does not guarantee hardware haptics either. Numerical and visual step feedback remain available. The request logic and absent-API fallback were tested in mobile Chromium/simulated environments, not on physical iPhone or Android vibration motors. See [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate).
+
+### Add from photos, save and share
+
+Choose or capture front photos (side/back are optional), crop, remove background, choose a silhouette or furniture template and enter real dimensions. Preview and place the result. This is browser-side geometric approximation, **not** cloud AI scanning.
+
+Keep editing in one draft, undo/redo with the buttons or Ctrl/Cmd+Z (redo with Ctrl+Y or Ctrl/Cmd+Shift+Z), and save with the Save button or Ctrl/Cmd+S; Discard restores the last saved plan. On mobile, the history/save bar is above the scene when details are collapsed and at the bottom of the property sheet when opened. Double-click/tap the plan name to rename, create copies in Settings → Plans & sharing, export/import JSON or share a compressed layout link. Devices do not automatically synchronize.
+
+### Development and privacy
+
+The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 57 automated tests passed for v1.16.0. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
 
 <div align="center">
   <strong>Roomloom Studio</strong> · Make your space feel like home.
