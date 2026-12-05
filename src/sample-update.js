@@ -2,7 +2,7 @@ import { updateFurnishings } from './furnishing-update.js'
 import { overlap, centerCeilingLight, family } from './layout.js'
 import { surfacePlane, supportPoint } from './supports.js'
 function alignSampleLights(doc) {
-  if (doc.lightCenterRevision === 1) return doc
+  if (doc.lightCenterRevision >= 1) return doc
   for (const room of doc.rooms) {
     const fixture = doc.items.find((i) => i.mainLight && !i.stored && i.room === room.id &&
       (i.id === 'light-' + room.id || (room.id === 'bed' && i.id === 'light-bed-2')))
@@ -12,7 +12,7 @@ function alignSampleLights(doc) {
       for (const position of positions) Object.assign(doc.items.find((i) => i.id === position.id), position)
     }
   }
-  doc.lightCenterRevision = 1
+  doc.lightCenterRevision = 2
   return doc
 }
 
@@ -122,9 +122,19 @@ function updateBathroom(doc, base) {
 }
 
 export function upgradeGeometry(doc, base) {
+  const cabinets = new Set(base.items.filter(i => i.cabinetDoors).map(i => i.id))
+  for (const i of doc.items) if (cabinets.has(i.asset)) i.cabinetDoors = true
   if (doc.kind !== 'sample') return doc
   if (!(doc.geometryRevision >= 3)) upgradeToRevisionThree(doc, base)
   if (doc.geometryRevision === 3) updateBathroom(doc, base)
   updateFurnishings(doc, base)
+  if (doc.geometryRevision === 5) {
+    const ids = new Set(doc.items.map(i => i.id))
+    for (const paper of base.items.filter(i => i.doorPaper)) {
+      if (!ids.has(paper.id) && doc.rooms.some(r => r.id === paper.room))
+        doc.items.push(structuredClone(paper))
+    }
+    doc.geometryRevision = 6
+  }
   return alignSampleLights(doc)
 }

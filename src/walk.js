@@ -33,7 +33,7 @@ export function walkingStep(actions, elapsed, dt, stick = [0, 0]) {
   return [side * distance / Math.max(1, length), forward * distance / Math.max(1, length), angle]
 }
 
-export function bindWalkControls(pad, enabled, walk) {
+export function bindWalkControls(pad, enabled, walk, stance) {
   // Each finger or physical key owns its press. Releasing one leaves the others active.
   const held = new Map()
   const elapsed = { move: 0, turn: 0 }
@@ -110,7 +110,20 @@ export function bindWalkControls(pad, enabled, walk) {
       if (!held.size) stop()
     })
   joystick.addEventListener('contextmenu', (e) => e.preventDefault())
+  for (const id of ['jump','crouch']) {
+    const button = pad.querySelector('#' + id)
+    button.onpointerdown = e => {
+      if (e.button === 0 && enabled()) { e.preventDefault(); stance(id) }
+    }
+    button.onclick = e => { if (e.detail === 0 && enabled()) stance(id) }
+  }
   window.addEventListener('keydown', (e) => {
+    if (['Space','KeyC'].includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        !e.defaultPrevented && enabled() && !(e.code === 'Space' && e.target.closest?.('button,summary,a'))) {
+      e.preventDefault()
+      if (!e.repeat) stance(e.code === 'Space' ? 'jump' : 'crouch')
+      return
+    }
     const action = keyActions[e.code]
     if (!action || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !enabled()) return
     e.preventDefault()

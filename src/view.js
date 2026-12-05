@@ -6,8 +6,13 @@ import { thumbnailRenderer } from './thumbnails.js'
 import { model } from './models.js'
 import { rugFinish } from './weave.js'
 import { isLamp, surface, surfaces, surfacePlane, rugLifts, clamp } from './layout.js'
+import { wallLightFallback } from './wall-light.js'
+import { faceTool } from './face-tool.js'
+import { movableFace } from './face-resize.js'
+import { interaction } from './interactions.js'
+import { t } from './i18n.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
-export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch) {
+export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch, activate) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
   renderer.setSize(100, 100, false)
@@ -15,9 +20,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   renderer.shadowMap.enabled = true
   // Walking only moves the camera. Reuse the sun's shadow map until the room or furniture changes.
   renderer.shadowMap.autoUpdate = false
-  renderer.shadowMap.type = T.PCFSoftShadowMap
+  renderer.shadowMap.type = T.PCFShadowMap
   const cv = renderer.domElement
   cv.setAttribute('aria-label', '家居空间，可转动或选择家具')
+  cv.tabIndex = 0
   host.prepend(cv)
   cv.addEventListener('contextmenu', e => e.preventDefault())
   cv.addEventListener('selectstart', e => e.preventDefault())
@@ -37,10 +43,13 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   sun.shadow.normalBias = 0.012
   sun.shadow.bias = -0.0003
   scene.add(sky, sun)
+  const wallLight = wallLightFallback()
+  const shadowBudget = Math.max(1, Math.min(8, renderer.capabilities.maxTextures - 6))
   const ground = new T.Mesh(
     new T.PlaneGeometry(280, 280),
     new T.MeshStandardMaterial({ color: '#dddcd3', roughness: 1 })
   )
+  wallLight.install(ground.material)
   ground.rotation.x = -Math.PI / 2
   ground.position.y = -0.155
   ground.receiveShadow = true
@@ -79,13 +88,49 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     pendingFrame = true
     requestAnimationFrame(() => {
       pendingFrame = false
+      let maps = 0
+      for (const light of lamps.values()) {
+        if (!light.visible) continue
+        const cast = maps++ < shadowBudget
+        if (light.castShadow !== cast) {
+          light.castShadow = cast
+          renderer.shadowMap.needsUpdate = true
+        }
+      }
+      cam.updateMatrixWorld()
+      faces.draw()
       renderer.render(scene, cam)
       placeHandles()
+      placeAction()
     })
   }
   const handles = document.createElement('div')
   handles.className = 'sceneHandles'
   host.append(handles)
+  const faces = faceTool(host, scene, () => cam, onDrag, paint)
+  const tip = document.createElement('div')
+  tip.className = 'sceneTip'
+  tip.hidden = true
+  const actionButton = document.createElement('button')
+  actionButton.type = 'button'
+  actionButton.className = 'sceneAction'
+  actionButton.hidden = true
+  actionButton.onclick = () => { if (selection) activate(selection) }
+  host.append(tip, actionButton)
+  function placeAction() {
+    const item = doc?.items.find(i => i.id === selection)
+    const action = interaction(item), object = nodes.get(selection)
+    actionButton.hidden = !action || !object?.visible || measure || isBatch?.()
+    if (actionButton.hidden) return
+    const center = new T.Box3().setFromObject(object).getCenter(V()).project(cam)
+    if (center.z < -1 || center.z > 1 || Math.abs(center.x)>1 || Math.abs(center.y)>1) {
+      actionButton.hidden = true
+      return
+    }
+    actionButton.textContent = t(action.label)
+    actionButton.style.left = clamp((1 + center.x) * host.clientWidth / 2, 48, host.clientWidth - 48) + 'px'
+    actionButton.style.top = clamp((1 - center.y) * host.clientHeight / 2 + 46, 55, host.clientHeight - 65) + 'px'
+  }
   const grips = []
   for (const [action, text] of [
     ['rotate', '旋转'],
@@ -213,6 +258,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     paint()
   }
   function fit(room = focus) {
+    resetStance()
     renderer.shadowMap.needsUpdate = true
     focus = room
     const list = doc.rooms.filter((r) => !room || r.id === room)
@@ -258,6 +304,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         eye.position.set(x + (X - x) * 0.32, Math.min(1.58, active.height * 0.64), Z - 0.23)
         lookAt(X - (X - x) * 0.28, 1.04, z + 0.1)
       }
+      standingEye = eye.position.y
     } else {
       cam.up.set(0, mode === 'plan' ? 0 : 1, mode === 'plan' ? -1 : 0)
       control.target.set(cx, mode === 'plan' ? 0 : 0.34, cz)
@@ -271,6 +318,40 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }
   let yaw = 0,
     pitch = -0.12
+  let standingEye = 1.58, crouched = false, jumpStart = null, stanceFrame = 0, eyeOffset = 0, lastStance = 0
+  function updateCrouch() {
+    const b = document.getElementById('crouch')
+    b.setAttribute('aria-pressed', String(crouched))
+    b.textContent = t(crouched ? '站起' : '蹲下')
+  }
+  function resetStance() {
+    cancelAnimationFrame(stanceFrame)
+    stanceFrame = 0
+    crouched = false
+    jumpStart = null
+    eyeOffset = 0
+    updateCrouch()
+  }
+  function stance(action) {
+    if (mode !== 'inside') return
+    const now = performance.now()
+    if (action === 'crouch') { crouched = !crouched; updateCrouch() }
+    else if (jumpStart === null) jumpStart = now
+    if (!stanceFrame) { lastStance = now; stanceFrame = requestAnimationFrame(animateStance) }
+  }
+  function animateStance(now) {
+    const target = crouched ? -.58 : 0
+    const dt = Math.max(0,(now - lastStance) / 1000)
+    lastStance = now
+    eyeOffset += clamp(target - eyeOffset, -dt*2.2, dt*2.2)
+    const elapsed = jumpStart === null ? 0 : (now-jumpStart)/1000
+    const rise = Math.max(0, 2.7*elapsed - 4.905*elapsed*elapsed)
+    if (elapsed > .55) jumpStart = null
+    const ceiling = doc.rooms.find(r => r.id === focus)?.height || 2.6
+    eye.position.y = clamp(standingEye + eyeOffset + rise, .15, Math.max(.15,ceiling-.12))
+    paint()
+    stanceFrame = jumpStart !== null || eyeOffset !== target ? requestAnimationFrame(animateStance) : 0
+  }
   function lookAt(x, y, z) {
     const v = V(x, y, z).sub(eye.position)
     yaw = Math.atan2(v.x, -v.z)
@@ -312,6 +393,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       if (o.isMesh) {
         o.castShadow = !o.material.transparent
         o.receiveShadow = true
+        o.material.shadowSide = T.DoubleSide
+        wallLight.install(o.material)
       }
     })
     return obj
@@ -333,7 +416,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     renderer.shadowMap.needsUpdate = true
     if (cutShell) cutShell.visible = doc.kind === 'sample' && (mode !== 'inside' || !fullShell)
     if (cutWalls) cutWalls.visible = cutShell.visible && (mode !== 'orbit' || layers.walls)
-    if (fullShell) fullShell.visible = doc.kind === 'sample' && mode === 'inside'
+    if (fullShell) {
+      fullShell.visible = doc.kind === 'sample'
+      // Layer 2 casts the full-height architecture into point-light shadow maps in cutaways.
+      fullShell.traverse(o => o.layers.set(mode === 'inside' ? 0 : 2))
+    }
   }
   function dispose(root) {
     if (!root) return
@@ -345,6 +432,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     })
     root.removeFromParent()
   }
+  let shadowWalls
   let ceilingGroup
   function ceilings() {
     if (ceilingGroup) dispose(ceilingGroup)
@@ -366,6 +454,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         )
         ceiling.position.set((x + X) / 2, r.height + 0.0225, (z + Z) / 2)
         ceiling.receiveShadow = !translucent
+        wallLight.install(ceiling.material)
         ceilingGroup.add(ceiling)
       }
       if (guides) {
@@ -380,26 +469,33 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     shells.add(ceilingGroup)
   }
-  function custom() {
-    ceilings()
-    if (customShell) dispose(customShell)
-    customShell = null
+  function custom(shadowOnly = false) {
+    if (!shadowOnly) {
+      ceilings()
+      if (shadowWalls) dispose(shadowWalls)
+      shadowWalls = null
+    }
+    if (!shadowOnly && customShell) { dispose(customShell); customShell = null }
     if (doc.kind !== 'custom') return
-    customShell = new T.Group()
+    const walls = new T.Group()
+    if (shadowOnly) shadowWalls = walls
+    else customShell = walls
     const block = (x, y, z, w, h, d, color) => {
       const o = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color }))
       o.position.set(x, y, z)
       o.receiveShadow = true
       o.castShadow = true
-      customShell.add(o)
+      wallLight.install(o.material)
+      if (shadowOnly) o.layers.set(2)
+      walls.add(o)
     }
     for (const r of doc.rooms) {
       const [x, z, X, Z] = r.bounds,
         w = X - x,
         d = Z - z,
-        h = mode === 'inside' ? r.height : mode === 'plan' ? 0.07 : 0.5
+        h = shadowOnly || mode === 'inside' ? r.height : mode === 'plan' ? 0.07 : 0.5
       block((x + X) / 2, -0.04, (z + Z) / 2, w, 0.08, d, '#c9a988')
-      if (mode === 'orbit' && !layers.walls) continue
+      if (!shadowOnly && mode === 'orbit' && !layers.walls) continue
       const openings = r.openings ?? [{ side: 2, t: 0.5, kind: 'door', width: 0.78 }]
       for (let side = 0; side < 4; side++) {
         const alongX = side % 2 === 0,
@@ -432,7 +528,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
               head = Math.min(2.1, r.height - 0.08)
             wall(lo, hi, 0, Math.min(h, sill))
             wall(lo, hi, Math.min(head, h), h)
-            if (mode === 'inside') wall(lo, hi, sill, head, '#bbd0ce', 0.018)
+            if (shadowOnly || mode === 'inside') wall(lo, hi, sill, head, '#bbd0ce', 0.018)
             else wall(lo, hi, h, h + 0.022, '#88a9ad')
           }
           prev = Math.max(prev, hi)
@@ -440,16 +536,26 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         wall(prev, length, 0, h)
       }
     }
-    shells.add(customShell)
+    shells.add(walls)
+    if (!shadowOnly && mode !== 'inside') custom(true)
   }
   async function setMode(m) {
     cancel()
     if (document.pointerLockElement === cv) document.exitPointerLock()
     active.clear()
+    faces.clear()
+    tip.hidden = true
     mode = m
     cam = m === 'inside' ? eye : ortho
     controls()
-    if (m === 'inside' && doc.kind === 'sample' && !loadFull) {
+    ensureFullShell()
+    shellVisible()
+    custom()
+    fit()
+    highlight(selection)
+  }
+  function ensureFullShell() {
+    if (doc.kind === 'sample' && !loadFull) {
       loadFull = load('walls.glb')
         .then((root) => {
           fullShell = prep(root.children.find((o) => o.name === 'shell'))
@@ -461,10 +567,6 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
           loadFull = null
         })
     }
-    shellVisible()
-    custom()
-    fit()
-    highlight(selection)
   }
   function refreshItem(i) {
     const signature = JSON.stringify([i.asset || i.type, i.color, i.profile, i.fixtureStyle])
@@ -517,7 +619,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       o.position.x = i.x + (i.size[0] - actual) / 2
     }
     const hideUpper = i.fixed && i.y > 1.12 && mode !== 'inside'
-    const doorOrCurtain = i.curtain || /^fixed-1[3-7]$/.test(i.asset)
+    const doorOrCurtain = i.curtain || i.doorPaper || /^fixed-1[3-7]$/.test(i.asset)
     const hideWallFitting = mode === 'orbit' && !layers.walls && doorOrCurtain
     o.visible =
       !i.stored &&
@@ -525,6 +627,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       !hideUpper && !hideWallFitting &&
       (mode === 'inside' || !focus || i.room === focus) &&
       (mode === 'inside' || i.mount !== 'ceiling' || selection === i.id || (mode === 'orbit' && layers.lights))
+    if (i.cabinetDoors || (!i.asset && i.type === 'cabinet')) o.traverse(part => {
+      if (part.name.startsWith('hinge-')) part.rotation.y =
+        i.open ? (part.name.startsWith('hinge-pos') ? 1 : -1) * Math.PI * .43 : 0
+    })
     if (i.asset === 'living-tv-screen') {
       o.traverse(m => {
         if (m.userData.screen) {
@@ -537,6 +643,12 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       let light = lamps.get(i.id)
       if (!light) {
         light = new T.PointLight()
+        light.castShadow = true
+        light.shadow.mapSize.set(512,512)
+        light.shadow.camera.near = .025
+        light.shadow.normalBias = .004
+        light.shadow.bias = -.00012
+        light.shadow.camera.layers.enable(2)
         scene.add(light)
         lamps.set(i.id, light)
       }
@@ -553,6 +665,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       )
       o.traverse((m) => {
         if (m.isMesh && m.material.emissive) {
+          m.castShadow = false
           m.material.emissive.copy(light.color)
           m.material.emissiveIntensity = light.visible ? 0.28 : 0
         }
@@ -563,6 +676,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     lifts = new Map()
   function sync(d, original) {
     doc = d
+    ensureFullShell()
     lifts = rugLifts(doc)
     if (original) originals = new Map(original.map((i) => [i.id, i]))
     const ids = new Set(d.items.map((i) => i.id))
@@ -572,6 +686,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         nodes.delete(id)
         cache.delete(id)
         if (lamps.has(id)) {
+          lamps.get(id).shadow.dispose()
           lamps.get(id).removeFromParent()
           lamps.delete(id)
         }
@@ -579,6 +694,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     if (backgroundKind !== JSON.stringify([d.kind, d.rooms])) {
       backgroundKind = JSON.stringify([d.kind, d.rooms])
+      wallLight.update(d)
       custom()
       shellVisible()
     }
@@ -607,6 +723,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   function highlight(id) {
     renderer.shadowMap.needsUpdate = true
     selection = id
+    const item = doc?.items.find(i => i.id === id)
+    faces.bind(nodes.get(id)?.visible ? item : null, lifts.get(id) || 0, doc?.rooms.find(r => r.id === item?.room))
     if (doc)
       for (const i of doc.items) {
         if (i.mount === 'ceiling' && nodes.has(i.id))
@@ -623,7 +741,12 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     const o = nodes.get(id)
     if (o && o.visible) {
-      mark = new T.BoxHelper(o, 0xbd7145)
+      const size = item.size
+      const outline = new T.BoxGeometry(size[0],size[2],size[1])
+      mark = new T.LineSegments(new T.EdgesGeometry(outline), new T.LineBasicMaterial({color:0xbd7145}))
+      outline.dispose()
+      mark.rotation.y = item.angle * Math.PI / 180
+      mark.position.set(item.x,item.y + (lifts.get(id)||0) + size[2]/2,item.z)
       scene.add(mark)
     }
     paint()
@@ -696,7 +819,50 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     control.enabled = mode !== 'inside'
   }
+  function hitAt(cursor) {
+    const hit = objects(cursor)[0]
+    const wall = mode === 'inside' ? hits(cursor, shells.children.filter(o => o.visible))[0] : null
+    const nearest = Math.min(hit?.distance ?? Infinity, wall?.distance ?? Infinity)
+    const id = hit && (!wall || hit.distance <= wall.distance + .015) ? hit.id : null
+    const face = !measure && !isBatch?.() && faces.pick(cursor, nearest)
+    return { id, face }
+  }
+  function hoverAt(e) {
+    if (e.pointerType !== 'mouse' || press || measure || !doc || document.pointerLockElement) return
+    const hit = hitAt(e)
+    faces.hover(hit.face)
+    const item = doc.items.find(i => i.id === hit.id)
+    const action = interaction(item)
+    let message = item && (action || !item.fixed) ? t(item.name) + ' · ' + t(action?.label || '点击选择') : ''
+    if (hit.face) {
+      const i = doc.items.find(i => i.id === selection)
+      message = t(movableFace(i,hit.face.axis,hit.face.sign,doc.rooms.find(r => r.id === i?.room)) ? '点击选面，拖动箭头拉伸' : '此面固定在安装面上')
+      if (action) message += ' · ' + t(action.label)
+    }
+    tip.hidden = !message
+    if (message) {
+      tip.textContent = message
+      const rect = host.getBoundingClientRect()
+      tip.style.left = clamp(e.clientX-rect.left+14, 4, Math.max(4,rect.width-tip.offsetWidth-4))+'px'
+      tip.style.top = clamp(e.clientY-rect.top+18, 4, rect.height-tip.offsetHeight-4)+'px'
+    }
+  }
+  let hoverFrame = 0, latestHover
+  function stopHover() {
+    cancelAnimationFrame(hoverFrame)
+    hoverFrame = 0
+    tip.hidden = true
+    faces.hover(null)
+  }
+  function scheduleHover(e) {
+    if (e.pointerType !== 'mouse') return
+    latestHover = e
+    if (!hoverFrame) hoverFrame = requestAnimationFrame(() => { hoverFrame = 0; hoverAt(latestHover) })
+  }
+  cv.addEventListener('pointerleave', stopHover)
   function down(e) {
+    stopHover()
+    cv.focus({ preventScroll: true })
     active.add(e.pointerId)
     if (active.size > 1) {
       cancel()
@@ -706,11 +872,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const locked = document.pointerLockElement === cv
     const bounds = cv.getBoundingClientRect()
     const cursor = locked ? {clientX: bounds.left + bounds.width / 2, clientY: bounds.top + bounds.height / 2} : e
-    const hit = objects(cursor)[0]
-    const walls = mode === 'inside' && hit ? hits(cursor, [...shells.children, customShell].filter(o => o?.visible))[0] : null
-    const id = hit && (!walls || hit.distance < walls.distance + 0.015) ? hit.id : null
+    const pointed = hitAt(cursor)
+    const objectId = pointed.id, face = locked ? null : pointed.face
+    const id = face ? selection : objectId
     press = {
-      id,
+      id, face,
       x: e.clientX,
       y: e.clientY,
       lastX: e.clientX,
@@ -755,7 +921,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     turnBy(e.deltaX * k * 0.6, e.deltaY * k * 0.6)
   }, { passive: false })
   function move(e) {
-    if (!press || press.pid !== e.pointerId || active.size !== 1) return
+    if (!press) { scheduleHover(e); return }
+    if (press.pid !== e.pointerId || active.size !== 1) return
     const dx = e.clientX - press.lastX,
       dy = e.clientY - press.lastY
     press.lastX = e.clientX
@@ -825,7 +992,9 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
           paint()
         }
       }
-    } else if (!press.moved && press.id) onPick(press.id, true)
+    } else if (!press.moved && press.face) faces.choose(press.face)
+    else if (!press.moved && press.id) onPick(press.id, press.id === selection)
+    else if (!press.moved) { faces.clear(); paint() }
     cancel(false)
   }
   cv.addEventListener('pointerdown', down, true)
@@ -862,6 +1031,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     },
     lighting,
     walk,
+    stance,
     zoom(f) {
       if (mode !== 'inside') {
         ortho.zoom = clamp(ortho.zoom * f, 0.35, 12)
@@ -870,6 +1040,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       }
     },
     measure(v) {
+      faces.clear()
       measure = v
       measurePoints = []
       if (ruler) {

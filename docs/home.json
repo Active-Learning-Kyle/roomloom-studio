@@ -271,7 +271,8 @@
      "d": 0.4495,
      "h": 0.74772
     }
-   ]
+   ],
+   "cabinetDoors": true
   },
   {
    "id": "fixed-1",
@@ -1117,7 +1118,8 @@
     1.016,
     0.332,
     0.5505
-   ]
+   ],
+   "cabinetDoors": true
   },
   {
    "id": "fixed-10",
@@ -1147,7 +1149,8 @@
     1.46,
     0.332,
     0.7745
-   ]
+   ],
+   "cabinetDoors": true
   },
   {
    "id": "fixed-12",
@@ -1162,7 +1165,8 @@
     0.61,
     0.332,
     0.4765
-   ]
+   ],
+   "cabinetDoors": true
   },
   {
    "id": "closet-shelves",
@@ -1220,7 +1224,8 @@
     1.89,
     0.388,
     0.3655
-   ]
+   ],
+   "cabinetDoors": true
   },
   {
    "id": "closet-ward",
@@ -2918,7 +2923,8 @@
     1.602,
     0.384,
     0.3605
-   ]
+   ],
+   "cabinetDoors": true
   },
   {
    "id": "bed-bed",
@@ -3079,7 +3085,8 @@
      "d": 0.97313,
      "h": 1.0
     }
-   ]
+   ],
+   "cabinetDoors": true
   },
   {
    "id": "bed-desk",
@@ -5292,7 +5299,8 @@
     0.772,
     0.491,
     0.942
-   ]
+   ],
+   "cabinetDoors": true
   },
   {
    "id": "fixed-3",
@@ -5639,6 +5647,70 @@
    ]
   },
   {
+   "id": "living-pier-fu",
+   "room": "living",
+   "type": "art",
+   "name": "房门中柱福字",
+   "doorPaper": true,
+   "angle": 0,
+   "x": 1.684,
+   "y": 1.65384,
+   "z": 0.03475,
+   "size": [
+    0.25232,
+    0.0085,
+    0.25232
+   ]
+  },
+  {
+   "id": "living-gate-fu",
+   "room": "living",
+   "type": "art",
+   "name": "入户铁门福字",
+   "doorPaper": true,
+   "angle": -90,
+   "x": -0.15775,
+   "y": 1.47667,
+   "z": 2.6048,
+   "size": [
+    0.38667,
+    0.0085,
+    0.38667
+   ]
+  },
+  {
+   "id": "living-gate-left-paper",
+   "room": "living",
+   "type": "art",
+   "name": "铁门左对联",
+   "doorPaper": true,
+   "angle": -90,
+   "x": -0.156,
+   "y": 1.527,
+   "z": 2.2868,
+   "size": [
+    0.083,
+    0.006,
+    0.284
+   ]
+  },
+  {
+   "id": "living-gate-right-paper",
+   "room": "living",
+   "type": "art",
+   "name": "铁门右对联",
+   "doorPaper": true,
+   "angle": -90,
+   "x": -0.156,
+   "y": 1.527,
+   "z": 2.9148,
+   "size": [
+    0.083,
+    0.006,
+    0.284
+   ]
+  },
+  {
    "id": "kitchen-bin",
    "name": "灶下收纳箱",
    "room": "kitchen",
@@ -5671,7 +5743,8 @@
     0.499,
     0.772,
     0.55
-   ]
+   ],
+   "cabinetDoors": true
   }
  ]
 }

@@ -54,28 +54,27 @@ export function sample(data) {
       ).id
   }
   for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
-  doc.lightRevision = 2
-  doc.lightCenterRevision = 1
-  doc.geometryRevision = 5
+  doc.lightRevision = 3
+  doc.lightCenterRevision = 2
+  doc.geometryRevision = 6
   return doc
 }
 
 export function roomLights(room, kind) {
-  if (kind === 'sample' && !['living', 'bed', 'bath', 'kitchen'].includes(room.id)) return []
+  if (kind === 'sample' && !['living', 'bed', 'closet', 'bath', 'kitchen'].includes(room.id)) return []
   const [x, z, X, Z] = room.bounds
   const center = (z + Z) / 2
-  const offsets = kind === 'sample' && room.id === 'bed' ? [-0.24, 0.24] : [0]
   const batten = kind === 'sample' && room.id === 'kitchen'
-  return offsets.map((offset, k) => ({
-    id: 'light-' + room.id + (k ? '-2' : ''),
-    name: room.name + '顶灯' + (offsets.length === 2 ? ' ' + (k + 1) : ''),
+  return [{
+    id: 'light-' + room.id,
+    name: room.name + '顶灯',
     room: room.id,
     type: 'ceilingLamp',
     mainLight: true,
     mount: 'ceiling',
     angle: 0,
     x: (x + X) / 2,
-    z: center + offset,
+    z: center,
     y: room.height - (batten ? 0.052 : 0.075),
     size: batten ? [1.04, 0.10, 0.052] : [0.32, 0.32, 0.075],
     ...(batten ? { fixtureStyle: 'batten' } : {}),
@@ -83,65 +82,51 @@ export function roomLights(room, kind) {
     warm: false,
     stored: false,
     color: '#eee6d2',
-  }))
+  }]
 }
 
 export function centerCeilingLight(doc, light) {
   const room = doc.rooms.find((r) => r.id === light.room)
   const [x, z, X, Z] = room.bounds
-  const pair = ['light-bed', 'light-bed-2']
-  const lights = doc.kind === 'sample' && room.id === 'bed' && pair.includes(light.id)
-    ? doc.items.filter((i) => pair.includes(i.id) && !i.stored && i.room === room.id)
-    : [light]
-  const proposals = lights.map((i) => ({
-    ...i, x: (x + X) / 2,
-    z: (z + Z) / 2 + (lights.length === 2 ? (i.id === pair[0] ? -0.24 : 0.24) : 0),
-    y: room.height - i.size[2],
-  }))
-  const positions = new Map(proposals.map((i) => [i.id, i]))
-  const projected = { ...doc, items: doc.items.map((i) => positions.get(i.id) || i) }
-  for (const i of proposals) {
-    const problem = fits(projected, i)
-    if (problem) return problem
-  }
-  return proposals
+  const centered = { ...light, x: (x + X) / 2, z: (z + Z) / 2, y: room.height - light.size[2] }
+  return fits(doc, centered) || [centered]
 }
 
 export function setTimeOfDay(doc, night) {
   doc.night = night
-  for (const light of doc.items.filter(isLamp)) {
-    light.on = night && !!light.mainLight && !light.stored && !light.hidden
-    if (light.mainLight) light.warm = false
-  }
+  for (const light of doc.items.filter(isLamp)) light.on = false
 }
 
 export function upgradeLights(doc) {
-  if (doc.lightRevision === 2) return doc
-  for (const room of doc.rooms) {
-    const id = 'light-' + room.id
-    const existing = doc.items.find((i) => i.id === id && i.type === 'ceilingLamp')
-    if (!existing) continue
-    const wanted = roomLights(room, doc.kind)
-    if (!wanted.length) {
-      // Keep lamps the owner intentionally moved or put away.
-      if (existing.room === room.id && !existing.stored)
-        doc.items = doc.items.filter((i) => i !== existing)
-      continue
+  if (doc.lightRevision === 3) return doc
+  if (doc.kind === 'sample') {
+    const bed = doc.rooms.find(r => r.id === 'bed')
+    const closet = doc.rooms.find(r => r.id === 'closet')
+    const old = doc.items.find(i => i.id === 'light-bed-2' && i.type === 'ceilingLamp')
+    const existing = doc.items.find(i => i.id === 'light-closet')
+    if (closet && !existing && (old || doc.lightRevision !== 2)) {
+      const [fixture] = roomLights(closet, 'sample')
+      if (old && ['bed','closet'].includes(old.room)) {
+        const untouched = { stored: old.stored, hidden: old.hidden, size: old.size }
+        Object.assign(old, fixture, untouched, { y: closet.height - old.size[2] })
+      }
+      else if (!old) doc.items.push(fixture)
+    } else if (existing && old?.room === 'bed' && !old.stored) {
+      doc.items = doc.items.filter(i => i !== old)
     }
-    Object.assign(existing, { mainLight: true, warm: false })
-    if (wanted.length === 2) {
-      const center = (room.bounds[1] + room.bounds[3]) / 2
-      if (Math.abs(existing.z - center) < 0.001) existing.z = wanted[0].z
-      if (existing.name === room.name + '顶灯') existing.name = wanted[0].name
-      if (!doc.items.some((i) => i.id === wanted[1].id)) doc.items.push(wanted[1])
+    const first = doc.items.find(i => i.id === 'light-bed' && i.room === 'bed')
+    if (bed && first && !first.stored) {
+      const [fixture] = roomLights(bed, 'sample')
+      Object.assign(first, { name: fixture.name, x: fixture.x, z: fixture.z, y: bed.height - first.size[2] })
     }
-    if (doc.night && !existing.stored && !existing.hidden) existing.on = true
+    if (doc.lightRevision !== 2)
+      doc.items = doc.items.filter(i => !(i.id === 'light-hall' && i.room === 'hall' && !i.stored))
   }
-  if (doc.night) {
-    const second = doc.items.find((i) => i.id === 'light-bed-2')
-    if (second && !second.stored && !second.hidden) second.on = true
+  for (const i of doc.items.filter(isLamp)) {
+    if (i.type === 'ceilingLamp' && i.id === 'light-' + i.room) i.mainLight = true
+    if (doc.night) i.on = false
   }
-  doc.lightRevision = 2
+  doc.lightRevision = 3
   return doc
 }
 
@@ -236,7 +221,13 @@ export function fits(doc, i, ignore = new Set(), previous = doc) {
   const lifts = rugLifts(projected),
     physicalY = i.y + lifts.get(i.id)
   if (i.y < -0.007 || physicalY + i.size[2] > r.height + 0.003) return '高度超过地面或天花板'
-  if (corners(i).some(([x, z]) => x < l - 0.003 || x > h + 0.003 || z < n - 0.003 || z > s + 0.003))
+  const footprint = corners(i)
+  // The papered upper grille is on the outside face of the sample's entry gate,
+  // just beyond the living room's interior floor bounds.
+  const onGate = i.doorPaper && i.type === 'art' && i.mount === 'wall' && doc.kind === 'sample' &&
+    i.room === 'living' && i.y >= 1.299 && physicalY + i.size[2] <= 2.042 &&
+    footprint.every(([x,z]) => x >= -.164 && x <= -.149 && z >= 2.16 && z <= 3.046)
+  if (!onGate && footprint.some(([x, z]) => x < l - 0.003 || x > h + 0.003 || z < n - 0.003 || z > s + 0.003))
     return '物品超出房间边界'
   if (!mounts(i.type).includes(i.mount) && !i.fixed) return '这种物品不支持这个安装面'
   if (i.mount === 'top') {
@@ -317,7 +308,7 @@ export function attach(i, room, x, z, mount, target, alt, surfaceId) {
     const sides = [z - n, r - x, s - z, x - l]
     const side = sides.indexOf(Math.min(...sides))
     const thinX = i.size[0] < i.size[1]
-    i.angle = [0, 90, 180, 270][side] + (thinX ? 90 : 0)
+    i.angle = i.doorPaper ? [0, 270, 180, 90][side] : [0, 90, 180, 270][side] + (thinX ? 90 : 0)
     const thick = Math.min(i.size[0], i.size[1]) / 2 + 0.004
     if (side === 0) i.z = n + thick
     if (side === 1) i.x = r - thick
@@ -391,6 +382,8 @@ export function findSpace(doc, i, room, target = null, surfaceId) {
       return Array.isArray(transform(doc, i.id, o)) ? o : null
     return fits(doc, o) ? null : o
   }
+  // Rehang a stored print at its previous location when the spot is still available.
+  if (!target && i.doorPaper && i.stored && i.room === room && !fits(doc, source)) return source
   let ok = tryAt(x, z)
   if (ok) return ok
   if (m === 'ceiling') {
@@ -432,7 +425,7 @@ export function createItem(type, room, props = {}) {
     mount: mounts(type)[0],
     angle: 0,
     stored: false,
-    ...(isLamp({ type }) ? { on: true, warm: type !== 'ceilingLamp' } : {}),
+    ...(isLamp({ type }) ? { on: false, warm: type !== 'ceilingLamp' } : {}),
     ...props,
     ...(props.color && !props.asset ? { originalColor: props.color } : {}),
   }

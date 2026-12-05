@@ -115,3 +115,40 @@ test('doorway revision reaches existing plans once and preserves edited mats, li
   upgradeGeometry(doc, base)
   assert.deepEqual(doc, once)
 })
+
+test('door papers migrate once, store individually and rehang at the same spot', () => {
+  const base = example()
+  const papers = base.items.filter(i => i.doorPaper)
+  assert.equal(papers.length, 4)
+  const before = structuredClone(base)
+  before.geometryRevision = 5
+  before.items = before.items.filter(i => !i.doorPaper)
+  const olderItems = structuredClone(before.items)
+  upgradeGeometry(before, base)
+  assert.deepEqual(before.items.filter(i => !i.doorPaper), olderItems)
+  assert.deepEqual(before.items.filter(i => i.doorPaper), papers)
+  for (const paper of before.items.filter(i => i.doorPaper)) {
+    assert.equal(paper.type, 'art')
+    assert.equal(paper.mount, 'wall')
+    assert.equal(fits(before, paper), '')
+    paper.stored = true
+    const restored = findSpace(before, paper, paper.room)
+    assert.deepEqual(restored, { ...paper, stored: false })
+    assert.deepEqual(transform(before, paper.id, restored), [restored])
+  }
+  const left = before.items.find(i => i.id === 'living-gate-left-paper')
+  const right = before.items.find(i => i.id === 'living-gate-right-paper')
+  const sameSpot = { ...left, id: 'occupied', stored: false }
+  before.items.push(sameSpot)
+  const elsewhere = findSpace(before, left, 'living')
+  assert.ok(elsewhere && elsewhere.x !== left.x)
+  assert.equal(fits(before, {...right, x: -1, stored: false}), '物品超出房间边界')
+  assert.equal(findSpace(before, right, 'bed').room, 'bed')
+  before.items = before.items.filter(i => i.id !== right.id)
+  const saved = structuredClone(before)
+  upgradeGeometry(before, base)
+  assert.deepEqual(before, saved)
+  const custom = {...before, kind:'custom', geometryRevision:5, items:[]}
+  upgradeGeometry(custom, base)
+  assert.deepEqual(custom.items, [])
+})

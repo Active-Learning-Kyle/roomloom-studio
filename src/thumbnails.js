@@ -37,6 +37,7 @@ export function thumbnailRenderer(renderer, environment) {
     camera.left = -camera.right
     camera.updateProjectionMatrix()
     const previous = renderer.getRenderTarget(), planes = renderer.clippingPlanes
+    const shadowDirty = renderer.shadowMap.needsUpdate
     try {
       renderer.clippingPlanes = []
       renderer.setRenderTarget(target)
@@ -48,6 +49,7 @@ export function thumbnailRenderer(renderer, environment) {
       ctx.putImageData(image, 0, 0)
       return canvas.toDataURL()
     } finally {
+      renderer.shadowMap.needsUpdate = shadowDirty
       renderer.setRenderTarget(previous)
       renderer.clippingPlanes = planes
       object.removeFromParent()

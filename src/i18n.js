@@ -1,4 +1,13 @@
 const english = {
+  点击选择: 'Click to select',
+  '保存这次修改？': 'Save this change?', '保存在当前浏览器，下次打开可以继续编辑。': 'Save in this browser to continue editing next time.',
+  保存修改: 'Save change', 放弃这次修改: 'Discard change',
+  蹲下: 'Crouch', 站起: 'Stand', 跳跃: 'Jump', 打开柜门: 'Open cabinet', 关上柜门: 'Close cabinet',
+  '点击选面，拖动箭头拉伸': 'Select a face, then drag its arrow', 此面固定在安装面上: 'This face is anchored',
+  拖动箭头拉伸此面: 'Drag the arrow to resize this face', '向上拖动拉长，向下拖动缩短': 'Drag up to extend or down to shorten',
+  房门中柱福字: 'Room-door Fu sign', 入户铁门福字: 'Entry gate Fu sign',
+  铁门左对联: 'Left gate couplet', 铁门右对联: 'Right gate couplet',
+  取下并收纳: 'Take down and store',
   物品清单: 'Object list', 清单: 'List',
   编辑工具: 'Editor tools', 切换到日间: 'Switch to day', 切换到夜间: 'Switch to night',
   进入全屏: 'Enter fullscreen', 退出全屏: 'Exit fullscreen',

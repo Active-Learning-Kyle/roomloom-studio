@@ -18,8 +18,9 @@
   <section id="itemTray" aria-label="房间物品" inert><div class="trayHead"><h2></h2><button id="trayList" aria-label="物品清单">清单</button><button id="trayAdd">＋ 添加物品</button></div><div id="trayCards"></div><button id="trayGrip" aria-label="收起物品"></button></section>
   <div id="walkMenu" hidden></div>
 </div>
-<div id="walk" hidden aria-label="漫游控制"><div id="joystick" role="group" aria-label="移动摇杆"><i></i></div></div>
+<div id="walk" hidden aria-label="漫游控制"><div id="joystick" role="group" aria-label="移动摇杆"><i></i></div><div id="stancePad"><button id="crouch" type="button" aria-pressed="false">蹲下</button><button id="jump" type="button">跳跃</button></div></div>
 <div id="selectionBar" hidden><b></b><button id="showDetails">属性</button><button id="clearPick" aria-label="取消选择">×</button></div>
 <div id="inspector" hidden></div><div id="toast" role="status" aria-live="polite"></div></section></main>
 <dialog id="dialog"><div class="dialoghead"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="dialogBody"></div></dialog>
+<dialog id="savePrompt" aria-labelledby="saveTitle"><h2 id="saveTitle">保存这次修改？</h2><p id="saveDescription">保存在当前浏览器，下次打开可以继续编辑。</p><div class="row"><button id="exportUnsaved" hidden>导出备份</button><button id="discardEdit">放弃这次修改</button><button class="primary" id="confirmEdit" autofocus>保存修改</button></div></dialog>
 <script src="studio.js?v={{build}}" defer></script></body></html>

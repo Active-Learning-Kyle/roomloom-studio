@@ -2,6 +2,8 @@ import { t, language, switchLanguage, localizeChrome } from './i18n.js'
 import { upgradeGeometry } from './sample-update.js'
 import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
+import { interaction } from './interactions.js'
+import { stretchFace } from './face-resize.js'
 import { roomLights, upgradeLights, setTimeOfDay, centerCeilingLight } from './layout.js'
 import { view } from './view.js'
 import { compactLayout, editorShell, updateTimeButton } from './editor-shell.js'
@@ -136,34 +138,89 @@ function save() {
   try {
     localStorage.setItem(prefix + current, JSON.stringify(doc))
     localStorage.setItem(prefix + 'active', current)
+    return true
   } catch {
     say('浏览器保存空间不足，请在「设置」导出备份', true)
   }
 }
-function record(before) {
+const savePrompt = $('#savePrompt')
+let pendingSave
+function checkpoint() {
+  return { current, room, selected, bulk: bulk && new Set(bulk), past: [...past], future: [...future], mode }
+}
+function askSave(before, context) {
+  pendingSave = { before, context }
+  queueMicrotask(() => {
+    if (!pendingSave || savePrompt.open) return
+    stopWalking()
+    if (document.pointerLockElement) document.exitPointerLock()
+    $('#exportUnsaved').hidden = true
+    $('#exportUnsaved').textContent = t('导出备份')
+    $('#saveTitle').textContent = t('保存这次修改？')
+    $('#saveDescription').textContent = t('保存在当前浏览器，下次打开可以继续编辑。')
+    $('#confirmEdit').textContent = t('保存修改')
+    $('#discardEdit').textContent = t('放弃这次修改')
+    savePrompt.showModal()
+  })
+}
+function discard() {
+  if (!pendingSave) return
+  const { before, context } = pendingSave
+  pendingSave = null
+  savePrompt.close()
+  if (D.open) close()
+  const refit = room !== context.room || current !== context.current || mode !== context.mode
+  doc = before
+  current = context.current
+  room = context.room
+  selected = context.selected
+  bulk = context.bulk
+  past.splice(0, past.length, ...context.past)
+  future.splice(0, future.length, ...context.future)
+  if (mode !== context.mode) setMode(context.mode)
+  refresh()
+  if (refit) scene.fit(room)
+}
+$('#exportUnsaved').onclick = () => download()
+$('#discardEdit').onclick = discard
+savePrompt.oncancel = e => { e.preventDefault(); discard() }
+$('#confirmEdit').onclick = () => {
+  if (!save()) {
+    $('#exportUnsaved').hidden = false
+    $('#saveDescription').textContent = t('浏览器保存空间不足，请在「设置」导出备份')
+    return
+  }
+  pendingSave = null
+  savePrompt.close()
+}
+function record(before, context) {
+  if (JSON.stringify(before) === JSON.stringify(doc)) { refresh(); return }
   past.push(before)
   if (past.length > 45) past.shift()
   future.length = 0
-  save()
+  askSave(before, context)
   refresh()
 }
 function change(fn) {
-  const before = clone(doc)
+  if (pendingSave) return
+  const before = clone(doc), context = checkpoint()
   fn()
-  record(before)
+  record(before, context)
 }
 function swap(list, other) {
-  if (!list.length) return
-  other.push(clone(doc))
+  if (!list.length || pendingSave) return
+  const before = clone(doc), context = checkpoint()
+  other.push(before)
   doc = list.pop()
   if (!getRoom(room)) room = ''
   if (!doc.items.some((i) => i.id === selected && !i.stored)) selected = ''
-  save()
+  askSave(before, context)
   refresh()
 }
 $('#historyBack').onclick = () => swap(past, future)
 $('#historyNext').onclick = () => swap(future, past)
 function newPlan(d) {
+  const before = doc, context = checkpoint()
   current = uid()
   doc = upgradeGeometry(upgradeLights(clone(d)), base)
   bulk = null
@@ -171,7 +228,7 @@ function newPlan(d) {
   selected = ''
   room = ''
   past.length = future.length = 0
-  save()
+  askSave(before, context)
   refresh()
   scene.fit('')
 }
@@ -224,15 +281,15 @@ function selectionText(count) {
 }
 function pick(id, toggle = false) {
   const i = doc.items.find((o) => o.id === id)
-  if (!i || (i.fixed && !i.curtain)) return
-  const action = i.curtain ? 'open' : mode !== 'inside' ? null :
-    isLamp(i) ? 'on' : i.asset === 'living-tv-screen' ? 'powered' : null
+  if (!i || (i.fixed && !interaction(i))) return
+  const action = interaction(i)?.key
   if (action && !bulk && toggle) {
     selected = id
     change(() => (i[action] = !i[action]))
     return
   }
   if (bulk) {
+    if (i.fixed && !i.curtain) return
     chooseItems([id], !bulk.has(id))
     return
   }
@@ -269,7 +326,7 @@ function refresh() {
   for (const r of [{ id: '', name: '全屋' }, ...doc.rooms])
     rn.append(button(r.name, () => chooseRoom(r.id), room === r.id ? 'active' : ''))
   const all = doc.items.filter(
-    (i) => (!i.fixed || i.curtain) && !i.stored && (!room || i.room === room)
+    (i) => (!i.fixed || interaction(i)) && !i.stored && (!room || i.room === room)
   )
   if (filter && !all.some((i) => category(i) === filter)) filter = ''
   const list = all.filter((i) => !filter || category(i) === filter)
@@ -280,7 +337,7 @@ function refresh() {
   options.replaceChildren()
   for (const id of ['', ...categories.filter((c) => all.some((i) => category(i) === c))]) {
     const name = t(id || '全部分类')
-    const ids = all.filter((i) => !id || category(i) === id).map((i) => i.id)
+    const ids = all.filter(i => (!i.fixed || i.curtain) && (!id || category(i) === id)).map(i => i.id)
     const option = button(name, () => {
       filter = id
       $('#categoryMenu').open = false
@@ -312,7 +369,7 @@ function refresh() {
     b.append(s, el('span', i.name))
     if (i.hidden) b.append(el('small', '已隐藏'))
     if (isLamp(i)) b.append(el('small', i.on ? '开' : '关'))
-    const check = selectionCheck(t('勾选') + ' ' + t(i.name), [i.id], chosen, 'check-' + i.id)
+    const check = selectionCheck(t('勾选') + ' ' + t(i.name), i.fixed && !i.curtain ? [] : [i.id], chosen, 'check-' + i.id)
     objs.append(div('checkRow objectRow' + (chosen.has(i.id) ? ' checked' : ''), b, check))
   }
   if (!list.length) objs.append(hint('这个房间还没有家具。'))
@@ -573,6 +630,10 @@ function inspect() {
       box.append(image)
     }
   }
+  if (interaction(i)?.key === 'open' && !i.curtain) {
+    box.append(button(interaction(i).label, () => change(() => { i.open = !i.open }), 'primary'))
+    if (i.fixed) return
+  }
   if (i.asset === 'living-tv-screen')
     box.append(button(i.powered ? '关闭电视' : '打开电视', () => change(() => (i.powered = !i.powered))))
   if (i.curtain) {
@@ -687,7 +748,7 @@ function inspect() {
     }
     box.append(label('放置面', s))
   }
-  const pack = button('移入收纳箱', () => store(i))
+  const pack = button(i.doorPaper ? '取下并收纳' : '移入收纳箱', () => store(i))
   pack.title = t('可以重新放入其他房间')
   box.append(
     div('itemActions', button('复制', () => duplicate(i)), pack),
@@ -696,7 +757,7 @@ function inspect() {
 }
 function dragging(phase, id, x, z, targetId, faceId) {
   if (phase === 'begin') {
-    drag = { before: clone(doc), id, changed: false }
+    drag = { before: clone(doc), context: checkpoint(), id, changed: false }
     return
   }
   if (!drag) return
@@ -709,7 +770,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   if (phase === 'end') {
     const d = drag
     drag = null
-    if (d.changed) record(d.before)
+    if (d.changed) record(d.before, d.context)
     return
   }
   const src = drag.before.items.find((o) => o.id === id),
@@ -720,8 +781,9 @@ function dragging(phase, id, x, z, targetId, faceId) {
   else if (phase === 'scale') {
     o = { ...src, size: src.size.map((v) => v * x) }
     if (o.mount === 'ceiling') o.y = getRoom(o.room).height - o.size[2]
-  } else o = attach({ ...src }, getRoom(src.room), x, z, m, target, src.y, faceId)
-  const result = transform(drag.before, id, o)
+  } else if (phase !== 'face') o = attach({ ...src }, getRoom(src.room), x, z, m, target, src.y, faceId)
+  const result = phase === 'face' ? stretchFace(drag.before, id, z, targetId, x) : transform(drag.before, id, o)
+  if (!result) return
   if (!Array.isArray(result)) {
     say(result)
     return
@@ -971,7 +1033,13 @@ function lights() {
   const presets = div(
     'row',
     button('白光主灯', () => {
-      change(() => setTimeOfDay(doc, true))
+      change(() => {
+        setTimeOfDay(doc, true)
+        for (const i of doc.items.filter(i => i.mainLight && !i.stored && !i.hidden)) {
+          i.on = true
+          i.warm = false
+        }
+      })
       lights()
     }),
     button('只留暖光小灯', () => {
@@ -1018,9 +1086,10 @@ $('#modes').onclick = (e) => {
 $('#time').onclick = () => change(() => setTimeOfDay(doc, !night))
 const stopWalking = bindWalkControls(
   $('#walk'),
-  () => scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
+  () => scene && mode === 'inside' && !D.open && !pendingSave && !$('#browser').classList.contains('open') &&
     !hud.busy() && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
-  (side, forward, turn) => scene.walk(side, forward, turn)
+  (side, forward, turn) => scene.walk(side, forward, turn),
+  action => scene.stance(action)
 )
 const hud = walkHud({
   update: refresh, stop: stopWalking, add: library,
@@ -1084,7 +1153,7 @@ $('#tape').onclick = () => {
   if (measuring) say('在平面上依次点两个位置，测量水平距离')
 }
 window.addEventListener('keydown', (e) => {
-  if (D.open || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return
+  if (D.open || savePrompt.open || pendingSave || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return
   const key = e.key.toLowerCase()
   if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
     e.preventDefault()
@@ -1679,7 +1748,8 @@ async function start() {
       bulk = null
       refresh()
     },
-    () => !!bulk
+    () => !!bulk,
+    id => pick(id, true)
   )
   save()
   refresh()

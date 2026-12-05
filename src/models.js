@@ -67,10 +67,18 @@ export function model(item) {
         box(0.99, 0.9, 0.055, 0, 0.54, -0.47, '#827a70')
         break
       case 'cabinet':
-        box(1, 0.97, 0.94, 0, 0.49, 0)
-        for (const x of [-0.25, 0.25]) {
-          box(0.485, 0.91, 0.04, x, 0.5, 0.48)
-          box(0.025, 0.14, 0.03, x * 0.25, 0.56, 0.51, '#615e57')
+        box(1,.97,.03,0,.49,-.45)
+        for (const x of [-.48,.48]) box(.04,.97,.90,x,.49,0)
+        for (const y of [.035,.49,.96]) box(.94,.04,.88,0,y,0)
+        for (const x of [-.25,.25]) {
+          const hinge = new T.Group()
+          hinge.name = x < 0 ? 'hinge-neg-left' : 'hinge-pos-right'
+          hinge.position.set(x * 1.96, 0, .46)
+          g.add(hinge)
+          const panel = box(.485,.91,.04,x,.5,.48)
+          const handle = box(.025,.14,.03,x*.25,.56,.51,'#615e57')
+          hinge.attach(panel)
+          hinge.attach(handle)
         }
         break
       case 'plant':
