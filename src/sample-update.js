@@ -1,4 +1,5 @@
 import { updateFurnishings } from './furnishing-update.js'
+import { slideWall } from './wall-move.js'
 import { updateInteractions } from './interaction-update.js'
 import { overlap, centerCeilingLight, family, fits } from './layout.js'
 import { surfacePlane, supportPoint } from './supports.js'
@@ -263,5 +264,16 @@ export function upgradeGeometry(doc, base) {
   if (doc.geometryRevision === 7) updateCooktopRecess(doc, base)
   if (doc.geometryRevision === 8) updateTelevision(doc,base)
   if (doc.geometryRevision === 9) updateInteractions(doc,base)
+  if(doc.geometryRevision===10){
+    const heater=doc.items.find(i=>i.id==='bath-heater'&&i.asset==='bath-heater'&&i.fixed)
+    const next=base.items.find(i=>i.id==='bath-heater')
+    if(heater&&next&&Math.abs(heater.x-2.225)<.001)heater.x=next.x
+    const mirror=doc.items.find(i=>i.id==='hall-door-mirror'&&i.doorMount==='fixed-16'&&!i.stored)
+    if(mirror){
+      const repaired=slideWall(doc,mirror,0,0)
+      if(repaired&&!fits(doc,repaired))Object.assign(mirror,repaired)
+    }
+    doc.geometryRevision=11
+  }
   return alignSampleLights(doc)
 }

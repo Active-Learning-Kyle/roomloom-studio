@@ -12,7 +12,8 @@ import { faceTool } from './face-tool.js'
 import { movableFace } from './face-resize.js'
 import { interaction } from './interactions.js'
 import { installedPose, isRoomDoor } from './room-doors.js'
-import { cabinetPanels, cabinetPanel, doorOpen, panelMotion } from './cabinet-doors.js'
+import { wallDragFrame } from './wall-move.js'
+import { cabinetPanels, cabinetPanel, doorOpen, panelMotion, panelYaw } from './cabinet-doors.js'
 import { t } from './i18n.js'
 import { walkingStation, verticalFov } from './room-view.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -179,7 +180,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const b = document.createElement('button')
     b.type = 'button'
     b.dataset.action=action
-    b.title = action==='stretch' ? t('单面拉伸') : t(action === 'move' ? '拖动地毯' : '拖动以' + text + '家具')
+    b.title = action==='stretch' ? t('单面拉伸') : t(action === 'move' ? '拖动物品' : '拖动以' + text + '家具')
     b.ariaLabel=b.title
     if(action==='stretch'){
       b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v12H3z M9 6v12 M13 12h8m-3-3 3 3-3 3"/></svg>'
@@ -203,6 +204,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       start = {
         id: i.id,
         planeY: i.y,
+        wall: action==='move'?wallGrab(e,i):null,
         grab: action === 'move' ? point(e, i.y) : null,
         originalX: i.x,
         originalZ: i.z,
@@ -221,6 +223,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       if (!start) return
       const { id, cx, cy, a, r } = start
       if (action === 'move') {
+        if(start.wall){moveWall(e,start.wall,id,true);return}
         const p = point(e, start.planeY)
         if (p && start.grab)
           onDrag(
@@ -278,7 +281,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     grips[2].hidden=!faces.available()
     grips[2].setAttribute('aria-pressed',String(active))
     grips[2].title=grips[2].ariaLabel=t(active?'退出单面拉伸':'单面拉伸')
-    grips[3].hidden=i.type!=='rug'
+    grips[3].hidden=i.type!=='rug'&&i.mount!=='wall'
     const visible=grips.filter(b=>!b.hidden)
     const y=clamp((1-bounds.maxY)*h/2,60,Math.max(60,h-85-step*(visible.length-1)))
     visible.forEach((button,k)=>{
@@ -695,7 +698,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         if(move){
           part.userData.closedPosition ||= part.position.toArray()
           part.position.fromArray(part.userData.closedPosition).add(V(...move))
-        } else part.rotation.y=open?(part.name.startsWith('hinge-pos')?1:-1)*Math.PI*.43:0
+        } else part.rotation.y=panelYaw(part.name,open)
       }
     })
     if (['living-tv-screen','living-monitor','closet-monitor'].includes(i.asset)) {
@@ -910,6 +913,30 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const p = V()
     return ray.ray.intersectPlane(new T.Plane(V(0, 1, 0), -y), p) ? p : null
   }
+  function wallGrab(e,i){
+    const f=wallDragFrame(doc,i)
+    if(!f)return null
+    const origin=V(f.x,f.y,f.z),plane=new T.Plane().setFromNormalAndCoplanarPoint(V(-f.tz,0,f.tx),origin)
+    hits(e,[])
+    const at=mode==='plan'?null:ray.ray.intersectPlane(plane,V())
+    return {f,plane,at:at?.clone(),flat:point(e,f.y),startY:e.clientY,startX:e.clientX}
+  }
+  function moveWall(e,grab,id,handle=false){
+    hits(e,[])
+    const {f,plane,at,flat}=grab
+    const p=at&&ray.ray.intersectPlane(plane,V())
+    if(p){
+      const d=p.sub(at)
+      onDrag('wall',id,d.x*f.tx+d.z*f.tz,d.y)
+      return
+    }
+    // Top-down view cannot project onto a vertical plane; preserve height for body
+    // drags and use the dedicated move grip's vertical gesture to change height.
+    const q=point(e,f.y)
+    const along=q&&flat?(q.x-flat.x)*f.tx+(q.z-flat.z)*f.tz:0
+    const units=(ortho.top-ortho.bottom)/(Math.max(1,cv.clientHeight)*ortho.zoom)
+    onDrag('wall',id,along,handle?(grab.startY-e.clientY)*units:0)
+  }
   let press = null,
     active = new Set()
   function cancel(revert = true) {
@@ -1011,6 +1038,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     // First tap selects; the next pointer gesture moves the selected object's body.
     const p = point(e, i.y+(lifts.get(i.id)||0))
     press.obj = i
+    press.wall=wallGrab(e,i)
     const posed=installedPose(doc,i)
     press.dx = p ? posed.x - p.x : 0
     press.dz = p ? posed.z - p.z : 0
@@ -1055,6 +1083,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if (!press.drag || !press.moved) return
     e.stopImmediatePropagation()
     const i = press.obj
+    if(press.wall){moveWall(e,press.wall,i.id);return}
     let p = point(e, i.mount === 'ceiling' ? i.y : 0)
     const hs = objects(e)
     let support

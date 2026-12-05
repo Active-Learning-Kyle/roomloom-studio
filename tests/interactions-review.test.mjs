@@ -76,7 +76,7 @@ test('cabinet, fridge, washer, drawers, mirror and shower panels refer to indepe
   assert.equal(cabinetPanels(get(d,'bath-mirror-cabinet')).length,1)
   assert.equal(cabinetPanels(get(d,'kitchen-fridge')).length,2)
   assert.deepEqual(panelMotion(get(d,'fixed-2'),'slide-drawer-0',true),[0,0,-.255])
-  assert.deepEqual(panelMotion(get(d,'fixed-6'),'slide-shower',false),[-.39,0,0])
+  assert.deepEqual(panelMotion(get(d,'fixed-6'),'slide-shower',false),[0,0,0])
 })
 test('new furniture dimensions and heater location match the reference arrangement without overlaps',()=>{
   const d=base(),p=get(d,'living-piano'),pc=get(d,'living-pc'),monitor=get(d,'living-monitor'),input=get(d,'living-input'),sofa=get(d,'living-sofa')
@@ -86,7 +86,7 @@ test('new furniture dimensions and heater location match the reference arrangeme
   const vanity=get(d,'bed-desk'),bed=get(d,'bed-bed')
   assert.ok(vanity.size[1]>.337&&bed.size[1]<1.928)
   near(bed.z-bed.size[1]/2,vanity.z+vanity.size[1]/2,.004)
-  const h=get(d,'bath-heater');near(h.angle,90);assert.ok(h.x<2.4&&h.z<3.11)
+  const h=get(d,'bath-heater');near(h.angle,90);assert.ok(h.x>2.45&&h.x<2.53&&h.z<3.11)
   for(const i of d.items.filter(i=>!i.fixed||i.curtain))assert.equal(fits(d,i),'',i.id)
   assert.ok(validDoc(d))
 })
@@ -96,7 +96,7 @@ test('v1.11 stock migration updates dimensions and new fixtures without overridi
   const bench=get(d,'living-bench');Object.assign(bench,{x:.202,z:.747,size:[.358,.668,.4395]})
   const desk=get(d,'living-pc');desk.color='#345678'
   upgradeGeometry(d,b)
-  assert.equal(d.geometryRevision,10);assert.equal(bench.size[1],get(b,'living-bench').size[1])
+  assert.equal(d.geometryRevision,11);assert.equal(bench.size[1],get(b,'living-bench').size[1])
   assert.equal(desk.color,'#345678');assert.ok(get(d,'hall-door-mirror'))
   d.items=d.items.filter(i=>i.id!=='living-trash-bin')
   const once=structuredClone(d);upgradeGeometry(d,b);assert.deepEqual(d,once)

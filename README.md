@@ -11,13 +11,19 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.12.0-2E493D" alt="v1.12.0">
+    <img src="https://img.shields.io/badge/version-1.13.0-2E493D" alt="v1.13.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
 </div>
 
 ![Roomloom Studio 的全屋 3D 鸟瞰图](assets/screenshots/whole-home.png)
+
+## v1.13.0 更新
+
+- 门板和墙面挂件可以沿实际安装面上下左右拖动；选中后也可以输入离地高度。
+- 修正镜柜、转角柜的右侧转轴、转角接缝、淋浴玻璃的平行滑轨和热水器位置。
+- 挂件超出门板或房间边界、穿入墙体时不能保存；已有方案会保留自定义位置和开关状态。
 
 ## 项目简介
 

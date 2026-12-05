@@ -1,4 +1,5 @@
 const english = {
+  '挂件超出门板安装范围':'Item exceeds its door mounting bounds','拖动物品':'Drag item','取下并挂到墙面':'Detach and hang on wall','选中后沿安装面上下左右拖动，或输入底边离地高度。':'Select, then drag along the mounting surface, or enter height above floor.','门上挂件沿门板移动，开关门时随门一起移动。':'Door fittings move along the door and follow it when opened or closed.',
   '单面拉伸':'Stretch a face','退出单面拉伸':'Exit face stretching',
   '单面拉伸：选择一个面，再拖动箭头':'Face stretch: select a face, then drag its arrow',
   '拖动移动':'Drag to move',

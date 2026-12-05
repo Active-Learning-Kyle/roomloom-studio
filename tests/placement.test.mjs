@@ -146,7 +146,7 @@ test('door papers migrate once, store individually and rehang at the same spot',
   before.items.push(sameSpot)
   const elsewhere = findSpace(before, left, 'living')
   assert.ok(elsewhere && elsewhere.x !== left.x)
-  assert.equal(fits(before, {...right, x: -1, stored: false}), '物品超出房间边界')
+  assert.equal(fits(before, {...right, x: -1, stored: false}), '挂件超出门板安装范围')
   assert.equal(findSpace(before, right, 'bed').room, 'bed')
   before.items = before.items.filter(i => i.id !== right.id)
   const saved = structuredClone(before)

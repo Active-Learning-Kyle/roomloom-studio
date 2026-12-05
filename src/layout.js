@@ -1,6 +1,6 @@
 // Coordinates are in metres. X and Z lie on the floor; Y is vertical.
 import { surfaces, surface, surfacePlane, supportPoint } from './supports.js'
-import { isRoomDoor, doorSlab, roomDoorOpen, isMountedMirror, gatePapers } from './room-doors.js'
+import { isRoomDoor, doorSlab, roomDoorOpen, validDoorAttachment, installedPose, gatePapers } from './room-doors.js'
 import { wallObstacles } from './sample-walls.js'
 export { surfaces, surface, surfacePlane } from './supports.js'
 export const TYPES = {
@@ -60,7 +60,7 @@ export function sample(data) {
   for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
   doc.lightRevision = 3
   doc.lightCenterRevision = 2
-  doc.geometryRevision = 10
+  doc.geometryRevision = 11
   return doc
 }
 
@@ -184,7 +184,7 @@ function solidContact(a, ay, b, by) {
     Math.min(p.y+p.size[2],q.y+q.size[2])-Math.max(p.y,q.y) > .006 && overlap(p,q)))
 }
 export function wallCollision(doc,i,y=i.y+(rugLifts(doc).get(i.id)||0)) {
-  if(i.fixed||i.stored||isMountedMirror(i)||i.doorPaper&&i.doorMount==='living-iron-gate')return ''
+  if(i.fixed||i.stored||i.doorMount&&validDoorAttachment(doc,i))return ''
   // The original paper decoration intentionally sits across the narrow trim.
   if(i.asset==='living-pier-fu'&&i.room==='living'&&i.mount==='wall'&&Math.abs(i.x-1.684)<.001&&Math.abs(i.z-.03475)<.001&&i.size[0]<=.253&&i.size[1]<=.009)return ''
   for(const wall of wallObstacles(doc,i.room)){
@@ -251,8 +251,19 @@ export function fits(doc, i, ignore = new Set(), previous = doc) {
   const lifts = rugLifts(projected),
     physicalY = i.y + lifts.get(i.id)
   if (i.y < -0.007 || physicalY + i.size[2] > r.height + 0.003) return '高度超过地面或天花板'
-  if(i.doorMount==='fixed-16'&&!isMountedMirror(i))return '请先单独移动门上挂件'
-  if(isMountedMirror(i)&&doc.items.some(o=>o.id===i.doorMount&&!o.stored&&isRoomDoor(o)))return ''
+  if(i.doorMount&&!validDoorAttachment(doc,i))return '挂件超出门板安装范围'
+  if(i.doorMount==='fixed-16'){
+    const posed=installedPose(doc,i)
+    for(const roomId of ['hall','living'])for(const wall of wallObstacles(doc,roomId)){
+      if(Math.min(posed.y+posed.size[2],wall.y+wall.size[2])-Math.max(posed.y,wall.y)>.006&&solidContact(posed,posed.y,wall,wall.y))
+        return '碰到墙体或门框'
+    }
+    for(const o of doc.items.filter(o=>!o.stored&&!o.fixed&&o.id!==i.id&&o.type!=='rug'&&!o.curtain&&['hall','living'].includes(o.room))){
+      const q=installedPose(doc,o),oy=q.y+(lifts.get(o.id)||0)
+      if(Math.min(posed.y+posed.size[2],oy+q.size[2])-Math.max(posed.y,oy)>.006&&solidContact(posed,posed.y,q,oy))return '碰到'+o.name
+    }
+    return ''
+  }
   const footprint = corners(i)
   // The papered upper grille is on the outside face of the sample's entry gate,
   // just beyond the living room's interior floor bounds.

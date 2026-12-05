@@ -27,8 +27,13 @@ export function cabinetPanel(item,key){const panels=cabinetPanels(item);return p
 export function doorOpen(item,key){return item.doorStates?.[key] ?? item.open ?? key==='slide-shower'}
 export function panelMotion(item,key,open){
   if(key.startsWith('slide-drawer-'))return [0,0,open?-.255:0]
-  if(key==='slide-shower')return [open?0:-.39,0,0]
+  if(key==='slide-shower')return [open?-.415:0,0,0]
   return null
+}
+export function panelYaw(key,open){
+  if(!open)return 0
+  const right=key==='hinge-neg-bath-mirror-cabinet-0'||key==='hinge-neg-kitchen-fan-cabinet-1'
+  return (right||key.startsWith('hinge-pos')?1:-1)*Math.PI*.43
 }
 export function cabinetAction(item,key){const p=cabinetPanel(item,key);return p?(doorOpen(item,p.key)?'关上':'打开')+p.label:''}
 export function toggleCabinetDoor(item,key){

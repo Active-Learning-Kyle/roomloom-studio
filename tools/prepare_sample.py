@@ -346,3 +346,6 @@ if __name__=='__main__':
     # Reconstruct the independently operable furniture/door parts from the baked numeric meshes.
     from refine_interactions import refine
     refine(out)
+
+    from refine_mounts import revise
+    revise(out)

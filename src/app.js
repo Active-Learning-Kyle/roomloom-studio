@@ -4,6 +4,7 @@ import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { interaction } from './interactions.js'
 import { cabinetPanels, cabinetPanel, cabinetAction, doorOpen, toggleCabinetDoor } from './cabinet-doors.js'
+import { slideWall, wallDragFrame } from './wall-move.js'
 import { stretchFace, faceNormal } from './face-resize.js'
 import { isRoomDoor } from './room-doors.js'
 import { upgradeLights, setTimeOfDay, centerCeilingLight, doorBlocked } from './layout.js'
@@ -791,6 +792,7 @@ function inspect() {
   if (i.mount !== 'wall') box.append(label('旋转角度 °', angle))
   else {
     const h = input('number', Math.round(i.y * 100))
+    h.step='.1'
     h.onchange = () => apply(i, { ...i, y: h.valueAsNumber / 100 })
     box.append(label('底边离地 cm', h))
   }
@@ -802,11 +804,16 @@ function inspect() {
     const x = origin[0] + xField.valueAsNumber / 100,
       z = origin[1] + zField.valueAsNumber / 100
     if (!Number.isFinite(x + z)) { inspect(); return say('请输入有效数值',false,true) }
-    const o =
-      i.mount === 'wall'
-        ? attach({ ...i }, getRoom(i.room), x, z, 'wall', null, i.y)
-        : { ...i, x, z }
-    apply(i, o)
+    const frame=wallDragFrame(doc,i)
+    if(i.doorMount&&frame){
+      // X/Z fields are stored in the reference pose: preserve the door plane.
+      const ref=wallDragFrame({...doc,items:doc.items.map(o=>o.id===i.doorMount?{...o,open:true}:o)},i)
+      const o=slideWall(doc,i,(x-i.x)*ref.tx+(z-i.z)*ref.tz,0)
+      if(o)apply(i,o)
+      return
+    }
+    const o=i.mount==='wall'?attach({...i},getRoom(i.room),x,z,'wall',null,i.y):{...i,x,z}
+    apply(i,o)
   }
   xField.onchange = zField.onchange = shift
   box.append(div('positionFields', label('房内 X（cm）', xField), label('房内 Z（cm）', zField)))
@@ -850,7 +857,12 @@ function inspect() {
     }
     box.append(label('放置面', s))
   }
-  if(i.doorMount)box.append(hint('从门上拖动即可取下，或收纳后移到其他房间的墙面。'))
+  if(i.mount==='wall')box.append(hint('选中后沿安装面上下左右拖动，或输入底边离地高度。'))
+  if(i.doorMount)box.append(button('取下并挂到墙面',()=>{
+    const o=findSpace(doc,{...i,doorMount:undefined},i.room)
+    if(o)apply(i,o)
+    else say('所选位置没有足够空间',false,true)
+  }),hint('门上挂件沿门板移动，开关门时随门一起移动。'))
   const pack = button(i.doorPaper || i.doorMount ? '取下并收纳' : '移入收纳箱', () => store(i))
   pack.title = t('可以重新放入其他房间')
   box.append(
@@ -887,7 +899,9 @@ function dragging(phase, id, x, z, targetId, faceId) {
   else if (phase === 'scale') {
     o = { ...src, size: src.size.map((v) => v * x) }
     if (o.mount === 'ceiling') o.y = getRoom(o.room).height - o.size[2]
-  } else if (phase !== 'face') o = attach({ ...src }, getRoom(src.room), x, z, m, target, src.y, faceId)
+  } else if(phase==='wall') o=slideWall(drag.before,src,x,z)
+  else if (phase !== 'face') o = attach({ ...src }, getRoom(src.room), x, z, m, target, src.y, faceId)
+  if(phase==='wall'&&!o)return
   const result = phase === 'face' ? stretchFace(drag.before, id, z, targetId, x) : transform(drag.before, id, o)
   if (!result) return
   if (!Array.isArray(result)) {

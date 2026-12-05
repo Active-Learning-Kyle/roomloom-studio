@@ -47,8 +47,28 @@ export function doorSlab(i,fraction=roomDoorOpen(i)?1:0) {
     size:[Math.hypot(dx,dz),d.thick,i.size[2]],angle:Math.atan2(-dz,dx)*180/Math.PI}
 }
 export const gatePapers=['living-gate-fu','living-gate-left-paper','living-gate-right-paper']
-export function isMountedMirror(i) {
-  return i.asset==='hall-door-mirror'&&i.doorMount==='fixed-16'&&i.room==='hall'&&i.mount==='wall'&&
-    Math.abs(i.x-.2385)<.001&&Math.abs(i.z-3.437)<.001&&i.y>=.018&&
-    i.size[0]<=.72&&i.size[1]<=.035&&i.y+i.size[2]<1.97
+
+export function doorAttachmentSurface(doc,i) {
+  if(i?.mount!=='wall'||!i.doorMount)return null
+  const host=doc.items.find(o=>o.id===i.doorMount&&!o.stored&&isRoomDoor(o))
+  if(!host)return null
+  if(host.asset==='fixed-16'&&i.room===host.room&&i.asset==='hall-door-mirror'){
+    const d=roomDoor(host),len=Math.hypot(...d.vector),tangent=d.vector.map(x=>x/len)
+    return {origin:d.hinge,tangent,normal:[tangent[1],-tangent[0]],lo:.006,hi:len-.006,
+      bottom:host.y+.015,top:host.y+host.size[2]-.012,depth:o=>d.thick/2+o.size[1]/2+.002,angle:96}
+  }
+  if(host.asset==='living-iron-gate'&&i.room===host.room&&i.doorPaper&&i.type==='art')
+    return {origin:[-.1535,2.16],tangent:[0,1],normal:[-1,0],lo:0,hi:.886,
+      bottom:1.299,top:2.042,depth:o=>o.size[1]/2,angle:-90}
+  return null
+}
+export function validDoorAttachment(doc,i) {
+  const s=doorAttachmentSurface(doc,i)
+  if(!s||i.size[1]>.035)return false
+  const [dx,dz]=[i.x-s.origin[0],i.z-s.origin[1]]
+  const t=dx*s.tangent[0]+dz*s.tangent[1],normal=dx*s.normal[0]+dz*s.normal[1]
+  const a=((i.angle-s.angle+180)%360+360)%360-180
+  return Math.abs(a)<.5&&Math.abs(normal-s.depth(i))<.004&&
+    t-i.size[0]/2>=s.lo-.003&&t+i.size[0]/2<=s.hi+.003&&
+    i.y>=s.bottom-.003&&i.y+i.size[2]<=s.top+.003
 }
