@@ -12,24 +12,52 @@ export async function readPicture(file, max = 660) {
     cv.width = Math.max(1, Math.round(img.width * Math.min(1, k)))
     cv.height = Math.max(1, Math.round(img.height * Math.min(1, k)))
     const c = cv.getContext('2d', { willReadFrequently: true })
-    c.fillStyle = 'white'
-    c.fillRect(0, 0, cv.width, cv.height)
     c.drawImage(img, 0, 0, cv.width, cv.height)
     return cv
   } finally {
     URL.revokeObjectURL(url)
   }
 }
+// Mark pixels whose colour differs from the sampled background. Transparent images retain their alpha.
+// An optional sample helps with studio product photos with an off-white or coloured backdrop.
+export function foregroundMask(cv, threshold=55, sample) {
+  const {width:w,height:h}=cv, data=cv.getContext('2d').getImageData(0,0,w,h).data
+  const boundary=[[],[],[]]
+  let transparent=false
+  function edge(x,y) {
+    const i=(y*w+x)*4
+    if(data[i+3]<48){transparent=true;return}
+    for(let k=0;k<3;k++)boundary[k].push(data[i+k])
+  }
+  for(let x=0;x<w;x+=3){edge(x,0);edge(x,h-1)}
+  for(let y=0;y<h;y+=3){edge(0,y);edge(w-1,y)}
+  const bg=sample || boundary.map(a=>a.sort((a,b)=>a-b)[a.length>>1] ?? 255)
+  const mask=new Uint8Array(w*h)
+  for(let p=0;p<mask.length;p++){
+    const i=p*4
+    mask[p]=data[i+3]>=48 && (transparent || Math.hypot(data[i]-bg[0],data[i+1]-bg[1],data[i+2]-bg[2])>=threshold) ? 1:0
+  }
+  // Isolated foreground specks from JPEG noise are not part of the silhouette.
+  const clean=mask.slice()
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x
+    if(mask[i]&&!mask[i-1]&&!mask[i+1]&&!mask[i-w]&&!mask[i+w])clean[i]=0
+  }
+  return clean
+}
+export function removeBackground(cv,threshold=55,sample) {
+  const mask=foregroundMask(cv,threshold,sample)
+  const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height
+  const ctx=out.getContext('2d'),data=cv.getContext('2d').getImageData(0,0,cv.width,cv.height)
+  for(let p=0;p<mask.length;p++) if(!mask[p])data.data[p*4+3]=0
+  ctx.putImageData(data,0,0)
+  return out
+}
 export function silhouette(cv) {
   const w = cv.width,
     h = cv.height,
     d = cv.getContext('2d').getImageData(0, 0, w, h).data,
-    edge = [[], [], []]
-  for (let x = 0; x < w; x += 3)
-    for (const y of [0, h - 1]) for (let k = 0; k < 3; k++) edge[k].push(d[(y * w + x) * 4 + k])
-  for (let y = 0; y < h; y += 3)
-    for (const x of [0, w - 1]) for (let k = 0; k < 3; k++) edge[k].push(d[(y * w + x) * 4 + k])
-  const bg = edge.map((a) => a.sort((a, b) => a - b)[a.length >> 1])
+    mask = foregroundMask(cv)
   const rows = [],
     cols = [[], [], []]
   let lo = w,
@@ -41,8 +69,7 @@ export function silhouette(cv) {
       right = -1
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4
-      const delta = Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2])
-      if (delta < 55) continue
+      if (!mask[y*w+x]) continue
       hits++
       left = Math.min(left, x)
       right = x

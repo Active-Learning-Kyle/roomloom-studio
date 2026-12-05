@@ -8,7 +8,7 @@
   <label><input id="lightsLayer" type="checkbox"><span>顶灯与中心线</span></label>
   <button id="addCeilingLight">＋ 添加吸顶灯</button>
 </div></details></div>
-<div id="roomBadge"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span></span></div><div id="loading" role="status">正在打开空间模型…</div><div id="crumb">全屋</div><div id="toolbar"><button id="mouseLook" title="移动鼠标环视，Esc 退出" hidden>鼠标环视</button><button id="mobileRooms">空间</button><button id="tape">测距</button><button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button><button id="resetView">归位</button><button id="mobileAdd" class="primary">＋ 物品</button></div>
+<div id="roomBadge"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span></span></div><div id="loading" role="status">正在打开空间模型…</div><div id="crumb">全屋</div><div id="toolbar"><button id="mouseLook" title="移动鼠标环视，Esc 退出" hidden>鼠标环视</button><button id="mobileRooms">空间</button><button id="tape">测距</button><button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button><button id="planRotate" type="button" hidden title="旋转平面" aria-label="旋转平面">↻</button><button id="resetView">归位</button><button id="roomOverview" type="button" hidden aria-label="房间全貌" title="房间全貌"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 6 9-4 9 4v12l-9 4-9-4z M3 6l9 4 9-4m-9 4v12"/></svg><span>房间全貌</span></button><button id="mobileAdd" class="primary">＋ 物品</button></div>
 <div id="walkHud" hidden>
   <nav id="walkNav" aria-label="漫游工具">
     <button id="walkRoom" class="glassPill" aria-controls="browser" aria-expanded="false"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><b></b><i class="chevron"></i></button>
@@ -19,7 +19,7 @@
   <div id="walkMenu" hidden></div>
 </div>
 <div id="walk" hidden aria-label="漫游控制"><div id="joystick" role="group" aria-label="移动摇杆"><i></i></div><div id="stancePad"><button id="crouch" type="button" aria-pressed="false">蹲下</button><button id="jump" type="button">跳跃</button></div></div>
-<div id="selectionBar" hidden><b></b><button id="showDetails">属性</button><button id="clearPick" aria-label="取消选择">×</button></div>
+<div id="selectionBar" hidden><b></b><button id="quickAction" hidden></button><button id="showDetails">属性</button><button id="clearPick" aria-label="取消选择">×</button></div>
 <div id="inspector" hidden></div><div id="toast" role="status" aria-live="polite"></div></section></main>
 <dialog id="dialog"><div class="dialoghead"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="dialogBody"></div></dialog>
 <dialog id="savePrompt" aria-labelledby="saveTitle"><h2 id="saveTitle">保存这次修改？</h2><p id="saveDescription">保存在当前浏览器，下次打开可以继续编辑。</p><div class="row"><button id="exportUnsaved" hidden>导出备份</button><button id="discardEdit">放弃这次修改</button><button class="primary" id="confirmEdit" autofocus>保存修改</button></div></dialog>

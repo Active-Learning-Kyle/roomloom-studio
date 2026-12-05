@@ -520,8 +520,11 @@ export function validDoc(d) {
               Math.abs(f.z) <= 0.51
           ))) ||
       (i.topThickness !== undefined && (!number(i.topThickness) || i.topThickness < .025 || i.topThickness > .19)) ||
-      (i.photoShape !== undefined && !['round','box'].includes(i.photoShape)) ||
-      (i.photoShape === 'round' && (!Array.isArray(i.profile) || i.profile.length < 4 || i.profile.length % 2)) ||
+      (i.photoShape !== undefined && !['round','box','multi','roundTable','openShelf','stool'].includes(i.photoShape)) ||
+      (['round','multi'].includes(i.photoShape) && (!Array.isArray(i.profile) || i.profile.length < 4 || i.profile.length % 2)) ||
+      (i.photoShape === 'multi' && (!Array.isArray(i.sideProfile) || i.sideProfile.length<4 || i.sideProfile.length%2)) ||
+      (i.sideProfile !== undefined && (!Array.isArray(i.sideProfile) || i.sideProfile.length>128 ||
+        !i.sideProfile.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1)))) ||
       (i.profile &&
         (!Array.isArray(i.profile) ||
           i.profile.length > 128 ||

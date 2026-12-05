@@ -5,12 +5,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { studioPreview, thumbnailRenderer } from './thumbnails.js'
 import { model } from './models.js'
 import { rugFinish } from './weave.js'
+import { sampleFinish, softDetails } from './sample-finishes.js'
 import { isLamp, surface, surfaces, surfacePlane, rugLifts, clamp } from './layout.js'
 import { wallLightFallback } from './wall-light.js'
 import { faceTool } from './face-tool.js'
 import { movableFace } from './face-resize.js'
 import { interaction } from './interactions.js'
 import { t } from './i18n.js'
+import { walkingStation, verticalFov } from './room-view.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch, activate) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -78,7 +80,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     fullShell,
     cutShell,
     cutWalls,
-    base = 10,
+    frame = {width:10,height:10},
+    walkingWidth = 83,
+    planTurn = false,
+    renderSize = null,
     backgroundKind = '',
     loadFull = null
   const layers = { walls: true, ceiling: false, lights: false }
@@ -99,10 +104,31 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       }
       cam.updateMatrixWorld()
       faces.draw()
+      if (renderSize) { renderer.setSize(...renderSize,false); renderSize = null }
       renderer.render(scene, cam)
       placeHandles()
       placeAction()
+      placeRoomLabels()
     })
+  }
+  const labels = document.createElement('div')
+  labels.className = 'planLabels'
+  host.append(labels)
+  function placeRoomLabels() {
+    labels.hidden=mode!=='plan'||!!focus||!doc
+    if(labels.hidden)return
+    if(labels.children.length!==doc.rooms.length){
+      labels.replaceChildren(...doc.rooms.map(()=>document.createElement('span')))
+    }
+    for(let k=0;k<doc.rooms.length;k++){
+      const room=doc.rooms[k],[x,z,X,Z]=room.bounds
+      const screen=V((x+X)/2,0,(z+Z)/2).project(cam)
+      const label=labels.children[k]
+      label.textContent=t(room.name)
+      label.hidden=Math.abs(screen.x)>1||Math.abs(screen.y)>1
+      label.style.left=(1+screen.x)*host.clientWidth/2+'px'
+      label.style.top=(1-screen.y)*host.clientHeight/2+'px'
+    }
   }
   const handles = document.createElement('div')
   handles.className = 'sceneHandles'
@@ -234,7 +260,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     control.enabled = mode !== 'inside'
     control.minZoom = 0.35
     control.maxZoom = 12
-    control.maxPolarAngle = Math.PI / 2.03
+    control.maxPolarAngle = mode==='plan' ? Math.PI : Math.PI / 2.03
     control.enableRotate = mode === 'orbit'
     control.enablePan = mode !== 'inside'
     control.enableZoom = mode !== 'inside'
@@ -247,18 +273,22 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       h = host.clientHeight
     if (w < 1 || h < 1) return
     const a = w / h
+    const base = Math.max(frame.height,frame.width/a)*1.09
     ortho.left = (-base * a) / 2
     ortho.right = (base * a) / 2
     ortho.top = base / 2
     ortho.bottom = -base / 2
     ortho.updateProjectionMatrix()
     eye.aspect = a
+    eye.fov = verticalFov(walkingWidth,a)
     eye.updateProjectionMatrix()
-    renderer.setSize(w, h, false)
+    const current = renderer.getSize(new T.Vector2())
+    renderSize = current.x === w && current.y === h ? null : [w,h]
     paint()
   }
   function fit(room = focus, detail = '') {
     resetStance()
+    clearRejected()
     renderer.shadowMap.needsUpdate = true
     focus = room
     const list = doc.rooms.filter((r) => !room || r.id === room)
@@ -279,48 +309,33 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
           ]
         : []
     for (const item of doc.items) refreshItem(item)
-    const aspect = Math.max(0.25, host.clientWidth / Math.max(1, host.clientHeight))
-    const w = r - l,
-      d = s - n
-    base =
-      mode === 'plan'
-        ? Math.max(d + 0.45, (w + 0.45) / aspect) * 1.08
-        : Math.max(d * 0.88 + w * 0.22 + 1, (w * 0.93 + d * 0.29 + 1) / aspect) * 1.04
-    eye.fov = 69
     if (mode === 'inside') {
-      const active = doc.rooms.find((q) => q.id === room) || doc.rooms[0]
-      const [x, z, X, Z] = active.bounds
-      eye.up.set(0, 1, 0)
-      const door = active.id === 'bath' && doc.kind === 'sample' && doc.items.find(i => i.id === 'fixed-13')
-      if (door) {
-        eye.position.set(x - 0.27, 1.48, door.z - door.size[0] / 2)
-        lookAt(X - 0.32, 0.13, z + 1.10)
-      } else if (doc.kind === 'sample' && active.id === 'kitchen') {
-        if (detail === 'low-counter') {
-          // Stay in the narrow aisle so the opposite counter cannot obscure the bin.
-          eye.fov = Math.max(69, Math.min(110, T.MathUtils.radToDeg(2 * Math.atan(.69 / aspect))))
-          eye.position.set(1.40,.78,5.98)
-          lookAt(1.51,.34,5.16)
-        } else {
-          eye.position.set(.57,1.54,z+.10)
-          lookAt(.83,.96,Z-.24)
-        }
-      } else if (doc.kind === 'sample' && active.id === 'bed') {
-        eye.position.set(1.28,1.53,Z-.30)
-        lookAt(.80,.82,z+.20)
-      } else {
-        eye.position.set(x + (X - x) * 0.32, Math.min(1.58, active.height * 0.64), Z - 0.23)
-        lookAt(X - (X - x) * 0.28, 1.04, z + 0.1)
-      }
+      const active = doc.rooms.find(q => q.id === room) || doc.rooms[0]
+      const station = walkingStation(doc,active,detail)
+      eye.up.set(0,1,0)
+      walkingWidth = station.width
+      eye.position.set(...station.eye)
+      lookAt(...station.target)
       standingEye = eye.position.y
     } else {
-      cam.up.set(0, mode === 'plan' ? 0 : 1, mode === 'plan' ? -1 : 0)
-      control.target.set(cx, mode === 'plan' ? 0 : 0.34, cz)
-      const orbitOffset = room === 'living' ? V(-3.5, 9.9, -3.8) : V(-3, 12.3, 5)
-      cam.position.copy(control.target).add(mode === 'plan' ? V(0, 16, 0.0001) : orbitOffset)
+      const height = mode === 'plan' ? 0 : Math.max(...list.map(q=>q.height))
+      const previousUp=cam.up.clone()
+      if(mode==='plan')cam.up.set(planTurn?1:0,0,planTurn?0:-1)
+      else cam.up.set(0,1,0)
+      if(!cam.up.equals(previousUp))controls()
+      control.target.set(cx, height*.37, cz)
+      const orbitOffset = room === 'living' ? V(-3.5,9.9,-3.8) : V(-3,12.3,5)
+      cam.position.copy(control.target).add(mode === 'plan' ? V(0,16,.0001) : orbitOffset)
       cam.zoom = 1
-      cam.updateProjectionMatrix()
       control.update()
+      cam.updateMatrixWorld(true)
+      const inverse = cam.quaternion.clone().invert()
+      let halfW = 0, halfH = 0
+      for (const x of [l,r]) for (const y of [0,height]) for (const z of [n,s]) {
+        const p = V(x,y,z).sub(control.target).applyQuaternion(inverse)
+        halfW = Math.max(halfW,Math.abs(p.x)); halfH = Math.max(halfH,Math.abs(p.y))
+      }
+      frame = {width:2*halfW+.12,height:2*halfH+.12}
     }
     size()
   }
@@ -553,6 +568,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     active.clear()
     faces.clear()
     tip.hidden = true
+    if(m==='plan' && mode!=='plan')planTurn=!focus&&host.clientWidth>host.clientHeight*1.2
     mode = m
     cam = m === 'inside' ? eye : ortho
     controls()
@@ -577,7 +593,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
   }
   function refreshItem(i) {
-    const signature = JSON.stringify([i.asset || i.type, i.color, i.profile, i.photoShape, i.topThickness, i.fixtureStyle])
+    const signature = JSON.stringify([i.asset || i.type, i.color, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.fixtureStyle])
     let o = nodes.get(i.id)
     if (o && cache.get(i.id) !== signature) {
       dispose(o)
@@ -586,7 +602,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     if (!o) {
       const source = templates.get(i.asset)
-      if (source) {
+      if (source && i.type !== 'plant') {
         o = source.clone(true)
         o.traverse((m) => {
           if (m.isMesh) {
@@ -599,8 +615,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
               m.userData.screen = bounds.min.y > 0.129 && bounds.max.x - bounds.min.x > 0.7
             }
             if (i.asset === 'living-rug') rugFinish(m, i.color)
+            else sampleFinish(m,i.asset,i.color)
           }
         })
+        softDetails(o,i.asset,i.color)
       } else o = model(i)
       prep(o)
       o.userData.item = i.id
@@ -608,7 +626,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       nodes.set(i.id, o)
       cache.set(i.id, signature)
     }
-    const orig = templates.has(i.asset) ? originals.get(i.asset) : null
+    const orig = i.type !== 'plant' && templates.has(i.asset) ? originals.get(i.asset) : null
     const [w, d, h] = orig?.size || [1, 1, 1]
     o.position.set(i.x, i.y + (lifts.get(i.id) || 0), i.z)
     o.rotation.y = (i.angle * Math.PI) / 180
@@ -635,7 +653,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       !hideUpper && !hideWallFitting &&
       (mode === 'inside' || !focus || i.room === focus) &&
       (mode === 'inside' || i.mount !== 'ceiling' || selection === i.id || (mode === 'orbit' && layers.lights))
-    if (i.cabinetDoors || (!i.asset && i.type === 'cabinet')) o.traverse(part => {
+    if (i.cabinetDoors || (!i.asset && i.type === 'cabinet' && i.photoShape !== 'openShelf')) o.traverse(part => {
       if (part.name.startsWith('hinge-')) part.rotation.y =
         i.open ? (part.name.startsWith('hinge-pos') ? 1 : -1) * Math.PI * .43 : 0
     })
@@ -728,7 +746,34 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     paint()
   }
+  let rejected, rejectedTimer
+  function clearRejected() {
+    clearTimeout(rejectedTimer)
+    if (!rejected) return
+    dispose(rejected)
+    rejected = null
+    paint()
+  }
+  function reject(proposal) {
+    clearRejected()
+    rejected=new T.Group()
+    for (const item of Array.isArray(proposal)?proposal:[proposal]) {
+      if (!item?.size?.every(v=>Number.isFinite(v)&&v>0) || ![item.x,item.y,item.z,item.angle].every(Number.isFinite)) continue
+      const geo=new T.BoxGeometry(item.size[0],item.size[2],item.size[1]),box=new T.Group()
+      const fill=new T.Mesh(geo,new T.MeshBasicMaterial({color:0xcf4639,transparent:true,opacity:.13,depthWrite:false}))
+      const edge=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:0xdb4235,depthTest:false}))
+      edge.renderOrder=12;box.add(fill,edge)
+      box.rotation.y=item.angle*Math.PI/180
+      box.position.set(item.x,item.y+(lifts.get(item.id)||0)+item.size[2]/2,item.z)
+      rejected.add(box)
+    }
+    if(!rejected.children.length){rejected=null;return}
+    scene.add(rejected)
+    rejectedTimer=setTimeout(clearRejected,3400)
+    paint()
+  }
   function highlight(id) {
+    if (id !== selection) clearRejected()
     renderer.shadowMap.needsUpdate = true
     selection = id
     const item = doc?.items.find(i => i.id === id)
@@ -761,9 +806,9 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }
   function lighting(v) {
     night = v
-    sky.intensity = v ? 0.12 : 1.8
-    sun.intensity = v ? 0.1 : 2.1
-    scene.environmentIntensity = v ? 0.065 : 0.55
+    sky.intensity = v ? 0.12 : 1.42
+    sun.intensity = v ? 0.1 : 1.8
+    scene.environmentIntensity = v ? 0.065 : 0.48
     scene.background = new T.Color(v ? '#252e34' : '#e8e8df')
     ground.material.color.set(v ? '#343b3c' : '#deded3')
     paint()
@@ -1032,6 +1077,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     setMode,
     highlight,
     highlightGroup,
+    reject, clearRejected,
+    rotatePlan() { if(mode==='plan'){planTurn=!planTurn;fit(focus)} },
     setLayers(options) {
       Object.assign(layers, options)
       custom()

@@ -29,7 +29,7 @@ export function editorShell({ stop, update, lights }) {
   }
   function toggleRooms() {
     stop()
-    document.body.classList.remove('detailsOpen')
+    document.body.classList.remove('detailsOpen','sheetTall')
     if (sidebar.classList.contains('itemList')) sidebar.classList.remove('itemList')
     else sidebar.classList.toggle('open')
     syncPanel()
@@ -51,6 +51,8 @@ export function editorShell({ stop, update, lights }) {
     const compact = compactLayout.matches
     get(compact ? 'compactModes' : 'headerModes').append(modes)
     get(compact ? 'compactTools' : 'headerTools').append(get('time'), get('fullscreen'))
+    if (compact) get('compactTools').prepend(get('roomOverview'))
+    else get('toolbar').insertBefore(get('roomOverview'),get('resetView'))
     const tools = compact ? get('toolbar') : document.querySelector('.toptools')
     tools.append(get('layers'))
     const titleSlot = compact ? get('compactProject') : document.querySelector('header')
@@ -59,7 +61,7 @@ export function editorShell({ stop, update, lights }) {
     titleSlot.insertBefore(get('planRename'), before)
     if (compact) get('stage').insertBefore(inspector, get('toast'))
     else get('stage').after(inspector)
-    document.body.classList.remove('detailsOpen')
+    document.body.classList.remove('detailsOpen','sheetTall')
     closeRooms()
     update()
   }

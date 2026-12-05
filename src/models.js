@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { foliage } from './plant.js'
+import { twoViewGeometry } from './photo-shape.js'
 export function model(item) {
   const g = new T.Group(),
     tone = item.color || '#bb9a77'
@@ -21,7 +23,20 @@ export function model(item) {
     for (const x of [-0.41, 0.41])
       for (const z of [-0.4, 0.4]) box(0.065, h, 0.065, x, y, z, '#786754')
   }
-  if (item.photoShape === 'round' && item.profile?.length >= 4) {
+  if (item.photoShape === 'multi' && item.profile?.length>=4 && item.sideProfile?.length>=4) {
+    solid(twoViewGeometry(item.profile,item.sideProfile),tone,0,0,0)
+  } else if(item.photoShape==='roundTable'){
+    const slab=item.topThickness||.075
+    tube(.5,.5,slab,0,1-slab/2,0)
+    tube(.08,.08,1-slab-.05,0,(1-slab+.05)/2,0,'#685748')
+    tube(.26,.26,.05,0,.025,0)
+  } else if(item.photoShape==='openShelf'){
+    for(const x of [-.475,.475])box(.05,1,1,x,.5,0)
+    for(const h of [.06,.515,1])box(1,.06,1,0,h-.03,0)
+  } else if(item.photoShape==='stool'){
+    for(const x of [-.38,.38])for(const z of [-.38,.38])box(.10,.88,.10,x,.44,z)
+    box(1,.12,1,0,.94,0)
+  } else if (item.photoShape === 'round' && item.profile?.length >= 4) {
     const half = item.profile.length / 2
     const rings = item.profile.slice(0, half).map(([left,y], k) =>
       new T.Vector2(Math.max(.001, (item.profile[item.profile.length-1-k][0]-left)/2), 1-y)).reverse()
@@ -97,22 +112,7 @@ export function model(item) {
         }
         break
       case 'plant':
-        tube(0.26, 0.2, 0.34, 0, 0.17, 0, '#b77c60')
-        for (let k = 0; k < 13; k++) {
-          const a = k * 2.4,
-            rad = 0.12 + (k % 3) * 0.06
-          const leaf = ell(
-            0.22,
-            0.52,
-            0.12,
-            rad * Math.cos(a),
-            0.62 + (k % 4) * 0.035,
-            rad * Math.sin(a),
-            tone
-          )
-          leaf.rotation.z = Math.sin(a) * 0.71
-          leaf.rotation.x = Math.cos(a) * 0.71
-        }
+        g.add(foliage(item.color || '#527847',!!item.asset))
         break
       case 'rug':
         box(1, 0.8, 1, 0, 0.4, 0)
@@ -159,6 +159,24 @@ export function model(item) {
   const b = new T.Box3().setFromObject(g),
     d = b.getSize(new T.Vector3()),
     ctr = b.getCenter(new T.Vector3())
+  if (item.type==='plant' && item.foot) {
+    // Preserve the surveyed base contact position even when replacing the foliage.
+    const [ox,oz,fw,fd]=item.foot,plant=g.children[0]
+    const dx=ctr.x+ox*d.x,dz=ctr.z+oz*d.z
+    const sx=fw*d.x/.38,sz=fd*d.z/.38
+    for (const part of plant.children) {
+      if (['plant-pot','plant-soil'].includes(part.name)) {
+        part.scale.set(sx,1,sz);part.position.x=dx;part.position.z=dz
+      } else if (part.name==='plant-stem') {
+        const positions=part.geometry.attributes.position
+        for(let k=0;k<positions.count;k++){
+          const fade=Math.max(0,1-(positions.getY(k)-.31)/.18)
+          positions.setX(k,positions.getX(k)+dx*fade);positions.setZ(k,positions.getZ(k)+dz*fade)
+        }
+        part.geometry.computeVertexNormals()
+      }
+    }
+  }
   const inner = new T.Group()
   inner.add(g)
   g.position.set(-ctr.x, -b.min.y, -ctr.z)

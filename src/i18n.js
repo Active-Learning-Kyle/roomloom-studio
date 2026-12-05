@@ -1,4 +1,13 @@
 const english = {
+  '已达到摆放边界':'Placement limit reached.','旋转平面':'Rotate plan','房间全貌':'Room overview','收起':'Collapse','展开全部':'Expand all','半屏':'Half screen',
+  '拖动调整属性面板高度':'Drag to adjust the panel height','请输入有效数值':'Enter a valid number.',
+  '正面':'Front','侧面':'Side','背面':'Back','添加当前角度照片':'Add a photo for this angle',
+  '请先添加正面照片；侧面和背面可选。':'Add a front photo first. Side and back are optional.',
+  '去除背景':'Remove background','恢复背景':'Restore background','背景容差':'Background tolerance',
+  '已融合正面和侧面轮廓。':'Front and side outlines combined.',
+  '当前角度轮廓不够清晰。':'This angle has an unclear outline.',
+  '正面必需，侧面和背面可选。轮廓模型会融合不同角度；结构模板按尺寸和照片近似。':'Front required; side and back optional. Outline models combine views; templates approximate the structure and dimensions.',
+  '圆形单柱桌':'Round pedestal table','开放式三层搁架':'Open three-tier shelf','无靠背凳':'Backless stool',
   "裁剪照片": "Crop photo",
   "取消裁剪": "Cancel crop",
   "恢复整张照片": "Use full photo",

@@ -3,7 +3,7 @@ import { upgradeGeometry } from './sample-update.js'
 import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { interaction } from './interactions.js'
-import { stretchFace } from './face-resize.js'
+import { stretchFace, faceNormal } from './face-resize.js'
 import { upgradeLights, setTimeOfDay, centerCeilingLight } from './layout.js'
 import { view } from './view.js'
 import { compactLayout, editorShell, updateTimeButton } from './editor-shell.js'
@@ -92,7 +92,7 @@ const past = [],
 const prefix = 'roomloom.v1.',
   D = $('#dialog'),
   body = $('#dialogBody')
-function say(s, persistent = false) {
+function say(s, persistent = false, error = false) {
   clearTimeout(timer)
   const d = D.open ? $('#dialogStatus') || el('p') : $('#toast')
   if (D.open) {
@@ -100,6 +100,7 @@ function say(s, persistent = false) {
     d.setAttribute('role', 'status')
     body.append(d)
   }
+  d.classList.toggle('placementError',error)
   d.textContent = t(s)
   if (!persistent) timer = setTimeout(() => (d.textContent = ''), 3400)
 }
@@ -398,14 +399,51 @@ $('#categoryMenu').addEventListener('keydown', (e) => {
     $('#categoryMenu summary').focus()
   }
 })
+function sheetTools(box) {
+  const grip = button('',() => {},'sheetGrip')
+  grip.setAttribute('aria-label',t('拖动调整属性面板高度'))
+  const expanded = () => document.body.classList.contains('sheetTall')
+  function setTall(value) {
+    document.body.classList.toggle('sheetTall',value)
+    more.textContent=t(value ? '半屏' : '展开全部')
+    more.setAttribute('aria-expanded',String(value))
+    box.style.removeProperty('--sheet-height')
+  }
+  const more = button(expanded() ? '半屏' : '展开全部',()=>setTall(!expanded()))
+  more.setAttribute('aria-expanded',String(expanded()))
+  const collapse = button('收起',()=>{
+    document.body.classList.remove('detailsOpen','sheetTall')
+    box.style.removeProperty('--sheet-height')
+  })
+  let start, height
+  grip.onpointerdown=e=>{
+    if (e.button!==0) return
+    start=e.clientY; height=box.getBoundingClientRect().height
+    grip.setPointerCapture(e.pointerId)
+    e.preventDefault()
+  }
+  grip.onpointermove=e=>{
+    if (start===undefined) return
+    const h = box.parentElement.clientHeight
+    box.style.setProperty('--sheet-height',clamp(height+start-e.clientY,100,h*.85)+'px')
+  }
+  grip.onpointerup=e=>{
+    if (start===undefined) return
+    const delta=start-e.clientY; start=undefined
+    if (delta < -70 && !expanded()) collapse.click()
+    else setTall(delta>25 ? true : delta < -25 ? false : !expanded())
+  }
+  grip.onpointercancel=()=>{start=undefined;box.style.removeProperty('--sheet-height')}
+  grip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setTall(!expanded())}}
+  return div('sheetControls',grip,div('sheetButtons',more,collapse))
+}
 function batchPanel() {
   const box = $('#inspector')
   box.hidden = false
   box.replaceChildren()
   const group = members(doc, bulk),
     title = el('h2', selectionText(bulk.size))
-  box.append(
-    div(
+  box.append(sheetTools(box),div(
       'line',
       title,
       button(
@@ -427,9 +465,13 @@ function batchPanel() {
     colorControls(group),
     div('positionFields', label('平移 X（cm）', dx), label('平移 Z（cm）', dz)),
     button('应用平移', () => {
-      if (!Number.isFinite(dx.valueAsNumber + dz.valueAsNumber)) return
+      if (!Number.isFinite(dx.valueAsNumber + dz.valueAsNumber)) return say('请输入有效数值',false,true)
       const moved = shiftGroup(doc, bulk, dx.valueAsNumber / 100, dz.valueAsNumber / 100)
-      if (typeof moved === 'string') return say(moved)
+      if (typeof moved === 'string') {
+        scene.reject(group.map(i=>({...i,x:i.x+dx.valueAsNumber/100,z:i.z+dz.valueAsNumber/100})))
+        return say(moved,false,true)
+      }
+      scene.clearRejected()
       change(() => (doc.items = moved))
     }),
     div(
@@ -464,11 +506,17 @@ function batchPanel() {
   )
 }
 function apply(i, o) {
+  if (![o.x,o.y,o.z,o.angle,...o.size].every(Number.isFinite)) {
+    inspect();say('请输入有效数值',false,true);return false
+  }
   const changed = transform(doc, i.id, o)
   if (typeof changed === 'string') {
-    say(changed)
+    inspect()
+    scene.reject(o)
+    say(changed,false,true)
     return false
   }
+  scene.clearRejected()
   change(() => {
     for (const next of changed)
       Object.assign(
@@ -599,8 +647,7 @@ function inspect() {
   box.hidden = !i
   box.replaceChildren()
   if (box.hidden) return
-  box.append(
-    div(
+  box.append(sheetTools(box),div(
       'line',
       el('h2', i.name),
       button(
@@ -620,7 +667,7 @@ function inspect() {
     )
   )
   if (!compactLayout.matches) {
-    const key = JSON.stringify([current, i.id, i.asset || i.type, i.color, i.size, i.profile, i.open, i.on, i.powered])
+    const key = JSON.stringify([current, i.id, i.asset || i.type, i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.on, i.powered])
     if (lastPreview.key !== key) lastPreview = { key, url: scene.preview(i.id) }
     if (lastPreview.url) {
       const image = el('img')
@@ -655,7 +702,7 @@ function inspect() {
   function sizes(k) {
     const v = Number(fields[k].value) / 100
     if (v < 0.001 || v > 20) {
-      say('尺寸应在 0.1 至 2000 厘米之间')
+      say('尺寸应在 0.1 至 2000 厘米之间',false,true)
       inspect()
       return
     }
@@ -664,7 +711,7 @@ function inspect() {
       : i.size.map((o, n) => (n === k ? v : o))
     const o = { ...i, size: d }
     if (i.mount === 'ceiling') o.y = getRoom(i.room).height - d[2]
-    if (!apply(i, o)) inspect()
+    apply(i, o)
   }
   fields.forEach((f, k) => (f.onchange = () => sizes(k)))
   box.append(div('cols', ...fields.map((f, k) => label(['长 cm', '宽 cm', '高 cm'][k], f))))
@@ -678,13 +725,14 @@ function inspect() {
   scale.onchange = () => {
     const o = { ...i, size: i.size.map((v) => (v * Number(scale.value)) / 100) }
     if (o.mount === 'ceiling') o.y = getRoom(i.room).height - o.size[2]
-    if (!apply(i, o)) inspect()
+    apply(i, o)
   }
   box.append(label('整体缩放', scale))
   const angle = input('number', Math.round(i.angle))
   angle.step = 15
   angle.onchange = () => {
     if (Number.isFinite(angle.valueAsNumber)) apply(i, { ...i, angle: angle.valueAsNumber % 360 })
+    else { inspect(); say('请输入有效数值',false,true) }
   }
   if (i.mount !== 'wall') box.append(label('旋转角度 °', angle))
   else {
@@ -699,12 +747,12 @@ function inspect() {
   const shift = () => {
     const x = origin[0] + xField.valueAsNumber / 100,
       z = origin[1] + zField.valueAsNumber / 100
-    if (!Number.isFinite(x + z)) return inspect()
+    if (!Number.isFinite(x + z)) { inspect(); return say('请输入有效数值',false,true) }
     const o =
       i.mount === 'wall'
         ? attach({ ...i }, getRoom(i.room), x, z, 'wall', null, i.y)
         : { ...i, x, z }
-    if (!apply(i, o)) inspect()
+    apply(i, o)
   }
   xField.onchange = zField.onchange = shift
   box.append(div('positionFields', label('房内 X（cm）', xField), label('房内 Z（cm）', zField)))
@@ -757,17 +805,20 @@ function inspect() {
 }
 function dragging(phase, id, x, z, targetId, faceId) {
   if (phase === 'begin') {
+    scene.clearRejected()
     drag = { before: clone(doc), context: checkpoint(), id, changed: false }
     return
   }
   if (!drag) return
   if (phase === 'cancel') {
+    scene.clearRejected()
     doc = drag.before
     drag = null
     refresh()
     return
   }
   if (phase === 'end') {
+    scene.clearRejected()
     const d = drag
     drag = null
     if (d.changed) record(d.before, d.context)
@@ -785,9 +836,17 @@ function dragging(phase, id, x, z, targetId, faceId) {
   const result = phase === 'face' ? stretchFace(drag.before, id, z, targetId, x) : transform(drag.before, id, o)
   if (!result) return
   if (!Array.isArray(result)) {
-    say(result)
+    scene.reject(o)
+    say(result,false,true)
     return
   }
+  if (phase==='face' && Math.abs(result[0].size[z]-src.size[z]-x)>.002) {
+    const normal=faceNormal(src,z,targetId),proposal={...src,size:[...src.size]}
+    proposal.size[z]+=x
+    proposal.x+=normal[0]*x/2;proposal.z+=normal[2]*x/2
+    if(z===2&&targetId<0)proposal.y-=x
+    scene.reject(proposal);say('已达到摆放边界',false,true)
+  } else scene.clearRejected()
   doc = clone(drag.before)
   for (const next of result) {
     const obj = doc.items.find((i) => i.id === next.id)
@@ -988,6 +1047,9 @@ function setMode(m, detail = '') {
   $('#layers').open = false
   $('#layers').hidden = m !== 'orbit'
   $('#allLights').hidden = $('#walk').hidden = m !== 'inside'
+  $('#planRotate').hidden = m !== 'plan'
+  $('#roomOverview').hidden = m !== 'inside'
+  $('#roomOverview span').textContent=t('房间全貌')
   $('#tape').hidden = m === 'inside'
   $('#zoomOut').hidden = $('#zoomIn').hidden = m === 'inside'
   if (m === 'inside') {
@@ -1006,7 +1068,7 @@ $('#time').onclick = () => change(() => setTimeOfDay(doc, !night))
 const stopWalking = bindWalkControls(
   $('#walk'),
   () => scene && mode === 'inside' && !D.open && !pendingSave && !$('#browser').classList.contains('open') &&
-    !hud.busy() && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
+    !hud.busy() && !document.body.classList.contains('detailsOpen') && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
   (side, forward, turn) => scene.walk(side, forward, turn),
   action => scene.stance(action)
 )
@@ -1017,7 +1079,14 @@ const hud = walkHud({
   closeRooms: () => shell.closeRooms(),
   select(id) { bulk = null; pick(id) },
   clear() { selected = ''; bulk = null; refresh() },
+  quickAction(id) {
+    const i=doc.items.find(o=>o.id===id)
+    if (!i) return
+    if (interaction(i)) pick(id,true)
+    else change(()=>{const hidden=!i.hidden;for(const o of family(doc,id)) o.hidden=hidden})
+  },
   menu: () => [
+    ['房间全貌', showRoomOverview],
     ['灯光', lights], ['收纳箱', storage],
     ['归位', () => scene.fit(room)], ['设置', plans],
     ['撤销', () => swap(past, future)], ['重做', () => swap(future, past)],
@@ -1064,6 +1133,12 @@ $('#storage').onclick = storage
 $('#zoomIn').onclick = () => scene.zoom(1.22)
 $('#zoomOut').onclick = () => scene.zoom(1 / 1.22)
 $('#resetView').onclick = () => scene.fit(room)
+function showRoomOverview() {
+  if (!room) chooseRoom(doc.rooms[0].id)
+  setMode('orbit')
+}
+$('#roomOverview').onclick = showRoomOverview
+$('#planRotate').onclick = () => scene.rotatePlan()
 $('#tape').onclick = () => {
   measuring = !measuring
   scene.measure(measuring)
@@ -1138,6 +1213,7 @@ nameField.onkeydown = (e) => {
 $('#language').onclick = () => {
   switchLanguage()
   localizeChrome()
+  $('#roomOverview span').textContent=t('房间全貌')
   updateTimeButton(night)
   refresh()
 }

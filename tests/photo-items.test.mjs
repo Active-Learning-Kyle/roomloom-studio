@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import * as T from 'three'
 import { photoItem } from '../src/photo-dialog.js'
-import { silhouette } from '../src/images.js'
+import { silhouette, foregroundMask } from '../src/images.js'
 import { model } from '../src/models.js'
 import { sample, createItem, fits, validDoc } from '../src/layout.js'
 import { upgradeGeometry } from '../src/sample-update.js'
@@ -56,4 +56,37 @@ test('existing vanity keeps its edited placement and colour; new mirror travels 
   const once=structuredClone(d)
   upgradeGeometry(d,base)
   assert.deepEqual(d,once)
+})
+
+test('photo background mask respects alpha and side silhouettes produce bounded editable meshes',()=>{
+  const photo=tablePhoto(), mask=foregroundMask(photo)
+  assert.equal(mask[0],0);assert.equal(mask[10*100+10],1)
+  const rgba=photo.getContext().getImageData().data
+  rgba[3]=0
+  assert.equal(foregroundMask(photo)[0],0)
+  const profile=[[.4,0],[.1,.5],[.3,1],[.7,1],[.9,.5],[.6,0]]
+  const side=[[.35,0],[.25,.5],[.4,1],[.6,1],[.75,.5],[.65,0]]
+  const r={id:'r',name:'r',bounds:[0,0,4,4],height:2.8}
+  const spec=photoItem('outline',{profile,sideProfile:side,backProfile:profile},[.4,.3,.7],'#889966','vase')
+  assert.equal(spec.photoShape,'multi')
+  assert.deepEqual(spec.sideProfile,side)
+  const item=createItem(spec.type,'r',spec)
+  assert.ok(validDoc({version:1,kind:'custom',name:'photo',rooms:[r],items:[item]}))
+  const mesh=model(spec);mesh.scale.set(.4,.7,.3)
+  const size=new T.Box3().setFromObject(mesh).getSize(new T.Vector3())
+  for(const [k,v] of [['x',.4],['y',.7],['z',.3]])assert.ok(Math.abs(size[k]-v)<1e-5)
+})
+test('new shelf, pedestal and stool templates support objects on their actual surfaces',()=>{
+  for(const kind of ['openShelf','roundTable','stool']){
+    const spec=photoItem(kind,{topThickness:.08},[.7,.5,.8],'#a78b71',kind)
+    const room={id:'r',bounds:[0,0,4,4],height:2.5,name:'r'}
+    const furniture=createItem(spec.type,'r',{...spec,x:1.6,z:1.6})
+    const mesh=model(spec);mesh.scale.set(.7,.8,.5)
+    const size=new T.Box3().setFromObject(mesh).getSize(new T.Vector3())
+    assert.ok(Math.abs(size.y-.8)<1e-5)
+    const doc={version:1,kind:'custom',name:'photo',rooms:[room],items:[furniture]}
+    assert.ok(validDoc(doc));assert.equal(fits(doc,furniture),'')
+    assert.ok(spec.faces.length>=1)
+    if(kind==='openShelf')assert.equal(spec.faces.length,3)
+  }
 })
