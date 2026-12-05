@@ -1,3 +1,4 @@
+import { SHOWER_LEFT, SHOWER_RIGHT, SHOWER_KEYS, isShower, showerSlideOpen, showerPanelMotion } from './shower-layout.js'
 // The panel names are stable geometry nodes from the sample's actual fronts.
 const panel=(key,label)=>({key,label})
 const numbered=(asset,keys)=>keys.map(([direction,n],k)=>panel('hinge-'+direction+'-'+asset+'-'+n,'柜门 '+(k+1)))
@@ -20,14 +21,14 @@ const layouts = {
   'kitchen-washer':[panel('hinge-pos-kitchen-washer-0','洗衣机门')],
   'living-bench':[panel('hinge-pos-living-bench-a','左侧柜门'),panel('hinge-neg-living-bench-b','右侧柜门')],
   'fixed-2':[panel('slide-drawer-2','上层抽屉'),panel('slide-drawer-1','中层抽屉'),panel('slide-drawer-0','下层抽屉')],
-  'fixed-6':[panel('slide-shower','淋浴玻璃门')],
+  'fixed-6':[panel(SHOWER_LEFT,'左侧淋浴门'),panel(SHOWER_RIGHT,'右侧淋浴门')],
 }
 export function cabinetPanels(item){return Object.hasOwn(layouts,item?.asset)?layouts[item.asset]:[]}
 export function cabinetPanel(item,key){const panels=cabinetPanels(item);return panels.find(p=>p.key===key)||panels[0]}
-export function doorOpen(item,key){return item.doorStates?.[key] ?? item.open ?? key==='slide-shower'}
+export function doorOpen(item,key){return isShower(item)?showerSlideOpen(item,key):item.doorStates?.[key] ?? item.open ?? false}
 export function panelMotion(item,key,open){
   if(key.startsWith('slide-drawer-'))return [0,0,open?-.255:0]
-  if(key==='slide-shower')return [open?-.415:0,0,0]
+  if(SHOWER_KEYS.includes(key))return showerPanelMotion(key,Number(open))
   return null
 }
 export function panelYaw(key,open){
@@ -43,6 +44,13 @@ export function toggleCabinetDoor(item,key){
 }
 
 export function migrateCabinetStates(item){
+  if(isShower(item)){
+    const old=item.doorStates?.['slide-shower'] ?? item.open
+    if(typeof old==='boolean'||Object.hasOwn(item.doorStates||{},'slide-shower')){
+      item.doorStates={ [SHOWER_LEFT]:false,[SHOWER_RIGHT]:!!old,...item.doorStates }
+      delete item.doorStates['slide-shower'];delete item.open
+    }
+  }
   const removed='hinge-neg-fixed-11-3',last='hinge-pos-fixed-11-2'
   if(item.asset==='fixed-11'&&Object.hasOwn(item.doorStates||{},removed)){
     // There is one right-hand bay rather than two. Preserve an open state

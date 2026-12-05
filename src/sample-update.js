@@ -295,5 +295,11 @@ export function upgradeGeometry(doc, base) {
       stool.z=next.z
     doc.geometryRevision=12
   }
+  if(doc.geometryRevision===12){
+    const stock=base.items.find(i=>i.id==='fixed-6')
+    const current=doc.items.find(i=>i.id==='fixed-6'&&i.asset==='fixed-6'&&i.fixed)
+    if(stock&&current)current.solids=structuredClone(stock.solids)
+    doc.geometryRevision=13
+  }
   return alignSampleLights(doc)
 }

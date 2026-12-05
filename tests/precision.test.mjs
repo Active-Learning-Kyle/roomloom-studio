@@ -53,5 +53,5 @@ test('shower expansion keeps back edge and toilet centred in remaining bay, with
  Object.assign(get(d,'fixed-3'),{z:3.4825,size:[.918,.941,.1455]})
  Object.assign(get(d,'fixed-5'),{z:4.291});Object.assign(get(d,'bath-stool'),{z:4.305})
  upgradeGeometry(d,b);near(get(d,'bath-stool').z,stool.z);near(get(d,'fixed-5').z,wc.z);near(get(d,'fixed-3').z,tray.z)
- assert.equal(d.geometryRevision,12);const prior=structuredClone(d);upgradeGeometry(d,b);assert.deepEqual(d,prior)
+ assert.equal(d.geometryRevision,13);const prior=structuredClone(d);upgradeGeometry(d,b);assert.deepEqual(d,prior)
 })

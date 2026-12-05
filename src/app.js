@@ -9,7 +9,7 @@ import { DEFAULT_PRECISION, normalizePrecision, precisionMotion } from './precis
 import { slideWall, wallDragFrame } from './wall-move.js'
 import { stretchFace, faceNormal } from './face-resize.js'
 import { isRoomDoor } from './room-doors.js'
-import { upgradeLights, setTimeOfDay, centerCeilingLight, doorBlocked } from './layout.js'
+import { upgradeLights, setTimeOfDay, centerCeilingLight, doorBlocked, showerPanelBlocked } from './layout.js'
 import { view } from './view.js'
 import { compactLayout, editorShell, updateTimeButton } from './editor-shell.js'
 import { walkHud } from './walk-hud.js'
@@ -325,7 +325,8 @@ function pick(id,toggle=false,panel) {
   const action=interaction(i,selectedDoor)?.key
   if(action&&!bulk&&toggle){
     selected=id
-    if(isRoomDoor(i)){const err=doorBlocked(doc,i);if(err){refresh();say(err,false,true);return}}
+    const err=isRoomDoor(i)?doorBlocked(doc,i):action==='doorStates'?showerPanelBlocked(doc,i,selectedDoor):''
+    if(err){refresh();say(err,false,true);return}
     change(()=>{
       if(action==='doorStates')toggleCabinetDoor(i,selectedDoor)
       else i[action]=!i[action]
@@ -729,6 +730,8 @@ function inspect() {
     box.append(div('cabinetDoorControls',...panels.map(panel=>{
       const btn=button(cabinetAction(i,panel.key),()=>{
         selectedDoor=panel.key
+        const err=showerPanelBlocked(doc,i,panel.key)
+        if(err){refresh();say(err,false,true);return}
         change(()=>toggleCabinetDoor(i,panel.key))
       },doorOpen(i,panel.key)?'active':'')
       btn.dataset.panel=panel.key

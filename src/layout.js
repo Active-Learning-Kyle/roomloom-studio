@@ -2,6 +2,7 @@
 import { surfaces, surface, surfacePlane, supportPoint } from './supports.js'
 import { isRoomDoor, doorSlab, roomDoorOpen, validDoorAttachment, installedPose, gatePapers } from './room-doors.js'
 import { wallObstacles } from './sample-walls.js'
+import { isShower, SHOWER_KEYS, showerSolids, showerPanelSolids, showerSlideOpen } from './shower-layout.js'
 export { surfaces, surface, surfacePlane } from './supports.js'
 export const TYPES = {
   table: ['书桌', [1.05, 0.55, 0.74], '#b88e64'],
@@ -60,7 +61,7 @@ export function sample(data) {
   for (const room of doc.rooms) doc.items.push(...roomLights(room, doc.kind))
   doc.lightRevision = 3
   doc.lightCenterRevision = 2
-  doc.geometryRevision = 12
+  doc.geometryRevision = 13
   return doc
 }
 
@@ -167,10 +168,10 @@ export function overlap(a, b) {
   return true
 }
 // Open furniture has separate solid components. Its enclosing box also contains usable air.
-function collisionParts(i, y) {
-  if (!i.solids) return [{...i, y}]
+function collisionParts(i, y, pieces=isShower(i)?showerSolids(i):i.solids) {
+  if (!pieces) return [{...i, y}]
   const [w,d,h] = i.size, a = (i.angle || 0) * Math.PI / 180
-  return i.solids.map(([x,z,cy,sw,sd,sh]) => ({
+  return pieces.map(([x,z,cy,sw,sd,sh]) => ({
     x: i.x + x*w*Math.cos(a) + z*d*Math.sin(a),
     z: i.z - x*w*Math.sin(a) + z*d*Math.cos(a),
     y: y + (cy-sh/2)*h, angle: i.angle, size: [sw*w,sd*d,sh*h],
@@ -178,7 +179,7 @@ function collisionParts(i, y) {
 }
 function solidContact(a, ay, b, by) {
   if (!overlap(a,b)) return false
-  if (!a.solids && !b.solids) return true
+  if (!a.solids && !b.solids && !isShower(a) && !isShower(b)) return true
   const right = collisionParts(b,by)
   return collisionParts(a,ay).some(p => right.some(q =>
     Math.min(p.y+p.size[2],q.y+q.size[2])-Math.max(p.y,q.y) > .006 && overlap(p,q)))
@@ -206,6 +207,24 @@ export function doorBlocked(doc,door) {
   for(let k=1;k<=24;k++){
     const slab=doorSlab(door,start+(1-2*start)*k/24)
     for(const i of obstacle)if(hits(slab,i)&&(!hits(before,i)||k===24))return '门扇碰到'+i.name
+  }
+  return ''
+}
+// Reject a slide if any part of the moving leaf sweeps through an object.
+export function showerPanelBlocked(doc,item,key){
+  if(!isShower(item)||!SHOWER_KEYS.includes(key))return ''
+  const start=Number(showerSlideOpen(item,key)),lifts=rugLifts(doc)
+  const obstacles=doc.items.filter(o=>o.id!==item.id&&o.room===item.room&&!o.stored&&!o.curtain&&o.type!=='rug')
+    .map(o=>isRoomDoor(o)?doorSlab(o):o).filter(Boolean)
+  const hits=(parts,o)=>{
+    const y=o.y+(lifts.get(o.id)||0)
+    return parts.some(p=>collisionParts(o,y).some(q=>
+      Math.min(p.y+p.size[2],q.y+q.size[2])-Math.max(p.y,q.y)>.006&&overlap(p,q)))
+  }
+  const before=collisionParts(item,item.y,showerPanelSolids(key,start))
+  for(let k=1;k<=24;k++){
+    const parts=collisionParts(item,item.y,showerPanelSolids(key,start+(1-2*start)*k/24))
+    for(const o of obstacles)if(hits(parts,o)&&(!hits(before,o)||k===24))return '门扇碰到'+o.name
   }
   return ''
 }

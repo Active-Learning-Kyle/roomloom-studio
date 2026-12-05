@@ -12,7 +12,7 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.17.0-2E493D" alt="v1.17.0">
+    <img src="https://img.shields.io/badge/version-1.18.0-2E493D" alt="v1.18.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
@@ -32,7 +32,9 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 当前版本从已有示例住宅开始，重点是家具布置和室内体验，而不是自动识别户型图、从零绘制建筑图或施工测绘。
 
-## 当前版本 · v1.17.0
+## 当前版本 · v1.18.0
+
+- **L 形双滑门淋浴隔断**：左侧门沿洗手台侧轨道滑动约 47.2 cm，右侧门沿马桶侧轨道滑动约 39.3 cm，两扇门独立开合，全部拉开时没有固定转角立柱挡住入口。门扇滑动路径与实际位置参与碰撞检查；现有淋浴地台、隔断外轮廓和其他家具保持原位。
 
 - **界面布局**：设置中可分别为电脑和手机选择面板位置。浮层支持九宫格，桌面侧栏支持左右停靠，手机属性面板支持上、中、下停靠；可预览、保存、取消、单项恢复或重置当前设备。
 
@@ -188,7 +190,16 @@ iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也�
 
 切换日间/夜间时灯具重置为熄灭；夜间按需要点亮各空间主灯、落地灯和台灯，白光与暖光可分别选择。独立灯光面板中有「白光主灯」「只留暖光小灯」两个组合。示例顶灯位置与空间中心对齐，并考虑实体墙对光线的遮挡。
 
-真实的铰链及滑轨模型可开合，包括卧室、衣帽间、走廊、卫生间、入户木门、入户铁门、浴室镜柜、厨房吊柜、冰箱门、洗衣机前门、抽屉、收纳凳与现有淋浴玻璃滑门。部分房门开合若被家具阻挡会提示；示例厨房靠冰箱的浅灰吊柜当前为三扇等宽门。
+真实的铰链及滑轨模型可开合，包括卧室、衣帽间、走廊、卫生间、入户木门、入户铁门、浴室镜柜、厨房吊柜、冰箱门、洗衣机前门、抽屉、收纳凳与淋浴区两扇相互垂直的玻璃滑门。房门及淋浴滑门开合若被家具阻挡会提示；示例厨房靠冰箱的浅灰吊柜当前为三扇等宽门。
+
+**淋浴双滑门：** 选择卫生间的「铝框玻璃隔断」，在属性中点击「打开左侧淋浴门」或「打开右侧淋浴门」；两门分别沿相邻两面轨道平移，不会转动。也可以直接点选活动门扇，再使用其交互按钮；同时打开便形成转角入口。门扇宽度由现有隔断比例估算，非施工测量值。关门时若有物品占据移动路径，系统会阻止并提示。
+
+| 双门关闭 | 双门打开 |
+| --- | --- |
+| ![两扇淋浴玻璃门关闭](assets/screenshots/shower-closed.png) | ![两扇玻璃门各沿轨道打开，转角无固定立柱](assets/screenshots/shower-open.png) |
+
+<img src="assets/screenshots/shower-mobile-open.png" width="285" alt="手机版室内体验：两扇门打开后的转角入口" />
+
 
 ### 7. 从照片创建自己的家具
 
@@ -236,7 +247,7 @@ iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也�
 - 不需要账户、付费 API 或照片上传服务器。图像处理、近似建模和布局编辑在浏览器本地完成。
 - 浏览器方案及导出文件保存布局、模型参数、颜色、位置和交互状态等，不包含原始上传照片。
 - 支持 Service Worker 的浏览器在首次成功加载并完整缓存后，可离线运行。也可构建为一个独立 HTML 文件。
-- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.17.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
+- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.18.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
 
 ## 本地运行与开发
 
@@ -273,7 +284,7 @@ GitHub Pages 从 `main` 分支的 `/docs` 发布；`/latest/` 是稳定的最新
 
 ### 测试与兼容性
 
-`npm test` 运行 Node.js 自动化测试；v1.17.0 的 59 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑及界面布局偏好。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
+`npm test` 运行 Node.js 自动化测试；v1.18.0 的 61 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好和双滑门几何、碰撞与迁移。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
 
 ### 目录结构
 
@@ -292,7 +303,7 @@ roomloom-studio/
 └── LICENSE
 ```
 
-场景以米为内部单位（Y 轴竖直），界面以厘米显示。可以修改 `docs/home.json` 和对应场景资产，或继续开发自己的示例住宅。几何整理脚本位于 `tools/`，需要 NumPy，部分后处理还需 SciPy 和相应源模型；使用和构建现有编辑器不需要源模型。
+场景以米为内部单位（Y 轴竖直），界面以厘米显示。可以修改 `docs/home.json` 和对应场景资产，或继续开发自己的示例住宅。淋浴隔断的两扇门由 `src/shower-layout.js` 的数值几何和 `src/shower-model.js` 的 Three.js 网格生成，在运行时替换基础 GLB 中原始单门隔断模板；渲染与碰撞共用同一组尺寸。几何整理脚本位于 `tools/`，需要 NumPy，部分后处理还需 SciPy 和相应源模型；使用和构建现有编辑器不需要源模型。
 
 ## 贡献与许可
 
@@ -306,7 +317,7 @@ roomloom-studio/
 
 **Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 
-**[Try the v1.17.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
+**[Try the v1.18.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
 
 ### Explore and edit
 
@@ -318,7 +329,7 @@ roomloom-studio/
 | Placement | Attach small objects to suitable tabletops and shelves, rugs under furniture and lamps to the ceiling. Mounted door decorations follow their door. Collisions, wall/door-frame intersections and room/ceiling boundaries reject invalid edits; the last legal position is retained. |
 | Bulk editing | Filter by room/category, tick multiple items, translate by entered offsets, hide/show, recolour or delete them. |
 | Walkthrough | WASD or arrow keys move, Q/E turn, drag an empty area or use mouse-look, Space jumps and C toggles crouch. On touch devices, the lower-left movement area creates a **floating joystick at the first touch point**; let go to stop and hide it. A second finger on the right looks around. Tap and drag selected furniture separately. Full screen, jump and crouch are also available. Furniture collision rules do not restrict the walkthrough camera. |
-| Interact | Operate individual room/entry doors, the sliding iron gate, cabinet doors, drawers, mirror cabinet, existing shower sliding door, fridge, washer, curtains, TV and monitors. Day/night switching resets lights to off; toggle each lamp and select warm or white light independently. |
+| Interact | Operate individual room/entry doors, the sliding iron gate, cabinet doors, drawers, mirror cabinet, two independent perpendicular shower sliders, fridge, washer, curtains, TV and monitors. Day/night switching resets lights to off; toggle each lamp and select warm or white light independently. |
 
 ### Precision feedback
 
@@ -332,13 +343,15 @@ Select an editable object and open the **Snap 2 cm** chip. Choose 1, 2, 5 or 10 
 
 Choose or capture front photos (side/back are optional), crop, remove background, choose a silhouette or furniture template and enter real dimensions. Preview and place the result. This is browser-side geometric approximation, **not** cloud AI scanning.
 
+In the bathroom, select the glass enclosure and open either the left or right shower door independently. These slide along perpendicular tracks, away from the corner toward the sink and toilet respectively. Both open to form a real corner entrance with no permanent upright post. Dimensions are estimated from the existing enclosure; a blocked slide is rejected. The sample uses a numeric Three.js template for this fixture, replacing the original single-leaf mesh at runtime, while preserving the surveyed tray and outer envelope.
+
 Use **Settings → Interface layout** to customize each control group or panel. Desktop sidebars and the editing rail can dock on either side; mobile navigation and the properties sheet can move vertically; floating tools, interaction buttons, hints, movement feedback, warnings and stance controls can use nine screen anchors. Desktop and mobile preferences are independent and saved in this browser, separate from furniture history. Preview, save, cancel or reset individually; reset the device profile to restore defaults. The recovery icon or Alt+Shift+L reopens the layout editor.
 
 Keep editing in one draft, undo/redo with the buttons or Ctrl/Cmd+Z (redo with Ctrl+Y or Ctrl/Cmd+Shift+Z), and save with the Save button or Ctrl/Cmd+S; Discard restores the last saved plan. On mobile, the history/save bar is above the scene when details are collapsed and at the bottom of the property sheet when opened. Double-click/tap the plan name to rename, create copies in Settings → Plans & sharing, export/import JSON or share a compressed layout link. Devices do not automatically synchronize.
 
 ### Development and privacy
 
-The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 59 automated tests passed for v1.17.0. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
+The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 61 automated tests passed for v1.18.0, including double-slider geometry, collision checking and saved-state migration. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
 
 <div align="center">
   <strong>Roomloom Studio</strong> · Make your space feel like home.

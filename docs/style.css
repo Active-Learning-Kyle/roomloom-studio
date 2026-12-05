@@ -1224,3 +1224,6 @@ body[data-ui-profile=mobile] #browser[data-ui-position]{
 .layoutEditorList button[aria-pressed=true]{font-weight:650}
 .uiLayoutRecovery{font-size:19px;width:30px;height:30px;padding:0;line-height:1;bottom:max(5px,env(safe-area-inset-bottom))}
 @media (pointer:fine) and (min-width:821px){.uiLayoutRecovery{bottom:5px;left:50%;transform:translateX(-50%)}}
+
+/* The direct interaction label must remain readable near the edge of a phone. */
+.sceneAction{white-space:nowrap;max-width:calc(100% - 24px)}

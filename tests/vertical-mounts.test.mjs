@@ -71,22 +71,12 @@ test('mirror cabinet hinges right, corrected corner cabinet hinges left with a t
  assert.ok(c.bounds.mn[0]-adj.bounds.mx[0]>.004&&c.bounds.mn[0]-adj.bounds.mx[0]<.025)
  near(node('bath-heater').translation[0],2.49)
 })
-test('shower fixed pane remains mirror-side while right leaf slides left on a distinct parallel track',()=>{
- const {node,child,bounds}=meshInfo(),root=node('fixed-6'),leaf=child('fixed-6','slide-shower')
- const glass=bounds(node('slide-shower'),leaf.origin,164)
- assert.ok(glass.mn[0]>2.33&&glass.mx[0]>2.73&&glass.mx[0]<2.746)
- const fixed=bounds(root,root.translation,164)
- assert.ok(fixed.mx[0]<2.38) // side pane and front fixed pane now both lie on the mirror side
- const closed=panelMotion(get(base(),'fixed-6'),'slide-shower',false),open=panelMotion(get(base(),'fixed-6'),'slide-shower',true)
- assert.deepEqual(closed,[0,0,0]);assert.deepEqual(open,[-.415,0,0])
- assert.ok(leaf.bounds.mx[0]+open[0]<2.38&&leaf.bounds.mn[0]+open[0]>1.90)
-})
 test('revision 11 preserves custom layout and state while repairing old embedded mounted mirror',()=>{
  const b=base(),d=structuredClone(b),m=get(d,'hall-door-mirror'),h=get(d,'bath-heater')
  d.geometryRevision=10;Object.assign(m,{x:.2385,z:3.437,y:.41});h.x=2.225
  get(d,'bath-mirror-cabinet').doorStates={'hinge-neg-bath-mirror-cabinet-0':true}
  get(d,'living-pc').color='#123456'
- upgradeGeometry(d,b);assert.equal(d.geometryRevision,12);near(h.x,2.49);near(m.y,.41)
+ upgradeGeometry(d,b);assert.equal(d.geometryRevision,13);near(h.x,2.49);near(m.y,.41)
  assert.ok(validDoorAttachment(d,m));assert.equal(get(d,'living-pc').color,'#123456')
  assert.equal(doorOpen(get(d,'bath-mirror-cabinet'),'hinge-neg-bath-mirror-cabinet-0'),true)
  const before=structuredClone(d);upgradeGeometry(d,b);assert.deepEqual(d,before)

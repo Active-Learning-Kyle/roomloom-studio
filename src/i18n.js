@@ -1,4 +1,7 @@
 const english = {
+  '左侧淋浴门':'Left shower door','右侧淋浴门':'Right shower door',
+  '打开左侧淋浴门':'Open left shower door','关上左侧淋浴门':'Close left shower door',
+  '打开右侧淋浴门':'Open right shower door','关上右侧淋浴门':'Close right shower door',
   "界面布局": "Interface layout",
   "布局": "Layout",
   "空间与物品侧栏": "Spaces and object list",

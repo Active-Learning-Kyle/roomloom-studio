@@ -18,6 +18,8 @@ import { wallDragFrame } from './wall-move.js'
 import { cabinetPanels, cabinetPanel, doorOpen, panelMotion, panelYaw } from './cabinet-doors.js'
 import { t } from './i18n.js'
 import { walkingStation, verticalFov } from './room-view.js'
+import { showerModel } from './shower-model.js'
+import { SHOWER_KEYS } from './shower-layout.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch, activate, walkControls) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -167,7 +169,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       return
     }
     actionButton.textContent = t(action.label)
-    actionButton.style.left = clamp((1 + center.x) * host.clientWidth / 2, 48, host.clientWidth - 48) + 'px'
+    const half=Math.min(host.clientWidth/2,Math.max(48,actionButton.offsetWidth/2+8))
+    actionButton.style.left = clamp((1 + center.x) * host.clientWidth / 2, half, host.clientWidth - half) + 'px'
     const bounds=panel?null:projectedBox(item)
     const bottom=bounds ? (1-bounds.minY)*host.clientHeight/2 : (1-center.y)*host.clientHeight/2+46
     actionButton.style.top = clamp(bottom+12,55,host.clientHeight-74)+'px'
@@ -481,6 +484,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       o.removeFromParent()
     }
   }
+  // Replace just the old single-leaf shower template with the two-track mesh.
+  templates.set('fixed-6',showerModel())
   function shellVisible() {
     renderer.shadowMap.needsUpdate = true
     if (cutShell) cutShell.visible = doc.kind === 'sample' && (mode !== 'inside' || !fullShell)
@@ -638,6 +643,26 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         })
     }
   }
+  const sliding=new Map()
+  let slideFrame=0
+  function animateSlides(now){
+    slideFrame=0
+    for(const [part,m] of sliding){
+      const progress=Math.max(0,Math.min(1,(now-m.time)/260)),ease=progress*progress*(3-2*progress)
+      part.position.lerpVectors(m.start,m.target,ease)
+      if(progress>=1)sliding.delete(part)
+    }
+    renderer.shadowMap.needsUpdate=true;paint()
+    if(sliding.size)slideFrame=requestAnimationFrame(animateSlides)
+  }
+  function moveShowerPart(part,target){
+    const previous=part.userData.slideTarget
+    if(!previous){part.position.copy(target);part.userData.slideTarget=target.toArray();return}
+    if(target.equals(V(...previous)))return
+    part.userData.slideTarget=target.toArray()
+    sliding.set(part,{start:part.position.clone(),target,time:performance.now()})
+    if(!slideFrame)slideFrame=requestAnimationFrame(animateSlides)
+  }
   function refreshItem(i) {
     const signature = JSON.stringify([i.asset || i.type, i.color, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.fixtureStyle])
     let o = nodes.get(i.id)
@@ -707,7 +732,9 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         const move=panelMotion(i,part.name,open)
         if(move){
           part.userData.closedPosition ||= part.position.toArray()
-          part.position.fromArray(part.userData.closedPosition).add(V(...move))
+          const target=V(...part.userData.closedPosition).add(V(...move))
+          if(SHOWER_KEYS.includes(part.name))moveShowerPart(part,target)
+          else part.position.copy(target)
         } else part.rotation.y=panelYaw(part.name,open)
       }
     })

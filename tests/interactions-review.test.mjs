@@ -4,6 +4,8 @@ import fs from 'node:fs'
 import {sample, fits, transform, attach, findSpace, doorBlocked, wallCollision, validDoc} from '../src/layout.js'
 import {doorPose, installedPose, isRoomDoor, doorSlab, roomDoorOpen} from '../src/room-doors.js'
 import {cabinetPanels,doorOpen,toggleCabinetDoor,panelMotion} from '../src/cabinet-doors.js'
+import {showerModel} from '../src/shower-model.js'
+import {SHOWER_LEFT,SHOWER_RIGHT} from '../src/shower-layout.js'
 import {interaction} from '../src/interactions.js'
 import {shiftGroup} from '../src/organize.js'
 import {stretchFace} from '../src/face-resize.js'
@@ -67,7 +69,7 @@ test('cabinet, fridge, washer, drawers, mirror and shower panels refer to indepe
   const g=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)))
   for(const i of d.items.filter(i=>cabinetPanels(i).length)){
     const node=g.nodes.find(n=>n.name===i.asset),panels=cabinetPanels(i)
-    const actual=new Set((node.children||[]).map(k=>g.nodes[k].name))
+    const actual=new Set(i.asset==='fixed-6'?showerModel().children.map(n=>n.name):(node.children||[]).map(k=>g.nodes[k].name))
     for(const p of panels)assert.ok(actual.has(p.key),p.key)
     const old=panels.map(p=>doorOpen(i,p.key));toggleCabinetDoor(i,panels[0].key)
     assert.equal(doorOpen(i,panels[0].key),!old[0])
@@ -76,7 +78,8 @@ test('cabinet, fridge, washer, drawers, mirror and shower panels refer to indepe
   assert.equal(cabinetPanels(get(d,'bath-mirror-cabinet')).length,1)
   assert.equal(cabinetPanels(get(d,'kitchen-fridge')).length,2)
   assert.deepEqual(panelMotion(get(d,'fixed-2'),'slide-drawer-0',true),[0,0,-.255])
-  assert.deepEqual(panelMotion(get(d,'fixed-6'),'slide-shower',false),[0,0,0])
+  assert.deepEqual(panelMotion(get(d,'fixed-6'),SHOWER_LEFT,false),[0,0,0])
+  assert.deepEqual(panelMotion(get(d,'fixed-6'),SHOWER_RIGHT,false),[0,0,0])
 })
 test('new furniture dimensions and heater location match the reference arrangement without overlaps',()=>{
   const d=base(),p=get(d,'living-piano'),pc=get(d,'living-pc'),monitor=get(d,'living-monitor'),input=get(d,'living-input'),sofa=get(d,'living-sofa')
@@ -96,7 +99,7 @@ test('v1.11 stock migration updates dimensions and new fixtures without overridi
   const bench=get(d,'living-bench');Object.assign(bench,{x:.202,z:.747,size:[.358,.668,.4395]})
   const desk=get(d,'living-pc');desk.color='#345678'
   upgradeGeometry(d,b)
-  assert.equal(d.geometryRevision,12);assert.equal(bench.size[1],get(b,'living-bench').size[1])
+  assert.equal(d.geometryRevision,13);assert.equal(bench.size[1],get(b,'living-bench').size[1])
   assert.equal(desk.color,'#345678');assert.ok(get(d,'hall-door-mirror'))
   d.items=d.items.filter(i=>i.id!=='living-trash-bin')
   const once=structuredClone(d);upgradeGeometry(d,b);assert.deepEqual(d,once)
