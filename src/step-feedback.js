@@ -25,7 +25,7 @@ export function signedNumber(n){
   const v=Math.round(n*10)/10
   return (v>0?'+':'')+String(v||0)
 }
-export const PULSE_MS=10
+export const PULSE_MS=18
 export const MIN_PULSE_INTERVAL=60
 
 // Only call accept after collision validation. Never queue haptics: if a
@@ -47,6 +47,11 @@ export function stepTracker(vibrate,interval=MIN_PULSE_INTERVAL){
     },
   }
 }
+export const ROTATION_PULSE_MS=22
+export function rotationPulse(vibrate,entered,enabled){
+  if(!entered||!enabled||typeof vibrate!=='function')return false
+  try{return vibrate(ROTATION_PULSE_MS)!==false}catch{return false}
+}
 export function canRequestHaptic(nav,coarse,pointerType){
-  return coarse&&pointerType==='touch'&&typeof nav?.vibrate==='function'
+  return pointerType==='touch'&&typeof nav?.vibrate==='function'
 }

@@ -22,7 +22,7 @@ test('readout shows signed actual centimetres and cells for all four grid sizes,
  assert.equal(f.axes[0].grids,null);assert.equal(signedNumber(f.axes[0].cm),'+1.2')
  assert.equal(signedNumber(f.axes[1].cm),'0')
 })
-test('each new accepted grid cell requests one 10ms pulse with no queue, same cell or rapid repeats do not',()=>{
+test('each new accepted grid cell requests one short pulse with no queue, same cell or rapid repeats do not',()=>{
  const calls=[],tracker=stepTracker(n=>{calls.push(n);return true})
  const accept=(dx,dz,ms,enabled=true)=>tracker.accept(stepReading(dx,dz,.02),ms,enabled)
  assert.equal(accept(0,0,0).changed,false)
@@ -35,9 +35,9 @@ test('each new accepted grid cell requests one 10ms pulse with no queue, same ce
  assert.equal(accept(.16,.04,400,false).requested,false)
  assert.deepEqual(calls,[PULSE_MS,PULSE_MS,PULSE_MS]);assert.equal(MIN_PULSE_INTERVAL,60)
 })
-test('haptic is optional and only on a coarse touch pointer with an available API; fallback counts update',()=>{
+test('haptic is optional and only on a touch pointer with an available API; fallback counts update',()=>{
  const nav={vibrate:()=>true}
- assert.ok(canRequestHaptic(nav,true,'touch'));assert.ok(!canRequestHaptic(nav,false,'touch'));assert.ok(!canRequestHaptic(nav,true,'mouse'));assert.ok(!canRequestHaptic({},true,'touch'))
+ assert.ok(canRequestHaptic(nav,true,'touch'));assert.ok(canRequestHaptic(nav,false,'touch'));assert.ok(!canRequestHaptic(nav,true,'mouse'));assert.ok(!canRequestHaptic({},true,'touch'))
  assert.equal(normalizePrecision({step:.02,axis:'auto'}).haptic,true);assert.equal(normalizePrecision({step:.02,axis:'auto',haptic:false}).haptic,false)
  const fallback=stepTracker(undefined)
  assert.deepEqual(fallback.accept(stepReading(.02,0,.02),100),{changed:true,requested:false})

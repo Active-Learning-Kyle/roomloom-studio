@@ -2,6 +2,8 @@
 import { surfaces, surface, surfacePlane, supportPoint } from './supports.js'
 import { isRoomDoor, doorSlab, roomDoorOpen, validDoorAttachment, installedPose, gatePapers } from './room-doors.js'
 import { wallObstacles } from './sample-walls.js'
+import {splitInputObjects} from './input-split.js'
+import {standardizeStockPlants} from './stock-standards.js'
 import { isShower, SHOWER_KEYS, showerSolids, showerPanelSolids, showerSlideOpen } from './shower-layout.js'
 export { surfaces, surface, surfacePlane } from './supports.js'
 export const TYPES = {
@@ -62,7 +64,7 @@ export function sample(data) {
   doc.lightRevision = 3
   doc.lightCenterRevision = 2
   doc.geometryRevision = 13
-  return doc
+  return standardizeStockPlants(splitInputObjects(doc))
 }
 
 export function roomLights(room, kind) {

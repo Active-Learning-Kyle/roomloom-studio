@@ -1,3 +1,5 @@
+import {splitInputObjects,legacyInputBase} from './input-split.js'
+import {standardizeStockPlants} from './stock-standards.js'
 import { updateFurnishings } from './furnishing-update.js'
 import { migrateCabinetStates } from './cabinet-doors.js'
 import { slideWall } from './wall-move.js'
@@ -243,11 +245,12 @@ function updateTelevision(doc, base) {
 }
 
 export function upgradeGeometry(doc, base) {
+  if(!doc.inputRevision)base=legacyInputBase(base)
   const cabinets = new Set(base.items.filter(i => i.cabinetDoors).map(i => i.id))
   for (const i of doc.items) {if (cabinets.has(i.asset)) i.cabinetDoors = true; migrateCabinetStates(i)}
   if (doc.kind !== 'sample') {
     if (!(doc.geometryRevision>=9) && doc.items.some(i=>oldTelevision[i.asset])) updateTelevision(doc,base)
-    return doc
+    return splitInputObjects(doc)
   }
   const historical = !(doc.geometryRevision>=5) ? televisionLegacyBase(base) : base
   if (!(doc.geometryRevision >= 3)) upgradeToRevisionThree(doc, historical)
@@ -301,5 +304,5 @@ export function upgradeGeometry(doc, base) {
     if(stock&&current)current.solids=structuredClone(stock.solids)
     doc.geometryRevision=13
   }
-  return alignSampleLights(doc)
+  return standardizeStockPlants(splitInputObjects(alignSampleLights(doc)))
 }

@@ -20,8 +20,11 @@ import { t } from './i18n.js'
 import { walkingStation, verticalFov } from './room-view.js'
 import { showerModel } from './shower-model.js'
 import { SHOWER_KEYS } from './shower-layout.js'
+import { tapIntent,angularDelta } from './gesture-intent.js'
+import { deskFanModel } from './desk-fan.js'
+import { splitInputTemplates,reviseWindowUnits,roomCurtainModel } from './stock-mesh-revisions.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
-export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch, activate, walkControls) {
+export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch, activate, walkControls, isSelected) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
   renderer.setSize(100, 100, false)
@@ -79,6 +82,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     focus = '',
     selection = '',
     selectedDoor = '',
+    activeInteraction='',activeInteractionPanel='',
     mark,
     night = false,
     measure = false,
@@ -155,14 +159,14 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   actionButton.type = 'button'
   actionButton.className = 'sceneAction'
   actionButton.hidden = true
-  actionButton.onclick = () => { if (selection) activate(selection,selectedDoor) }
+  actionButton.onclick = () => { if (activeInteraction) activate(activeInteraction,activeInteractionPanel) }
   host.append(tip, actionButton)
   function placeAction() {
-    const item = doc?.items.find(i => i.id === selection)
-    const action = interaction(item,selectedDoor), object = nodes.get(selection)
-    actionButton.hidden = !action || !object?.visible || measure || faces.enabled || isBatch?.()
+    const item = doc?.items.find(i => i.id === activeInteraction)
+    const action = interaction(item,activeInteractionPanel), object = nodes.get(activeInteraction)
+    actionButton.hidden = !action || !object?.visible || measure || faces.enabled
     if (actionButton.hidden) return
-    const panel=selectedDoor&&object.getObjectByName(selectedDoor)
+    const panel=activeInteractionPanel&&object.getObjectByName(activeInteractionPanel)
     const center = new T.Box3().setFromObject(panel||object).getCenter(V()).project(cam)
     if (center.z < -1 || center.z > 1 || Math.abs(center.x)>1 || Math.abs(center.y)>1) {
       actionButton.hidden = true
@@ -218,7 +222,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         x: e.clientX,
         y: e.clientY,
         r: Math.max(15, Math.hypot(e.clientX - cx, e.clientY - cy)),
-        a: Math.atan2(e.clientY - cy, e.clientX - cx),
+        a: Math.atan2(e.clientY - cy, e.clientX - cx),turn:0,
       }
       b.setPointerCapture(e.pointerId)
       onDrag('begin', i.id, e.pointerType)
@@ -240,7 +244,9 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
           )
         return
       }
-      const angle = (-(Math.atan2(e.clientY - cy, e.clientX - cx) - a) * 180) / Math.PI
+      const next=Math.atan2(e.clientY-cy,e.clientX-cx)
+      start.turn+=angularDelta(a,next);start.a=next
+      const angle=start.turn
       const factor = clamp(Math.hypot(e.clientX - cx, e.clientY - cy) / r, 0.15, 5)
       onDrag(action, id, action === 'rotate' ? angle : factor)
     }
@@ -254,6 +260,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       start=null
       if (hadStart) onDrag('cancel')
     }
+  }
+  function rotationGuide(held,entered){
+    const b=grips[0];b.classList.toggle('quarterSnap',held)
+    if(entered){b.classList.remove('quarterPulse');void b.offsetWidth;b.classList.add('quarterPulse')}
+    if(!held)b.classList.remove('quarterPulse')
   }
   function projectedBox(item) {
     item=installedPose(doc,item)
@@ -281,7 +292,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     const w=host.clientWidth,h=host.clientHeight
     const compact=matchMedia('(pointer:coarse),(max-width:820px)').matches
-    const step=compact?45:37
+    const step=compact?(w>h?39:45):37
     const x=clamp((1+bounds.maxX)*w/2+16,26,w-26)
     grips[0].hidden=i.mount==='wall'
     grips[2].hidden=!faces.available()
@@ -297,8 +308,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       if(bar?.getClientRects().length)maxEnd=Math.min(maxEnd,bar.getBoundingClientRect().top-stage.top-24)
     }
     const y=clamp((1-bounds.maxY)*h/2,minY,Math.max(minY,maxEnd-step*(visible.length-1)))
+    const roomForStack=maxEnd-minY>=step*(visible.length-1)
     visible.forEach((button,k)=>{
-      button.style.left=x+'px';button.style.top=y+k*step+'px'
+      button.style.left=(roomForStack?x:clamp(x-step*(visible.length-1)/2,26,Math.max(26,w-26-step*(visible.length-1)))+k*step)+'px'
+      button.style.top=(roomForStack?y+k*step:clamp((1-bounds.maxY)*h/2,minY,Math.max(minY,maxEnd)))+'px'
     })
   }
 
@@ -477,6 +490,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       cutShell = prep(o)
       shells.add(o)
     } else if (o.name === 'architecture') {
+      reviseWindowUnits(o)
       cutWalls = prep(o)
       shells.add(o)
     } else {
@@ -486,6 +500,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }
   // Replace just the old single-leaf shower template with the two-track mesh.
   templates.set('fixed-6',showerModel())
+  templates.set('bed-fan',deskFanModel())
+  splitInputTemplates(templates)
   function shellVisible() {
     renderer.shadowMap.needsUpdate = true
     if (cutShell) cutShell.visible = doc.kind === 'sample' && (mode !== 'inside' || !fullShell)
@@ -633,7 +649,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if (doc.kind === 'sample' && !loadFull) {
       loadFull = load('walls.glb')
         .then((root) => {
-          fullShell = prep(root.children.find((o) => o.name === 'shell'))
+          const shell=root.children.find(o=>o.name==='shell');reviseWindowUnits(shell);fullShell=prep(shell)
           shells.add(fullShell)
           shellVisible()
           paint()
@@ -673,7 +689,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     if (!o) {
       const source = templates.get(i.asset)
-      if (source && i.type !== 'plant') {
+      if(i.curtain&&['bed-curtain','closet-curtain'].includes(i.asset)){o=roomCurtainModel(i)}
+      else if (source && i.type !== 'plant') {
         o = source.clone(true)
         o.traverse((m) => {
           if (m.isMesh) {
@@ -703,7 +720,9 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     o.position.set(posed.x, posed.y + (lifts.get(i.id) || 0), posed.z)
     o.rotation.y = (posed.angle * Math.PI) / 180
     o.scale.set(i.size[0] / w, i.size[2] / h, i.size[1] / d)
-    if (i.curtain) {
+    if (i.curtain&&['bed-curtain','closet-curtain'].includes(i.asset)){
+      o.scale.set(1,1,1);o.getObjectByName('curtain-open').visible=!!i.open;o.getObjectByName('curtain-closed').visible=!i.open
+    } else if (i.curtain) {
       const isLiving = i.asset === 'living-curtain'
       const width = i.open
         ? isLiving
@@ -1086,7 +1105,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const item = doc.items.find(i => i.id === hit.id)
     const action = interaction(item,hit.panel)
     let message = item && (action || !item.fixed) ? t(item.name) + ' · ' +
-      t(hit.id===selection && !item.fixed ? '拖动移动' : '点击选择') : ''
+      t(isSelected?.(hit.id) && !item.fixed ? '拖动移动' : item.fixed?'单击互动':action?'单击互动 · 双击编辑':'双击编辑') : ''
     if(hit.panel)message=t(cabinetPanel(item,hit.panel).label)+' · '+t(action.label)
     if (hit.face) {
       const i = doc.items.find(i => i.id === selection)
@@ -1126,7 +1145,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const id = face ? selection : objectId
     const item=doc.items.find(i=>i.id===id)
     const compact=matchMedia('(pointer:coarse),(max-width:820px)').matches
-    const selectedMovable=item&&!item.fixed&&selection===id
+    const selectedMovable=item&&!item.fixed&&isSelected?.(id)
     const leftZone=mode==='inside'&&e.pointerType==='touch'&&compact&&!locked&&
       inMovementRegion(bounds,e.clientX,e.clientY)
     if(leftZone&&!measure&&!faces.enabled&&!isBatch?.()){
@@ -1174,12 +1193,13 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     if(press.concurrentWalk)return // a second thumb only looks, never edits furniture
     const i = doc.items.find((i) => i.id === id)
-    if (!i || i.fixed || isBatch?.()) return
-    if (locked || selection!==id || faces.enabled) return
-    // First tap selects; the next pointer gesture moves the selected object's body.
+    if (!i || i.fixed) return
+    if (locked || !isSelected?.(id) || faces.enabled) return
+    // Editing selection is explicit; any member of a multi-selection moves the group.
+    press.batch=!!isBatch?.()
     const p = point(e, i.y+(lifts.get(i.id)||0))
     press.obj = i
-    press.wall=wallGrab(e,i)
+    press.wall=press.batch?null:wallGrab(e,i)
     const posed=installedPose(doc,i)
     press.dx = p ? posed.x - p.x : 0
     press.dz = p ? posed.z - p.z : 0
@@ -1218,7 +1238,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if(press.face){e.stopImmediatePropagation();return}
     if (press.moved && press.obj && !press.drag) {
       press.drag = true
-      if (selection !== press.id) onPick(press.id)
+      lastTap=null
       onDrag('begin', press.id, e.pointerType)
     }
     if (mode === 'inside' && document.pointerLockElement === cv) return
@@ -1229,6 +1249,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if (!press.drag || !press.moved) return
     e.stopImmediatePropagation()
     const i = press.obj
+    if(press.batch){const p=point(e,i.y+(lifts.get(i.id)||0));if(p)onDrag('group',i.id,p.x+press.dx,p.z+press.dz);return}
     if(press.wall){moveWall(e,press.wall,i.id);return}
     let p = point(e, i.mount === 'ceiling' ? i.y : 0)
     const hs = objects(e)
@@ -1255,15 +1276,19 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       if (p) onDrag('move', i.id, p.x + press.dx, p.z + press.dz, null)
     }
   }
+  let lastTap=null
+  function sceneTap(id,panel,e){
+    const result=tapIntent(lastTap,id,panel,e.clientX,e.clientY,e.timeStamp);lastTap=result.next
+    onPick(id,result.intent,panel)
+  }
   function finishFloating(e,tap=false){
     if(floatingPress?.pid!==e.pointerId)return false
     const gesture=floatingPress;floatingPress=null
     walkControls.endTouch(e)
     if(tap&&!gesture.moved&&!gesture.concurrent){
       if(gesture.id){
-        const repeatDoor=gesture.id===selection&&(!!gesture.panel&&gesture.panel===selectedDoor||isRoomDoor(doc.items.find(i=>i.id===gesture.id)))
-        onPick(gesture.id,repeatDoor,gesture.panel)
-      } else faces.setEnabled(false)
+        sceneTap(gesture.id,gesture.panel,e)
+      } else {lastTap=null;faces.setEnabled(false);onPick('','dismiss')}
     }
     e.stopImmediatePropagation();return true
   }
@@ -1297,10 +1322,9 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       }
     } else if (!press.moved && press.face) faces.choose(press.face)
     else if(!press.moved&&!press.concurrentWalk&&press.id){
-      const repeatDoor=press.id===selection&&(!!press.panel&&press.panel===selectedDoor||isRoomDoor(doc.items.find(i=>i.id===press.id)))
-      onPick(press.id,repeatDoor||(document.pointerLockElement===cv&&press.id===selection),press.panel)
+      sceneTap(press.id,press.panel,e)
     }
-    else if (!press.moved) faces.setEnabled(false)
+    else if (!press.moved) {lastTap=null;faces.setEnabled(false);onPick('','dismiss')}
     cancel(false)
   }
   cv.addEventListener('pointerdown', down, true)
@@ -1333,7 +1357,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     setMode,
     highlight,
     highlightGroup,
-    reject, clearRejected, precisionGuide, clearPrecisionGuide, precisionReadout,
+    reject, clearRejected, precisionGuide, clearPrecisionGuide, precisionReadout, rotationGuide,
+    setInteraction(id,panel){activeInteraction=id;activeInteractionPanel=panel;paint()},
     exitStretch() { if(!faces.enabled)return false;faces.setEnabled(false);return true },
     rotatePlan() { if(mode==='plan'){planTurn=!planTurn;fit(focus)} },
     setLayers(options) {

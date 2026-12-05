@@ -8,7 +8,7 @@ export function category(i) {
       'kitchen-washer',
       'kitchen-fridge',
       'living-device',
-      'living-tv-screen', 'living-monitor', 'living-input', 'closet-input', 'closet-tower', 'bath-heater',
+      'living-tv-screen', 'living-monitor', 'living-input', 'closet-input', 'living-mouse','closet-mouse', 'closet-tower', 'bath-heater',
       'living-piano',
       'bed-fan',
       'closet-monitor',

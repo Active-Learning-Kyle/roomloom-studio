@@ -1179,7 +1179,7 @@ body.uiCustomized .uiLayoutRecovery{display:block}
    scene tooltip coordinates only when a user explicitly sets a fixed anchor. */
 :is(#stage,#walk,#walkHud,main) > [data-ui-position]:not(#browser,#inspector,#editorRail,#walkNav),
 #walkHud > :is(#itemTray,#walkMenu)[data-ui-position],
-body[data-ui-profile=mobile] #browser[data-ui-position]{
+body:is([data-ui-profile=mobile],[data-ui-profile=landscape]) #browser[data-ui-position]{
   --ui-left:auto;--ui-right:auto;--ui-top:auto;--ui-bottom:auto;--ui-tx:0%;--ui-ty:0%;
   position:absolute;left:var(--ui-left)!important;right:var(--ui-right)!important;
   top:var(--ui-top)!important;bottom:var(--ui-bottom)!important;
@@ -1227,3 +1227,62 @@ body[data-ui-profile=mobile] #browser[data-ui-position]{
 
 /* The direct interaction label must remain readable near the edge of a phone. */
 .sceneAction{white-space:nowrap;max-width:calc(100% - 24px)}
+
+.sceneHandles button.quarterSnap{background:#285b46;border:2px solid #fff;box-shadow:0 0 0 3px #8fc795b8}
+.sceneHandles button.quarterPulse{animation:quarterPulse .25s ease-out}
+@keyframes quarterPulse{0%{box-shadow:0 0 0 0 #b4e6b5dd}100%{box-shadow:0 0 0 13px #b4e6b500}}
+@media (prefers-reduced-motion:reduce){.sceneHandles button.quarterPulse{animation:none}}
+@media (pointer:coarse),(max-width:820px){
+  #walkNav .glassPill{min-width:0}
+  #walkRoom b{max-width:20vw}
+  #selectionBar:not([hidden]) b{min-width:0;max-width:48vw}
+  #selectionBar:not([hidden]) button{flex:none}
+  #draftBar:not([hidden]){max-width:calc(100% - 20px);min-width:0}
+  #draftBar .draftDiscard{white-space:nowrap}
+  #draftBar #draftStatus{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  dialog{max-height:calc(100dvh - 22px)}
+}
+@media (orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:820px){
+  body.hasEditActions #precisionControl:not([data-ui-position]){top:calc(max(12px,env(safe-area-inset-top)) + 104px)}
+  body.hasEditActions #precisionFeedback:not([data-ui-position]){top:calc(max(12px,env(safe-area-inset-top)) + 146px)}
+}
+@media (orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:820px){
+  #walkNav:not([data-ui-position]){top:max(8px,env(safe-area-inset-top))}
+  #walkNav .glassPill,#compactTools button{height:40px}
+  #walkNav #compactTools button{width:40px}
+  #browser:not([data-ui-position]){top:calc(max(8px,env(safe-area-inset-top)) + 46px);max-height:calc(100% - 60px)}
+  #itemTray:not([data-ui-position]),#walkMenu:not([data-ui-position]){top:calc(max(8px,env(safe-area-inset-top)) + 46px);max-height:calc(100% - 62px);overflow:auto}
+  #inspector,.walking #inspector,body.sheetTall #inspector{
+    top:calc(max(8px,env(safe-area-inset-top)) + 47px)!important;bottom:max(8px,env(safe-area-inset-bottom))!important;
+    right:max(8px,env(safe-area-inset-right));left:auto;width:min(320px,43%);height:auto;max-height:none!important;
+    transform:none!important;padding:0 10px 8px
+  }
+  #inspector[data-ui-position=left]{left:max(8px,env(safe-area-inset-left));right:auto}
+  #inspector[data-ui-position=right]{right:max(8px,env(safe-area-inset-right));left:auto}
+  .sheetGrip,.sheetButtons button:first-child{display:none}
+  .sheetControls{padding:6px 0 3px}
+  .sheetButtons button{min-height:28px}
+  #inspector .editButtonRow button{min-height:34px;font-size:13px;padding:5px}
+  #inspector #inspectorFields{scrollbar-width:thin}
+  #draftBar:not([data-ui-position]){top:calc(max(8px,env(safe-area-inset-top)) + 46px)}
+  #precisionControl:not([data-ui-position]){top:calc(max(8px,env(safe-area-inset-top)) + 46px)}
+  #precisionFeedback:not([data-ui-position]){top:calc(max(8px,env(safe-area-inset-top)) + 89px)}
+  #precisionControl .precisionOptions{max-height:calc(100dvh - 120px);overflow:auto}
+  .walking #selectionBar:not([data-ui-position]){bottom:max(69px,calc(env(safe-area-inset-bottom) + 65px))}
+  #stancePad:not([data-ui-position]){bottom:max(11px,env(safe-area-inset-bottom))}
+  #moveHint:not([data-ui-position]){bottom:max(12px,env(safe-area-inset-bottom))}
+  #toast:not([data-ui-position]){max-width:45%;bottom:66px}
+  body.detailsOpen #inspector:not([hidden])~#toast:not([data-ui-position]){bottom:12px;top:auto;max-width:45%}
+  .layoutEditorList{max-height:30dvh}
+  .layoutEditorMap{grid-auto-rows:minmax(30px,auto)}
+}
+
+/* While the touch property panel is open, controls remain in the unobscured
+   half of the scene instead of hiding behind (or bleeding through) the sheet. */
+@media (pointer:coarse),(max-width:820px){
+  body.detailsOpen .sceneHandles,body.detailsOpen .sceneAction,body.detailsOpen .stretchStatus{visibility:hidden}
+}
+@media (orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:820px){
+  body.detailsOpen #toolbar:not([data-ui-position]){left:max(12px,env(safe-area-inset-left));right:auto;transform:none;max-width:calc(57% - 24px);flex-wrap:wrap;justify-content:center}
+  body.detailsOpen:has(#inspector[data-ui-position=left]) #toolbar:not([data-ui-position]){right:max(12px,env(safe-area-inset-right));left:auto}
+}

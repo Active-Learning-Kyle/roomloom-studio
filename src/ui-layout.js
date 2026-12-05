@@ -31,14 +31,14 @@ export const PANEL_SPECS = [
   ['action','物品交互按钮','.sceneAction',ANCHORS,ANCHORS],
   ['toast','通知与碰撞提示','#toast',ANCHORS,ANCHORS],
 ]
-const profiles = ['desktop','mobile']
+const profiles = ['desktop','mobile','landscape']
 const pointNames = {tl:'左上',tc:'上方居中',tr:'右上',ml:'左中',mc:'居中',mr:'右中',bl:'左下',bc:'下方居中',br:'右下',left:'左侧',center:'居中',right:'右侧'}
 export function layoutOptions(key,profile) {
   const spec=PANEL_SPECS.find(s=>s[0]===key)
-  return spec?.[profile==='mobile'?4:3] || []
+  return profile==='landscape'&&key==='inspector'?sides:spec?.[profile==='desktop'?3:4] || []
 }
 export function normalizeLayout(raw) {
-  const result={desktop:{},mobile:{}}
+  const result={desktop:{},mobile:{},landscape:{}}
   for (const profile of profiles) for (const [key] of PANEL_SPECS) {
     const value=raw?.[profile]?.[key]
     if(layoutOptions(key,profile).includes(value))result[profile][key]=value
@@ -56,7 +56,8 @@ export function uiLayout(media, {open, close, stop}) {
   let saved
   try{saved=normalizeLayout(JSON.parse(localStorage.getItem(UI_LAYOUT_KEY)))}catch{saved=normalizeLayout(null)}
   let draft=null
-  const current=()=>media.matches?'mobile':'desktop'
+  const orientation=matchMedia('(orientation: landscape)')
+  const current=()=>media.matches?(orientation.matches?'landscape':'mobile'):'desktop'
   function apply() {
     const profile=current(),prefs=(draft||saved)[profile]
     for(const [key,,selector] of PANEL_SPECS) {
@@ -70,6 +71,7 @@ export function uiLayout(media, {open, close, stop}) {
     document.body.classList.toggle('uiCustomized',Object.keys(prefs).length>0)
   }
   media.addEventListener('change',apply)
+  orientation.addEventListener('change',apply)
   // Scene tooltip/action nodes are created when the renderer loads.
   const observer=new MutationObserver(records=>{
     if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&n.matches?.('.sceneTip,.sceneAction,.stretchStatus'))))apply()
@@ -93,14 +95,14 @@ export function uiLayout(media, {open, close, stop}) {
     draft=normalizeLayout(saved)
     let profile=current(),selected=''
     const root=make('div',null,'layoutEditor')
-    const note=make('p','选择面板，再选择位置。电脑与手机分别保存；提示默认跟随物品。','hint')
+    const note=make('p','选择面板，再选择位置。电脑、手机竖屏与横屏分别保存。','hint')
     const tabs=make('div',null,'layoutEditorTabs')
     const list=make('div',null,'layoutEditorList'),map=make('div',null,'layoutEditorMap')
     const status=make('p',null,'layoutEditorStatus');status.setAttribute('role','status')
     const panelTitle=make('h3')
     function render(){
       tabs.replaceChildren(...profiles.map(p=>{
-        const b=btn(p==='desktop'?'电脑':'手机',()=>{profile=p;selected='';render()})
+        const b=btn(p==='desktop'?'电脑':p==='mobile'?'手机竖屏':'手机横屏',()=>{profile=p;selected='';render()})
         b.setAttribute('aria-pressed',String(p===profile));return b
       }))
       const specs=PANEL_SPECS.filter(s=>layoutOptions(s[0],profile).length)

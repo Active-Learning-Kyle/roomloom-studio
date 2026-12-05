@@ -85,7 +85,7 @@ test('new furniture dimensions and heater location match the reference arrangeme
   const d=base(),p=get(d,'living-piano'),pc=get(d,'living-pc'),monitor=get(d,'living-monitor'),input=get(d,'living-input'),sofa=get(d,'living-sofa')
   assert.ok(p.size[1]>1.29&&pc.size[1]>.64&&pc.size[2]>.6985)
   near(p.z+p.size[1]/2,pc.z-pc.size[1]/2);near(pc.z+pc.size[1]/2,sofa.z-sofa.size[1]/2)
-  near(monitor.z,pc.z);near(input.z,pc.z)
+  near(monitor.z,pc.z);const mouse=get(d,'living-mouse');near((input.z-input.size[1]/2+mouse.z+mouse.size[1]/2)/2,pc.z,.0002)
   const vanity=get(d,'bed-desk'),bed=get(d,'bed-bed')
   assert.ok(vanity.size[1]>.337&&bed.size[1]<1.928)
   near(bed.z-bed.size[1]/2,vanity.z+vanity.size[1]/2,.004)

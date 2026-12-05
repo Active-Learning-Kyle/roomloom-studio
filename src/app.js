@@ -4,7 +4,7 @@ import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { interaction } from './interactions.js'
 import { cabinetPanels, cabinetPanel, cabinetAction, doorOpen, toggleCabinetDoor } from './cabinet-doors.js'
-import { measureDrag, stepTracker, canRequestHaptic } from './step-feedback.js'
+import { measureDrag, stepTracker, canRequestHaptic, rotationPulse } from './step-feedback.js'
 import { DEFAULT_PRECISION, normalizePrecision, precisionMotion } from './precision.js'
 import { slideWall, wallDragFrame } from './wall-move.js'
 import { stretchFace, faceNormal } from './face-resize.js'
@@ -33,6 +33,7 @@ import {
 } from './layout.js'
 import { photoDialog } from './photo-dialog.js'
 import { uiLayout } from './ui-layout.js'
+import { toggleEditSelection,initialRotation,rotationDetent } from './gesture-intent.js'
 const $ = (s) => document.querySelector(s),
   el = (tag, txt) => {
     const e = document.createElement(tag)
@@ -85,6 +86,7 @@ let base,
   current,
   selected = '',
   selectedDoor = '',
+  interactionId = '', interactionDoor = '',
   room = '',
   mode = 'orbit',
   night = false,
@@ -259,6 +261,7 @@ function swap(list, other) {
 for(const id of ['historyBack','editUndo','draftUndo'])$('#'+id).onclick=()=>swap(past,future)
 for(const id of ['historyNext','editRedo','draftRedo'])$('#'+id).onclick=()=>swap(future,past)
 function newPlan(d) {
+  clearInteraction()
   const before = doc, context = checkpoint()
   current = uid()
   doc = upgradeGeometry(upgradeLights(clone(d)), base)
@@ -272,6 +275,7 @@ function newPlan(d) {
   scene.fit('')
 }
 function chooseRoom(id) {
+  clearInteraction()
   stopWalking()
   bulk = null
   filter = ''
@@ -285,7 +289,8 @@ function chooseRoom(id) {
 function selectionIds() {
   return bulk || new Set(selected ? [selected] : [])
 }
-function setChecked(ids) {
+function setChecked(ids,clear=true) {
+  if(clear)clearInteraction()
   bulk = ids.size > 1 ? ids : null
   selected = ids.size === 1 ? [...ids][0] : ''
 }
@@ -318,6 +323,36 @@ function selectionCheck(name, ids, chosen, controlId) {
 function selectionText(count) {
   return language() === 'en' ? count + ' selected' : '已选择 ' + count + ' 件'
 }
+function clearInteraction(){interactionId=interactionDoor=''}
+function scenePick(id,intent,panel){
+  if(!id){clearInteraction();refresh();return}
+  const item=doc.items.find(o=>o.id===id&&!o.stored)
+  if(!item||(item.fixed&&!interaction(item)))return
+  const door=cabinetPanel(item,panel)?.key||''
+  if(intent==='interact'){
+    interactionId=id;interactionDoor=door;refresh();return
+  }
+  clearInteraction()
+  if(item.fixed){
+    // Fixed fixtures have action controls, not furniture transforms.
+    if(!selectionIds().size){selected=id;selectedDoor=door;refresh();if(compactLayout.matches)document.body.classList.add('detailsOpen')}
+    else {interactionId=id;interactionDoor=door;refresh()}
+    return
+  }
+  const ids=new Set([...selectionIds()].filter(k=>!doc.items.find(o=>o.id===k)?.fixed))
+  setChecked(toggleEditSelection(ids,id))
+  selectedDoor=selected===id?door:''
+  refresh()
+}
+function activateInteraction(id,panel){
+  const i=doc.items.find(o=>o.id===id&&!o.stored)
+  if(!i)return
+  const key=cabinetPanel(i,panel)?.key||'',action=interaction(i,key)?.key
+  if(!action)return
+  const err=isRoomDoor(i)?doorBlocked(doc,i):action==='doorStates'?showerPanelBlocked(doc,i,key):''
+  if(err){say(err,false,true);return}
+  change(()=>{if(action==='doorStates')toggleCabinetDoor(i,key);else i[action]=!i[action]})
+}
 function pick(id,toggle=false,panel) {
   const i=doc.items.find(o=>o.id===id)
   if(!i||(i.fixed&&!interaction(i)))return
@@ -338,6 +373,7 @@ function pick(id,toggle=false,panel) {
     chooseItems([id], !bulk.has(id))
     return
   }
+  clearInteraction()
   selected = id
   shell.closeRooms()
   refresh()
@@ -345,8 +381,9 @@ function pick(id,toggle=false,panel) {
 function refresh() {
   if (!scene) return
   if (bulk)
-    setChecked(new Set([...bulk].filter((id) => doc.items.some((i) => i.id === id && !i.stored))))
+    setChecked(new Set([...bulk].filter((id) => doc.items.some((i) => i.id === id && !i.stored))),false)
   if (!doc.items.some((i) => i.id === selected && !i.stored)) selected = ''
+  if (!doc.items.some(i=>i.id===interactionId&&!i.stored))clearInteraction()
   if (night !== !!doc.night) {
     night = !!doc.night
     scene.lighting(night)
@@ -362,8 +399,8 @@ function refresh() {
       mode === 'inside'
         ? 'WASD 移动 · 鼠标拖动环视'
         : matchMedia('(pointer:coarse)').matches
-          ? '轻点选择，再拖动移动'
-          : '拖动物品移动 · 拖动空白处旋转'
+          ? '双击选择，再拖动移动'
+          : '双击选择 · 拖动已选物体或空白处'
     )
   $('#roomBadge span').textContent = t(room ? getRoom(room).name : '全屋')
   const rn = $('#rooms')
@@ -423,6 +460,7 @@ function refresh() {
   selectedDoor=cabinetPanel(doc.items.find(i=>i.id===selected),selectedDoor)?.key||''
   scene.sync(doc, base.items)
   scene.highlight(selected,selectedDoor)
+  scene.setInteraction(interactionId,interactionDoor)
   scene.highlightGroup(bulk || [])
   if (bulk) batchPanel()
   else inspect()
@@ -431,6 +469,7 @@ function refresh() {
     room: (room || mode === 'inside') ? here.name : '全屋',
     items: room || mode !== 'inside' ? all : all.filter(i => i.room === here.id),
     selected: doc.items.find(i => i.id === selected), selectedDoor,
+    interactionItem:doc.items.find(i=>i.id===interactionId),interactionDoor,
     count: chosen.size, selectionKey: [...chosen].join(','),
   })
 }
@@ -500,7 +539,7 @@ function batchPanel() {
         'closemini'
       )
     ),
-    hint('勾选清单右侧可增减物品。')
+    hint('双击物体或勾选清单可增减选择；拖动任意已选物体即可整组移动。')
   )
   if (!group.length) return
   const dx = input('number', 0),
@@ -885,17 +924,17 @@ function precisionText(){
 }
 function renderPrecision(){
   const control=$('#precisionControl'),i=doc?.items.find(o=>o.id===selected&&!o.stored)
-  control.hidden=!i||i.fixed||!!bulk
+  control.hidden=!(bulk?.size||i&&!i.fixed)
   if(control.hidden)control.open=false
   $('#precisionBadge').textContent=precisionText()
   $('#snapStep').value=String(precision.step)
   $('#snapAxis').value=precision.axis
   $('#snapHaptic').checked=precision.haptic
   $('#hapticStatus').textContent=t(!precision.haptic?'震动已关闭；保留视觉反馈':
-    !matchMedia('(pointer:coarse)').matches?'电脑仅显示视觉反馈':
+    !(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)?'电脑仅显示视觉反馈':
     typeof navigator.vibrate!=='function'?'此浏览器不支持震动；仅视觉反馈':
-    !precision.step?'自由移动时仅显示厘米数':
-    '设备支持震动 API 时，合法网格步进会轻震')
+    !precision.step?'自由移动不震动；直角吸附仍会轻震':
+    '合法网格步进和直角吸附会轻震（设备支持时）')
 }
 function changePrecision(){
   precision=normalizePrecision({step:Number($('#snapStep').value),axis:$('#snapAxis').value,haptic:$('#snapHaptic').checked})
@@ -918,15 +957,19 @@ function dragging(phase, id, x, z, targetId, faceId) {
   if (phase === 'begin') {
     scene.clearRejected()
     scene.clearPrecisionGuide()
+    scene.rotationGuide(false,false)
+    clearInteraction();scene.setInteraction('','')
     drag = { before: clone(doc), context: checkpoint(), id, changed: false, precision:{...precision}, axis:null,
       haptic:canRequestHaptic(navigator,matchMedia('(pointer:coarse)').matches,x)&&precision.haptic,
-      steps:stepTracker(typeof navigator.vibrate==='function'?(n)=>navigator.vibrate(n):undefined) }
+      steps:stepTracker(typeof navigator.vibrate==='function'?(n)=>navigator.vibrate(n):undefined),
+      rotation:initialRotation(doc.items.find(o=>o.id===id)?.angle||0),group:bulk?new Set(bulk):null }
     return
   }
   if (!drag) return
   if (phase === 'cancel') {
     scene.clearRejected()
     scene.clearPrecisionGuide()
+    scene.rotationGuide(false,false)
     doc = drag.before
     drag = null
     refresh()
@@ -935,6 +978,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   if (phase === 'end') {
     scene.clearRejected()
     scene.clearPrecisionGuide()
+    scene.rotationGuide(false,false)
     const d = drag
     drag = null
     if (d.changed) record(d.before, d.context)
@@ -943,8 +987,8 @@ function dragging(phase, id, x, z, targetId, faceId) {
   const src = drag.before.items.find((o) => o.id === id),
     target = doc.items.find((i) => i.id === targetId),
     m = target && mounts(src.type).includes('top') ? 'top' : (src.mount==='wall'&&mounts(src.type).includes('wall')?'wall':mounts(src.type)[0])
-  let o,assist
-  if(phase==='move'||phase==='wall'){
+  let o,assist,snap
+  if(phase==='move'||phase==='wall'||phase==='group'){
     const dx=phase==='wall'?x:x-src.x,dz=phase==='wall'?z:z-src.z
     // When transferring to a different support, permit diagonal alignment to it.
     const config=phase==='move'&&target&&target.id!==src.parent&&drag.precision.axis==='auto'?{...drag.precision,axis:'off'}:drag.precision
@@ -953,7 +997,14 @@ function dragging(phase, id, x, z, targetId, faceId) {
     x=phase==='wall'?assist.dx:src.x+assist.dx
     z=phase==='wall'?assist.dz:src.z+assist.dz
   }
-  if (phase === 'rotate') o = { ...src, angle: Math.round((src.angle + x) / 5) * 5 }
+  if(phase==='group'&&drag.group){
+    const dx=x-src.x,dz=z-src.z,moved=shiftGroup(drag.before,drag.group,dx,dz)
+    const accepted=doc.items.find(i=>i.id===id)
+    const reportGroup=(item,blocked)=>{const reading=measureDrag(drag.before,src,item,false,assist.step);const f=blocked?{changed:false}:drag.steps.accept(reading,performance.now(),drag.haptic);scene.precisionGuide(src,item,assist,false);scene.precisionReadout(reading,assist,false,blocked,f.changed)}
+    if(!Array.isArray(moved)){scene.reject(members(drag.before,drag.group).map(i=>({...i,x:i.x+dx,z:i.z+dz})));reportGroup(accepted,true);say(moved,false,true);return}
+    scene.clearRejected();doc={...clone(drag.before),items:moved};drag.changed=true;scene.sync(doc,base.items);scene.highlightGroup(drag.group);reportGroup(doc.items.find(i=>i.id===id),false);return
+  }
+  if (phase === 'rotate') {snap=rotationDetent(src.angle+x,drag.rotation);o={...src,angle:snap.angle}}
   else if (phase === 'scale') {
     o = { ...src, size: src.size.map((v) => v * x) }
     if (o.mount === 'ceiling') o.y = getRoom(o.room).height - o.size[2]
@@ -972,6 +1023,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   if (!result) return
   if (!Array.isArray(result)) {
     scene.reject(o)
+    if(snap)scene.rotationGuide(false,false)
     report(doc.items.find(i=>i.id===id),true)
     say(result,false,true)
     return
@@ -996,6 +1048,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   drag.changed = true
   scene.sync(doc, base.items)
   scene.highlight(id)
+  if(snap){drag.rotation=snap;scene.rotationGuide(snap.lock!==null,snap.entered);rotationPulse(typeof navigator.vibrate==='function'?n=>navigator.vibrate(n):undefined,snap.entered,drag.haptic)}
   report(doc.items.find(i=>i.id===id),false)
   if (target && m === 'top')
     say(t('放到') + t(target.name) + ' · ' + tLabel(target, surfacePlane(target, faceId)))
@@ -1216,11 +1269,12 @@ const hud = walkHud({
   rooms: () => shell.toggleRooms(), list: () => shell.showList(),
   closeRooms: () => shell.closeRooms(),
   select(id) { bulk = null; pick(id) },
-  clear() { selected = ''; bulk = null; refresh() },
+  clear() { selected = ''; bulk = null; clearInteraction(); refresh() },
+  editInteraction(){if(interactionId){const id=interactionId,panel=interactionDoor;clearInteraction();bulk=null;pick(id,false,panel)}},
   quickAction(id) {
     const i=doc.items.find(o=>o.id===id)
     if (!i) return
-    if (interaction(i)) pick(id,true,selectedDoor)
+    if (interaction(i)) activateInteraction(id,id===interactionId?interactionDoor:selectedDoor)
     else change(()=>{const hidden=!i.hidden;for(const o of family(doc,id)) o.hidden=hidden})
   },
   menu: () => [
@@ -1307,6 +1361,7 @@ window.addEventListener('keydown', (e) => {
     stopWalking()
     shell.closeRooms()
     selected = ''
+    clearInteraction()
     refresh()
   }
 })
@@ -1561,7 +1616,7 @@ async function start() {
   upgradeGeometry(upgradeLights(doc), base)
   scene = await view(
     $('#stage'),
-    pick,
+    scenePick,
     dragging,
     (pts) =>
       say(
@@ -1572,13 +1627,15 @@ async function start() {
     asset,
     (id) => {
       room = id
+      clearInteraction()
       filter = ''
       bulk = null
       refresh()
     },
     () => !!bulk,
-    (id,panel) => pick(id,true,panel),
-    stopWalking
+    activateInteraction,
+    stopWalking,
+    id=>selectionIds().has(id)
   )
   save()
   refresh()

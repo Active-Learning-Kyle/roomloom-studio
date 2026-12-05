@@ -94,8 +94,8 @@ export function walkHud(actions) {
   byId('trayAdd').onclick = () => { trayOpen(false); actions.add() }
   options.onclick = () => menuOpen(menu.hidden)
   byId('walkRoom').onclick = () => { trayOpen(false); menuOpen(false); actions.rooms() }
-  byId('showDetails').onclick = () => { document.body.classList.add('detailsOpen'); actions.stop() }
-  let quickId
+  byId('showDetails').onclick = () => { if(!editCount)actions.editInteraction?.();document.body.classList.add('detailsOpen'); actions.stop() }
+  let quickId,editCount=0
   byId('quickAction').onclick = () => actions.quickAction(quickId)
   byId('clearPick').onclick = actions.clear
   document.addEventListener('pointerdown', e => {
@@ -105,13 +105,14 @@ export function walkHud(actions) {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { trayOpen(false); menuOpen(false) }
   })
-  function render({room, items, selected, selectedDoor, count, selectionKey}) {
+  function render({room, items, selected, selectedDoor, count, selectionKey,interactionItem,interactionDoor}) {
     hud.hidden = !compactLayout.matches
     full.sync()
     byId('walkRoom').querySelector('b').textContent = t(room)
     handle.querySelector('span').textContent = t('物品')
     byId('trayAdd').textContent = t('＋ 添加物品')
-    byId('showDetails').textContent = t('属性')
+    editCount=count
+    byId('showDetails').textContent = t(count?'属性':'编辑')
     nav.hidden = !compactLayout.matches
     if (!compactLayout.matches) {
       if (open) trayOpen(false)
@@ -119,13 +120,13 @@ export function walkHud(actions) {
     }
     if (lastSelection !== selectionKey || !count) document.body.classList.remove('detailsOpen','sheetTall')
     lastSelection = selectionKey
-    bar.hidden = !count
-    const quick = byId('quickAction')
-    quickId = selected?.id
-    const action = interaction(selected,selectedDoor)
-    quick.hidden = !selected || (!action && selected.fixed)
-    quick.textContent=t(action?.label || (selected?.hidden ? '显示' : '隐藏'))
-    bar.querySelector('b').textContent = selected ? t(selected.name) : count ? actions.selectedText(count) : ''
+    bar.hidden = !count&&!interactionItem
+    const quick=byId('quickAction'),candidate=interactionItem||selected
+    quickId=candidate?.id
+    const action=interaction(candidate,interactionItem?interactionDoor:selectedDoor)
+    quick.hidden=!candidate||!action
+    quick.textContent=t(action?.label||'')
+    bar.querySelector('b').textContent=interactionItem?(count?actions.selectedText(count)+' · ':'')+t(interactionItem.name):count>1?actions.selectedText(count):selected?t(selected.name):''
     if (!open) return
     tray.querySelector('h2').textContent = t(room) + ' · ' + t('物品')
     const signature = JSON.stringify(items.map(i => [i.id, t(i.name), i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.doorStates, i.hidden]).concat(selectionKey))

@@ -1,4 +1,19 @@
 const english = {
+  '双击选择，再拖动移动':'Double-tap to select, then drag',
+  '双击选择 · 拖动已选物体或空白处':'Double-click to select · drag selected objects or empty space',
+
+  "单击互动":"Click to interact",
+  "编辑":"Edit",
+  '客厅键盘':'Living room keyboard','客厅鼠标':'Living room mouse','工作桌键盘':'Desk keyboard','工作桌鼠标':'Desk mouse','工作桌桌垫':'Desk mat',
+
+  '单击互动 · 双击编辑':'Tap to interact · double-tap to edit',
+  '双击编辑':'Double-click to edit',
+  '双击物体或勾选清单可增减选择；拖动任意已选物体即可整组移动。':'Double-click objects or use checkboxes to change selection; drag any selected object to move the group.',
+  '合法网格步进和直角吸附会轻震（设备支持时）':'Accepted grid steps and right-angle snaps vibrate on supported devices',
+  '自由移动不震动；直角吸附仍会轻震':'Free movement has no vibration; right-angle snaps still vibrate',
+  '手机竖屏':'Phone portrait','手机横屏':'Phone landscape',
+  '选择面板，再选择位置。电脑、手机竖屏与横屏分别保存。':'Select a panel, then its position. Desktop, phone portrait and landscape are saved separately.',
+
   '左侧淋浴门':'Left shower door','右侧淋浴门':'Right shower door',
   '打开左侧淋浴门':'Open left shower door','关上左侧淋浴门':'Close left shower door',
   '打开右侧淋浴门':'Open right shower door','关上右侧淋浴门':'Close right shower door',

@@ -12,7 +12,7 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.18.0-2E493D" alt="v1.18.0">
+    <img src="https://img.shields.io/badge/version-1.19.0-2E493D" alt="v1.19.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
@@ -32,7 +32,16 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 当前版本从已有示例住宅开始，重点是家具布置和室内体验，而不是自动识别户型图、从零绘制建筑图或施工测绘。
 
-## 当前版本 · v1.18.0
+## 当前版本 · v1.19.0
+
+- **单击互动、双击编辑与累积多选**：单击场景物品仅提供相应动作；双击加入或移除编辑选择。双击显示器、键盘和鼠标后可整组拖动，支持碰撞检查、撤销和保存。原键鼠组合已拆成独立网格。
+- **直角旋转吸附**：每 90° 自动锁定，继续转动越过释放阈值后恢复自由旋转；到达直角用视觉环提示，无需弹出度数。支持设备可轻震。
+- **三套界面布局**：电脑、手机竖屏和手机横屏分别保存位置，横屏默认侧停靠属性面板。
+- **模型精修**：小风扇有圆形防护网、五片叶片与底座；两个房间的窗机使用客厅窗机相同几何与尺寸，位于窗户右上侧，窗帘在空调处避让；默认绿植统一尺寸与叶片模板。核对固定洗手台、淋浴、厨房水槽与独立电器的编辑权限。
+
+| 卧室窗机与小风扇 | 衣帽间窗机与窗帘 |
+| --- | --- |
+| ![卧室窗户右上侧的统一窗机与梳妆台小风扇](assets/screenshots/bed-window.png) | ![衣帽间窗户右上侧的同款窗机与避让窗帘](assets/screenshots/closet-window.png) |
 
 - **L 形双滑门淋浴隔断**：左侧门沿洗手台侧轨道滑动约 47.2 cm，右侧门沿马桶侧轨道滑动约 39.3 cm，两扇门独立开合，全部拉开时没有固定转角立柱挡住入口。门扇滑动路径与实际位置参与碰撞检查；现有淋浴地台、隔断外轮廓和其他家具保持原位。
 
@@ -63,7 +72,7 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 1. 在现代浏览器打开 **[Roomloom Studio 最新版](https://active-learning-kyle.github.io/roomloom-studio/latest/)**。
 2. 从左侧空间列表选择房间（手机点击左上角房间名）。在 **3D 鸟瞰、2D 平面、室内体验** 中选择需要的视角。
-3. 点击家具或物品清单中的条目进行选中，再拖动模型。选中后显示独立编辑手柄及「精准移动」入口。
+3. 双击场景家具，或在物品清单中点选条目，进入编辑选择；连续双击其他物品可累积多选，拖动任意一个选中的物品移动整组。单击场景物品仅提供交互提示，不进入编辑。
 4. 按需要调整吸附步长、移动轴、尺寸、角度和颜色；遇到不合法的位置，编辑器会提示并保留最后合法状态。
 5. 一批修改完成后点击 **保存**。如要比较多个布置，进入「设置 → 方案与分享」另存为副本。
 
@@ -97,22 +106,30 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 ![电脑端界面布局设置](assets/screenshots/layout-desktop.png)
 
-打开「设置 → 界面布局」，选择「电脑」或「手机」，再选左侧面板名称和右侧位置。电脑侧栏、属性区、编辑工具栏可左右停靠；手机顶部导航、属性面板可上中下停靠。物品快捷条、跳跃/蹲下、精准移动、通知、位移反馈、交互按钮、悬停提示等浮层可选择九宫格位置。提示默认为跟随物品或原始位置。
+打开「设置 → 界面布局」，选择「电脑」「手机竖屏」或「手机横屏」，再选左侧面板名称和右侧位置。电脑侧栏、属性区、编辑工具栏可左右停靠；手机顶部导航可上中下停靠，竖屏属性采用底部/上中下停靠，横屏属性采用左右侧停靠。物品快捷条、跳跃/蹲下、精准移动、通知、位移反馈、交互按钮、悬停提示等浮层可选择九宫格位置。提示默认为跟随物品或原始位置。
 
 ![手机端界面布局设置](assets/screenshots/layout-mobile.png)
 
-修改会在当前设备实时预览，点击「保存布局」将偏好保存在当前浏览器；取消不会保存。每个面板可单独恢复自动位置，也可恢复当前设备默认布局。电脑与手机的配置独立，布局偏好不修改家具方案、不会进入方案历史。若自定义面板重叠，设置会提示风险；屏幕底部的小布局图标仍可打开调整界面，电脑也支持 Alt+Shift+L。浮动摇杆仍从左侧移动区域的实际触点出现，不受提示文字位置影响。
+![手机横屏侧边属性面板与独立工具栏](assets/screenshots/landscape-properties.png)
+
+修改会在当前设备实时预览，点击「保存布局」将偏好保存在当前浏览器；取消不会保存。每个面板可单独恢复自动位置，也可恢复当前设备默认布局。电脑、手机竖屏及横屏的配置独立，布局偏好不修改家具方案、不会进入方案历史。若自定义面板重叠，设置会提示风险；屏幕底部的小布局图标仍可打开调整界面，电脑也支持 Alt+Shift+L。浮动摇杆仍从左侧移动区域的实际触点出现，不受提示文字位置影响。
 
 ### 2. 添加、移动和编辑家具
 
 ![选中电视柜后显示编辑手柄、精准移动入口与属性](assets/screenshots/furniture-edit.png)
 
 1. 从当前房间的「＋ 添加物品」选择家具、地毯、挂画、植物、灯具或其他物件；手机也可打开「物品」抽屉中的添加入口。
-2. 第一次点击或轻触选择物品；选中后直接拖动其模型本体移动，无需每次长按等待。地毯与墙面挂件还提供专用移动手柄。
-3. 独立手柄负责 **旋转、整体缩放、单面拉伸**。旋转和移动是不同操作，不会在普通拖动时自动改变朝向。
+2. 双击（手机快速轻点两次）将物品加入编辑选择，再双击同一件取消选择。选中后直接拖动模型移动；累计多选时拖动任意已选物，组内相对位置保持不变。地毯与墙面挂件还提供专用移动手柄。
+3. 独立手柄负责 **旋转、整体缩放、单面拉伸**。直角旋转在 90° 倍数处吸附，继续拖过释放阈值脱离；旋转和移动是不同操作。
 4. 在属性面板中输入长宽高（cm）、房内 X / Z（cm）及旋转角度，选择或自定义颜色；墙面挂件改用「底边离地 cm」控制高度。启用锁定比例可联动三个尺寸。
 5. 用眼睛图标隐藏物品，或使用「复制」「移入收纳箱」「删除物品」。隐藏保留位置；收纳可跨房间重新放置。
 6. 连续编辑后点击「保存」统一提交。
+
+**累积选择与直角吸附：**
+
+![显示器、键盘和鼠标独立选择后整组移动](assets/screenshots/group-edit.png)
+
+![旋转手柄的直角吸附提示](assets/screenshots/rotation-snap.png)
 
 **整体缩放与单面拉伸：**
 
@@ -144,7 +161,7 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 网格以**本次拖动的起点**为基准，不会突然把原有家具吸到无关的全局网格。拖动时显示临时网格和轴线，浮层按两轴显示 **相对起点的净位移**，例如 `X +3 格 / +6 cm`、`Z 0 格 / 0 cm`；遇到安装边界而只移动不足一格时，读数可显示小数。自由移动显示实际厘米数。
 
-**震动与兼容性**：对于有标准 `navigator.vibrate()` 的粗指针触屏浏览器，每次进入新的合法网格位置可请求一次 10 ms 脉冲，脉冲至少间隔 60 ms；快速跨多格时合并请求，不排队、不连续震动。停在原格、无效碰撞、自由移动、关闭开关或鼠标拖动均不请求震动。
+**震动与兼容性**：对于有标准 `navigator.vibrate()` 的触屏浏览器，每次进入新的合法网格位置可请求一次 18 ms 脉冲，脉冲至少间隔 60 ms；快速跨多格时合并请求，不排队、不连续震动。停在原格、无效碰撞、自由移动的网格步进、关闭开关或鼠标拖动均不请求震动。旋转到新直角时另请求一次 22 ms 轻震；持续锁定不重复触发。
 
 iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也不能保证实体震动。Roomloom 会显示兼容提示，并保留数字和视觉步进反馈。即使 API 存在，实际硬件、系统设置、浏览器权限仍可能影响震动。已在移动 Chromium 的模拟 API 与无 API 回退环境测试请求逻辑，**不声称已在真实 iPhone 或 Android 马达上验证**。参见 [Can I use · Vibration API](https://caniuse.com/vibration) 与 [MDN · Navigator.vibrate](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate)。
 
@@ -186,7 +203,7 @@ iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也�
   </tr>
 </table>
 
-选中可互动的物品后，点击场景操作提示、手机快捷条或属性里的按钮，例如开灯/关灯、拉开窗帘、打开电视或开合柜门。电脑悬停时也会显示相应提示。
+单击可互动的场景物品（不进入编辑），点击场景操作提示、手机快捷条或属性里的按钮，例如开灯/关灯、拉开窗帘、打开电视或开合柜门。电脑悬停时也会显示相应提示。
 
 切换日间/夜间时灯具重置为熄灭；夜间按需要点亮各空间主灯、落地灯和台灯，白光与暖光可分别选择。独立灯光面板中有「白光主灯」「只留暖光小灯」两个组合。示例顶灯位置与空间中心对齐，并考虑实体墙对光线的遮挡。
 
@@ -247,7 +264,7 @@ iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也�
 - 不需要账户、付费 API 或照片上传服务器。图像处理、近似建模和布局编辑在浏览器本地完成。
 - 浏览器方案及导出文件保存布局、模型参数、颜色、位置和交互状态等，不包含原始上传照片。
 - 支持 Service Worker 的浏览器在首次成功加载并完整缓存后，可离线运行。也可构建为一个独立 HTML 文件。
-- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.18.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
+- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.19.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
 
 ## 本地运行与开发
 
@@ -284,7 +301,7 @@ GitHub Pages 从 `main` 分支的 `/docs` 发布；`/latest/` 是稳定的最新
 
 ### 测试与兼容性
 
-`npm test` 运行 Node.js 自动化测试；v1.18.0 的 61 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好和双滑门几何、碰撞与迁移。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
+`npm test` 运行 Node.js 自动化测试；v1.19.0 的 69 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好、双滑门、直角吸附、累积多选、键鼠网格、风扇及窗机修订。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
 
 ### 目录结构
 
@@ -303,7 +320,7 @@ roomloom-studio/
 └── LICENSE
 ```
 
-场景以米为内部单位（Y 轴竖直），界面以厘米显示。可以修改 `docs/home.json` 和对应场景资产，或继续开发自己的示例住宅。淋浴隔断的两扇门由 `src/shower-layout.js` 的数值几何和 `src/shower-model.js` 的 Three.js 网格生成，在运行时替换基础 GLB 中原始单门隔断模板；渲染与碰撞共用同一组尺寸。几何整理脚本位于 `tools/`，需要 NumPy，部分后处理还需 SciPy 和相应源模型；使用和构建现有编辑器不需要源模型。
+场景以米为内部单位（Y 轴竖直），界面以厘米显示。可以修改 `docs/home.json` 和对应场景资产，或继续开发自己的示例住宅。淋浴隔断的两扇门由 `src/shower-layout.js` 的数值几何和 `src/shower-model.js` 的 Three.js 网格生成，在运行时替换基础 GLB 中原始单门隔断模板；渲染与碰撞共用同一组尺寸。键鼠拆分与窗机复制使用原始公开 GLB 的数值网格，在 `src/stock-mesh-revisions.js` 运行时生成；`src/desk-fan.js` 重建小风扇。几何整理脚本位于 `tools/`，需要 NumPy，部分后处理还需 SciPy 和相应源模型；使用和构建现有编辑器不需要源模型。
 
 ## 贡献与许可
 
@@ -317,25 +334,25 @@ roomloom-studio/
 
 **Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 
-**[Try the v1.18.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
+**[Try the v1.19.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
 
 ### Explore and edit
 
 | Feature | How to use |
 | --- | --- |
 | Views | Switch between 3D overview, 2D floor plan and first-person walkthrough; measure horizontal distances, rotate the plan and show/hide architectural layers. |
-| Select and move | Click/tap once to select; then drag the selected object's body. Rugs and mounted items have a dedicated move grip. Use separate rotate, scale and face-stretch handles; a face stretch changes one side/dimension rather than scaling the entire object. |
+| Select and move | Click/tap once to reveal an interaction; double-click/tap to add or remove an item from edit selection. Double-click multiple objects, then drag any selected object to move the group. Rugs and mounted items have a dedicated move grip. Use separate rotate, scale and face-stretch handles; a face stretch changes one side/dimension rather than scaling the entire object. |
 | Properties | Edit dimensions and room-relative coordinates in centimetres, rotation, colour and proportional locking. Wall or door fittings move along their mounting plane; set height above the floor, detach the hallway mirror and rehang it, or store an item to place it in another room. |
 | Placement | Attach small objects to suitable tabletops and shelves, rugs under furniture and lamps to the ceiling. Mounted door decorations follow their door. Collisions, wall/door-frame intersections and room/ceiling boundaries reject invalid edits; the last legal position is retained. |
 | Bulk editing | Filter by room/category, tick multiple items, translate by entered offsets, hide/show, recolour or delete them. |
-| Walkthrough | WASD or arrow keys move, Q/E turn, drag an empty area or use mouse-look, Space jumps and C toggles crouch. On touch devices, the lower-left movement area creates a **floating joystick at the first touch point**; let go to stop and hide it. A second finger on the right looks around. Tap and drag selected furniture separately. Full screen, jump and crouch are also available. Furniture collision rules do not restrict the walkthrough camera. |
+| Walkthrough | WASD or arrow keys move, Q/E turn, drag an empty area or use mouse-look, Space jumps and C toggles crouch. On touch devices, the lower-left movement area creates a **floating joystick at the first touch point**; let go to stop and hide it. A second finger on the right looks around. Double-tap to select editable objects and drag the selection. Full screen, jump and crouch are also available. Furniture collision rules do not restrict the walkthrough camera. |
 | Interact | Operate individual room/entry doors, the sliding iron gate, cabinet doors, drawers, mirror cabinet, two independent perpendicular shower sliders, fridge, washer, curtains, TV and monitors. Day/night switching resets lights to off; toggle each lamp and select warm or white light independently. |
 
 ### Precision feedback
 
 Select an editable object and open the **Snap 2 cm** chip. Choose 1, 2, 5 or 10 cm, or Free move; use Smart lock, Horizontal (X), Depth/Height or Off for axis assistance. Snapping is **relative to the drag origin**, not an unrelated global grid. During a drag, temporary guides and the two-axis readout show actual signed net displacement (cells and cm, or cm alone in free move); vertical fittings use across/height. Blocked placements show the last valid readout and no new haptic pulse.
 
-**Optional step vibration:** coarse touch pointers on browsers exposing the standard Vibration API can request a short 10 ms pulse at a newly accepted grid cell, with a minimum 60 ms interval. Rapid events are coalesced rather than queued. Rejected or repeated cells, free motion, mouse editing and the disabled setting do not request vibration.
+**Optional step vibration:** touch pointers on browsers exposing the standard Vibration API can request a short 18 ms pulse at a newly accepted grid cell, with a minimum 60 ms interval. Rapid events are coalesced rather than queued. Rejected or repeated cells, grid-free motion, mouse editing and the disabled setting do not request vibration. Accepted right-angle rotation detents request one 22 ms pulse and hold until the release threshold; no numeric overlay is shown.
 
 **iPhone compatibility:** Safari on iOS does not support the standard [Vibration API](https://caniuse.com/vibration); a home-screen web app does not guarantee hardware haptics either. Numerical and visual step feedback remain available. The request logic and absent-API fallback were tested in mobile Chromium/simulated environments, not on physical iPhone or Android vibration motors. See [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate).
 
@@ -345,13 +362,13 @@ Choose or capture front photos (side/back are optional), crop, remove background
 
 In the bathroom, select the glass enclosure and open either the left or right shower door independently. These slide along perpendicular tracks, away from the corner toward the sink and toilet respectively. Both open to form a real corner entrance with no permanent upright post. Dimensions are estimated from the existing enclosure; a blocked slide is rejected. The sample uses a numeric Three.js template for this fixture, replacing the original single-leaf mesh at runtime, while preserving the surveyed tray and outer envelope.
 
-Use **Settings → Interface layout** to customize each control group or panel. Desktop sidebars and the editing rail can dock on either side; mobile navigation and the properties sheet can move vertically; floating tools, interaction buttons, hints, movement feedback, warnings and stance controls can use nine screen anchors. Desktop and mobile preferences are independent and saved in this browser, separate from furniture history. Preview, save, cancel or reset individually; reset the device profile to restore defaults. The recovery icon or Alt+Shift+L reopens the layout editor.
+Use **Settings → Interface layout** to customize each control group or panel. Desktop sidebars and the editing rail can dock on either side; mobile navigation can move vertically; portrait properties use a sheet and landscape properties dock to a side; floating tools, interaction buttons, hints, movement feedback, warnings and stance controls can use nine screen anchors. Desktop, phone portrait and phone landscape preferences are independent and saved in this browser, separate from furniture history. Preview, save, cancel or reset individually; reset the device profile to restore defaults. The recovery icon or Alt+Shift+L reopens the layout editor.
 
 Keep editing in one draft, undo/redo with the buttons or Ctrl/Cmd+Z (redo with Ctrl+Y or Ctrl/Cmd+Shift+Z), and save with the Save button or Ctrl/Cmd+S; Discard restores the last saved plan. On mobile, the history/save bar is above the scene when details are collapsed and at the bottom of the property sheet when opened. Double-click/tap the plan name to rename, create copies in Settings → Plans & sharing, export/import JSON or share a compressed layout link. Devices do not automatically synchronize.
 
 ### Development and privacy
 
-The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 61 automated tests passed for v1.18.0, including double-slider geometry, collision checking and saved-state migration. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
+The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 69 automated tests passed for v1.19.0, including double sliders, rotation detents, cumulative selection, independent input-device mesh extraction, fixed facilities, and window AC geometry. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
 
 <div align="center">
   <strong>Roomloom Studio</strong> · Make your space feel like home.
