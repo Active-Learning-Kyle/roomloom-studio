@@ -1,4 +1,10 @@
 const english = {
+  '走进你的家':'Step into your home','在虚拟空间里，预见真实生活。':'Imagine real life in your virtual space.',
+  '正在打开空间模型…':'Opening your home…','正在布置家具与材质…':'Preparing furniture and materials…','正在准备室内光影…':'Preparing interior lighting…',
+  '跳过开场':'Skip intro','重新加载':'Reload','从空间，到生活。':'From space to everyday life.',
+  '全屋鸟瞰':'Whole home','正在进入室内':'Stepping inside','欢迎回家':'Welcome home',
+  '每次进入播放开场动画':'Play intro on every visit','从全屋鸟瞰进入室内。关闭后直接进入室内体验。':'Fly from the whole-home view into the room. Turn off to enter directly.',
+
   '双击选择，再拖动移动':'Double-tap to select, then drag',
   '双击选择 · 拖动已选物体或空白处':'Double-click to select · drag selected objects or empty space',
 
@@ -215,7 +221,6 @@ const english = {
   向右: 'Right',
   灯光: 'Lights',
   关闭: 'Close',
-  '正在打开空间模型…': 'Opening model…',
   设置: 'Settings',
   方案名称: 'Plan name',
   我的第一套方案: 'My first plan',

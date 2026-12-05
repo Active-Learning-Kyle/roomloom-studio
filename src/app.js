@@ -34,6 +34,7 @@ import {
 import { photoDialog } from './photo-dialog.js'
 import { uiLayout } from './ui-layout.js'
 import { toggleEditSelection,initialRotation,rotationDetent } from './gesture-intent.js'
+import { entryMode, shouldPlayIntro, INTRO_KEY } from './intro-camera.js'
 const $ = (s) => document.querySelector(s),
   el = (tag, txt) => {
     const e = document.createElement(tag)
@@ -79,6 +80,20 @@ const hint = (t) => {
   p.className = 'hint'
   return p
 }
+let booting=true
+const opening=new AbortController()
+function introPreference(){try{return localStorage.getItem(INTRO_KEY)!=='0'}catch{return true}}
+function skipOpening(){
+  opening.abort()
+  $('#bootSkip').hidden=true
+  $('#introSkip').hidden=true
+}
+$('#bootSkip').onclick=skipOpening
+$('#introSkip').onclick=skipOpening
+$('#bootRetry').onclick=()=>location.reload()
+function loadingPhase(value){$('#loadingStatus').textContent=t(value)}
+for(const node of document.querySelectorAll('[data-boot-text]'))node.textContent=t(node.dataset.bootText)
+loadingPhase('正在打开空间模型…')
 const getRoom = (id) => doc.rooms.find((r) => r.id === id)
 let base,
   doc,
@@ -1258,7 +1273,7 @@ $('#modes').onclick = (e) => {
 $('#time').onclick = () => change(() => setTimeOfDay(doc, !night))
 const stopWalking = bindWalkControls(
   $('#walk'),
-  () => scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
+  () => !booting && scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
     !hud.busy() && !$('#precisionControl').open && !document.body.classList.contains('detailsOpen') && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
   (side, forward, turn) => scene.walk(side, forward, turn),
   action => scene.stance(action)
@@ -1340,6 +1355,7 @@ $('#tape').onclick = () => {
   if (measuring) say('在平面上依次点两个位置，测量水平距离')
 }
 window.addEventListener('keydown', (e) => {
+  if(booting){if(e.key==='Escape')skipOpening();return}
   if(D.open)return
   const key=e.key.toLowerCase()
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&key==='s'){
@@ -1563,7 +1579,11 @@ function plans() {
     button('导入备份', () => f.click()),
     button('导出备份', download)
   )
-  modal('设置', actions, f, more, hint('Roomloom ' + releaseVersion + ' · ' + buildId.slice(0, 7)))
+  const intro=input('checkbox')
+  intro.id='openingPreference';intro.checked=introPreference()
+  intro.onchange=()=>{try{localStorage.setItem(INTRO_KEY,intro.checked?'1':'0')}catch{}}
+  const introSetting=div('introSetting',label('每次进入播放开场动画',intro),hint('从全屋鸟瞰进入室内。关闭后直接进入室内体验。'))
+  modal('设置', actions, introSetting, f, more, hint('Roomloom ' + releaseVersion + ' · ' + buildId.slice(0, 7)))
 }
 $('#plans').onclick = plans
 async function start() {
@@ -1614,6 +1634,7 @@ async function start() {
     doc = clone(base)
   }
   upgradeGeometry(upgradeLights(doc), base)
+  loadingPhase('正在布置家具与材质…')
   scene = await view(
     $('#stage'),
     scenePick,
@@ -1641,13 +1662,41 @@ async function start() {
   refresh()
   const entry = new URLSearchParams(location.search)
   const entryRoom = getRoom(entry.get('room'))
-  if (entryRoom) chooseRoom(entryRoom.id)
-  else scene.fit('')
-  const entryView = entry.get('view')
-  if (entryView === 'walk' || (!entryView && compactLayout.matches)) {
-    setMode('inside',entry.get('detail'))
-  } else if (entryView === 'plan') setMode('plan')
+  const requestedMode=entryMode(entry.get('view'))
+  const detail=entry.get('detail')
+  const animate=shouldPlayIntro(entry.get('view'),entry.get('intro'),introPreference(),matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if(!animate)$('#bootSkip').hidden=true
+  if(requestedMode==='inside'){
+    loadingPhase('正在准备室内光影…')
+    await scene.prepareInterior()
+    const destination=entryRoom||getRoom('living')||doc.rooms[0]
+    if(animate&&!opening.signal.aborted){
+      let lastCaption=''
+      await scene.playIntro(destination.id,detail,{
+        signal:opening.signal,
+        onReady(){
+          $('#loading').classList.add('loadingReveal')
+          $('#introHud').hidden=false
+          document.body.classList.add('intro-playing')
+        },
+        onProgress(progress,inside){
+          $('#introHud').style.setProperty('--intro-progress',progress)
+          const caption=inside?'欢迎回家':progress>.58?'正在进入室内':'全屋鸟瞰'
+          if(lastCaption!==caption){lastCaption=caption;$('#introCaption').textContent=t(caption)}
+        }
+      })
+    }
+    chooseRoom(destination.id)
+    setMode('inside',detail)
+  } else {
+    if(entryRoom)chooseRoom(entryRoom.id)
+    else scene.fit('')
+    if(requestedMode==='plan')setMode('plan')
+  }
   $('#loading').hidden = true
+  $('#introHud').hidden=true
+  document.body.classList.remove('booting','intro-playing')
+  booting=false
   localizeChrome()
   updateTimeButton(night)
   if ('serviceWorker' in navigator && window.isSecureContext && !window.ROOMLOOM) {
@@ -1659,8 +1708,11 @@ async function start() {
   }
 }
 start().catch((e) => {
-  $('#loading').textContent = t(
-    '模型未能打开。请使用支持 WebGL 2 的 Safari、Edge 或 Chrome，刷新重试。'
-  )
+  $('#loading').classList.remove('loadingReveal')
+  $('#introHud').hidden=true
+  $('#bootSkip').hidden=true
+  $('#bootRetry').hidden=false
+  $('#loading').classList.add('bootFailed')
+  loadingPhase('模型未能打开。请使用支持 WebGL 2 的 Safari、Edge 或 Chrome，刷新重试。')
   console.error(e)
 })

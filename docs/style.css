@@ -1286,3 +1286,67 @@ body:is([data-ui-profile=mobile],[data-ui-profile=landscape]) #browser[data-ui-p
   body.detailsOpen #toolbar:not([data-ui-position]){left:max(12px,env(safe-area-inset-left));right:auto;transform:none;max-width:calc(57% - 24px);flex-wrap:wrap;justify-content:center}
   body.detailsOpen:has(#inspector[data-ui-position=left]) #toolbar:not([data-ui-position]){right:max(12px,env(safe-area-inset-right));left:auto}
 }
+
+/* A dedicated arrival experience, independent of configurable editor panels. */
+body.booting { background:#203a32 }
+body.booting>header, body.booting #editorRail, body.booting #browser {display:none!important}
+body.booting>main {height:100vh!important;height:100dvh!important;display:flex!important}
+body.booting #stage {position:relative!important;width:100%!important;height:100%!important;flex:1!important}
+body.booting #stage>:not(canvas):not(#loading):not(#introHud) {display:none!important}
+body.booting #stage>canvas {pointer-events:none!important}
+#loading {
+  position:absolute;inset:0;top:0;left:0;transform:none;z-index:100;
+  border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:28px;color:#f4f1e7;
+  background:radial-gradient(ellipse at 50% 40%,#365a4b 0%,#28463b 40%,#203a32 78%);
+  transition:opacity .32s ease;
+}
+#loading[hidden],#introHud[hidden],#bootSkip[hidden],#introSkip[hidden],#bootRetry[hidden]{display:none!important}
+#loading.loadingReveal {opacity:0;pointer-events:none}
+.bootBrand {position:absolute;left:max(28px,env(safe-area-inset-left));top:max(26px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;font:bold 24px Georgia,serif;letter-spacing:-.5px}
+.bootBrand img,.introBrand img {width:35px;height:35px}
+.bootBrand small {font:500 10px system-ui;letter-spacing:2px;color:#d9dacd;border-left:1px solid #6a8273;padding-left:12px}
+.bootCenter {text-align:center;width:min(440px,100%);display:flex;flex-direction:column;align-items:center}
+.bootDrawing {width:min(290px,62vw);height:min(206px,29vh);color:#dfceab;margin-bottom:12px}
+.bootGrid {stroke-width:.6;opacity:.32}
+.bootOutline {stroke-width:1.65;opacity:.92}
+.bootAccent {stroke-width:2;stroke:#c5a472}
+.bootCenter h1 {font:500 clamp(28px,5vw,46px)/1.2 Georgia,'Microsoft YaHei',serif;margin:5px 0 12px;letter-spacing:.025em}
+.bootCenter p {margin:0;color:#d6e0d6;font-size:14px}
+.bootCenter .bootEyebrow {font-size:10px;letter-spacing:.28em;color:#d5bc92;margin-bottom:12px}
+.bootTrack {width:min(220px,68%);height:3px;background:#ffffff25;border-radius:99px;overflow:hidden;margin:29px 0 13px}
+.bootTrack i {display:block;height:100%;width:40%;background:#dfc498;border-radius:99px;animation:bootFlow 1.6s ease-in-out infinite}
+@keyframes bootFlow {0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
+#loadingStatus {font-size:12px;color:#c8d7cb;max-width:420px}
+.bootFooter {position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:max(28px,env(safe-area-inset-left));right:max(28px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:#b9c6bb;letter-spacing:.05em}
+#bootSkip,#bootRetry {background:#ffffff0b;border:1px solid #ffffff4c;color:#f8f4eb;border-radius:99px;padding:9px 17px;font-size:13px;min-height:40px}
+#bootRetry {margin-top:16px}
+.bootFailed .bootTrack {display:none}
+#introHud {position:absolute;inset:0;z-index:95;pointer-events:none;color:#fff;--intro-progress:0}
+.introTop {display:flex;justify-content:space-between;align-items:center;padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 15px max(22px,env(safe-area-inset-left));background:linear-gradient(#203a325c,transparent)}
+.introBrand {display:flex;align-items:center;gap:8px;color:#fff;font:bold 24px Georgia,serif;text-shadow:0 1px 7px #0007}
+.introBrand img {width:30px;height:30px}
+#introSkip {pointer-events:auto;background:#203a32a8;backdrop-filter:blur(10px);color:#fff;border:1px solid #ffffff6b;border-radius:99px;padding:10px 18px;min-height:44px}
+.introBottom {position:absolute;bottom:0;left:0;right:0;padding:45px max(28px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));background:linear-gradient(transparent,#12251dd1)}
+.introBottom h2 {font:500 clamp(24px,4.5vw,37px)/1.2 Georgia,'Microsoft YaHei',serif;margin:5px 0}
+.introBottom p {font-size:12px;color:#e7d5b4;margin:12px 0 0;letter-spacing:.1em}
+.introProgress {width:min(150px,36vw);height:3px;background:#ffffff55;border-radius:99px;overflow:hidden}
+.introProgress i {display:block;width:100%;height:100%;transform:scaleX(var(--intro-progress));transform-origin:left;background:#ead0a1}
+.introSetting {margin:10px 0;padding:12px 14px;border:1px solid #d5dacd;border-radius:12px}
+.introSetting label {display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px;font-weight:600}
+.introSetting .hint {margin:7px 0 0}
+@media(max-height:490px) and (orientation:landscape) {
+ .bootBrand {top:14px;font-size:20px}
+ .bootBrand img {width:28px;height:28px}
+ .bootDrawing {height:24vh;width:180px;margin-bottom:4px}
+ .bootCenter h1 {font-size:29px;margin:3px 0 6px}
+ .bootCenter .bootEyebrow {font-size:9px;margin-bottom:5px}
+ .bootTrack{margin:13px 0 8px}
+ .bootFooter{bottom:12px}
+ .introBottom {padding-top:22px;padding-bottom:16px}
+ .introBottom h2{font-size:25px}
+}
+@media(prefers-reduced-motion:reduce) {
+ #loading {transition:none}
+ .bootTrack i{animation:none;width:100%;opacity:.65}
+}

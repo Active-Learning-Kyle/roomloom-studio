@@ -18,6 +18,7 @@ import { wallDragFrame } from './wall-move.js'
 import { cabinetPanels, cabinetPanel, doorOpen, panelMotion, panelYaw } from './cabinet-doors.js'
 import { t } from './i18n.js'
 import { walkingStation, verticalFov } from './room-view.js'
+import { introPose, INTRO_DURATION } from './intro-camera.js'
 import { showerModel } from './shower-model.js'
 import { SHOWER_KEYS } from './shower-layout.js'
 import { tapIntent,angularDelta } from './gesture-intent.js'
@@ -657,6 +658,65 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         .catch(() => {
           loadFull = null
         })
+    }
+  }
+  async function prepareInterior() {
+    ensureFullShell()
+    if(loadFull) await loadFull
+  }
+  async function playIntro(roomId, detail, {signal, onReady, onProgress}) {
+    await prepareInterior()
+    if(signal.aborted) return
+    const destination=doc.rooms.find(r=>r.id===roomId)||doc.rooms[0]
+    const station=walkingStation(doc,destination,detail)
+    const originalLayers={...layers}
+    cancel()
+    control.enabled=false
+    faces.setEnabled(false)
+    active.clear()
+    mode='orbit';cam=eye;focus=''
+    renderer.clippingPlanes=[]
+    Object.assign(layers,{walls:true,ceiling:false,lights:false})
+    shellVisible();custom()
+    for(const i of doc.items)refreshItem(i)
+    eye.up.set(0,1,0)
+    size()
+    const apply = progress => {
+      const aspect=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight))
+      const pose=introPose(doc.rooms,destination,station,aspect,progress)
+      if(pose.inside && mode!=='inside'){
+        mode='inside';shellVisible();custom()
+        for(const i of doc.items)refreshItem(i)
+      }
+      eye.position.set(...pose.position)
+      eye.aspect=aspect;eye.fov=pose.fov;eye.updateProjectionMatrix()
+      // Use the normal camera look routine, so the final user-controlled yaw/pitch agrees.
+      lookAt(...pose.target)
+      onProgress?.(progress,pose.inside)
+    }
+    try {
+      apply(0)
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+      if(signal.aborted)return
+      onReady?.()
+      await new Promise(resolve=>{
+        let first, frameId
+        const done=()=>{cancelAnimationFrame(frameId);signal.removeEventListener('abort',done);resolve()}
+        const tick=now=>{
+          if(signal.aborted){done();return}
+          first??=now
+          const progress=Math.min(1,(now-first)/INTRO_DURATION)
+          apply(progress)
+          if(progress===1)done()
+          else frameId=requestAnimationFrame(tick)
+        }
+        signal.addEventListener('abort',done,{once:true})
+        frameId=requestAnimationFrame(tick)
+      })
+    } finally {
+      Object.assign(layers,originalLayers)
+      mode='inside';cam=eye;focus=destination.id
+      controls();shellVisible();custom();fit(destination.id,detail);highlight(selection)
     }
   }
   const sliding=new Map()
@@ -1354,6 +1414,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     preview(id) { return thumbnail(nodes.get(id)) },
     mouseLook() { return cv.requestPointerLock() },
     fit,
+    prepareInterior,playIntro,
     setMode,
     highlight,
     highlightGroup,

@@ -35,8 +35,10 @@ await writeFile('docs/index.html', html)
 // Old workers return the previous root HTML even for a new URL. Its relative studio.js
 // now resolves here, so this entry can restore the current UI on the same storage origin.
 await mkdir('docs/latest', { recursive: true })
+const bootMarkup = html.match(/<div id="loading"[^]*?<div id="introHud"/)[0]
+  .replace(/<div id="introHud"$/, '').replaceAll('src="icon.svg','src="../icon.svg')
 const latestPage =
-  '<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Roomloom</title></head><body><script defer src="' +
+  '<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#203a32"><title>Roomloom</title><link rel="stylesheet" href="../'+versioned('style.css')+'"></head><body class="booting"><main><section id="stage">'+bootMarkup.replace('<button id="bootSkip"','<button hidden id="bootSkip"')+'</section></main><script defer src="' +
   versioned('studio.js') +
   '"></script></body></html>'
 await writeFile('docs/latest/index.html', latestPage)

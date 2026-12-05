@@ -12,7 +12,7 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.19.0-2E493D" alt="v1.19.0">
+    <img src="https://img.shields.io/badge/version-1.20.0-2E493D" alt="v1.20.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
@@ -32,7 +32,14 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 当前版本从已有示例住宅开始，重点是家具布置和室内体验，而不是自动识别户型图、从零绘制建筑图或施工测绘。
 
-## 当前版本 · v1.19.0
+## 当前版本 · v1.20.0
+
+- **开场镜头与品牌加载页**：每次正常打开时先显示 Roomloom 加载页，然后用实际 3D 镜头从全屋鸟瞰平滑下降至客厅的第一人称视角；动画约 3.2 秒，加载完成后开始。支持跳过、Esc、设置中关闭开场以及系统减少动态效果。明确指定 2D 平面或 3D 鸟瞰的链接直接进入该视角。
+- **实际界面预览**：[电脑、手机竖屏、手机横屏与新开场截图](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html)。编辑界面保持 v1.19.0 的三套布局。
+
+| 品牌加载页 | 全屋鸟瞰开场 |
+| --- | --- |
+| ![Roomloom 加载页](docs/ui-preview/loading.jpg) | ![真实开场镜头](docs/ui-preview/opening-overview.jpg) |
 
 - **单击互动、双击编辑与累积多选**：单击场景物品仅提供相应动作；双击加入或移除编辑选择。双击显示器、键盘和鼠标后可整组拖动，支持碰撞检查、撤销和保存。原键鼠组合已拆成独立网格。
 - **直角旋转吸附**：每 90° 自动锁定，继续转动越过释放阈值后恢复自由旋转；到达直角用视觉环提示，无需弹出度数。支持设备可轻震。
@@ -71,7 +78,7 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 ## 快速开始
 
 1. 在现代浏览器打开 **[Roomloom Studio 最新版](https://active-learning-kyle.github.io/roomloom-studio/latest/)**。
-2. 从左侧空间列表选择房间（手机点击左上角房间名）。在 **3D 鸟瞰、2D 平面、室内体验** 中选择需要的视角。
+2. 加载后自动播放鸟瞰到室内的开场动画；可点跳过，或在设置中关闭。然后从左侧空间列表选择房间（手机点击左上角房间名）。在 **3D 鸟瞰、2D 平面、室内体验** 中选择需要的视角。
 3. 双击场景家具，或在物品清单中点选条目，进入编辑选择；连续双击其他物品可累积多选，拖动任意一个选中的物品移动整组。单击场景物品仅提供交互提示，不进入编辑。
 4. 按需要调整吸附步长、移动轴、尺寸、角度和颜色；遇到不合法的位置，编辑器会提示并保留最后合法状态。
 5. 一批修改完成后点击 **保存**。如要比较多个布置，进入「设置 → 方案与分享」另存为副本。
@@ -264,7 +271,7 @@ iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也�
 - 不需要账户、付费 API 或照片上传服务器。图像处理、近似建模和布局编辑在浏览器本地完成。
 - 浏览器方案及导出文件保存布局、模型参数、颜色、位置和交互状态等，不包含原始上传照片。
 - 支持 Service Worker 的浏览器在首次成功加载并完整缓存后，可离线运行。也可构建为一个独立 HTML 文件。
-- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.19.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
+- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.20.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
 
 ## 本地运行与开发
 
@@ -301,7 +308,7 @@ GitHub Pages 从 `main` 分支的 `/docs` 发布；`/latest/` 是稳定的最新
 
 ### 测试与兼容性
 
-`npm test` 运行 Node.js 自动化测试；v1.19.0 的 69 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好、双滑门、直角吸附、累积多选、键鼠网格、风扇及窗机修订。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
+`npm test` 运行 Node.js 自动化测试；v1.20.0 的 73 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好、双滑门、直角吸附、累积多选、键鼠网格、风扇及窗机修订，以及开场镜头与直接进入策略。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
 
 ### 目录结构
 
@@ -334,7 +341,9 @@ roomloom-studio/
 
 **Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 
-**[Try the v1.19.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
+**[Try the v1.20.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
+
+On normal visits, a branded loading screen leads into a real-time, approximately 3.2-second camera flight from the overview to the first-person living-room view. Skip with the on-screen button or Escape, disable the intro in Settings, or use `?intro=0`. Reduced-motion preferences and explicit plan/overview links bypass the flight. [View the three actual UI layouts and opening screenshots.](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html)
 
 ### Explore and edit
 
@@ -368,7 +377,7 @@ Keep editing in one draft, undo/redo with the buttons or Ctrl/Cmd+Z (redo with C
 
 ### Development and privacy
 
-The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 69 automated tests passed for v1.19.0, including double sliders, rotation detents, cumulative selection, independent input-device mesh extraction, fixed facilities, and window AC geometry. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
+The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 73 automated tests passed for v1.20.0, including double sliders, rotation detents, cumulative selection, independent input-device mesh extraction, fixed facilities, window AC geometry, and cinematic camera endpoints and entry preferences. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
 
 <div align="center">
   <strong>Roomloom Studio</strong> · Make your space feel like home.

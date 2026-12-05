@@ -6,6 +6,7 @@
   entry.remove()
   document.documentElement.lang = page.documentElement.lang
   document.head.replaceChildren(...page.head.childNodes)
+  document.body.className = page.body.className
   document.body.replaceChildren(...page.body.childNodes)
   const app = document.createElement('script')
   app.src = new URL(source, document.baseURI)
