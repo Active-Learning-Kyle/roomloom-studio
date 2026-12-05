@@ -37,12 +37,13 @@ export function silhouette(cv) {
     top = h,
     bot = 0
   for (let y = 0; y < h; y++) {
-    let left = w,
+    let hits = 0, left = w,
       right = -1
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4
       const delta = Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2])
       if (delta < 55) continue
+      hits++
       left = Math.min(left, x)
       right = x
       if ((x + y) % 13 === 0) for (let k = 0; k < 3; k++) cols[k].push(d[i + k])
@@ -52,7 +53,7 @@ export function silhouette(cv) {
       hi = Math.max(hi, right)
       top = Math.min(top, y)
       bot = y
-      rows.push([y, left, right])
+      rows.push([y, left, right, hits])
     }
   }
   if (rows.length < 4 || hi - lo < 4 || !cols[0].length)
@@ -76,69 +77,12 @@ export function silhouette(cv) {
           .padStart(2, '0')
       )
       .join('')
-  return { profile, color, aspect: (hi - lo) / (bot - top) }
-}
-export function detectRooms(cv) {
-  const w = cv.width,
-    h = cv.height,
-    d = cv.getContext('2d').getImageData(0, 0, w, h).data
-  const sum = new Int32Array((w + 1) * (h + 1)),
-    stride = w + 1
-  for (let y = 0; y < h; y++) {
-    let row = 0
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4
-      row += Math.min(d[i], d[i + 1], d[i + 2]) < 145 ? 1 : 0
-      sum[(y + 1) * stride + x + 1] = sum[y * stride + x + 1] + row
-    }
-  }
-  const mask = new Uint8Array(w * h),
-    rad = Math.max(1, Math.round(Math.min(w, h) * 0.008))
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const a = Math.max(0, x - rad),
-        b = Math.max(0, y - rad),
-        c = Math.min(w, x + rad + 1),
-        e = Math.min(h, y + rad + 1)
-      mask[y * w + x] =
-        sum[e * stride + c] - sum[b * stride + c] - sum[e * stride + a] + sum[b * stride + a] > 0
-    }
-  const queue = new Int32Array(w * h),
-    rects = []
-  for (let start = 0; start < mask.length; start++) {
-    if (mask[start]) continue
-    let head = 0,
-      tail = 1
-    queue[0] = start
-    mask[start] = 1
-    let l = w,
-      r = 0,
-      n = h,
-      s = 0,
-      touch = false
-    while (head < tail) {
-      const p = queue[head++],
-        x = p % w,
-        y = (p / w) | 0
-      l = Math.min(l, x)
-      r = Math.max(r, x)
-      n = Math.min(n, y)
-      s = Math.max(s, y)
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) touch = true
-      for (const next of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w])
-        if (next >= 0 && next < w * h && !mask[next]) {
-          queue[tail++] = next
-          mask[next] = 1
-        }
-    }
-    if (
-      !touch &&
-      tail > w * h * 0.009 &&
-      r - l > w * 0.06 &&
-      s - n > h * 0.06 &&
-      tail / ((r - l + 1) * (s - n + 1)) > 0.73
-    )
-      rects.push({ l, r, n, s, name: '房间 ' + (rects.length + 1) })
-  }
-  return rects.slice(0, 48)
+  // A front-facing table typically has a continuous slab above two narrow bands of legs.
+  const start = rows.findIndex(r => r[3] >= .74 * (hi - lo))
+  let end = start
+  while (end >= 0 && end < rows.length && rows[end][3] >= .68 * (hi - lo)) end++
+  const fraction = start < 0 ? 0 : (rows[end - 1][0] - rows[start][0] + 1) / (bot - top + 1)
+  const topThickness = start >= 0 && start < rows.length * .12 && fraction >= .025 && fraction <= .19
+    ? +fraction.toFixed(3) : .075
+  return { profile, color, topThickness }
 }

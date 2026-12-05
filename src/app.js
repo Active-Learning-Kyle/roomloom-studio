@@ -4,7 +4,7 @@ import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { interaction } from './interactions.js'
 import { stretchFace } from './face-resize.js'
-import { roomLights, upgradeLights, setTimeOfDay, centerCeilingLight } from './layout.js'
+import { upgradeLights, setTimeOfDay, centerCeilingLight } from './layout.js'
 import { view } from './view.js'
 import { compactLayout, editorShell, updateTimeButton } from './editor-shell.js'
 import { walkHud } from './walk-hud.js'
@@ -26,7 +26,7 @@ import {
   validDoc,
   clamp,
 } from './layout.js'
-import { readPicture, detectRooms, silhouette } from './images.js'
+import { photoDialog } from './photo-dialog.js'
 const $ = (s) => document.querySelector(s),
   el = (tag, txt) => {
     const e = document.createElement(tag)
@@ -924,94 +924,13 @@ function library() {
   modal(
     '添加物品',
     div('positionFields', label('加入房间', r), label('物品分类', choose)),
-    grid,
-    div(
-      'row panelgroup',
-      button('用产品照片生成模型', () => photo(r.value))
-    )
+    div('row photoEntry', button('从照片添加物品', () => photo(r.value), 'primary')),
+    grid
   )
 }
-function photo(r) {
-  const f = input('file')
-  f.accept = 'image/*'
-  const nm = input('text', '照片物品'),
-    typ = select(
-      Object.entries(TYPES)
-        .filter(([k]) => !['fixture', 'counter'].includes(k))
-        .map(([k, v]) => [k, v[0]]),
-      'small'
-    )
-  const dims = [35, 20, 40].map((v) => input('number', v))
-  let data
-  const img = el('canvas')
-  img.className = 'photoPreview'
-  img.hidden = true
-  const zone = div(
-    'drop',
-    hint('选择或拖入正面产品照。正面轮廓和颜色取自照片，厚度按输入值向后延伸。'),
-    f
-  )
-  const decode = async (file) => {
-    try {
-      const cv = await readPicture(file, 360)
-      data = silhouette(cv)
-      dims[0].value = Math.round(Number(dims[2].value) * data.aspect * 10) / 10
-      img.hidden = false
-      img.width = 200
-      img.height = 120
-      const c = img.getContext('2d')
-      c.clearRect(0, 0, 200, 120)
-      c.fillStyle = data.color
-      c.beginPath()
-      const w = Math.min(164, 96 * data.aspect),
-        h = w / data.aspect
-      data.profile.forEach(([x, y], idx) =>
-        idx
-          ? c.lineTo(100 + (x - 0.5) * w, 60 + (y - 0.5) * h)
-          : c.moveTo(100 + (x - 0.5) * w, 60 + (y - 0.5) * h)
-      )
-      c.closePath()
-      c.fill()
-      nm.value = file.name.replace(/\.[^.]+$/, '').slice(0, 48)
-    } catch (e) {
-      data = null
-      img.hidden = true
-      say(e.message)
-    }
-  }
-  f.onchange = () => decode(f.files[0])
-  zone.ondragover = (e) => e.preventDefault()
-  zone.ondrop = (e) => {
-    e.preventDefault()
-    decode(e.dataTransfer.files[0])
-  }
-  modal(
-    '照片生成近似 3D',
-    zone,
-    img,
-    label('物品名称', nm),
-    label('用途与安装方式', typ),
-    div('cols', ...dims.map((f, k) => label(['长 cm', '宽 cm', '高 cm'][k], f))),
-    hint('单张照片看不到背面。请用最大外包尺寸校准比例。'),
-    div(
-      'row',
-      button(
-        '生成并加入',
-        () => {
-          if (!data) return say('请先选择产品照片')
-          const sz = dims.map((n) => n.valueAsNumber / 100)
-          if (!sz.every((v) => v >= 0.001 && v <= 20)) return say('请检查长宽高')
-          add(typ.value, r, {
-            name: nm.value.trim() || '照片物品',
-            size: sz,
-            profile: data.profile,
-            color: data.color,
-          })
-        },
-        'primary'
-      )
-    )
-  )
+function photo(roomId) {
+  photoDialog({ roomId, rooms: doc.rooms, add, preview: scene.photoPreview, dialog: D,
+    ui: { el, div, select, input, label, hint, button, modal } })
 }
 function lights() {
   const d = div('')
@@ -1170,322 +1089,7 @@ window.addEventListener('keydown', (e) => {
   }
 })
 
-function blankRoom(extend) {
-  const project = input('text', t('我的户型')),
-    name = input('text', t(extend ? '新房间' : '客厅')),
-    w = input('number', 3.6),
-    d = input('number', 3),
-    h = input('number', 2.6)
-  for (const f of [w, d, h]) {
-    f.step = '.1'
-    f.min = '.5'
-    f.max = 60
-  }
-  project.maxLength = name.maxLength = 60
-  const anchor = select(
-      doc.rooms.map((r) => [r.id, r.name]),
-      room || doc.rooms[0].id
-    ),
-    side = select(
-      [
-        ['east', '右侧'],
-        ['west', '左侧'],
-        ['north', '上方'],
-        ['south', '下方'],
-      ],
-      'east'
-    )
-  function build() {
-    const [W, D, H] = [w, d, h].map((f) => f.valueAsNumber)
-    if (![W, D, H].every((v) => Number.isFinite(v) && v >= 0.5 && v <= 60) || H > 15)
-      return say('请填写有效的房间尺寸')
-    const parent = getRoom(anchor.value),
-      [x, z, X, Z] = parent.bounds
-    let left = 0,
-      top = 0
-    if (extend) {
-      if (doc.rooms.length >= 60) return say('最多支持 60 个房间')
-      left = side.value === 'east' ? X : side.value === 'west' ? x - W : x
-      top = side.value === 'south' ? Z : side.value === 'north' ? z - D : z
-    }
-    const bounds = [left, top, left + W, top + D]
-    if (bounds.some((v) => Math.abs(v) > 200)) return say('房间超出画布范围')
-    if (
-      extend &&
-      doc.rooms.some(
-        ({ bounds: [a, b, c, d] }) =>
-          Math.min(c, bounds[2]) - Math.max(a, left) > 0.001 &&
-          Math.min(d, bounds[3]) - Math.max(b, top) > 0.001
-      )
-    )
-      return say('房间重叠，请换一侧')
-    const r = { id: uid(), name: name.value.trim() || t('新房间'), height: H, bounds, openings: [] }
-    if (extend) {
-      const direction = { north: 0, east: 1, south: 2, west: 3 }[side.value],
-        span = direction % 2 ? Math.min(D, Z - z) : Math.min(W, X - x),
-        width = Math.min(0.8, span * 0.7)
-      const join = {
-        kind: 'door',
-        width,
-        side: direction,
-        t: span / 2 / (direction % 2 ? Z - z : X - x),
-      }
-      const opening = parent.openings?.find(
-        (o) =>
-          o.side === direction &&
-          o.kind === 'door' &&
-          o.t * (direction % 2 ? Z - z : X - x) + o.width / 2 <= span
-      )
-      const point = opening ? opening.t * (direction % 2 ? Z - z : X - x) : span / 2
-      r.openings.push({
-        side: (direction + 2) % 4,
-        kind: 'door',
-        width: opening?.width || width,
-        t: point / (direction % 2 ? D : W),
-      })
-      change(() => {
-        if (!opening) (parent.openings ??= []).push(join)
-        doc.rooms.push(r)
-        doc.items.push(...roomLights(r, 'custom'))
-      })
-    } else {
-      r.openings.push({ side: 2, t: 0.5, kind: 'door', width: Math.min(0.8, W * 0.7) })
-      const next = sample({ kind: 'custom', rooms: [r], items: [] })
-      next.name = project.value.trim() || t('我的户型')
-      newPlan(next)
-    }
-    close()
-    setMode('orbit')
-    chooseRoom(r.id)
-  }
-  modal(
-    extend ? '添加相邻房间' : '新建空白户型',
-    ...(extend
-      ? [div('positionFields', label('相邻房间', anchor), label('方向', side))]
-      : [label('方案名称', project)]),
-    label('房间名称', name),
-    div('cols', label('宽（米）', w), label('深（米）', d), label('高（米）', h)),
-    div('row', button('建立房间', build, 'primary'))
-  )
-}
-function floorplan() {
-  const f = input('file')
-  f.accept = 'image/*'
-  const cv = el('canvas')
-  cv.id = 'planCanvas'
-  cv.hidden = true
-  const name = input('text', t('我的户型')),
-    scale = input('number', 6),
-    height = input('number', 2.6)
-  let picture,
-    rects = [],
-    active = -1,
-    start,
-    outline
-  const list = div(''),
-    status = hint('导入平面图会自动识别封闭的矩形房间，也可在图上拖动框选。')
-  const tool = select(
-      [
-        ['room', '框选房间'],
-        ['door', '点墙标门'],
-        ['window', '点墙标窗'],
-      ],
-      'room'
-    ),
-    openingWidth = input('number', 80)
-  openingWidth.min = 12
-  openingWidth.max = 500
-  function openingAt(r, o) {
-    return [
-      o.side % 2 === 0 ? r.l + o.t * (r.r - r.l) : o.side === 1 ? r.r : r.l,
-      o.side % 2 !== 0 ? r.n + o.t * (r.s - r.n) : o.side === 0 ? r.n : r.s,
-    ]
-  }
-  function markOpening(x, y) {
-    const candidates = []
-    for (const r of rects)
-      for (let side = 0; side < 4; side++) {
-        const t = clamp(side % 2 === 0 ? (x - r.l) / (r.r - r.l) : (y - r.n) / (r.s - r.n), 0, 1)
-        const [px, py] = openingAt(r, { side, t })
-        candidates.push({ r, side, t, dist: Math.hypot(x - px, y - py) })
-      }
-    candidates.sort((a, b) => a.dist - b.dist)
-    const nearest = candidates[0]
-    if (!nearest || nearest.dist > Math.max(13, cv.width * 0.048)) return say('请点在房间边线上')
-    const width = openingWidth.valueAsNumber / 100
-    if (!(width >= 0.12 && width <= 5)) return say('开口宽度可填 12 至 500 厘米')
-    const apply = (c) => {
-      const items = (c.r.openings ??= [])
-      const index = items.findIndex((o) => o.side === c.side && Math.abs(o.t - c.t) < 0.095)
-      if (index >= 0) items.splice(index, 1)
-      else items.push({ side: c.side, t: c.t, kind: tool.value, width })
-    }
-    apply(nearest)
-    const neighbor = candidates.find(
-      (c) =>
-        c.r !== nearest.r &&
-        Math.abs(c.side - nearest.side) === 2 &&
-        c.dist < Math.max(12, cv.width * 0.032)
-    )
-    if (neighbor) apply(neighbor)
-    draw()
-  }
-  function draw() {
-    if (!picture) return
-    const c = cv.getContext('2d')
-    c.drawImage(picture, 0, 0)
-    for (const [i, r] of [...rects, ...(outline ? [outline] : [])].entries()) {
-      c.fillStyle = i === active ? '#ca81445c' : '#557c5b44'
-      c.strokeStyle = i === active ? '#b76636' : '#3e6c4f'
-      c.lineWidth = 2
-      c.fillRect(r.l, r.n, r.r - r.l, r.s - r.n)
-      c.strokeRect(r.l, r.n, r.r - r.l, r.s - r.n)
-      c.fillStyle = '#21382d'
-      c.font = 'bold 15px sans-serif'
-      c.fillText(String(i + 1), r.l + 5, r.n + 18)
-      for (const o of r.openings || []) {
-        const [x, y] = openingAt(r, o)
-        c.beginPath()
-        c.arc(x, y, 8, 0, 2 * Math.PI)
-        c.fillStyle = o.kind === 'door' ? '#9c562f' : '#406e8b'
-        c.fill()
-        c.fillStyle = 'white'
-        c.font = '10px sans-serif'
-        c.fillText(t(o.kind === 'door' ? '门' : '窗'), x - 5, y + 4)
-      }
-    }
-  }
-  function rows() {
-    list.replaceChildren()
-    rects.forEach((r, i) => {
-      const nm = input('text', t(r.name))
-      nm.maxLength = 48
-      nm.oninput = () => (r.name = nm.value)
-      nm.onfocus = () => {
-        active = i
-        draw()
-      }
-      list.append(
-        div(
-          'line',
-          el('span', String(i + 1)),
-          nm,
-          button('移除', () => {
-            rects.splice(i, 1)
-            active = -1
-            rows()
-            draw()
-          })
-        )
-      )
-    })
-    status.textContent = t(
-      rects.length
-        ? '已标出 ' + rects.length + ' 个房间。核对边线后可移除或重新框选。'
-        : '请在图上拖出每个房间的内边界。'
-    )
-  }
-  f.onchange = async () => {
-    try {
-      picture = await readPicture(f.files[0], 620)
-      cv.width = picture.width
-      cv.height = picture.height
-      cv.hidden = false
-      rects = detectRooms(picture)
-      rows()
-      draw()
-    } catch (e) {
-      say(e.message)
-    }
-  }
-  function point(e) {
-    const b = cv.getBoundingClientRect(),
-      k = Math.min(b.width / cv.width, b.height / cv.height)
-    return [
-      clamp((e.clientX - b.left - (b.width - cv.width * k) / 2) / k, 0, cv.width),
-      clamp((e.clientY - b.top - (b.height - cv.height * k) / 2) / k, 0, cv.height),
-    ]
-  }
-  cv.onpointerdown = (e) => {
-    if (tool.value !== 'room') {
-      markOpening(...point(e))
-      return
-    }
-    start = point(e)
-    cv.setPointerCapture(e.pointerId)
-  }
-  cv.onpointermove = (e) => {
-    if (!start) return
-    const [x, y] = point(e)
-    outline = {
-      l: Math.min(start[0], x),
-      r: Math.max(start[0], x),
-      n: Math.min(start[1], y),
-      s: Math.max(start[1], y),
-    }
-    draw()
-  }
-  cv.onpointerup = () => {
-    if (outline && outline.r - outline.l > 7 && outline.s - outline.n > 7) {
-      rects.push({ ...outline, name: '房间 ' + (rects.length + 1) })
-      active = rects.length - 1
-      rows()
-    }
-    outline = start = null
-    draw()
-  }
-  cv.onpointercancel = () => {
-    start = outline = null
-    draw()
-  }
-  function generate() {
-    if (!rects.length || rects.length > 60) return say('请标出 1 到 60 个房间')
-    const val = scale.valueAsNumber,
-      h = height.valueAsNumber
-    if (!(val > 0.1 && val <= 120 && h > 0.5 && h < 15)) return say('请填写有效的宽度和层高')
-    for (let i = 0; i < rects.length; i++)
-      for (let j = i + 1; j < rects.length; j++) {
-        const a = rects[i],
-          b = rects[j]
-        if (
-          Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 &&
-          Math.min(a.s, b.s) - Math.max(a.n, b.n) > 2
-        )
-          return say('第 ' + (i + 1) + ' 和 ' + (j + 1) + ' 个房间重叠，请重新框选')
-      }
-    const l = Math.min(...rects.map((r) => r.l)),
-      n = Math.min(...rects.map((r) => r.n)),
-      k = val / (Math.max(...rects.map((r) => r.r)) - l)
-    const rooms = rects.map((r, i) => ({
-      id: 'r' + i,
-      name: r.name.trim() || '房间 ' + (i + 1),
-      bounds: [(r.l - l) * k, (r.n - n) * k, (r.r - l) * k, (r.s - n) * k],
-      height: h,
-      openings: r.openings || [],
-    }))
-    const d = sample({ kind: 'custom', rooms, items: [] })
-    d.kind = 'custom'
-    d.name = name.value.trim() || '我的户型'
-    newPlan(d)
-    close()
-    setMode('orbit')
-    say('户型已生成，可以开始添加家具')
-  }
-  modal(
-    '从户型图生成空间',
-    f,
-    status,
-    div('row', label('画图工具', tool), label('门窗宽 cm', openingWidth)),
-    cv,
-    list,
-    label('方案名称', name),
-    label('所有房间最左到最右的实际宽度（米）', scale),
-    label('层高（米）', height),
-    hint('要加门窗，选对应工具后点墙。再点同一处可移除。异形房间可分段框选。'),
-    div('row', button('生成 3D 户型', generate, 'primary'))
-  )
-}
-$('#newHome').onclick = floorplan
+$('#newHome').onclick = () => photo(room || doc.rooms[0].id)
 const titleButton = $('#projectName'),
   nameField = $('#planRename')
 function renamePlan() {
@@ -1674,12 +1278,9 @@ function plans() {
   )
   const actions = div(
     'settingsGrid',
-    button('新建空白户型', () => blankRoom(false), 'primary'),
-    button('导入户型图', floorplan),
     button('导入备份', () => f.click()),
     button('导出备份', download)
   )
-  if (doc.kind === 'custom') actions.append(button('添加相邻房间', () => blankRoom(true)))
   modal('设置', actions, f, more, hint('Roomloom ' + releaseVersion + ' · ' + buildId.slice(0, 7)))
 }
 $('#plans').onclick = plans

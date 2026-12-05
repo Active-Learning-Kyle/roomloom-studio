@@ -21,7 +21,15 @@ export function model(item) {
     for (const x of [-0.41, 0.41])
       for (const z of [-0.4, 0.4]) box(0.065, h, 0.065, x, y, z, '#786754')
   }
-  if (item.profile?.length) {
+  if (item.photoShape === 'round' && item.profile?.length >= 4) {
+    const half = item.profile.length / 2
+    const rings = item.profile.slice(0, half).map(([left,y], k) =>
+      new T.Vector2(Math.max(.001, (item.profile[item.profile.length-1-k][0]-left)/2), 1-y)).reverse()
+    const caps = [new T.Vector2(0, rings[0].y), ...rings, new T.Vector2(0, rings.at(-1).y)]
+    solid(new T.LatheGeometry(caps, 48), tone, 0, 0, 0)
+  } else if (item.photoShape === 'box') {
+    box(1, 1, 1, 0, .5, 0)
+  } else if (item.profile?.length) {
     const shape = new T.Shape()
     item.profile.forEach(([x, y], idx) =>
       idx ? shape.lineTo(x - 0.5, 1 - y) : shape.moveTo(x - 0.5, 1 - y)
@@ -43,8 +51,15 @@ export function model(item) {
   } else
     switch (item.type) {
       case 'table':
-        legs(0.44, 0.88)
-        box(1, 0.09, 1, 0, 0.95, 0)
+        if (item.topThickness) {
+          const legHeight = 1 - item.topThickness
+          for (const x of [-.42, .42]) for (const z of [-.41, .41])
+            box(.07, legHeight, .07, x, legHeight / 2, z)
+          box(1, item.topThickness, 1, 0, 1 - item.topThickness / 2, 0)
+        } else {
+          legs(0.44, 0.88)
+          box(1, 0.09, 1, 0, 0.95, 0)
+        }
         break
       case 'seat':
         legs(0.22, 0.44)

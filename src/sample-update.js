@@ -1,5 +1,5 @@
 import { updateFurnishings } from './furnishing-update.js'
-import { overlap, centerCeilingLight, family } from './layout.js'
+import { overlap, centerCeilingLight, family, fits } from './layout.js'
 import { surfacePlane, supportPoint } from './supports.js'
 function alignSampleLights(doc) {
   if (doc.lightCenterRevision >= 1) return doc
@@ -121,6 +121,60 @@ function updateBathroom(doc, base) {
   doc.geometryRevision = 4
 }
 
+function updatePhotoFixtures(doc, base) {
+  const stock = new Map(base.items.map(i => [i.id,i]))
+  const previousBounds = {
+    'fixed-5': [2.51925,4.305,.5805,.365,.725],
+    'bed-curtain': [1.0355,-2.99944,1.131,.17288,1.70699],
+  }
+  for (const i of doc.items) {
+    const target = stock.get(i.asset)
+    if (!target) continue
+    if (i.asset === 'bed-desk') {
+      const children = doc.items.filter(c => c.parent === i.id && c.surfaceId)
+      const oldY = children.map(c => surfacePlane(i,c.surfaceId)?.y)
+      i.faces = structuredClone(target.faces)
+      if (i.name === '窗边白色台面') i.name = target.name
+      children.forEach((c,k) => {
+        const dy = surfacePlane(i,c.surfaceId)?.y - oldY[k]
+        if (Number.isFinite(dy) && Math.abs(dy) > .0001)
+          for (const member of family(doc,c.id)) member.y += dy
+      })
+    } else if (previousBounds[i.asset]) {
+      const [x,z,...size] = previousBounds[i.asset]
+      if (i.size.every((v,k) => near(v,size[k]))) i.size = [...target.size]
+      if (near(i.x,x) && near(i.z,z)) Object.assign(i,{x:target.x,z:target.z})
+    } else if (i.asset === 'bath-stool') {
+      const before=surfacePlane(i,'top').y
+      if (i.size.every((v,k)=>near(v,[.298,.393,.128][k]))) i.size=[...target.size]
+      if (near(i.x,2.2785) && near(i.z,4.305)) i.x=target.x
+      i.faces=structuredClone(target.faces)
+      const delta=surfacePlane(i,'top').y-before
+      for (const child of family(doc,i.id)) if (child.id!==i.id) child.y+=delta
+    } else continue
+    i.solids = structuredClone(target.solids)
+  }
+  const desk = doc.items.find(i => i.id === 'bed-desk' && i.asset === 'bed-desk')
+  if (desk) {
+    const original=stock.get(desk.asset), rad=desk.angle*Math.PI/180
+    for (const id of ['bed-vanity-mirror','bed-vanity-chair']) {
+      if (doc.items.some(i=>i.id===id)) continue
+      const item=structuredClone(stock.get(id))
+      const dx=(item.x-original.x)*desk.size[0]/original.size[0]
+      const dz=(item.z-original.z)*desk.size[1]/original.size[1]
+      Object.assign(item,{room:desk.room, angle:desk.angle, stored:desk.stored,
+        x:desk.x+dx*Math.cos(rad)+dz*Math.sin(rad), z:desk.z+dz*Math.cos(rad)-dx*Math.sin(rad)})
+      if (item.parent) item.y=surfacePlane(desk,item.surfaceId).y+.002
+      if (desk.hidden) item.hidden=true
+      if (!item.stored && fits(doc,item)) {
+        item.stored=true; item.mount='floor'; delete item.parent; delete item.surfaceId
+      }
+      doc.items.push(item)
+    }
+  }
+  doc.geometryRevision=7
+}
+
 export function upgradeGeometry(doc, base) {
   const cabinets = new Set(base.items.filter(i => i.cabinetDoors).map(i => i.id))
   for (const i of doc.items) if (cabinets.has(i.asset)) i.cabinetDoors = true
@@ -136,5 +190,6 @@ export function upgradeGeometry(doc, base) {
     }
     doc.geometryRevision = 6
   }
+  if (doc.geometryRevision === 6) updatePhotoFixtures(doc, base)
   return alignSampleLights(doc)
 }

@@ -1,7 +1,7 @@
-const assets = ["index.html","latest/index.html","latest/studio.js","latest/studio.js?v=15ab6a38e157","studio.js?v=15ab6a38e157","style.css?v=15ab6a38e157","icon.svg?v=15ab6a38e157","home.json?v=15ab6a38e157","home.glb?v=15ab6a38e157","walls.glb?v=15ab6a38e157","open-mobile.png?v=15ab6a38e157"]
+const assets = ["index.html","latest/index.html","latest/studio.js","latest/studio.js?v=a505c67216fb","studio.js?v=a505c67216fb","style.css?v=a505c67216fb","icon.svg?v=a505c67216fb","home.json?v=a505c67216fb","home.glb?v=a505c67216fb","walls.glb?v=a505c67216fb","open-mobile.png?v=a505c67216fb"]
 const scope = self.registration.scope
 const prefix = 'roomloom-editor-' + new URL(scope).pathname + '-'
-const cacheName = prefix + 'release-15ab6a38e157'
+const cacheName = prefix + 'release-a505c67216fb'
 const address = (name) => new URL(name, scope).href
 const appAssets = new Set(assets.map(address))
 

@@ -1,0 +1,59 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import * as T from 'three'
+import { photoItem } from '../src/photo-dialog.js'
+import { silhouette } from '../src/images.js'
+import { model } from '../src/models.js'
+import { sample, createItem, fits, validDoc } from '../src/layout.js'
+import { upgradeGeometry } from '../src/sample-update.js'
+
+function tablePhoto() {
+  const width=100,height=100,data=new Uint8ClampedArray(width*height*4).fill(255)
+  for(let y=10;y<90;y++) for(let x=10;x<90;x++) {
+    if (y>17 && x>16 && x<83) continue
+    data.set([96,61,33,255],(y*width+x)*4)
+  }
+  return {width,height,getContext:()=>({getImageData:()=>({data})})}
+}
+test('table photo yields measured slab and usable space below, round and silhouette meshes match input dimensions',()=>{
+  const analysis=silhouette(tablePhoto())
+  assert.equal(analysis.color,'#603d21')
+  assert.equal(analysis.topThickness,.1)
+  const room={id:'r',bounds:[0,0,3,3],height:2.5,name:'r'}
+  const props=photoItem('table',analysis,[1,.7,.8],analysis.color,'table')
+  const desk={...createItem('table','r',props),x:1.5,z:1.5}
+  const doc={version:1,kind:'custom',name:'photo',rooms:[room],items:[desk]}
+  const box={...createItem('small','r',{size:[.15,.15,.3]}),x:1.5,z:1.5}
+  assert.equal(fits(doc,box),'')
+  assert.ok(fits(doc,{...box,x:1.92,z:1.787}))
+  assert.ok(fits(doc,{...box,y:.7}))
+  for(const kind of ['round','outline','table','box','cabinet']){
+    const spec=photoItem(kind,analysis,[.5,.42,.75],analysis.color,kind)
+    const mesh=model(spec)
+    mesh.scale.set(.5,.75,.42)
+    const size=new T.Box3().setFromObject(mesh).getSize(new T.Vector3())
+    for(const [k,v] of [['x',.5],['y',.75],['z',.42]])assert.ok(Math.abs(size[k]-v)<.00001,kind)
+    assert.ok(validDoc({...doc,items:[createItem(spec.type,'r',spec)]}))
+    if(kind==='cabinet')assert.ok(mesh.getObjectByName('hinge-neg-left'))
+  }
+})
+test('existing vanity keeps its edited placement and colour; new mirror travels with it, migration runs once',()=>{
+  const base=sample(JSON.parse(fs.readFileSync(new URL('../docs/home.json',import.meta.url))))
+  const d=structuredClone(base)
+  d.geometryRevision=6
+  d.items=d.items.filter(i=>!['bed-vanity-mirror','bed-vanity-chair'].includes(i.id))
+  const desk=d.items.find(i=>i.id==='bed-desk')
+  Object.assign(desk,{stored:true,x:1.05,z:-1.9,angle:90,name:'自己的桌',color:'#abcdef'})
+  upgradeGeometry(d,base)
+  const mirror=d.items.find(i=>i.id==='bed-vanity-mirror')
+  assert.equal(desk.name,'自己的桌')
+  assert.equal(desk.color,'#abcdef')
+  assert.equal(mirror.parent,desk.id)
+  assert.equal(mirror.stored,true)
+  assert.equal(mirror.angle,90)
+  assert.ok(Math.abs(mirror.x-(desk.x-.0275))<.0001)
+  const once=structuredClone(d)
+  upgradeGeometry(d,base)
+  assert.deepEqual(d,once)
+})

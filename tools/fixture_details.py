@@ -8,6 +8,7 @@ ITEMS = {
     'closet-tower': ('桌下电脑主机', 'small'), 'closet-laptop-stand': ('笔记本斜托', 'small'),
     'bath-heater': ('壁挂式热水器', 'fixture'), 'kitchen-fan-cabinet': ('排气窗旁转角吊柜', 'fixture'),
     'kitchen-bin': ('灶下收纳箱', 'small'),
+    'bed-vanity-mirror': ('梳妆台镜与底座', 'small'), 'bed-vanity-chair': ('梳妆椅', 'seat'),
 }
 DOORS = {'fixed-13': .976, 'fixed-14': .895, 'fixed-15': .91, 'fixed-16': .929, 'fixed-17': .901}
 OPEN = {'living-pc','living-tv','closet-desk','fixed-1','fixed-2','closet-monitor',
@@ -16,7 +17,9 @@ OPEN = {'living-pc','living-tv','closet-desk','fixed-1','fixed-2','closet-monito
         'bed-shelf','bed-board','closet-cart','closet-mirror','closet-rail','closet-chair','fixed-0',
         'fixed-6','bed-curtain','closet-seat','closet-ward','living-rack','living-bench','kitchen-plant'}
 # RGB in linear light, followed by metalness and roughness.
-MATERIAL = {'steel': (.49,.51,.52,.83,.24), 'chrome': (.68,.70,.68,.78,.21),
+MATERIAL = {'ivory': (.84,.80,.60,.015,.24), 'controls': (.027,.034,.052,.05,.34),
+            'linen': (.65,.586,.49,.01,.68), 'mirror': (.65,.73,.76,.85,.13),
+            'ash': (.74,.75,.71,.02,.50), 'steel': (.49,.51,.52,.83,.24), 'chrome': (.68,.70,.68,.78,.21),
             'shadow': (.053,.057,.058,.25,.45),'plastic': (.81,.82,.79,.02,.32),
             'enamel': (.88,.885,.85,.04,.27),'cabinet': (.69,.71,.675,.02,.48),
             'tote': (.34,.405,.395,.00,.55),'rubber': (.029,.035,.035,.00,.73),
@@ -34,6 +37,8 @@ def group(key, name, pts):
             return 'fixed-17'
         if n == '走廊门上长镜': return 'fixed-16'
         if n == '接水弯管': return 'bath-heater'
+    if key == 'fixed-5' and n in ('坐圈','淡黄盖板','水箱','水箱盖'): return None
+    if key == 'bath-stool' and n in ('两侧踏面','前横踏面'): return None
     if key == 'fixed-1' and n not in ('侧挡水条','棕色料理台'): return None
     screen = n in ('屏幕底座','屏幕外框','屏幕显示面','显示器支柱')
     if key == 'living-tv' and screen: return 'living-tv-screen'
@@ -53,6 +58,13 @@ def refine(pts, key, name):
               'living-device': (-.015,-.23), 'living-bench': (0,.052),
               'living-lamp': (-.02,-.014), 'living-console': (-.075,0), 'living-plant': (-.075,0),'closet-mirror': (-.055,0),'closet-seat': (0,-.007),
               'bed-shelf': (0,.12), 'bed-board': (0,.12), 'bed-lamp': (0,.026),'kitchen-washer': (-.007,0)}
+    if key == 'bed-desk':
+        if n == '收纳台下层': pts[:,1] += .437
+        if name == '白台面侧板.001':
+            # Open the approach from the short end. Put its support along the back edge.
+            x,z = pts[:,0].copy(),pts[:,2].copy()
+            pts[:,0] = .577+(z+2.9365)
+            pts[:,2] = -3.086+(x-.747)
     if key in nudges:
         dx,dz=nudges[key];pts[:,0]+=dx;pts[:,2]+=dz
     if key=='kitchen-plant':
@@ -64,8 +76,12 @@ def refine(pts, key, name):
     if key=='bed-curtain':
         hem = np.clip((.86-pts[:,0])/.06,0,1)*np.clip((2.14-pts[:,1])/1.712,0,1)
         pts[:,1]+=.35*hem
+        # At chair height the centre fold hangs behind the chair back against the window.
+        if .79 < pts[:,0].mean() < 1.24:
+            pts[:,2] -= .103*np.clip((1.34-pts[:,1])/.54,0,1)
         # The gathered edge hangs behind the desk fan.
         pts[:,2]-=.115*np.clip((1.66-pts[:,1])/.48,0,1)*np.clip((.86-pts[:,0])/.06,0,1)
+        pts[:,2] = np.maximum(pts[:,2], -3.113)
     if key=='fixed-2' and n in ('白色复合台面','台面后挡水'):pts[:,0]=np.minimum(pts[:,0],2.023)
     if key=='fixed-1':pts[:,0]=np.minimum(pts[:,0],2.023)
     if key in ('fixed-1','kitchen-hob'): pts[:,1] -= .075

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { thumbnailRenderer } from './thumbnails.js'
+import { studioPreview, thumbnailRenderer } from './thumbnails.js'
 import { model } from './models.js'
 import { rugFinish } from './weave.js'
 import { isLamp, surface, surfaces, surfacePlane, rugLifts, clamp } from './layout.js'
@@ -569,7 +569,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
   }
   function refreshItem(i) {
-    const signature = JSON.stringify([i.asset || i.type, i.color, i.profile, i.fixtureStyle])
+    const signature = JSON.stringify([i.asset || i.type, i.color, i.profile, i.photoShape, i.topThickness, i.fixtureStyle])
     let o = nodes.get(i.id)
     if (o && cache.get(i.id) !== signature) {
       dispose(o)
@@ -1017,6 +1017,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   lighting(false)
   return {
     sync,
+    photoPreview() { return studioPreview(renderer, envMap.texture, 420, 300) },
     preview(id) { return thumbnail(nodes.get(id)) },
     mouseLook() { return cv.requestPointerLock() },
     fit,

@@ -87,7 +87,11 @@ test('doorway revision reaches existing plans once and preserves edited mats, li
   const curb = baseline('fixed-3'), glass = baseline('fixed-6'), toilet = baseline('fixed-5')
   const right = i => i.z + i.size[1] / 2
   assert.ok(Math.abs(right(curb) - right(glass)) < .002)
-  assert.ok(Math.abs(toilet.z - toilet.size[1] / 2 - right(curb) - .17) < .002)
+  // The added side control projects about 2.8 cm beyond the cistern toward the shower.
+  const nearEdge = part => toilet.z + (part[1] - part[4]/2) * toilet.size[1]
+  const cistern = toilet.solids.find(part => part[5]*toilet.size[2] > .30)
+  assert.ok(Math.abs(nearEdge(cistern) - right(curb) - .177) < .003)
+  assert.ok(Math.abs(toilet.z - toilet.size[1]/2 - right(curb) - .142) < .003)
   assert.equal(baseline('bath-rug').size[1], .47)
   doc.geometryRevision = 3
   Object.assign(get('bath-rug'), {x: 1.568, z: 3.607, size: [.623,.23,.012], color: '#225544'})

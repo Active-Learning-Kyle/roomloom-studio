@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 import numpy as np
 import fixture_details as details
+from photo_fixtures import add_parts
 import cabinet_parts as cabinets
 from sample_adjustments import BATH_WALL_SHIFT, CURTAINS, adjust_vertices
 
@@ -45,17 +46,20 @@ def matrix(n):
     r=np.array([[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]])
     m=np.eye(4);m[:3,:3]=r@np.diag(n.get('scale',[1,1,1]));m[:3,3]=n.get('translation',[0,0,0]);return m
 def pad(b,fill=b'\0'):return b+fill*((-len(b))%4)
-def horizontal_bounds(pos, idx, split):
-    """Clip triangle edges at a horizontal plane for a sloped object's collision bounds."""
+def horizontal_bounds(pos, idx, splits):
     triangles=pos[idx.reshape(-1,3)]
-    edges=np.stack((triangles, np.roll(triangles,-1,axis=1)),axis=2).reshape(-1,2,3)
-    crossing=edges[(edges[:,0,1]-split)*(edges[:,1,1]-split)<0]
-    a,b=crossing[:,0],crossing[:,1]
-    cross=a+(b-a)*((split-a[:,1])/(b[:,1]-a[:,1]))[:,None]
-    for subset in (pos[pos[:,1]<=split], pos[pos[:,1]>=split]):
-        if len(subset):
-            band=np.concatenate((subset,cross))
-            yield band.min(axis=0),band.max(axis=0)
+    edges=np.stack((triangles,np.roll(triangles,-1,axis=1)),axis=2).reshape(-1,2,3)
+    points=[pos]
+    for y in splits:
+        crossing=edges[(edges[:,0,1]-y)*(edges[:,1,1]-y)<0]
+        a,b=crossing[:,0],crossing[:,1]
+        cuts=a+(b-a)*((y-a[:,1])/(b[:,1]-a[:,1]))[:,None]
+        cuts[:,1]=y
+        points.append(cuts)
+    points=np.concatenate(points)
+    for low,high in zip([-np.inf,*splits],[*splits,np.inf]):
+        band=points[(points[:,1]>=low)&(points[:,1]<=high)]
+        if len(band): yield band.min(axis=0),band.max(axis=0)
 
 # A paper backing and its ink share one editable asset. The centre-pier decoration
 # exists only in the full-height source; take all four from that same source.
@@ -68,6 +72,7 @@ PAPERS = {
 
 def bake(path,out,full,paper_meshes):
     data=path.read_bytes(); length=struct.unpack_from('<I',data,12)[0];j=json.loads(data[20:20+length]);binary=data[28+length:];batches={};entries={};mins={};maxs={};planes={}
+    veneer_mat=len(j['materials'])+list(details.MATERIAL).index('ash')
     solids={}; doors={}; attachments=[]
     hinges={}
     def collect(key,mat,pos,norm,idx, bounds=True, solid=False):
@@ -141,10 +146,14 @@ def bake(path,out,full,paper_meshes):
                     joint=cabinets.identify(group,name,pos)
                     if joint:
                         panel,axis,front,side,is_door=joint
+                        if is_door and group in ('fixed-9','fixed-11','fixed-12'):
+                            pos,normal,idx=cabinets.veneer(pos,axis,front)
+                            material=veneer_mat
                         material=(material,panel)
                         if is_door: hinges[group,panel]=cabinets.pivot(pos,axis,front,side)
                 collect(group,material,pos,normal,idx,solid=not ceramic and group!='bed-curtain')
-                if group=='bed-curtain':solids.setdefault(group,[]).extend(horizontal_bounds(pos,idx,1.04))
+                if group=='bed-curtain':
+                    solids.setdefault(group,[]).extend(horizontal_bounds(pos,idx,[.72,1.04]))
                 if ceramic:
                     # Slice at actual mesh rings so the footstool can straddle the pedestal.
                     levels=np.unique(pos[:,1].round(4))
@@ -192,12 +201,16 @@ def bake(path,out,full,paper_meshes):
             if material=='cabinet': mesh=cabinets.carcass(pts,axis,front)
             else:
                 panel=0 if axis==2 else 1
+                if material=='plastic':
+                    hinges[key,panel]=cabinets.pivot(pts,axis,front,-1)
+                    mesh=cabinets.veneer(pts,axis,front)
+                    mat=veneer_mat
                 mat=(mat,panel)
-                if material=='plastic': hinges[key,panel]=cabinets.pivot(pts,axis,front,-1)
-        collect(key,mat,*mesh,bounds=key not in details.DOORS,solid=key=='fixed-1')
+        collect(key,mat,*mesh,bounds=key not in details.DOORS,solid=key in ('fixed-1','fixed-5','bed-desk','bath-stool'))
     if not full:
         for key,(slab,basis) in doors.items():details.knobs(emit,key,slab,basis)
     details.extras(emit)
+    if not full: add_parts(emit)
     result={'asset':{'version':'2.0','generator':'Roomloom'},'scenes':[{'nodes':[]}],'scene':0,'nodes':[],'meshes':[],'materials':mats,'bufferViews':[],'accessors':[]};buf=bytearray()
     def acc(array,typ,component):
         raw=array.tobytes();v={'buffer':0,'byteOffset':len(buf),'byteLength':len(raw)};buf.extend(pad(raw));a={'bufferView':len(result['bufferViews']),'componentType':component,'count':len(array),'type':typ}
@@ -247,7 +260,9 @@ def bake(path,out,full,paper_meshes):
             if gate_paper:
                 points=points[:,[2,1,0]].copy();points[:,2]*=-1
                 norm=norm[:,[2,1,0]].copy();norm[:,2]*=-1
-            target.append({'attributes':{'POSITION':acc(points,'VEC3',5126),'NORMAL':acc(norm,'VEC3',5126)},'indices':acc(ind,'SCALAR',5123 if count<65536 else 5125),'material':mat})
+            attrs={'POSITION':acc(points,'VEC3',5126),'NORMAL':acc(norm,'VEC3',5126)}
+            if mat==veneer_mat: attrs['COLOR_0']=acc(cabinets.grain(points),'VEC3',5126)
+            target.append({'attributes':attrs,'indices':acc(ind,'SCALAR',5123 if count<65536 else 5125),'material':mat})
         node={'name':key,'mesh':len(result['meshes']),'translation':origin.tolist()}
         if gate_paper:
             node['rotation'] = [0,-float(np.sqrt(.5)),0,float(np.sqrt(.5))]
@@ -290,7 +305,11 @@ if __name__=='__main__':
     paper_meshes = {}
     bake(full,out/'walls.glb',True,paper_meshes)
     items=bake(cut,out/'home.glb',False,paper_meshes)
-    for child,parent in {'living-plant':'living-console','bed-lamp':'bed-desk','bed-fan':'bed-desk','closet-monitor':'closet-desk','kitchen-plant':'kitchen-fridge','kitchen-hob':'fixed-1','living-tv-screen':'living-tv','living-monitor':'living-pc','living-input':'living-pc','closet-input':'closet-desk','closet-laptop-stand':'closet-desk'}.items():
+    next(i for i in items if i['id']=='bed-desk')['name']='窗边梳妆台'
+    stool=next(i for i in items if i['id']=='bath-stool')
+    # Use the uninterrupted front tread; the curved rear cutout stays clear.
+    stool['faces']=[dict(id='top',label='台面',x=-.16,z=0,w=.58,d=.88,h=1)]
+    for child,parent in {'bed-vanity-mirror':'bed-desk','living-plant':'living-console','bed-lamp':'bed-desk','bed-fan':'bed-desk','closet-monitor':'closet-desk','kitchen-plant':'kitchen-fridge','kitchen-hob':'fixed-1','living-tv-screen':'living-tv','living-monitor':'living-pc','living-input':'living-pc','closet-input':'closet-desk','closet-laptop-stand':'closet-desk'}.items():
         item=next(i for i in items if i['id']==child)
         item['parent']=parent
         support=next(i for i in items if i['id']==parent)
