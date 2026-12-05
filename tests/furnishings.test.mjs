@@ -76,7 +76,7 @@ test('upgrading the open counter preserves the cooking surface and personal bin 
   removed.items = removed.items.filter(i=>i.id!==bin.id)
   const hobY = hob.y
   upgradeGeometry(old,base)
-  assert.equal(old.geometryRevision,11)
+  assert.equal(old.geometryRevision,12)
   near(before,surfaceY(oldCounter,oldCounter.faces[0].id))
   assert.equal(hob.y,hobY)
   assert.deepEqual(bin.size,get(base,bin.id).size)
@@ -127,7 +127,7 @@ test('television correction updates an untouched layout once and preserves custo
   Object.assign(get(custom,'living-tv'),{x:2.72,angle:29,size:[.81,.38,.3835]})
   Object.assign(get(custom,'living-tv-screen'),{x:2.72,angle:29,size:[.73,.19,.56]})
   upgradeGeometry(older,base)
-  assert.equal(older.geometryRevision,11)
+  assert.equal(older.geometryRevision,12)
   assert.equal(tv.angle,0);assert.equal(screen.angle,0)
   assert.deepEqual(tv.size,get(base,tv.id).size)
   assert.deepEqual(screen.size,get(base,screen.id).size)

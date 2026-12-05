@@ -11,13 +11,18 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.14.0-2E493D" alt="v1.14.0">
+    <img src="https://img.shields.io/badge/version-1.15.0-2E493D" alt="v1.15.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
 </div>
 
 ![Roomloom Studio 的全屋 3D 鸟瞰图](assets/screenshots/whole-home.png)
+
+## v1.15.0 更新
+
+- 精准拖动：默认 2 cm 网格吸附，选中家具后可以改为 1/5/10 cm 或自由移动，支持自动与固定轴向辅助。拖动时才显示临时网格和轴线。
+- 走廊门镜子默认居中，淋浴区向马桶侧加深约 7.5 cm、马桶在剩余区域居中。
 
 ## v1.14.0 更新
 

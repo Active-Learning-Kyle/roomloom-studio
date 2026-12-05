@@ -96,7 +96,7 @@ test('v1.11 stock migration updates dimensions and new fixtures without overridi
   const bench=get(d,'living-bench');Object.assign(bench,{x:.202,z:.747,size:[.358,.668,.4395]})
   const desk=get(d,'living-pc');desk.color='#345678'
   upgradeGeometry(d,b)
-  assert.equal(d.geometryRevision,11);assert.equal(bench.size[1],get(b,'living-bench').size[1])
+  assert.equal(d.geometryRevision,12);assert.equal(bench.size[1],get(b,'living-bench').size[1])
   assert.equal(desk.color,'#345678');assert.ok(get(d,'hall-door-mirror'))
   d.items=d.items.filter(i=>i.id!=='living-trash-bin')
   const once=structuredClone(d);upgradeGeometry(d,b);assert.deepEqual(d,once)

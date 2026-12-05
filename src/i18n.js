@@ -1,4 +1,5 @@
 const english = {
+  '精准移动':'Precision move','吸附':'Snap','自由移动':'Free move','网格步长':'Grid step','直线辅助':'Axis assist','智能吸附':'Smart lock','横向（X）':'Horizontal (X)','纵向 / 上下':'Depth / height','以拖动起点为网格基准；墙面挂件沿安装面移动。':'Grid starts at the drag origin; mounted objects move along their surface.','横向锁定':'Horizontal lock','纵向锁定':'Depth lock','上下锁定':'Vertical lock',
   '按住左侧移动':'Hold left to move',
   '挂件超出门板安装范围':'Item exceeds its door mounting bounds','拖动物品':'Drag item','取下并挂到墙面':'Detach and hang on wall','选中后沿安装面上下左右拖动，或输入底边离地高度。':'Select, then drag along the mounting surface, or enter height above floor.','门上挂件沿门板移动，开关门时随门一起移动。':'Door fittings move along the door and follow it when opened or closed.',
   '单面拉伸':'Stretch a face','退出单面拉伸':'Exit face stretching',
@@ -456,7 +457,7 @@ export function localizeChrome() {
   document.documentElement.lang = locale === 'en' ? 'en' : 'zh-Hans'
   document.title = 'Roomloom · ' + t('家居布局工作室')
   for (const e of document.querySelectorAll(
-    'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button, #walk button,#moveHint,#trayList,#walkOptions,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
+    'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button, #walk button,#moveHint,#precisionControl h3,#precisionControl label span,#precisionControl option,#precisionControl p,#trayList,#walkOptions,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
   )) {
     if (['fullscreen', 'time'].includes(e.id)) continue
     let v = originals.get(e)
@@ -464,7 +465,7 @@ export function localizeChrome() {
       v = {}
       for (const k of ['title', 'aria-label']) if (e.hasAttribute(k)) v[k] = e.getAttribute(k)
       if (
-        e.matches('button,h1,h2,#loading,#moveHint,#layers summary,#layers label span') &&
+        e.matches('button,h1,h2,#loading,#moveHint,#precisionControl h3,#precisionControl label span,#precisionControl option,#precisionControl p,#layers summary,#layers label span') &&
         !e.children.length &&
         !['projectName', 'historyBack', 'historyNext', 'batchToggle', 'language', 'time'].includes(
           e.id

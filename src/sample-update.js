@@ -276,5 +276,24 @@ export function upgradeGeometry(doc, base) {
     }
     doc.geometryRevision=11
   }
+  if(doc.geometryRevision===11){
+    const oldMirror={x:.2478432637897476,y:.342,z:3.436018466535344}
+    const mirror=doc.items.find(i=>i.id==='hall-door-mirror'&&i.asset==='hall-door-mirror'&&i.doorMount==='fixed-16'&&!i.stored)
+    const baseMirror=base.items.find(i=>i.id==='hall-door-mirror')
+    if(mirror&&baseMirror&&['x','y','z'].every(k=>Math.abs(mirror[k]-oldMirror[k])<.0005)&&mirror.size.every((v,k)=>Math.abs(v-baseMirror.size[k])<.0005))
+      Object.assign(mirror,{x:baseMirror.x,y:baseMirror.y,z:baseMirror.z})
+    for(const id of ['fixed-3','fixed-5','fixed-6']){
+      const old=doc.items.find(i=>i.id===id&&i.fixed),next=base.items.find(i=>i.id===id)
+      if(old&&next){
+        Object.assign(old,{x:next.x,y:next.y,z:next.z,size:[...next.size]})
+        if(next.solids)old.solids=structuredClone(next.solids)
+      }
+    }
+    const stool=doc.items.find(i=>i.id==='bath-stool'&&!i.stored&&i.room==='bath')
+    const next=base.items.find(i=>i.id==='bath-stool')
+    if(stool&&next&&Math.abs(stool.x-2.28007)<.0005&&Math.abs(stool.z-4.305)<.0005&&Math.abs(stool.y-.0105)<.0005&&stool.size.every((v,k)=>Math.abs(v-next.size[k])<.0005))
+      stool.z=next.z
+    doc.geometryRevision=12
+  }
   return alignSampleLights(doc)
 }

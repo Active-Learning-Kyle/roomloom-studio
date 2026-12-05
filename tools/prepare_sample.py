@@ -351,3 +351,5 @@ if __name__=='__main__':
     revise(out)
     from refine_kitchen_doors import revise_kitchen
     revise_kitchen(out)
+    from refine_bath_layout import revise_bath
+    revise_bath(out)

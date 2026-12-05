@@ -4,6 +4,7 @@ import { surfaces, surfacePlane } from './supports.js'
 import { categories, category, members, shiftGroup } from './organize.js'
 import { interaction } from './interactions.js'
 import { cabinetPanels, cabinetPanel, cabinetAction, doorOpen, toggleCabinetDoor } from './cabinet-doors.js'
+import { DEFAULT_PRECISION, normalizePrecision, precisionMotion } from './precision.js'
 import { slideWall, wallDragFrame } from './wall-move.js'
 import { stretchFace, faceNormal } from './face-resize.js'
 import { isRoomDoor } from './room-doors.js'
@@ -350,6 +351,7 @@ function refresh() {
   }
   $('#projectName').textContent = doc.named ? doc.name : t(doc.name)
   updateEditActions()
+  renderPrecision()
   $('#crumb').textContent =
     t(room ? getRoom(room).name : '全屋') +
     '  ·  ' +
@@ -870,15 +872,47 @@ function inspect() {
     div('deleteAction', button('删除物品', () => remove(i), 'danger'))
   )
 }
+const precisionKey='roomloom.precision.v1'
+let precision={...DEFAULT_PRECISION}
+try{precision=normalizePrecision(JSON.parse(localStorage.getItem(precisionKey)))}catch{}
+function precisionText(){
+  return precision.step?t('吸附')+' '+Math.round(precision.step*100)+' cm':t('自由移动')
+}
+function renderPrecision(){
+  const control=$('#precisionControl'),i=doc?.items.find(o=>o.id===selected&&!o.stored)
+  control.hidden=!i||i.fixed||!!bulk
+  if(control.hidden)control.open=false
+  $('#precisionBadge').textContent=precisionText()
+  $('#snapStep').value=String(precision.step)
+  $('#snapAxis').value=precision.axis
+}
+function changePrecision(){
+  precision=normalizePrecision({step:Number($('#snapStep').value),axis:$('#snapAxis').value})
+  try{localStorage.setItem(precisionKey,JSON.stringify(precision))}catch{}
+  renderPrecision()
+}
+$('#snapStep').onchange=()=>{
+  if(Number($('#snapStep').value)===0)$('#snapAxis').value='off'
+  else if(precision.step===0&&$('#snapAxis').value==='off')$('#snapAxis').value='auto'
+  changePrecision()
+}
+$('#snapAxis').onchange=changePrecision
+$('#precisionControl').addEventListener('toggle',()=>{if($('#precisionControl').open)stopWalking()})
+document.addEventListener('pointerdown',e=>{
+  const p=$('#precisionControl')
+  if(p.open&&!p.contains(e.target))p.open=false
+},true)
 function dragging(phase, id, x, z, targetId, faceId) {
   if (phase === 'begin') {
     scene.clearRejected()
-    drag = { before: clone(doc), context: checkpoint(), id, changed: false }
+    scene.clearPrecisionGuide()
+    drag = { before: clone(doc), context: checkpoint(), id, changed: false, precision:{...precision}, axis:null }
     return
   }
   if (!drag) return
   if (phase === 'cancel') {
     scene.clearRejected()
+    scene.clearPrecisionGuide()
     doc = drag.before
     drag = null
     refresh()
@@ -886,6 +920,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   }
   if (phase === 'end') {
     scene.clearRejected()
+    scene.clearPrecisionGuide()
     const d = drag
     drag = null
     if (d.changed) record(d.before, d.context)
@@ -894,7 +929,16 @@ function dragging(phase, id, x, z, targetId, faceId) {
   const src = drag.before.items.find((o) => o.id === id),
     target = doc.items.find((i) => i.id === targetId),
     m = target && mounts(src.type).includes('top') ? 'top' : (src.mount==='wall'&&mounts(src.type).includes('wall')?'wall':mounts(src.type)[0])
-  let o
+  let o,assist
+  if(phase==='move'||phase==='wall'){
+    const dx=phase==='wall'?x:x-src.x,dz=phase==='wall'?z:z-src.z
+    // When transferring to a different support, permit diagonal alignment to it.
+    const config=phase==='move'&&target&&target.id!==src.parent&&drag.precision.axis==='auto'?{...drag.precision,axis:'off'}:drag.precision
+    assist=precisionMotion(dx,dz,config,drag.axis)
+    drag.axis=assist.axis
+    x=phase==='wall'?assist.dx:src.x+assist.dx
+    z=phase==='wall'?assist.dz:src.z+assist.dz
+  }
   if (phase === 'rotate') o = { ...src, angle: Math.round((src.angle + x) / 5) * 5 }
   else if (phase === 'scale') {
     o = { ...src, size: src.size.map((v) => v * x) }
@@ -902,6 +946,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   } else if(phase==='wall') o=slideWall(drag.before,src,x,z)
   else if (phase !== 'face') o = attach({ ...src }, getRoom(src.room), x, z, m, target, src.y, faceId)
   if(phase==='wall'&&!o)return
+  if(assist&&o)scene.precisionGuide(src,o,assist,phase==='wall')
   const result = phase === 'face' ? stretchFace(drag.before, id, z, targetId, x) : transform(drag.before, id, o)
   if (!result) return
   if (!Array.isArray(result)) {
@@ -1138,7 +1183,7 @@ $('#time').onclick = () => change(() => setTimeOfDay(doc, !night))
 const stopWalking = bindWalkControls(
   $('#walk'),
   () => scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
-    !hud.busy() && !document.body.classList.contains('detailsOpen') && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
+    !hud.busy() && !$('#precisionControl').open && !document.body.classList.contains('detailsOpen') && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
   (side, forward, turn) => scene.walk(side, forward, turn),
   action => scene.stance(action)
 )

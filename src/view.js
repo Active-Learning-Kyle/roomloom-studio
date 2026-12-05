@@ -276,7 +276,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       handles.hidden=true;return
     }
     const w=host.clientWidth,h=host.clientHeight
-    const step=matchMedia('(pointer:coarse),(max-width:820px)').matches?45:37
+    const compact=matchMedia('(pointer:coarse),(max-width:820px)').matches
+    const step=compact?45:37
     const x=clamp((1+bounds.maxX)*w/2+16,26,w-26)
     grips[0].hidden=i.mount==='wall'
     grips[2].hidden=!faces.available()
@@ -284,7 +285,14 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     grips[2].title=grips[2].ariaLabel=t(active?'退出单面拉伸':'单面拉伸')
     grips[3].hidden=i.type!=='rug'&&i.mount!=='wall'
     const visible=grips.filter(b=>!b.hidden)
-    const y=clamp((1-bounds.maxY)*h/2,60,Math.max(60,h-85-step*(visible.length-1)))
+    let minY=60,maxEnd=h-85
+    if(compact){
+      const stage=host.getBoundingClientRect()
+      const draft=document.getElementById('draftBar'),bar=document.getElementById('selectionBar')
+      if(draft?.getClientRects().length)minY=Math.max(minY,draft.getBoundingClientRect().bottom-stage.top+25)
+      if(bar?.getClientRects().length)maxEnd=Math.min(maxEnd,bar.getBoundingClientRect().top-stage.top-24)
+    }
+    const y=clamp((1-bounds.maxY)*h/2,minY,Math.max(minY,maxEnd-step*(visible.length-1)))
     visible.forEach((button,k)=>{
       button.style.left=x+'px';button.style.top=y+k*step+'px'
     })
@@ -792,6 +800,65 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     paint()
   }
+
+  // Transient local guide. Equal spacing follows the actual drag plane, not a
+  // fixed global floor grid; it never participates in raycast or collision.
+  let precisionGroup,precisionSignature
+  const precisionFeedback=document.getElementById('precisionFeedback')
+  function clearPrecisionGuide(){
+    if(precisionGroup)dispose(precisionGroup)
+    precisionGroup=null;precisionSignature=null;precisionFeedback.hidden=true;paint()
+  }
+  function precisionGuide(start,proposal,assist,wall){
+    if(!assist.step&&!assist.axis){clearPrecisionGuide();return}
+    const k=JSON.stringify([proposal.id,proposal.x,proposal.y,proposal.z,assist.step,assist.axis,wall,mode])
+    if(k===precisionSignature)return
+    clearPrecisionGuide();precisionSignature=k
+    const f=wall?wallDragFrame(doc,start):null
+    const a=f?V(f.tx,0,f.tz):V(1,0,0),b=wall?V(0,1,0):V(0,0,1)
+    const origin=installedPose(doc,start),pos=installedPose(doc,proposal)
+    const point=V(pos.x,pos.y+(wall?proposal.size[2]/2:.009)+(lifts.get(pos.id)||0),pos.z)
+    const base=V(origin.x,origin.y+(wall?start.size[2]/2:.009)+(lifts.get(origin.id)||0),origin.z)
+    // Grid follows the actual support elevation, including the case where an
+    // item has moved onto a shelf; the relative X/Z origin is unchanged.
+    if(!wall)base.y=point.y
+    const span=wall?Math.max(proposal.size[0],proposal.size[2]):Math.max(proposal.size[0],proposal.size[1])
+    const half=Math.min(.75,Math.max(.24,span*.55))
+    precisionGroup=new T.Group()
+    const segments=(pts,color,opacity,depthTest)=>{
+      if(!pts.length)return
+      const g=new T.BufferGeometry().setFromPoints(pts)
+      const line=new T.LineSegments(g,new T.LineBasicMaterial({color,opacity,transparent:true,depthWrite:false,depthTest}))
+      line.renderOrder=10;precisionGroup.add(line)
+    }
+    const offset=point.clone().sub(base),u=offset.dot(a),w=offset.dot(b)
+    const at=(x,y)=>base.clone().addScaledVector(a,x).addScaledVector(b,y)
+    if(assist.step){
+      const minor=[],major=[],step=assist.step
+      for(let n=Math.ceil((u-half)/step);n<=(u+half)/step;n++){
+        const pts=n%5===0?major:minor
+        pts.push(at(n*step,w-half),at(n*step,w+half))
+      }
+      for(let n=Math.ceil((w-half)/step);n<=(w+half)/step;n++){
+        const pts=n%5===0?major:minor
+        pts.push(at(u-half,n*step),at(u+half,n*step))
+      }
+      segments(minor,0x658b73,.14,false)
+      segments(major,0x3b855d,.32,false)
+    }
+    if(assist.axis){
+      const pts=assist.axis==='x'?
+        [at(Math.min(0,u)-half,0),at(Math.max(0,u)+half,0)]:
+        [at(0,Math.min(0,w)-half),at(0,Math.max(0,w)+half)]
+      segments(pts,assist.axis==='x'?0x167e62:0x3d89b4,.9,false)
+    }
+    scene.add(precisionGroup)
+    const axis=assist.axis==='x'?'横向锁定':assist.axis==='z'?(wall?'上下锁定':'纵向锁定'):''
+    precisionFeedback.textContent=[assist.step?t('吸附')+' '+Math.round(assist.step*100)+' cm':'',axis?t(axis):''].filter(Boolean).join(' · ')
+    precisionFeedback.hidden=false
+    paint()
+  }
+
   let rejected, rejectedTimer
   function clearRejected() {
     clearTimeout(rejectedTimer)
@@ -1212,7 +1279,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     setMode,
     highlight,
     highlightGroup,
-    reject, clearRejected,
+    reject, clearRejected, precisionGuide, clearPrecisionGuide,
     exitStretch() { if(!faces.enabled)return false;faces.setEnabled(false);return true },
     rotatePlan() { if(mode==='plan'){planTurn=!planTurn;fit(focus)} },
     setLayers(options) {
