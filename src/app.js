@@ -32,6 +32,7 @@ import {
   clamp,
 } from './layout.js'
 import { photoDialog } from './photo-dialog.js'
+import { uiLayout } from './ui-layout.js'
 const $ = (s) => document.querySelector(s),
   el = (tag, txt) => {
     const e = document.createElement(tag)
@@ -1228,6 +1229,7 @@ const hud = walkHud({
   ],
 })
 const shell = editorShell({ stop: stopWalking, update: refresh, lights })
+const layoutSettings=uiLayout(compactLayout,{open:modal,close,stop:stopWalking})
 $('#mouseLook').onclick = async () => {
   try { await scene.mouseLook() }
   catch { say('按住画面拖动即可环视') }
@@ -1499,6 +1501,7 @@ function plans() {
   )
   const actions = div(
     'settingsGrid',
+    button('界面布局', layoutSettings.show),
     button('导入备份', () => f.click()),
     button('导出备份', download)
   )

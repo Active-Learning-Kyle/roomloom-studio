@@ -12,7 +12,7 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.16.0-2E493D" alt="v1.16.0">
+    <img src="https://img.shields.io/badge/version-1.17.0-2E493D" alt="v1.17.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
@@ -32,7 +32,9 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 当前版本从已有示例住宅开始，重点是家具布置和室内体验，而不是自动识别户型图、从零绘制建筑图或施工测绘。
 
-## 当前版本 · v1.16.0
+## 当前版本 · v1.17.0
+
+- **界面布局**：设置中可分别为电脑和手机选择面板位置。浮层支持九宫格，桌面侧栏支持左右停靠，手机属性面板支持上、中、下停靠；可预览、保存、取消、单项恢复或重置当前设备。
 
 - **精准拖动**：默认 2 cm 网格；可切换 1 / 2 / 5 / 10 cm 或自由移动，支持智能直线辅助与指定轴锁定。
 - **位移反馈**：按轴显示自拖动起点实际移动的格数与厘米数。移动到新网格时有视觉步进提示；支持标准震动 API 的触屏设备可请求短促轻震，碰撞拒绝时不触发。
@@ -88,6 +90,16 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 | 全屏 / 退出全屏 | 右上双箭头按钮 | 右上双箭头按钮 |
 
 在鸟瞰的「图层」中，可隐藏墙体、显示半透明天花板或顶灯与中心线。使用测距工具时，依次点击平面上的起点与终点，读取水平距离。**室内体验的相机允许穿过墙和物体；家具编辑的碰撞检查仍然有效。**
+
+### 自定义界面布局
+
+![电脑端界面布局设置](assets/screenshots/layout-desktop.png)
+
+打开「设置 → 界面布局」，选择「电脑」或「手机」，再选左侧面板名称和右侧位置。电脑侧栏、属性区、编辑工具栏可左右停靠；手机顶部导航、属性面板可上中下停靠。物品快捷条、跳跃/蹲下、精准移动、通知、位移反馈、交互按钮、悬停提示等浮层可选择九宫格位置。提示默认为跟随物品或原始位置。
+
+![手机端界面布局设置](assets/screenshots/layout-mobile.png)
+
+修改会在当前设备实时预览，点击「保存布局」将偏好保存在当前浏览器；取消不会保存。每个面板可单独恢复自动位置，也可恢复当前设备默认布局。电脑与手机的配置独立，布局偏好不修改家具方案、不会进入方案历史。若自定义面板重叠，设置会提示风险；屏幕底部的小布局图标仍可打开调整界面，电脑也支持 Alt+Shift+L。浮动摇杆仍从左侧移动区域的实际触点出现，不受提示文字位置影响。
 
 ### 2. 添加、移动和编辑家具
 
@@ -224,7 +236,7 @@ iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也�
 - 不需要账户、付费 API 或照片上传服务器。图像处理、近似建模和布局编辑在浏览器本地完成。
 - 浏览器方案及导出文件保存布局、模型参数、颜色、位置和交互状态等，不包含原始上传照片。
 - 支持 Service Worker 的浏览器在首次成功加载并完整缓存后，可离线运行。也可构建为一个独立 HTML 文件。
-- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
+- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.17.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
 
 ## 本地运行与开发
 
@@ -261,7 +273,7 @@ GitHub Pages 从 `main` 分支的 `/docs` 发布；`/latest/` 是稳定的最新
 
 ### 测试与兼容性
 
-`npm test` 运行 Node.js 自动化测试；v1.16.0 的 57 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
+`npm test` 运行 Node.js 自动化测试；v1.17.0 的 59 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑及界面布局偏好。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
 
 ### 目录结构
 
@@ -294,7 +306,7 @@ roomloom-studio/
 
 **Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 
-**[Try the v1.16.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
+**[Try the v1.17.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
 
 ### Explore and edit
 
@@ -320,11 +332,13 @@ Select an editable object and open the **Snap 2 cm** chip. Choose 1, 2, 5 or 10 
 
 Choose or capture front photos (side/back are optional), crop, remove background, choose a silhouette or furniture template and enter real dimensions. Preview and place the result. This is browser-side geometric approximation, **not** cloud AI scanning.
 
+Use **Settings → Interface layout** to customize each control group or panel. Desktop sidebars and the editing rail can dock on either side; mobile navigation and the properties sheet can move vertically; floating tools, interaction buttons, hints, movement feedback, warnings and stance controls can use nine screen anchors. Desktop and mobile preferences are independent and saved in this browser, separate from furniture history. Preview, save, cancel or reset individually; reset the device profile to restore defaults. The recovery icon or Alt+Shift+L reopens the layout editor.
+
 Keep editing in one draft, undo/redo with the buttons or Ctrl/Cmd+Z (redo with Ctrl+Y or Ctrl/Cmd+Shift+Z), and save with the Save button or Ctrl/Cmd+S; Discard restores the last saved plan. On mobile, the history/save bar is above the scene when details are collapsed and at the bottom of the property sheet when opened. Double-click/tap the plan name to rename, create copies in Settings → Plans & sharing, export/import JSON or share a compressed layout link. Devices do not automatically synchronize.
 
 ### Development and privacy
 
-The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 57 automated tests passed for v1.16.0. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
+The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 59 automated tests passed for v1.17.0. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
 
 <div align="center">
   <strong>Roomloom Studio</strong> · Make your space feel like home.
