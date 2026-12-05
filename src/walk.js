@@ -14,6 +14,18 @@ export function stickAxes(x, y) {
   return [x * scale, -y * scale]
 }
 
+// Reserve the lower-left movement region, leaving the right side for looking.
+// It is a gesture policy, not an overlay: furniture hit-testing remains available.
+export function inMovementRegion(bounds,x,y) {
+  return x>=bounds.left&&x<bounds.left+bounds.width*.48&&
+    y>=bounds.top+bounds.height*.48&&y<bounds.top+bounds.height
+}
+export function stickAt(origin,x,y,radius) {
+  const dx=(x-origin.x)/radius,dy=(y-origin.y)/radius
+  const length=Math.max(1,Math.hypot(dx,dy))
+  return {axes:stickAxes(dx,dy),x:dx/length*radius,y:dy/length*radius}
+}
+
 export function walkingStep(actions, elapsed, dt, stick = [0, 0]) {
   const axis = (positive, negative) => Number(actions.has(positive)) - Number(actions.has(negative))
   const side = axis('right', 'left') + stick[0]
@@ -38,25 +50,25 @@ export function bindWalkControls(pad, enabled, walk, stance) {
   const held = new Map()
   const elapsed = { move: 0, turn: 0 }
   const joystick = pad.querySelector('#joystick')
-  let finger = null, stick = [0, 0], frame = 0, last = 0
+  let finger = null, capture = null, origin = null, radius = 1
+  let stick = [0, 0], frame = 0, last = 0
   function moveStick(x, y) {
-    const bounds = joystick.getBoundingClientRect()
-    const radius = bounds.width * 0.34
-    const dx = (x - bounds.left - bounds.width / 2) / radius
-    const dy = (y - bounds.top - bounds.height / 2) / radius
-    const length = Math.max(1, Math.hypot(dx, dy))
-    stick = stickAxes(dx, dy)
-    joystick.style.setProperty('--x', dx / length * radius + 'px')
-    joystick.style.setProperty('--y', dy / length * radius + 'px')
+    if(!origin)return
+    const next=stickAt(origin,x,y,radius)
+    stick=next.axes
+    joystick.style.setProperty('--x', next.x + 'px')
+    joystick.style.setProperty('--y', next.y + 'px')
   }
   function releaseStick() {
-    const id = finger
-    finger = null
+    const id = finger,owner=capture
+    finger = null; capture=null; origin=null
     stick = [0, 0]
-    if (id !== null && joystick.hasPointerCapture(id)) joystick.releasePointerCapture(id)
     joystick.classList.remove('held')
     joystick.style.removeProperty('--x')
     joystick.style.removeProperty('--y')
+    joystick.style.removeProperty('--center-x')
+    joystick.style.removeProperty('--center-y')
+    if (id !== null && owner?.hasPointerCapture(id)) owner.releasePointerCapture(id)
   }
   function advance(now) {
     // Keep lower frame rates at the same pace, and bound travel after a suspended frame.
@@ -88,28 +100,34 @@ export function bindWalkControls(pad, enabled, walk, stance) {
     walkingStep(new Set(held.values()), elapsed, 0, stick)
     if (!frame) frame = requestAnimationFrame(tick)
   }
-  joystick.addEventListener('pointerdown', (e) => {
-    if (finger !== null || e.button !== 0 || !enabled()) return
-    e.preventDefault()
-    finger = e.pointerId
-    joystick.setPointerCapture(finger)
+  // Canvas routes a left-side movement gesture here before dispatching camera or
+  // furniture gestures. One touch owns this joystick; other fingers are free to look.
+  stop.startTouch=(e,owner)=>{
+    if (finger !== null || e.button !== 0 || !enabled()) return false
+    const bounds=pad.getBoundingClientRect()
+    radius=Math.max(1,joystick.getBoundingClientRect().width*.34)
+    finger=e.pointerId; capture=owner; origin={x:e.clientX,y:e.clientY}
+    joystick.style.setProperty('--center-x',e.clientX-bounds.left+'px')
+    joystick.style.setProperty('--center-y',e.clientY-bounds.top+'px')
     joystick.classList.add('held')
-    moveStick(e.clientX, e.clientY)
-    if (!frame) {
-      last = performance.now()
-      frame = requestAnimationFrame(tick)
-    }
-  })
-  joystick.addEventListener('pointermove', (e) => {
-    if (e.pointerId === finger) moveStick(e.clientX, e.clientY)
-  })
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    joystick.addEventListener(event, (e) => {
-      if (e.pointerId !== finger) return
-      releaseStick()
-      if (!held.size) stop()
-    })
-  joystick.addEventListener('contextmenu', (e) => e.preventDefault())
+    owner.setPointerCapture(finger)
+    moveStick(e.clientX,e.clientY)
+    if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
+    return true
+  }
+  stop.moveTouch=e=>{
+    if(e.pointerId!==finger)return false
+    if (!enabled()){stop();return false}
+    moveStick(e.clientX,e.clientY)
+    return true
+  }
+  stop.endTouch=e=>{
+    if(e.pointerId!==finger)return false
+    releaseStick()
+    if(!held.size)stop()
+    else walkingStep(new Set(held.values()),elapsed,0,stick)
+    return true
+  }
   for (const id of ['jump','crouch']) {
     const button = pad.querySelector('#' + id)
     button.onpointerdown = e => {

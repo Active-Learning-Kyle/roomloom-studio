@@ -768,9 +768,10 @@ header #planRename {
 #walkHud #fullscreen:focus-visible { outline: 3px solid #e3ab64; outline-offset: 2px; }
 #walk { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 #joystick {
-  position: absolute; bottom: max(23px, env(safe-area-inset-bottom));
-  left: max(23px, env(safe-area-inset-left)); width: clamp(100px, 23vmin, 122px); aspect-ratio: 1;
-  place-items: center; pointer-events: auto; touch-action: none; border-radius: 50%;
+  position: absolute; left: var(--center-x,0px); top: var(--center-y,0px);
+  transform: translate(-50%,-50%); width: clamp(100px, 23vmin, 122px); aspect-ratio: 1;
+  place-items: center; pointer-events: none; touch-action: none; border-radius: 50%;
+  visibility:hidden; opacity:0;
   border: 1.5px solid #fffc; background: #27372e55;
   box-shadow: inset 0 0 0 7px #ffffff0f, 0 2px 12px #15261b30;
   backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
@@ -780,7 +781,10 @@ header #planRename {
   width: 36%; aspect-ratio: 1; border: 1px solid #fff9; border-radius: 50%; background: #f8f6e9ad;
   box-shadow: 0 2px 7px #16302140; transform: translate(var(--x, 0), var(--y, 0)); pointer-events: none;
 }
+#joystick.held { visibility:visible; opacity:1; }
 #joystick.held i { background: #faf9eee6; }
+#moveHint { display:none; pointer-events:none; }
+#joystick.held + #moveHint { opacity:0; }
 .mouseLook::after {
   content: ''; position: absolute; top: 50%; left: 50%; width: 5px; height: 5px;
   transform: translate(-50%, -50%); border: 1px solid white; background: #1833279c;
@@ -955,7 +959,8 @@ header #planRename {
   #itemTray { border-radius: 16px; }
   #trayCards .trayCard { background: #fffef8; }
   #trayGrip { height: 26px; }
-  #joystick { width: clamp(86px, 23vmin, 108px); bottom: max(22px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left)); }
+  #joystick { width: clamp(86px, 23vmin, 108px); }
+  #moveHint { display:block; position:absolute; left:max(18px,env(safe-area-inset-left)); bottom:max(38px,env(safe-area-inset-bottom)); font-size:12px; color:#fff; padding:7px 12px; background:#263c3270; border:1px solid #fffa; border-radius:20px; }
   #toolbar { z-index: 2; }
   #toolbar #mobileAdd, #toolbar #mobileRooms { display: none; }
   #toolbar #layers { order: 1; }
@@ -1038,7 +1043,7 @@ header #planRename {
   .sheetGrip::after { content:''; width:42px; height:5px; background:#a8b5a8; border-radius:5px; }
   .sheetButtons { display:flex; gap:8px; justify-content:flex-end; }
   .sheetButtons button { min-height:32px; padding:4px 12px; }
-  body.detailsOpen #joystick, body.detailsOpen #stancePad { visibility:hidden; }
+  body.detailsOpen #joystick, body.detailsOpen #moveHint, body.detailsOpen #stancePad { visibility:hidden; }
   body.detailsOpen #inspector:not([hidden]) ~ #toast { z-index:8; bottom:calc(min(48dvh,430px) + 12px); }
   body.sheetTall #inspector:not([hidden]) ~ #toast { bottom:auto; top:74px; }
   .walkFullscreen #inspector { display:none !important; }

@@ -12,12 +12,13 @@ import { faceTool } from './face-tool.js'
 import { movableFace } from './face-resize.js'
 import { interaction } from './interactions.js'
 import { installedPose, isRoomDoor } from './room-doors.js'
+import { inMovementRegion } from './walk.js'
 import { wallDragFrame } from './wall-move.js'
 import { cabinetPanels, cabinetPanel, doorOpen, panelMotion, panelYaw } from './cabinet-doors.js'
 import { t } from './i18n.js'
 import { walkingStation, verticalFov } from './room-view.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
-export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch, activate) {
+export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch, activate, walkControls) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
   renderer.setSize(100, 100, false)
@@ -937,6 +938,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const units=(ortho.top-ortho.bottom)/(Math.max(1,cv.clientHeight)*ortho.zoom)
     onDrag('wall',id,along,handle?(grab.startY-e.clientY)*units:0)
   }
+  let floatingPress = null
   let press = null,
     active = new Set()
   function cancel(revert = true) {
@@ -993,19 +995,35 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   cv.addEventListener('pointerleave', stopHover)
   function down(e) {
     stopHover()
-    cv.focus({ preventScroll: true })
-    active.add(e.pointerId)
-    if (active.size > 1) {
-      cancel()
-      return
-    }
     if (e.button !== 0) return
+    cv.focus({ preventScroll: true })
     const locked = document.pointerLockElement === cv
     const bounds = cv.getBoundingClientRect()
     const cursor = locked ? {clientX: bounds.left + bounds.width / 2, clientY: bounds.top + bounds.height / 2} : e
     const pointed = hitAt(cursor)
     const objectId = pointed.id, face = locked ? null : pointed.face
     const id = face ? selection : objectId
+    const item=doc.items.find(i=>i.id===id)
+    const compact=matchMedia('(pointer:coarse),(max-width:820px)').matches
+    const selectedMovable=item&&!item.fixed&&selection===id
+    const leftZone=mode==='inside'&&e.pointerType==='touch'&&compact&&!locked&&
+      inMovementRegion(bounds,e.clientX,e.clientY)
+    if(leftZone&&!measure&&!faces.enabled&&!isBatch?.()){
+      // A direct gesture on a selected editable object belongs to the editor,
+      // including its wall-plane drag. Other taps can still select a new item.
+      if(press?.obj||press?.face||floatingPress){return}
+      if(!selectedMovable){
+        if(!floatingPress&&walkControls?.startTouch(e,cv)){
+          floatingPress={pid:e.pointerId,x:e.clientX,y:e.clientY,id,panel:pointed.panel,moved:false,concurrent:active.size>0}
+          if(press)press.concurrentWalk=true
+          e.preventDefault();e.stopImmediatePropagation();return
+        }
+        if(floatingPress)return
+      }
+    }
+    if(floatingPress)floatingPress.concurrent=true
+    active.add(e.pointerId)
+    if (active.size > 1) { cancel();return }
     press = {
       id, face, panel:pointed.panel,
       x: e.clientX,
@@ -1013,6 +1031,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       lastX: e.clientX,
       lastY: e.clientY,
       pid: e.pointerId,
+      concurrentWalk: !!floatingPress,
       drag: false,
       moved: false,
     }
@@ -1032,6 +1051,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       e.stopImmediatePropagation()
       return
     }
+    if(press.concurrentWalk)return // a second thumb only looks, never edits furniture
     const i = doc.items.find((i) => i.id === id)
     if (!i || i.fixed || isBatch?.()) return
     if (locked || selection!==id || faces.enabled) return
@@ -1062,6 +1082,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     turnBy(e.deltaX * k * 0.6, e.deltaY * k * 0.6)
   }, { passive: false })
   function move(e) {
+    if(floatingPress?.pid===e.pointerId){
+      if(Math.hypot(e.clientX-floatingPress.x,e.clientY-floatingPress.y)>5)floatingPress.moved=true
+      if(floatingPress.moved)walkControls.moveTouch(e)
+      e.preventDefault();e.stopImmediatePropagation();return
+    }
     if (!press) { scheduleHover(e); return }
     if (press.pid !== e.pointerId || active.size !== 1) return
     const dx = e.clientX - press.lastX,
@@ -1109,7 +1134,20 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       if (p) onDrag('move', i.id, p.x + press.dx, p.z + press.dz, null)
     }
   }
+  function finishFloating(e,tap=false){
+    if(floatingPress?.pid!==e.pointerId)return false
+    const gesture=floatingPress;floatingPress=null
+    walkControls.endTouch(e)
+    if(tap&&!gesture.moved&&!gesture.concurrent){
+      if(gesture.id){
+        const repeatDoor=gesture.id===selection&&(!!gesture.panel&&gesture.panel===selectedDoor||isRoomDoor(doc.items.find(i=>i.id===gesture.id)))
+        onPick(gesture.id,repeatDoor,gesture.panel)
+      } else faces.setEnabled(false)
+    }
+    e.stopImmediatePropagation();return true
+  }
   function up(e) {
+    if(finishFloating(e,true))return
     active.delete(e.pointerId)
     if (!press || press.pid !== e.pointerId) return
     if (press.drag) {
@@ -1137,7 +1175,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         }
       }
     } else if (!press.moved && press.face) faces.choose(press.face)
-    else if(!press.moved&&press.id){
+    else if(!press.moved&&!press.concurrentWalk&&press.id){
       const repeatDoor=press.id===selection&&(!!press.panel&&press.panel===selectedDoor||isRoomDoor(doc.items.find(i=>i.id===press.id)))
       onPick(press.id,repeatDoor||(document.pointerLockElement===cv&&press.id===selection),press.panel)
     }
@@ -1148,10 +1186,12 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   cv.addEventListener('pointermove', move, true)
   cv.addEventListener('pointerup', up, true)
   cv.addEventListener('pointercancel', (e) => {
+    if(finishFloating(e))return
     active.delete(e.pointerId)
     cancel()
   })
   cv.addEventListener('lostpointercapture', e => {
+    if(finishFloating(e))return
     active.delete(e.pointerId)
     if (press?.pid === e.pointerId) cancel()
   })

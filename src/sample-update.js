@@ -1,4 +1,5 @@
 import { updateFurnishings } from './furnishing-update.js'
+import { migrateCabinetStates } from './cabinet-doors.js'
 import { slideWall } from './wall-move.js'
 import { updateInteractions } from './interaction-update.js'
 import { overlap, centerCeilingLight, family, fits } from './layout.js'
@@ -243,7 +244,7 @@ function updateTelevision(doc, base) {
 
 export function upgradeGeometry(doc, base) {
   const cabinets = new Set(base.items.filter(i => i.cabinetDoors).map(i => i.id))
-  for (const i of doc.items) if (cabinets.has(i.asset)) i.cabinetDoors = true
+  for (const i of doc.items) {if (cabinets.has(i.asset)) i.cabinetDoors = true; migrateCabinetStates(i)}
   if (doc.kind !== 'sample') {
     if (!(doc.geometryRevision>=9) && doc.items.some(i=>oldTelevision[i.asset])) updateTelevision(doc,base)
     return doc

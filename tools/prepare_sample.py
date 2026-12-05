@@ -349,3 +349,5 @@ if __name__=='__main__':
 
     from refine_mounts import revise
     revise(out)
+    from refine_kitchen_doors import revise_kitchen
+    revise_kitchen(out)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { stickAxes, walkingStep } from '../src/walk.js'
+import { stickAxes, walkingStep, inMovementRegion, stickAt } from '../src/walk.js'
 
 function walk(actions, fps, seconds, elapsed = { move: 0, turn: 0 }) {
   const total = [0, 0, 0]
@@ -34,4 +34,19 @@ test('a radial joystick has a quiet centre, proportional speed and a circular sp
   assert.ok(Math.abs(step[1] - 0.425) < 1e-9)
   const diagonal = walkingStep(new Set(['right']), { move: 0.24, turn: 0 }, 1, stickAxes(1, 1))
   assert.ok(Math.abs(Math.hypot(diagonal[0], diagonal[1]) - 0.85) < 1e-9)
+})
+test('floating stick measures from the exact new touch origin and leaves right view space free',()=>{
+  const bounds={left:0,top:0,width:390,height:844}
+  assert.ok(inMovementRegion(bounds,45,600))
+  assert.ok(inMovementRegion(bounds,165,730))
+  assert.ok(!inMovementRegion(bounds,240,600))
+  assert.ok(!inMovementRegion(bounds,45,300))
+  for(const origin of [{x:45,y:600},{x:165,y:730}]){
+    assert.deepEqual(stickAt(origin,origin.x,origin.y,32).axes,[0,0])
+    const halfway=stickAt(origin,origin.x,origin.y-17.44,32)
+    assert.ok(Math.abs(halfway.axes[1]-.5)<1e-10)
+    const diagonal=stickAt(origin,origin.x+80,origin.y-80,32)
+    assert.ok(Math.abs(Math.hypot(...diagonal.axes)-1)<1e-10)
+    assert.ok(Math.abs(Math.hypot(diagonal.x,diagonal.y)-32)<1e-10)
+  }
 })

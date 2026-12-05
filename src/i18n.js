@@ -1,4 +1,5 @@
 const english = {
+  '按住左侧移动':'Hold left to move',
   '挂件超出门板安装范围':'Item exceeds its door mounting bounds','拖动物品':'Drag item','取下并挂到墙面':'Detach and hang on wall','选中后沿安装面上下左右拖动，或输入底边离地高度。':'Select, then drag along the mounting surface, or enter height above floor.','门上挂件沿门板移动，开关门时随门一起移动。':'Door fittings move along the door and follow it when opened or closed.',
   '单面拉伸':'Stretch a face','退出单面拉伸':'Exit face stretching',
   '单面拉伸：选择一个面，再拖动箭头':'Face stretch: select a face, then drag its arrow',
@@ -455,7 +456,7 @@ export function localizeChrome() {
   document.documentElement.lang = locale === 'en' ? 'en' : 'zh-Hans'
   document.title = 'Roomloom · ' + t('家居布局工作室')
   for (const e of document.querySelectorAll(
-    'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button, #walk button,#trayList,#walkOptions,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
+    'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button, #walk button,#moveHint,#trayList,#walkOptions,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
   )) {
     if (['fullscreen', 'time'].includes(e.id)) continue
     let v = originals.get(e)
@@ -463,7 +464,7 @@ export function localizeChrome() {
       v = {}
       for (const k of ['title', 'aria-label']) if (e.hasAttribute(k)) v[k] = e.getAttribute(k)
       if (
-        e.matches('button,h1,h2,#loading,#layers summary,#layers label span') &&
+        e.matches('button,h1,h2,#loading,#moveHint,#layers summary,#layers label span') &&
         !e.children.length &&
         !['projectName', 'historyBack', 'historyNext', 'batchToggle', 'language', 'time'].includes(
           e.id

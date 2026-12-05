@@ -1507,7 +1507,8 @@ async function start() {
       refresh()
     },
     () => !!bulk,
-    (id,panel) => pick(id,true,panel)
+    (id,panel) => pick(id,true,panel),
+    stopWalking
   )
   save()
   refresh()

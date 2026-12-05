@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import {sample, fits, transform, wallCollision} from '../src/layout.js'
 import {slideWall, wallDragFrame} from '../src/wall-move.js'
 import {installedPose, validDoorAttachment, doorAttachmentSurface, doorPose} from '../src/room-doors.js'
-import {panelMotion,panelYaw,doorOpen} from '../src/cabinet-doors.js'
+import {panelMotion,panelYaw,doorOpen,cabinetPanels,toggleCabinetDoor} from '../src/cabinet-doors.js'
 import {upgradeGeometry} from '../src/sample-update.js'
 const base=()=>sample(JSON.parse(fs.readFileSync(new URL('../docs/home.json',import.meta.url))))
 const get=(d,id)=>d.items.find(i=>i.id===id)
@@ -62,11 +62,11 @@ function meshInfo(){
  const child=(parent,id)=>{const root=node(parent),leaf=node(id),origin=root.translation.map((x,k)=>x+leaf.translation[k]);return {origin,bounds:bounds(leaf,origin)}}
  return {g,node,bounds,child}
 }
-test('mirror cabinet and corner cabinet actually hinge on the right, with a thin corner reveal',()=>{
+test('mirror cabinet hinges right, corrected corner cabinet hinges left with a thin reveal',()=>{
  const {node,child}=meshInfo(),m=child('bath-mirror-cabinet','hinge-neg-bath-mirror-cabinet-0')
  near(m.origin[0],m.bounds.mx[0],.004);assert.ok(panelYaw('hinge-neg-bath-mirror-cabinet-0',true)>0)
  const c=child('kitchen-fan-cabinet','hinge-neg-kitchen-fan-cabinet-1')
- near(c.origin[2],c.bounds.mx[2],.004);assert.ok(panelYaw('hinge-neg-kitchen-fan-cabinet-1',true)>0)
+ near(c.origin[2],c.bounds.mn[2],.014);assert.ok(panelYaw('hinge-neg-kitchen-fan-cabinet-1',true)<0)
  const adj=child('fixed-9','hinge-neg-fixed-9-6')
  assert.ok(c.bounds.mn[0]-adj.bounds.mx[0]>.004&&c.bounds.mn[0]-adj.bounds.mx[0]<.025)
  near(node('bath-heater').translation[0],2.49)
@@ -89,5 +89,37 @@ test('revision 11 preserves custom layout and state while repairing old embedded
  upgradeGeometry(d,b);assert.equal(d.geometryRevision,11);near(h.x,2.49);near(m.y,.41)
  assert.ok(validDoorAttachment(d,m));assert.equal(get(d,'living-pc').color,'#123456')
  assert.equal(doorOpen(get(d,'bath-mirror-cabinet'),'hinge-neg-bath-mirror-cabinet-0'),true)
+ const before=structuredClone(d);upgradeGeometry(d,b);assert.deepEqual(d,before)
+})
+test('fridge-side tall cabinet has exactly three equal closed leaves over its original total span',()=>{
+ const {node,g,child}=meshInfo(),root=node('fixed-11')
+ const labels=(root.children||[]).map(k=>g.nodes[k].name)
+ const keys=['hinge-pos-fixed-11-0','hinge-neg-fixed-11-1','hinge-pos-fixed-11-2']
+ assert.deepEqual(labels,keys)
+ assert.ok(!g.nodes.some(n=>n.name==='hinge-neg-fixed-11-3'))
+ const doors=keys.map(k=>child('fixed-11',k))
+ const width=1.46/3-.005
+ doors.forEach((d,k)=>{
+   near(d.bounds.mx[0]-d.bounds.mn[0],width,.0003)
+   near(d.origin[0],k===1?d.bounds.mx[0]:d.bounds.mn[0],.0003)
+   assert.equal(Math.sign(panelYaw(keys[k],true)),k===1?-1:1)
+   near(d.bounds.mx[2],6.3195,.0001)
+ })
+ near(doors[0].bounds.mx[0]-doors[2].bounds.mn[0],1.455,.0001)
+ for(let k=0;k<2;k++)near(doors[k].bounds.mn[0]-doors[k+1].bounds.mx[0],.005,.0001)
+ const item=get(base(),'fixed-11')
+ assert.equal(cabinetPanels(item).length,3)
+ for (const k of keys){toggleCabinetDoor(item,k);assert.ok(doorOpen(item,k))}
+ toggleCabinetDoor(item,keys[1]);assert.ok(doorOpen(item,keys[0]));assert.ok(!doorOpen(item,keys[1]));assert.ok(doorOpen(item,keys[2]))
+ assert.equal(cabinetPanels(get(base(),'fixed-9')).length,3)
+ assert.equal(cabinetPanels(get(base(),'fixed-12')).length,2)
+})
+test('four-door saved state migrates to three without changing other cabinet states',()=>{
+ const b=base(),d=structuredClone(b),i=get(d,'fixed-11'),corner=get(d,'kitchen-fan-cabinet')
+ i.doorStates={'hinge-pos-fixed-11-0':true,'hinge-neg-fixed-11-1':false,'hinge-pos-fixed-11-2':false,'hinge-neg-fixed-11-3':true}
+ corner.doorStates={'hinge-neg-kitchen-fan-cabinet-1':true}
+ upgradeGeometry(d,b)
+ assert.deepEqual(i.doorStates,{'hinge-pos-fixed-11-0':true,'hinge-neg-fixed-11-1':false,'hinge-pos-fixed-11-2':true})
+ assert.deepEqual(corner.doorStates,{'hinge-neg-kitchen-fan-cabinet-1':true})
  const before=structuredClone(d);upgradeGeometry(d,b);assert.deepEqual(d,before)
 })

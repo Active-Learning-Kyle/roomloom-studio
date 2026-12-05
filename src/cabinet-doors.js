@@ -11,7 +11,7 @@ const layouts = {
     panel('hinge-pos-fixed-9-7','中间柜门'),
     panel('hinge-neg-fixed-9-6','右侧柜门'),
   ],
-  'fixed-11':numbered('fixed-11',[['pos',0],['neg',1],['pos',2],['neg',3]]),
+  'fixed-11':numbered('fixed-11',[['pos',0],['neg',1],['pos',2]]),
   'fixed-12':numbered('fixed-12',[['pos',4],['neg',5]]),
   'bed-cab':numbered('bed-cab',[['pos',0],['neg',1]]),
   'kitchen-fan-cabinet':[panel('hinge-neg-kitchen-fan-cabinet-1','转角柜门')],
@@ -32,7 +32,7 @@ export function panelMotion(item,key,open){
 }
 export function panelYaw(key,open){
   if(!open)return 0
-  const right=key==='hinge-neg-bath-mirror-cabinet-0'||key==='hinge-neg-kitchen-fan-cabinet-1'
+  const right=key==='hinge-neg-bath-mirror-cabinet-0'
   return (right||key.startsWith('hinge-pos')?1:-1)*Math.PI*.43
 }
 export function cabinetAction(item,key){const p=cabinetPanel(item,key);return p?(doorOpen(item,p.key)?'关上':'打开')+p.label:''}
@@ -40,4 +40,14 @@ export function toggleCabinetDoor(item,key){
   const p=cabinetPanel(item,key);if(!p)return
   const states=Object.fromEntries(cabinetPanels(item).map(p=>[p.key,doorOpen(item,p.key)]))
   states[p.key]=!states[p.key];item.doorStates=states;delete item.open
+}
+
+export function migrateCabinetStates(item){
+  const removed='hinge-neg-fixed-11-3',last='hinge-pos-fixed-11-2'
+  if(item.asset==='fixed-11'&&Object.hasOwn(item.doorStates||{},removed)){
+    // There is one right-hand bay rather than two. Preserve an open state
+    // from either of the former two bays without touching the other doors.
+    item.doorStates[last]=!!(item.doorStates[last]||item.doorStates[removed])
+    delete item.doorStates[removed]
+  }
 }

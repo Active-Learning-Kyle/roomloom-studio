@@ -11,13 +11,18 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.13.0-2E493D" alt="v1.13.0">
+    <img src="https://img.shields.io/badge/version-1.14.0-2E493D" alt="v1.14.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
 </div>
 
 ![Roomloom Studio 的全屋 3D 鸟瞰图](assets/screenshots/whole-home.png)
+
+## v1.14.0 更新
+
+- 手机室内体验：左下区域以首次触点为摇杆中心，松手即消失；右侧可同时环视，已选家具仍可直接拖动。
+- 排气窗旁转角柜改为相反铰链；冰箱侧浅灰吊柜由四门改为等宽三门。
 
 ## v1.13.0 更新
 
