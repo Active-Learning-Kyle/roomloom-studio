@@ -50,3 +50,14 @@ test('floating stick measures from the exact new touch origin and leaves right v
     assert.ok(Math.abs(Math.hypot(diagonal.x,diagonal.y)-32)<1e-10)
   }
 })
+
+test('edge look stays still in the middle and gently turns proportionally at a drag edge',async()=>{
+  const {edgeLookRate}=await import('../src/walk.js')
+  const rect={left:10,top:20,width:800,height:400}
+  assert.deepEqual(edgeLookRate(rect,410,220),[0,-0])
+  assert.equal(edgeLookRate(rect,10,220)[0],-.32)
+  assert.equal(edgeLookRate(rect,810,220)[0],.32)
+  assert.ok(edgeLookRate(rect,58,220)[0]<0&&edgeLookRate(rect,58,220)[0]>-.32)
+  assert.equal(edgeLookRate(rect,410,20)[1],.19)
+  assert.equal(edgeLookRate(rect,410,420)[1],-.19)
+})

@@ -12,7 +12,7 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.20.0-2E493D" alt="v1.20.0">
+    <img src="https://img.shields.io/badge/version-1.20.1-2E493D" alt="v1.20.1">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
@@ -32,7 +32,9 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 当前版本从已有示例住宅开始，重点是家具布置和室内体验，而不是自动识别户型图、从零绘制建筑图或施工测绘。
 
-## 当前版本 · v1.20.0
+## 当前版本 · v1.20.1
+
+- **选中物品后自由行走**：手机浮动摇杆直径扩大为原来的两倍（172–216 CSS px）。按住移动提示也可以直接唤起摇杆；单选、多选及打开属性面板时继续行走，跨房间保持选择。拖动已选物品或移动手柄接近画面边缘时，镜头轻缓转动，松手即停止；减少动态效果设置下不自动转动。碰撞检查、独立拖动和自然步速不变。
 
 - **开场镜头与品牌加载页**：每次正常打开时先显示 Roomloom 加载页，然后用实际 3D 镜头从全屋鸟瞰平滑下降至客厅的第一人称视角；动画约 3.2 秒，加载完成后开始。支持跳过、Esc、设置中关闭开场以及系统减少动态效果。明确指定 2D 平面或 3D 鸟瞰的链接直接进入该视角。
 - **实际界面预览**：[电脑、手机竖屏、手机横屏与新开场截图](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html)。编辑界面保持 v1.19.0 的三套布局。
@@ -271,7 +273,7 @@ iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也�
 - 不需要账户、付费 API 或照片上传服务器。图像处理、近似建模和布局编辑在浏览器本地完成。
 - 浏览器方案及导出文件保存布局、模型参数、颜色、位置和交互状态等，不包含原始上传照片。
 - 支持 Service Worker 的浏览器在首次成功加载并完整缓存后，可离线运行。也可构建为一个独立 HTML 文件。
-- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.20.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
+- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.20.1 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
 
 ## 本地运行与开发
 
@@ -308,7 +310,7 @@ GitHub Pages 从 `main` 分支的 `/docs` 发布；`/latest/` 是稳定的最新
 
 ### 测试与兼容性
 
-`npm test` 运行 Node.js 自动化测试；v1.20.0 的 73 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好、双滑门、直角吸附、累积多选、键鼠网格、风扇及窗机修订，以及开场镜头与直接进入策略。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
+`npm test` 运行 Node.js 自动化测试；v1.20.1 的 74 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好、双滑门、直角吸附、累积多选、键鼠网格、风扇及窗机修订，开场镜头与直接进入策略，以及拖动边缘的比例转向。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
 
 ### 目录结构
 
@@ -341,7 +343,7 @@ roomloom-studio/
 
 **Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 
-**[Try the v1.20.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
+**[Try the v1.20.1 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
 
 On normal visits, a branded loading screen leads into a real-time, approximately 3.2-second camera flight from the overview to the first-person living-room view. Skip with the on-screen button or Escape, disable the intro in Settings, or use `?intro=0`. Reduced-motion preferences and explicit plan/overview links bypass the flight. [View the three actual UI layouts and opening screenshots.](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html)
 
@@ -354,7 +356,7 @@ On normal visits, a branded loading screen leads into a real-time, approximately
 | Properties | Edit dimensions and room-relative coordinates in centimetres, rotation, colour and proportional locking. Wall or door fittings move along their mounting plane; set height above the floor, detach the hallway mirror and rehang it, or store an item to place it in another room. |
 | Placement | Attach small objects to suitable tabletops and shelves, rugs under furniture and lamps to the ceiling. Mounted door decorations follow their door. Collisions, wall/door-frame intersections and room/ceiling boundaries reject invalid edits; the last legal position is retained. |
 | Bulk editing | Filter by room/category, tick multiple items, translate by entered offsets, hide/show, recolour or delete them. |
-| Walkthrough | WASD or arrow keys move, Q/E turn, drag an empty area or use mouse-look, Space jumps and C toggles crouch. On touch devices, the lower-left movement area creates a **floating joystick at the first touch point**; let go to stop and hide it. A second finger on the right looks around. Double-tap to select editable objects and drag the selection. Full screen, jump and crouch are also available. Furniture collision rules do not restrict the walkthrough camera. |
+| Walkthrough | WASD or arrow keys move, Q/E turn, drag an empty area or use mouse-look, Space jumps and C toggles crouch. On touch devices, the lower-left movement area creates a **floating joystick at the first touch point**; let go to stop and hide it. The stick is twice its previous diameter (172–216 CSS px); the movement hint is also a direct touch control, and remains accessible with properties open. A second finger on the right looks around. Furniture selection persists while walking between rooms; dragging an object or its move handle near the screen edge gently turns the camera until release. Double-tap to select editable objects and drag the selection. Full screen, jump and crouch are also available. Furniture collision rules do not restrict the walkthrough camera. |
 | Interact | Operate individual room/entry doors, the sliding iron gate, cabinet doors, drawers, mirror cabinet, two independent perpendicular shower sliders, fridge, washer, curtains, TV and monitors. Day/night switching resets lights to off; toggle each lamp and select warm or white light independently. |
 
 ### Precision feedback
@@ -377,7 +379,7 @@ Keep editing in one draft, undo/redo with the buttons or Ctrl/Cmd+Z (redo with C
 
 ### Development and privacy
 
-The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 73 automated tests passed for v1.20.0, including double sliders, rotation detents, cumulative selection, independent input-device mesh extraction, fixed facilities, window AC geometry, and cinematic camera endpoints and entry preferences. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
+The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 74 automated tests passed for v1.20.1, including double sliders, rotation detents, cumulative selection, independent input-device mesh extraction, fixed facilities, window AC geometry, and cinematic camera endpoints, entry preferences and proportional edge turning. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
 
 <div align="center">
   <strong>Roomloom Studio</strong> · Make your space feel like home.

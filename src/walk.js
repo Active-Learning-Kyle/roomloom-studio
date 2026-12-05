@@ -26,6 +26,14 @@ export function stickAt(origin,x,y,radius) {
   return {axes:stickAxes(dx,dy),x:dx/length*radius,y:dy/length*radius}
 }
 
+// Radians/second, proportional to how far a deliberate furniture drag enters
+// the outer 12% of the viewport. A stationary drag can keep turning the view.
+export function edgeLookRate(bounds,x,y) {
+  const w=Math.max(1,bounds.width),h=Math.max(1,bounds.height),zone=.12
+  const axis=(n)=>n<zone?-Math.min(1,(zone-n)/zone):n>1-zone?Math.min(1,(n-1+zone)/zone):0
+  return [axis((x-bounds.left)/w)*.32,-axis((y-bounds.top)/h)*.19]
+}
+
 export function walkingStep(actions, elapsed, dt, stick = [0, 0]) {
   const axis = (positive, negative) => Number(actions.has(positive)) - Number(actions.has(negative))
   const side = axis('right', 'left') + stick[0]
@@ -50,6 +58,7 @@ export function bindWalkControls(pad, enabled, walk, stance) {
   const held = new Map()
   const elapsed = { move: 0, turn: 0 }
   const joystick = pad.querySelector('#joystick')
+  const moveHint=pad.querySelector('#moveHint')
   let finger = null, capture = null, origin = null, radius = 1
   let stick = [0, 0], frame = 0, last = 0
   function moveStick(x, y) {
@@ -128,6 +137,17 @@ export function bindWalkControls(pad, enabled, walk, stance) {
     else walkingStep(new Set(held.values()),elapsed,0,stick)
     return true
   }
+  // The persistent movement target is independent of object hit testing and
+  // remains reachable even when a selected object fills the left view.
+  stop.activeTouch=()=>finger!==null
+  moveHint.addEventListener('pointerdown',e=>{
+    if(document.activeElement?.matches('input,textarea,select,[contenteditable="true"]'))document.activeElement.blur()
+    if(stop.startTouch(e,moveHint)){e.preventDefault();e.stopPropagation()}
+  })
+  moveHint.addEventListener('pointermove',e=>{if(stop.moveTouch(e)){e.preventDefault();e.stopPropagation()}})
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])
+    moveHint.addEventListener(event,e=>{if(stop.endTouch(e))e.stopPropagation()})
+  moveHint.addEventListener('click',e=>e.preventDefault())
   for (const id of ['jump','crouch']) {
     const button = pad.querySelector('#' + id)
     button.onpointerdown = e => {

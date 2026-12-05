@@ -1274,10 +1274,32 @@ $('#time').onclick = () => change(() => setTimeOfDay(doc, !night))
 const stopWalking = bindWalkControls(
   $('#walk'),
   () => !booting && scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
-    !hud.busy() && !$('#precisionControl').open && !document.body.classList.contains('detailsOpen') && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
+    !hud.busy() && !$('#precisionControl').open && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
   (side, forward, turn) => scene.walk(side, forward, turn),
   action => scene.stance(action)
 )
+// Keep a guaranteed walking target outside the property sheet, including a
+// custom panel dock or a resized portrait sheet. Selection itself never stops walking.
+const positionWalkTarget=()=>{
+  const hint=$('#moveHint'),panel=$('#inspector'),stage=$('#stage')
+  hint.classList.remove('walkTargetOffset')
+  if(!compactLayout.matches||!document.body.classList.contains('detailsOpen')||panel.hidden||!panel.getClientRects().length)return
+  const p=panel.getBoundingClientRect(),b=stage.getBoundingClientRect(),w=hint.offsetWidth||120,h=hint.offsetHeight||36
+  let x=18,y=Math.max(62,b.height-h-38)
+  if(p.left<=b.left+x+w&&p.right>b.left+x&&p.top<b.top+y+h&&p.bottom>b.top+y){
+    if(p.width<b.width*.63&&p.left<b.left+b.width*.45)x=Math.min(b.width-w-12,p.right-b.left+12)
+    else if(p.top-b.top>h+62)y=Math.max(62,p.top-b.top-h-12)
+    else if(b.bottom-p.bottom>h+12)y=p.bottom-b.top+12
+    else y=62
+  }
+  hint.style.setProperty('--walk-target-x',x+'px')
+  hint.style.setProperty('--walk-target-y',y+'px')
+  hint.classList.add('walkTargetOffset')
+}
+new ResizeObserver(positionWalkTarget).observe($('#stage'))
+new ResizeObserver(positionWalkTarget).observe($('#inspector'))
+new MutationObserver(positionWalkTarget).observe(document.body,{attributes:true,attributeFilter:['class','data-ui-profile']})
+new MutationObserver(positionWalkTarget).observe($('#inspector'),{attributes:true,attributeFilter:['hidden','data-ui-position']})
 const hud = walkHud({
   update: refresh, stop: stopWalking, add: library,
   preview: id => scene?.preview(id), selectedText: selectionText,
@@ -1650,7 +1672,6 @@ async function start() {
       room = id
       clearInteraction()
       filter = ''
-      bulk = null
       refresh()
     },
     () => !!bulk,

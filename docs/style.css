@@ -1350,3 +1350,18 @@ body.booting #stage>canvas {pointer-events:none!important}
  #loading {transition:none}
  .bootTrack i{animation:none;width:100%;opacity:.65}
 }
+
+/* Twice the previous floating-stick diameter, with a dedicated movement
+   target so editing selection cannot consume every walking gesture. */
+@media(pointer:coarse),(max-width:820px){
+  #joystick {width:clamp(172px,46vmin,216px)}
+  #moveHint {pointer-events:auto;touch-action:none;cursor:grab;min-height:38px;user-select:none;-webkit-user-select:none}
+  #moveHint:active{cursor:grabbing}
+  body.detailsOpen #walk{z-index:7}
+  body.detailsOpen #moveHint{visibility:visible}
+  body.detailsOpen #joystick.held{visibility:visible}
+  body.detailsOpen #moveHint.walkTargetOffset{
+    left:var(--walk-target-x)!important;top:var(--walk-target-y)!important;
+    right:auto!important;bottom:auto!important;transform:none!important;
+  }
+}

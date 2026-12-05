@@ -13,7 +13,7 @@ import { movableFace } from './face-resize.js'
 import { interaction } from './interactions.js'
 import { installedPose, isRoomDoor } from './room-doors.js'
 import { signedNumber } from './step-feedback.js'
-import { inMovementRegion } from './walk.js'
+import { inMovementRegion,edgeLookRate } from './walk.js'
 import { wallDragFrame } from './wall-move.js'
 import { cabinetPanels, cabinetPanel, doorOpen, panelMotion, panelYaw } from './cabinet-doors.js'
 import { t } from './i18n.js'
@@ -233,16 +233,13 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       if (!start) return
       const { id, cx, cy, a, r } = start
       if (action === 'move') {
-        if(start.wall){moveWall(e,start.wall,id,true);return}
-        const p = point(e, start.planeY)
-        if (p && start.grab)
-          onDrag(
-            'move',
-            id,
-            start.originalX + p.x - start.grab.x,
-            start.originalZ + p.z - start.grab.z,
-            null
-          )
+        const update=cursor=>{
+          if(!start)return
+          if(start.wall){moveWall(cursor,start.wall,id,true);return}
+          const p=point(cursor,start.planeY)
+          if(p&&start.grab)onDrag('move',id,start.originalX+p.x-start.grab.x,start.originalZ+p.z-start.grab.z,null)
+        }
+        update(e);trackEdge(e,update)
         return
       }
       const next=Math.atan2(e.clientY-cy,e.clientX-cx)
@@ -252,11 +249,13 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       onDrag(action, id, action === 'rotate' ? angle : factor)
     }
     b.onpointerup = () => {
+      if(action==='move')stopEdgeLook()
       const hadStart=!!start
       start=null
       if (hadStart) onDrag('end')
     }
     b.onpointercancel = b.onlostpointercapture = () => {
+      if(action==='move')stopEdgeLook()
       const hadStart=!!start
       start=null
       if (hadStart) onDrag('cancel')
@@ -1139,9 +1138,33 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     onDrag('wall',id,along,handle?(grab.startY-e.clientY)*units:0)
   }
   let floatingPress = null
+  let edgeFrame=0,edgePointer=null,edgeTime=0,edgeCallback=null
+  function stopEdgeLook(){
+    cancelAnimationFrame(edgeFrame);edgeFrame=0;edgePointer=null;edgeTime=0;edgeCallback=null
+  }
+  function turnAtEdge(now){
+    edgeFrame=0
+    if(mode!=='inside'||!edgeCallback||!edgePointer)return stopEdgeLook()
+    const dt=Math.max(0,Math.min(.10,(now-edgeTime)/1000))
+    edgeTime=now
+    const [horizontal,vertical]=edgeLookRate(cv.getBoundingClientRect(),edgePointer.clientX,edgePointer.clientY)
+    if(!horizontal&&!vertical)return stopEdgeLook()
+    yaw+=horizontal*dt;pitch=clamp(pitch+vertical*dt,-1.48,1.48)
+    look();eye.updateMatrixWorld()
+    edgeCallback(edgePointer)
+    edgeFrame=requestAnimationFrame(turnAtEdge)
+  }
+  function trackEdge(e,update=moveDragged){
+    if(mode!=='inside'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const rates=edgeLookRate(cv.getBoundingClientRect(),e.clientX,e.clientY)
+    if(!rates.some(Boolean))return stopEdgeLook()
+    edgePointer={clientX:e.clientX,clientY:e.clientY};edgeCallback=update
+    if(!edgeFrame){edgeTime=performance.now();edgeFrame=requestAnimationFrame(turnAtEdge)}
+  }
   let press = null,
     active = new Set()
   function cancel(revert = true) {
+    stopEdgeLook()
     if (press) {
       if (press.drag && revert) onDrag('cancel')
       press = null
@@ -1208,7 +1231,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const selectedMovable=item&&!item.fixed&&isSelected?.(id)
     const leftZone=mode==='inside'&&e.pointerType==='touch'&&compact&&!locked&&
       inMovementRegion(bounds,e.clientX,e.clientY)
-    if(leftZone&&!measure&&!faces.enabled&&!isBatch?.()){
+    if(leftZone&&!measure&&!faces.enabled){
       // A direct gesture on a selected editable object belongs to the editor,
       // including its wall-plane drag. Other taps can still select a new item.
       if(press?.obj||press?.face||floatingPress){return}
@@ -1231,7 +1254,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       lastX: e.clientX,
       lastY: e.clientY,
       pid: e.pointerId,
-      concurrentWalk: !!floatingPress,
+      concurrentWalk: !!floatingPress || !!walkControls?.activeTouch?.(),
       drag: false,
       moved: false,
     }
@@ -1308,6 +1331,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     }
     if (!press.drag || !press.moved) return
     e.stopImmediatePropagation()
+    moveDragged(e)
+    trackEdge(e)
+  }
+  function moveDragged(e){
+    if(!press?.obj||!press.drag)return
     const i = press.obj
     if(press.batch){const p=point(e,i.y+(lifts.get(i.id)||0));if(p)onDrag('group',i.id,p.x+press.dx,p.z+press.dz);return}
     if(press.wall){moveWall(e,press.wall,i.id);return}
@@ -1357,6 +1385,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     active.delete(e.pointerId)
     if (!press || press.pid !== e.pointerId) return
     if (press.drag) {
+      stopEdgeLook()
       onDrag('end')
       if (e.pointerType === 'mouse') e.stopImmediatePropagation()
     } else if (!press.moved && measure) {
