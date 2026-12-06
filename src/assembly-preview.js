@@ -20,9 +20,30 @@ function orbitBlend(a,b,t){
  return {target,position:target.map((v,k)=>v+dir[k]*radius),fov:mix(a.fov,b.fov,t)}
 }
 export const SCAN_GROUPS=[['bed','closet'],['living'],['hall','bath'],['kitchen']]
+// The four shot bearings cover the model from different sides. A short
+// speed-ramped move lands before a room's first piece of furniture appears.
+const SHOT_START=2.60,TRANSFER=.38,REVEAL=.46,STAGGER=.66,SETTLED=REVEAL+STAGGER+.43
+const shotSpecs=[
+ {duration:1.92,bearing:Math.PI,tilt:.51,detail:[]},
+ {duration:2.36,bearing:-Math.PI/2,tilt:.62,detail:['living-piano','living-stool']},
+ {duration:1.92,bearing:0,tilt:.53,detail:[]},
+ {duration:2.36,bearing:Math.PI/2,tilt:.35,detail:['kitchen-fridge','kitchen-plant'],detailBearing:Math.PI*.78,detailTilt:.27},
+]
+let shotCursor=SHOT_START
+export const B_SHOTS=shotSpecs.map((spec,index)=>{
+ const start=shotCursor;shotCursor+=spec.duration
+ return {...spec,index,rooms:SCAN_GROUPS[index],start,end:shotCursor,arrived:start+TRANSFER,reveal:start+REVEAL,settled:start+SETTLED,detailAt:start+SETTLED+.04}
+})
+const B_END=shotCursor
 export const ASSEMBLY_TIMING={
  A:{floor:0,wall:.90,doors:1.55,furniture:1.88,built:3.95,doorOpen:4.18,descent:4.48,end:6.90},
- B:{outline:0,floor:.78,wall:1.72,doors:2.48,furniture:2.78,built:9.07,orbitStart:2.72,orbitEnd:9.07,plan:9.95,approach:10.42,facade:11.67,front:12.19,doorOpen:12.57,woodOpen:13.17,descent:13.92,end:17.18}
+ B:{outline:0,floor:.78,wall:1.72,doors:2.48,furniture:B_SHOTS[0].reveal,built:B_END,shotStart:SHOT_START,shotEnd:B_END,plan:B_END+.88,approach:B_END+1.35,facade:B_END+2.60,front:B_END+3.12,doorOpen:B_END+3.50,woodOpen:B_END+4.10,descent:B_END+4.85,end:B_END+8.11}
+}
+export function bShotAt(t){
+ const shot=B_SHOTS.find(s=>t>=s.start&&t<s.end)
+ if(!shot)return null
+ const motion=t<shot.arrived?'transfer':t<shot.settled?'reveal':shot.detail.length&&t>=shot.detailAt?(t>=shot.detailAt+.43?'closeup':'detail'):'hold'
+ return {index:shot.index,motion}
 }
 export function assemblyPhase(variant,elapsed){
  const t=ASSEMBLY_TIMING[variant]||ASSEMBLY_TIMING.A
@@ -41,7 +62,7 @@ export function assemblyPhase(variant,elapsed){
 }
 export function furnitureRevealTime(variant,item,rank,count,groupIndex=0,groupRank=0,groupCount=1){
  if(isRoomDoor(item)||item.curtain)return (variant==='A'?1.52:2.48)+.045*(rank%11)
- if(variant==='B')return 2.78+groupIndex*1.65+.18+.68*(groupCount<=1?0:groupRank/(groupCount-1))
+ if(variant==='B')return B_SHOTS[Math.min(B_SHOTS.length-1,Math.max(0,groupIndex))].reveal+STAGGER*(groupCount<=1?0:groupRank/(groupCount-1))
  return 1.88+1.66*(count<=1?0:rank/(count-1))
 }
 function bounds(list,padding=0){
@@ -74,16 +95,8 @@ function fitPose(T,list,aspect,direction,fov,full=false,flat=false){
 // rotating whole home remains inside a portrait or landscape viewport.
 const dot=(a,b)=>a.reduce((n,v,k)=>n+v*b[k],0)
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-// One full clockwise turn. Ease into/out of a steady angular velocity,
-// rather than braking and accelerating four times during the four-side tour.
-export function bOrbitAngle(t){
- const cfg=ASSEMBLY_TIMING.B,p=clamp((t-cfg.orbitStart)/(cfg.orbitEnd-cfg.orbitStart)),r=.075
- const ramp=u=>u*u*u*(1-u*.5)*r/(1-r)
- const fraction=p<r?ramp(p/r):p>1-r?1-ramp((1-p)/r):(p-r*.5)/(1-r)
- return -2*Math.PI*fraction
-}
 function orbitFit(list,aspect,azimuth,tilt,fov,full=false,heightFactor=1){
- const b=bounds(list,full?.08:.06),target=[(b.x+b.X)/2,b.h*.29*heightFactor,(b.z+b.Z)/2]
+ const b=bounds(list,full?.08:.06),target=[(b.x+b.X)/2-(full&&list.some(r=>r.id==='living')?.315:0),b.h*.29*heightFactor,(b.z+b.Z)/2]
  const dir=[Math.sin(azimuth)*Math.sin(tilt),Math.cos(tilt),Math.cos(azimuth)*Math.sin(tilt)]
  const right=[Math.cos(azimuth),0,-Math.sin(azimuth)],up=cross(dir,right),tan=Math.tan(fov*Math.PI/360)
  const required=[1]
@@ -100,39 +113,51 @@ function orbitFit(list,aspect,azimuth,tilt,fov,full=false,heightFactor=1){
  const distance=largest+softness*Math.log(required.reduce((sum,d)=>sum+Math.exp((d-largest)/softness),0))
  return {position:target.map((v,k)=>v+dir[k]*distance),target,fov}
 }
-const poseRadius=p=>Math.hypot(...p.position.map((v,k)=>v-p.target[k]))
-const withRadius=(p,radius)=>{
- const d=poseRadius(p),factor=radius/d
- return {...p,position:p.target.map((v,k)=>v+(p.position[k]-v)*factor)}
+const quintic=p=>{const u=clamp(p);return u*u*u*(10+u*(-15+6*u))}
+function detailPose(doc,ids,aspect,bearing,tilt,roomPose){
+ const items=doc.items.filter(i=>ids.includes(i.id)&&!i.stored&&!i.hidden)
+ if(!items.length)return roomPose
+ // Derive a real bounding box from the featured furniture; no fabricated
+ // models or arbitrary look-at offsets.
+ const corners=[]
+ for(const i of items){
+  const [w,d,h]=i.size,a=(i.angle||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+  for(const x of [-w/2,w/2])for(const z of [-d/2,d/2])for(const y of [i.y,i.y+h])
+   corners.push([i.x+c*x+s*z,y,i.z-s*x+c*z])
+ }
+ const lo=[0,1,2].map(k=>Math.min(...corners.map(p=>p[k])))
+ const hi=[0,1,2].map(k=>Math.max(...corners.map(p=>p[k])))
+ const target=lo.map((v,k)=>(v+hi[k])/2)
+ const fov=aspect<.94?40:33,viewTilt=Math.min(.71,tilt+.055)
+ const dir=[Math.sin(bearing)*Math.sin(viewTilt),Math.cos(viewTilt),Math.cos(bearing)*Math.sin(viewTilt)]
+ const right=[Math.cos(bearing),0,-Math.sin(bearing)],up=cross(dir,right),tan=Math.tan(fov*Math.PI/360)
+ // Keep the lens above the full-height walls even when featuring a low object.
+ let distance=(Math.max(...doc.rooms.map(r=>r.height))+.24-target[1])/dir[1]
+ for(const p of corners){
+  const d=p.map((v,k)=>v-target[k])
+  distance=Math.max(distance,dot(d,dir)+Math.max(Math.abs(dot(d,right))/(tan*aspect*.81),Math.abs(dot(d,up))/(tan*.80))+.20)
+ }
+ return {target,position:target.map((v,k)=>v+dir[k]*distance),fov}
 }
-const orbitTilt=a=>.70+.045*Math.cos(a*2)
-// Precompute an eased, circular, conservative camera-distance envelope.
-// This smooths the rapid changes in required framing on narrow phones
-// without falling back to a permanently zoomed-out bounding sphere.
-function orbitProfile(rooms,aspect,fov){
- const n=240,turn=Math.PI*2,sigma=n*11/360,window=Math.ceil(sigma*3)
- const weights=Array.from({length:window*2+1},(_,i)=>Math.exp(-.5*((i-window)/sigma)**2))
- const total=weights.reduce((sum,w)=>sum+w,0)
- const required=Array.from({length:n},(_,i)=>{
-  const a=i/n*turn
-  return poseRadius(orbitFit(rooms,aspect,a,orbitTilt(a),fov,true))
- })
- const eased=required.map((_,i)=>weights.reduce((sum,w,j)=>sum+w*required[(i+j-window+n)%n],0)/total)
- const margin=Math.max(...required.map((d,i)=>d-eased[i]))+.10
- const radii=eased.map(d=>d+margin)
- const target=orbitFit(rooms,aspect,0,orbitTilt(0),fov,true).target
- return {target,at(angle){
-  const f=((angle/turn*n)%n+n)%n,i=Math.floor(f),x=f-i
-  const [a,b,c,d]=[-1,0,1,2].map(k=>radii[(i+k+n)%n])
-  return .5*((2*b)+(-a+c)*x+(2*a-5*b+4*c-d)*x*x+(-a+3*b-3*c+d)*x*x*x)
- }}
+function shotRoomPose(poses,index,local){
+ const shot=B_SHOTS[index],{rooms,aspect,shotFov}=poses.cinematic
+ const list=rooms.filter(r=>shot.rooms.includes(r.id))
+ const p=clamp((local-TRANSFER)/(shot.duration-TRANSFER))
+ // Dolly slowly across a tiny arc while the room fills. Fast movement is
+ // confined to the transition between completed and empty rooms.
+ return orbitFit(list,aspect,shot.bearing+(p-.5)*.18,shot.tilt+.025*Math.sin(Math.PI*p),shotFov,false)
 }
-function bRotatingPose(poses,t){
- const {wholeFov,planAzimuth,profile}=poses.orbit,a=planAzimuth+bOrbitAngle(t),tilt=orbitTilt(a)
- const dir=[Math.sin(a)*Math.sin(tilt),Math.cos(tilt),Math.cos(a)*Math.sin(tilt)],distance=profile.at(a)
- return {target:[...profile.target],position:profile.target.map((v,k)=>v+dir[k]*distance),fov:wholeFov}
+function shotPose(poses,index,local){
+ const shot=B_SHOTS[index],base=shotRoomPose(poses,index,local),detail=poses.cinematic.details[index]
+ if(!detail||local<shot.detailAt-shot.start)return base
+ const p=quintic((local-(shot.detailAt-shot.start))/.43)
+ return orbitBlend(base,detail,p)
 }
-export function assemblyPoses(T,doc,aspect,makeProfile=true){
+function establishingPose(poses,u=1){
+ const {rooms,aspect,planAzimuth,planFov,wholeFov}=poses.cinematic
+ return orbitFit(rooms,aspect,planAzimuth,mix(.003,.60,u),mix(planFov,wholeFov,u),true,u)
+}
+export function assemblyPoses(T,doc,aspect,makeCinematic=true){
  const portrait=aspect<.94,dir=portrait?[-.075,2.5,1.0]:[-1.55,2.35,.24]
  const whole=fitPose(T,doc.rooms,aspect,dir,portrait?51:45,true)
  const top=fitPose(T,doc.rooms,aspect,portrait?[0,1,.001]:[-.001,1,0],portrait?51:45,true,true)
@@ -143,9 +168,9 @@ export function assemblyPoses(T,doc,aspect,makeProfile=true){
  const inside={position:[...station.eye],target:[...station.target],fov:verticalFov(station.width,aspect)}
  // The two plan views keep the same screen orientation. A narrow FOV
  // and near-vertical axis give the last furnished view a clean plan appearance.
- const planAzimuth=portrait?0:-Math.PI/2
- const bTop=orbitFit(doc.rooms,aspect,planAzimuth,.003,19,true,0)
- const bFinalTop=orbitFit(doc.rooms,aspect,planAzimuth,.003,19,true,1)
+ const planAzimuth=-Math.PI/2,planFov=portrait?Math.max(24,15/aspect):19
+ const bTop=orbitFit(doc.rooms,aspect,planAzimuth,.003,planFov,true,0)
+ const bFinalTop=orbitFit(doc.rooms,aspect,planAzimuth,.003,planFov,true,1)
  // The preview walks through the measured west-facing main entrance.
  // These camera waypoints do not change the door, furniture or saved layout.
  const entrance=doc.items.find(i=>i.id==='fixed-17')
@@ -155,7 +180,9 @@ export function assemblyPoses(T,doc,aspect,makeProfile=true){
  const front={position:[doorX-frontDist,1.51,doorZ],target:[doorX,1.14,doorZ],fov:frontFov}
  const exteriorHigh={position:[doorX-frontDist-.70,3.35,doorZ],target:[doorX,1.30,doorZ],fov:frontFov}
  const threshold={position:[doorX+.65,1.55,doorZ],target:[doorX+2.26,1.25,doorZ],fov:inside.fov}
- return {top,whole,stops,above,inside,living,bTop,bFinalTop,front,exteriorHigh,threshold,doorX,doorZ,orbit:{rooms:doc.rooms,aspect,planAzimuth,wholeFov:portrait?49:43,profile:makeProfile?orbitProfile(doc.rooms,aspect,portrait?49:43):null}}
+ const poses={top,whole,stops,above,inside,living,bTop,bFinalTop,front,exteriorHigh,threshold,doorX,doorZ,cinematic:{rooms:doc.rooms,aspect,planAzimuth,planFov,wholeFov:portrait?49:43,shotFov:portrait?52:46,details:[]}}
+ if(makeCinematic)poses.cinematic.details=B_SHOTS.map((s,k)=>s.detail.length?detailPose(doc,s.detail,aspect,s.detailBearing??s.bearing+.09,s.detailTilt??s.tilt,shotRoomPose(poses,k,s.duration)):null)
+ return poses
 }
 // Closed sliding gate, followed by its wooden entrance door. Never begin
 // the walk while either leaf is still covering the doorway.
@@ -183,18 +210,19 @@ export function assemblyCamera(variant,t,poses){
  }
  if(t>=cfg.plan)return poses.bFinalTop
  if(t<cfg.wall)return poses.bTop
- const whole=bRotatingPose(poses,t)
- const {rooms,aspect,wholeFov,planAzimuth,profile}=poses.orbit
- if(t>=cfg.orbitStart&&t<=cfg.orbitEnd)return whole
- const tilt=orbitTilt(planAzimuth)
- const extra=profile.at(planAzimuth)-poseRadius(orbitFit(rooms,aspect,planAzimuth,tilt,wholeFov,true))
- const sweep=u=>{
-  const pose=orbitFit(rooms,aspect,planAzimuth,mix(.003,tilt,u),mix(19,wholeFov,u),true,u)
-  return withRadius(pose,poseRadius(pose)+extra*u)
+ if(t<cfg.shotStart)return establishingPose(poses,smooth((t-cfg.wall)/(cfg.shotStart-cfg.wall)))
+ const shot=B_SHOTS.find(s=>t>=s.start&&t<s.end)
+ if(shot){
+  const local=t-shot.start,k=shot.index
+  if(local<TRANSFER){
+   const previous=k===0?establishingPose(poses):shotPose(poses,k-1,B_SHOTS[k-1].duration)
+   return orbitBlend(previous,shotRoomPose(poses,k,TRANSFER),quintic(local/TRANSFER))
+  }
+  return shotPose(poses,k,local)
  }
- if(t<cfg.orbitStart)return sweep(smooth((t-cfg.wall)/(cfg.orbitStart-cfg.wall)))
- const p=smooth((t-cfg.orbitEnd)/(cfg.plan-cfg.orbitEnd)),pose=orbitFit(rooms,aspect,planAzimuth,mix(tilt,.003,p),mix(wholeFov,19,p),true,1)
- return withRadius(pose,poseRadius(pose)+extra*(1-p))
+ // Pull out once after the last close-up, then hold the furnished plan.
+ const last=B_SHOTS.at(-1),p=smooth((t-cfg.shotEnd)/(cfg.plan-cfg.shotEnd))
+ return orbitBlend(shotPose(poses,last.index,last.duration),poses.bFinalTop,p)
 }
 function depth(doc,i){
  let d=0,c=i
@@ -300,7 +328,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
   for(const s of entranceStates){s.o.position.copy(s.position);s.o.rotation.copy(s.rotation)}
  }
 
- let restored=false,inside=false,poseCache=null,aspectCache=0,lastPhase='',lastVisible=-1,lastShadow=0
+ let restored=false,inside=false,poseCache=null,aspectCache=0,lastPhase='',lastVisible=-1,lastShadow=0,lastShot=''
  const originalRatio=renderer.getPixelRatio()
  let previewRatio=originalRatio,averageFrame=16.7,nextQualityCheck=.9,shadowDirty=false
  function setQuality(ratio){
@@ -364,7 +392,11 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
     s.o.scale.copy(s.scale).multiplyScalar(s.arch?mix(.80,1,r):mix(.70,1,r))
     s.o.position.copy(s.position);s.o.position.y+=(1-r)*(s.arch?.045:.12)
    }
-   if(stage!==lastPhase||visible!==lastVisible){onProgress?.({phase:stage,visible,total:furnishings.length});lastVisible=visible;lastPhase=stage}
+   const shot=variant==='B'?bShotAt(t):null,shotKey=shot?shot.index+':'+shot.motion:''
+   if(stage!==lastPhase||visible!==lastVisible||shotKey!==lastShot){
+    onProgress?.({phase:stage,visible,total:furnishings.length,shot})
+    lastVisible=visible;lastPhase=stage;lastShot=shotKey
+   }
   }else{
    restore()
    if(stage!==lastPhase){onProgress?.({phase:stage,visible:furnishings.length,total:furnishings.length});lastPhase=stage}

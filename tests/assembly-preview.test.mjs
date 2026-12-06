@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
-import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,furnitureRevealTime,bOrbitAngle,entranceProgress} from '../src/assembly-preview.js'
+import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,furnitureRevealTime,B_SHOTS,bShotAt,entranceProgress} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
 test('both storyboards reveal real rooms and finish at the canonical living station',()=>{
  for(const aspect of [.46,1.78,2.16])for(const variant of ['A','B']){
@@ -30,42 +30,46 @@ test('furniture is staggered after the structural and opening stages',()=>{
  }
 })
 
-test('B draws, fills and tilts the same plan, covers all four sides, then returns to 2D',()=>{
- const cfg=ASSEMBLY_TIMING.B,duration=cfg.orbitEnd-cfg.orbitStart
+test('B has four distinct room shots, fast transfers and a fully furnished final 2D plan',()=>{
+ const cfg=ASSEMBLY_TIMING.B
  const yaw=p=>Math.atan2(p.position[0]-p.target[0],p.position[2]-p.target[2])
  const tilt=p=>Math.atan2(Math.hypot(p.position[0]-p.target[0],p.position[2]-p.target[2]),p.position[1]-p.target[1])
+ const difference=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
  for(const aspect of [.46,.74,1.78,2.16]){
   const poses=assemblyPoses(T,doc,aspect)
   assert.equal(assemblyPhase('B',0),'outline')
-  assert.equal(assemblyPhase('B',cfg.floor+.01),'floor')
   assert.equal(assemblyPhase('B',cfg.plan+.1),'plan')
   assert.ok(tilt(assemblyCamera('B',0,poses))<.005)
   assert.ok(tilt(assemblyCamera('B',cfg.plan,poses))<.005)
-  assert.ok(Math.abs(yaw(assemblyCamera('B',0,poses))-yaw(assemblyCamera('B',cfg.plan,poses)))<1e-6)
-  for(let k=0;k<=4;k++){
-   const fraction=k===0?0:k===4?1:.075*.5+.925*k/4
-   const t=cfg.orbitStart+duration*fraction,pose=assemblyCamera('B',t,poses),target=poses.orbit.planAzimuth-k*Math.PI/2
-   assert.ok(Math.abs(Math.sin(yaw(pose)-target))<1e-8)
-   assert.ok(Math.cos(yaw(pose)-target)>.999999)
-   assert.ok(Math.abs(bOrbitAngle(t)+k*Math.PI/2)<1e-8)
+  assert.ok(Math.abs(difference(yaw(assemblyCamera('B',0,poses)),yaw(assemblyCamera('B',cfg.plan,poses))))<1e-6)
+  for(const shot of B_SHOTS){
+   const midpoint=(shot.reveal+shot.settled)/2,pose=assemblyCamera('B',midpoint,poses)
+   assert.ok(Math.abs(difference(yaw(pose),shot.bearing))<.12)
+   assert.deepEqual(bShotAt(shot.start+.1),{index:shot.index,motion:'transfer'})
+   assert.deepEqual(bShotAt(midpoint),{index:shot.index,motion:'reveal'})
+   assert.ok(shot.arrived<shot.reveal&&shot.reveal<shot.settled&&shot.settled<shot.end)
+   assert.ok(shot.arrived-shot.start<=.4)
+   const list=doc.rooms.filter(r=>shot.rooms.includes(r.id))
+   for(let t=shot.arrived;t<shot.settled;t+=.09){
+    const p=assemblyCamera('B',t,poses),cam=new T.PerspectiveCamera(p.fov,aspect,.03,150)
+    cam.position.fromArray(p.position);cam.lookAt(new T.Vector3(...p.target));cam.updateMatrixWorld(true)
+    for(const r of list){const [x,z,X,Z]=r.bounds;for(const xx of [x,X])for(const zz of [z,Z])for(const y of [0,r.height]){
+     const q=new T.Vector3(xx,y,zz).project(cam);assert.ok(Math.abs(q.x)<.96&&Math.abs(q.y)<.93)
+    }}
+   }
+   // Exact endpoints meet continuously rather than teleporting or crossing a wall.
+   for(const t of [shot.start,shot.arrived,shot.end]){
+    const a=assemblyCamera('B',t-.00001,poses),b=assemblyCamera('B',t,poses)
+    assert.ok(Math.hypot(...a.position.map((x,i)=>x-b.position[i]))<.01)
+   }
   }
-  for(let t=cfg.orbitStart;t<=cfg.orbitEnd;t+=.095){
-   const pose=assemblyCamera('B',t,poses),cam=new T.PerspectiveCamera(pose.fov,aspect,.03,150)
-   cam.position.fromArray(pose.position);cam.lookAt(new T.Vector3(...pose.target));cam.updateMatrixWorld(true)
-   for(const r of doc.rooms){const [x,z,X,Z]=r.bounds;for(const xx of [x,X])for(const zz of [z,Z])for(const y of [0,r.height]){
-    const q=new T.Vector3(xx,y,zz).project(cam);assert.ok(Math.abs(q.x)<.95&&Math.abs(q.y)<.93)
-   }}
-  }
-  const end=cfg.descent,a=assemblyCamera('B',end-.0001,poses),b=assemblyCamera('B',end,poses)
-  assert.ok(Math.hypot(...a.position.map((x,i)=>x-b.position[i]))<.01)
   assert.deepEqual(assemblyCamera('A',1.6,poses),assemblyCamera('A',3.2,poses))
  }
 })
-
-test('B stops its full orbit when the last furnishings settle and walks through the open main door',()=>{
+test('B finishes the last room close-up and walks through the open main door',()=>{
  const cfg=ASSEMBLY_TIMING.B
- assert.ok(furnitureRevealTime('B',{room:'kitchen'},0,1,3,9,10)+.43<=cfg.orbitEnd)
- assert.ok(furnitureRevealTime('B',{room:'kitchen'},0,1,3,9,10)+.43>cfg.orbitEnd-.15)
+ assert.ok(furnitureRevealTime('B',{room:'kitchen'},0,1,3,9,10)+.43<=B_SHOTS[3].detailAt)
+ assert.ok(B_SHOTS[3].end===cfg.shotEnd)
  assert.equal(assemblyPhase('B',cfg.front+.01),'front')
  assert.deepEqual(entranceProgress(cfg.front),{gate:0,wood:0})
  assert.deepEqual(entranceProgress(cfg.woodOpen),{gate:1,wood:0})
@@ -93,21 +97,27 @@ test('B stops its full orbit when the last furnishings settle and walks through 
  }
 })
 
-test('the faster B orbit has one continuous cruise with gentle entry and exit ramps',()=>{
- const cfg=ASSEMBLY_TIMING.B,d=cfg.orbitEnd-cfg.orbitStart
- assert.ok(d<=6.5)
- const rate=p=>(bOrbitAngle(cfg.orbitStart+d*p+.001)-bOrbitAngle(cfg.orbitStart+d*p-.001))/.002
- const speed=-2*Math.PI/(d*.925)
- assert.ok(Math.abs(rate(0))<.001&&Math.abs(rate(1))<.001)
- for(let p=.09;p<.92;p+=.029)assert.ok(Math.abs(rate(p)-speed)<1e-6)
- for(let p=0;p<1;p+=.01)assert.ok(bOrbitAngle(cfg.orbitStart+d*(p+.01))<=bOrbitAngle(cfg.orbitStart+d*p))
- assert.ok(Math.abs(bOrbitAngle(cfg.orbitEnd)+2*Math.PI)<1e-9)
+test('room reveal timing precedes every transition and the selected close-ups visibly enlarge actual objects',()=>{
+ const radius=p=>Math.hypot(...p.position.map((n,k)=>n-p.target[k]))
+ for(const shot of B_SHOTS){
+  const a=furnitureRevealTime('B',{room:shot.rooms[0]},0,10,shot.index,0,10)
+  const b=furnitureRevealTime('B',{room:shot.rooms[0]},9,10,shot.index,9,10)
+  assert.ok(a>=shot.arrived&&b+.43<=shot.settled+.00001)
+  assert.ok(b+.43<shot.end)
+ }
  for(const aspect of [.46,1.78]){
   const poses=assemblyPoses(T,doc,aspect)
-  // No crop and no abrupt camera-distance derivative at cardinal transitions.
-  const radius=t=>{const p=assemblyCamera('B',t,poses);return Math.hypot(...p.position.map((n,k)=>n-p.target[k]))}
-  let maxAcceleration=0
-  for(let t=cfg.orbitStart+.03;t<cfg.orbitEnd-.03;t+=.015){const a=radius(t-.012),b=radius(t),c=radius(t+.012);maxAcceleration=Math.max(maxAcceleration,Math.abs(c-2*b+a)/(.012*.012))}
-  assert.ok(maxAcceleration<170,'framing motion should remain smooth')
+  for(const shot of B_SHOTS){
+   const mid=(shot.reveal+shot.settled)/2,move=shot.start+.19
+   const speed=t=>{const a=assemblyCamera('B',t-.004,poses),b=assemblyCamera('B',t+.004,poses);return Math.hypot(...a.position.map((x,i)=>x-b.position[i]))/.008}
+   assert.ok(speed(move)>speed(mid)*4)
+   if(!shot.detail.length)continue
+   const base=assemblyCamera('B',shot.detailAt-.0001,poses),close=assemblyCamera('B',shot.end-.025,poses)
+   assert.deepEqual(bShotAt(shot.end-.025),{index:shot.index,motion:'closeup'})
+   assert.ok(close.fov<base.fov)
+   const localScale=(p)=>1/(radius(p)*Math.tan(p.fov*Math.PI/360))
+   assert.ok(localScale(close)>localScale(base)*1.15)
+   assert.ok(close.position[1]>Math.max(...doc.rooms.map(r=>r.height)))
+  }
  }
 })

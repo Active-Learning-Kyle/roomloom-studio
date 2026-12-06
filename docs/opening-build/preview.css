@@ -22,3 +22,50 @@ body[data-variant="B"] #floorOutlines text{animation:planLabel .4s .55s ease-out
 @keyframes tracePlan{0%{stroke-dashoffset:1;fill-opacity:0}60%{stroke-dashoffset:0;fill-opacity:0}100%{stroke-dashoffset:0;fill-opacity:1}}
 @keyframes planLabel{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){body[data-variant="B"] #floorOutlines rect,body[data-variant="B"] #floorOutlines text{animation:none;stroke-dashoffset:0}}
+
+/* Cozy Nook: a horizontal paper-to-real-home storyboard. */
+body[data-variant="B"] #loader{
+ background:radial-gradient(ellipse at 48% 32%,#fffaf0 0%,#faf1e2 44%,#f1e8d8 100%);
+}
+body[data-variant="B"] .wordmark b{font-family:Georgia,"Noto Serif TC",serif;font-size:clamp(26px,4.4vw,39px);letter-spacing:.08em}
+body[data-variant="B"] .wordmark span{font-family:Georgia,serif;font-size:12px;letter-spacing:.06em;color:#aa8a70}
+body[data-variant="B"] .loading-content{width:min(94vw,810px);gap:0;transform:translateY(-1.5vh)}
+body[data-variant="B"] #planPreview{
+ --plan-mix:0;position:relative;isolation:isolate;width:min(92vw,740px);height:auto;
+ aspect-ratio:1000/460;margin:0 auto 34px;border:1px solid #e4cdb5;
+ border-radius:18px;background:#fff9ee;box-shadow:0 19px 40px #8c65461f,0 4px 9px #78593b12;
+ transition:transform .45s cubic-bezier(.2,.7,.3,1),opacity .42s ease;
+}
+body[data-variant="B"] #planPreview::before{
+ content:"";position:absolute;z-index:-1;inset:6px -5px -7px 5px;border:1px solid #ead9c5;
+ border-radius:18px;background:#f6e8d5;transform:rotate(-.8deg);box-shadow:0 9px 17px #88664a0d;
+}
+body[data-variant="B"] #planRender,body[data-variant="B"] #assemblyPlan{
+ position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:17px;
+}
+body[data-variant="B"] #planRender{opacity:var(--plan-mix);object-fit:fill;z-index:1}
+body[data-variant="B"] #assemblyPlan{z-index:2;filter:none}
+body[data-variant="B"] #paper,body[data-variant="B"] #gridPaper,body[data-variant="B"] .draft-room{opacity:calc(1 - var(--plan-mix))}
+body[data-variant="B"] #floorOutlines .plan-label-pill{
+ animation:none;stroke-dasharray:none;opacity:var(--plan-mix);filter:drop-shadow(0 2px 3px #6d503225)
+}
+body[data-variant="B"] #floorOutlines .plan-room-label{font-weight:600;letter-spacing:.015em}
+body[data-variant="B"] .loading-copy h1{font-size:clamp(25px,4.9vw,39px);letter-spacing:.045em;font-weight:600;}
+body[data-variant="B"] .loading-copy{padding:0 6px}
+body[data-variant="B"] .loading-track{width:min(220px,56vw)}
+body[data-variant="B"][data-phase="building"] #planPreview{transform:scale(1.085);opacity:0}
+body[data-variant="B"][data-phase="building"] .loading-copy{opacity:0}
+@media(max-width:650px) and (orientation:portrait){
+ body[data-variant="B"] #planPreview{width:92vw;margin-bottom:30px;border-radius:13px}
+ body[data-variant="B"] #planPreview::before{border-radius:13px}
+ body[data-variant="B"] #planRender,body[data-variant="B"] #assemblyPlan{border-radius:12px}
+ body[data-variant="B"] .loading-copy h1{font-size:clamp(23px,5.5vw,30px)}
+}
+@media(orientation:landscape) and (max-height:540px){
+ body[data-variant="B"] .loading-content{width:94vw;gap:20px;transform:none}
+ body[data-variant="B"] #planPreview{width:min(52vw,540px);height:auto;margin:0;flex-shrink:0}
+ body[data-variant="B"] .loading-copy{min-width:0}
+ body[data-variant="B"] .loading-copy h1{font-size:clamp(23px,3.8vw,31px)}
+ body[data-variant="B"] .loading-track{width:min(170px,100%)}
+}
+@media(prefers-reduced-motion:reduce){body[data-variant="B"] #planPreview{transition:none}}
