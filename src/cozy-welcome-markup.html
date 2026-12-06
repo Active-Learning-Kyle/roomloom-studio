@@ -1,0 +1,21 @@
+<canvas id="bootModel" aria-hidden="true" hidden></canvas>
+<canvas id="coverDissolve" aria-hidden="true" hidden></canvas>
+<div id="cozyWelcome" aria-label="窩居歡迎頁">
+  <div class="cozy-brand"><img src="brand-a2.png" alt="" width="54" height="54"><div><b>窩居</b><span>Cozy Room</span></div></div>
+  <div class="cozy-hero-label"><span id="coverRoomLabel">客廳</span><i></i><span id="coverHint">你的 3D 小窩</span></div>
+  <div id="entryScreen" class="cozy-enter">
+    <p class="cozy-overline">WELCOME HOME</p>
+    <h1 id="cozyStartHeading">正在準備你的小窩</h1>
+    <button id="enterHome" type="button" disabled><span>進入小窩</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+    <div id="coverProgress"><div id="liveProgress" role="progressbar" aria-label="真實模型載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="download-track"><i></i></div><div class="download-meta"><span id="liveStage">正在準備你的模型</span><span id="livePercent">0%</span></div></div></div>
+    <button id="cozyTutorialEntry" type="button" disabled>新手教學</button>
+  </div>
+  <section id="loadingTips" class="cozy-tips" aria-label="小窩小貼士">
+    <div class="cozy-tip-visual" id="cozyTipVisual" aria-hidden="true"></div>
+    <div class="cozy-tip-text"><span class="cozy-tip-kicker"><i></i> 小窩小貼士</span><h2 id="tipTitle"></h2><p id="tipCopy"></p></div>
+  </section>
+  <div id="cozyFail" hidden role="alert"><b>小窩尚未準備好</b><p>請重新載入，並確認瀏覽器支援 WebGL 2。</p><button id="cozyRetry">重新載入</button></div>
+</div>
+<div id="cozyFilm" aria-hidden="true"><div class="cozy-film-brand"><img src="brand-a2.png" alt=""><span><b>窩居</b><small>Cozy Room</small></span></div><button id="skip" type="button" hidden>跳過動畫 <span>→</span></button><p id="liveHeadline">正在布置你的小窩</p></div>
+
+<div id="cozyArrival" aria-live="polite"><b>歡迎到家</b><span>今天想怎麼布置？</span></div>
