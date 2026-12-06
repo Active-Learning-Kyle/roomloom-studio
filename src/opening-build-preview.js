@@ -13,10 +13,9 @@ if(variant==='B'){
  document.querySelector('.end-brand b').textContent='窩居'
  const brandIcon=()=>{const img=document.createElement('img');img.src='brand-a2.png';img.className='brand-a2';img.alt='';img.width=40;img.height=40;return img}
  document.querySelector('.wordmark svg').replaceWith(brandIcon())
- document.querySelector('.flight-brand').prepend(brandIcon())
  document.querySelector('.end-brand').prepend(brandIcon())
  const favicon=document.createElement('link');favicon.rel='icon';favicon.href='brand-a2.png';document.head.append(favicon)
-}
+}else{document.querySelector('.flight-brand b').textContent='Roomloom';document.querySelector('.flight-brand .brand-a2')?.remove()}
 const label=variant==='A'?'A · 逐件搭建':'B · 3D 開場'
 $('edition').textContent=label;$('variantBadge').textContent=variant==='B'?'Cozy Room':label;$('endVariant').textContent=variant==='B'?'Cozy Room':label
 $('otherStyle').href='?mode='+(variant==='A'?'B':'A');$('otherStyle').textContent='比較方案 '+(variant==='A'?'B':'A')+' →'
@@ -67,6 +66,7 @@ window.addEventListener('resize',()=>{if(doc&&body.dataset.phase==='loading')dra
 async function play(){
  if(working)return
  working=true;controller=new AbortController();const signal=controller.signal
+ delete body.dataset.error
  body.classList.remove('show-welcome');clearTimeout(welcomeTimer);$('after').hidden=true;$('retry').hidden=true;$('skip').hidden=false;$('headline').textContent='準備進入你的溫馨小窩';$('subline').hidden=true
  delete body.dataset.shot;delete body.dataset.shotMotion;body.dataset.buildPhase='loading';phase('loading')
  try{
@@ -90,7 +90,7 @@ async function play(){
   })
   await complete()
  }catch(e){
-  console.error(e);working=false;phase('loading');$('skip').hidden=true;$('retry').hidden=false;$('headline').textContent='載入未完成';$('subline').hidden=false;$('subline').textContent='請重新試試。';status('需要支援 WebGL 2 的瀏覽器')
+  console.error(e);working=false;body.dataset.error='true';phase('loading');$('skip').hidden=true;$('retry').hidden=false;$('headline').textContent='載入未完成';$('subline').hidden=false;$('subline').textContent='請重新試試。';status('需要支援 WebGL 2 的瀏覽器')
  }
 }
 play()

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
-import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,furnitureRevealTime,B_SHOTS,bShotAt,entranceProgress} from '../src/assembly-preview.js'
+import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,furnitureRevealTime,B_SHOTS,bShotAt,entranceProgress,kitchenRevealRank} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
 test('both storyboards reveal real rooms and finish at the canonical living station',()=>{
  for(const aspect of [.46,1.78,2.16])for(const variant of ['A','B']){
@@ -130,4 +130,20 @@ test('room reveal timing precedes every transition and the selected close-ups vi
    assert.ok(close.position[1]>Math.max(...doc.rooms.map(r=>r.height)))
   }
  }
+})
+
+test('kitchen reveal looks in from the hallway side and brings in lower fixtures before high cabinets',()=>{
+ const shot=B_SHOTS.find(s=>s.rooms.includes('kitchen')),room=doc.rooms.find(r=>r.id==='kitchen')
+ for(const aspect of [.46,.74,1.78,2.16]){
+  const p=assemblyPoses(T,doc,aspect),v=assemblyCamera('B',(shot.reveal+shot.settled)/2,p)
+  assert.ok(v.position[2]<room.bounds[1]-.2,'camera is on the entrance side, rather than outside the side wall')
+  assert.ok(v.position[1]>Math.max(...doc.rooms.map(r=>r.height)))
+  assert.ok(v.target[0]>room.bounds[0]&&v.target[0]<room.bounds[2]&&v.target[2]>room.bounds[1]&&v.target[2]<room.bounds[3])
+ }
+ const order=doc.items.filter(i=>i.room==='kitchen').sort((a,b)=>kitchenRevealRank(doc,a)-kitchenRevealRank(doc,b)).map(i=>i.id)
+ assert.ok(order.indexOf('kitchen-rug')<order.indexOf('fixed-1'))
+ assert.ok(order.indexOf('fixed-1')<order.indexOf('kitchen-hob'))
+ assert.ok(order.indexOf('kitchen-hob')<order.indexOf('fixed-10'))
+ assert.ok(order.indexOf('kitchen-fridge')<order.indexOf('kitchen-plant'))
+ assert.ok(shot.detailAt-shot.settled>=.3)
 })

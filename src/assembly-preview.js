@@ -27,12 +27,12 @@ const shotSpecs=[
  {duration:1.92,bearing:Math.PI,tilt:.51,detail:[]},
  {duration:2.36,bearing:-Math.PI/2,tilt:.62,detail:['living-piano','living-stool']},
  {duration:1.92,bearing:0,tilt:.53,detail:[]},
- {duration:2.36,bearing:Math.PI/2,tilt:.35,detail:['kitchen-fridge','kitchen-plant'],detailBearing:Math.PI*.78,detailTilt:.27},
+ {duration:2.68,bearing:Math.PI+.22,tilt:.28,detail:['kitchen-fridge','kitchen-plant'],detailBearing:Math.PI-.12,detailTilt:.26,detailDelay:.32},
 ]
 let shotCursor=SHOT_START
 export const B_SHOTS=shotSpecs.map((spec,index)=>{
  const start=shotCursor;shotCursor+=spec.duration
- return {...spec,index,rooms:SCAN_GROUPS[index],start,end:shotCursor,arrived:start+TRANSFER,reveal:start+REVEAL,settled:start+SETTLED,detailAt:start+SETTLED+.04}
+ return {...spec,index,rooms:SCAN_GROUPS[index],start,end:shotCursor,arrived:start+TRANSFER,reveal:start+REVEAL,settled:start+SETTLED,detailAt:start+SETTLED+(spec.detailDelay??.04)}
 })
 const B_END=shotCursor
 export const ASSEMBLY_TIMING={
@@ -229,6 +229,18 @@ function depth(doc,i){
 function rankItem(doc,i){
  return (i.type==='rug'?-3:i.doorMount?4:depth(doc,i)*5)+(i.fixed?-.6:0)+(i.mount==='wall'?.5:0)
 }
+// Reveal the kitchen from its hallway entrance: floor and lower supports,
+// freestanding appliances, then upper cabinets and supported small objects.
+// This orders existing visual pops only; no layout coordinates are changed.
+export function kitchenRevealRank(doc,i){
+ if(i.type==='rug')return -20
+ if(i.id==='kitchen-hob')return 1 // placed on the already-visible low counter before the upper hood
+ if(i.parent)return 12+depth(doc,i)
+ if(i.y>=1.35)return 7+i.y*.1
+ if(i.id.startsWith('fixed-'))return -3+(i.z-4.83)*.2
+ return 2+(i.z-4.83)*.2
+}
+
 const pop=t=>{
  const p=clamp(t)
  // A small, cushioned ease-out and settle, not exaggerated elastic motion.
@@ -282,7 +294,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
  const floatingShadow=variant==='B'?hoveringShadow(T,doc.rooms,scene):null
  const roomOrder=SCAN_GROUPS.flat(),items=doc.items.filter(i=>nodes.get(i.id)?.visible)
  const architectural=items.filter(i=>isRoomDoor(i)||i.curtain)
- const furnishings=items.filter(i=>!architectural.includes(i)).sort((a,b)=>roomOrder.indexOf(a.room)-roomOrder.indexOf(b.room)||rankItem(doc,a)-rankItem(doc,b))
+ const furnishings=items.filter(i=>!architectural.includes(i)).sort((a,b)=>roomOrder.indexOf(a.room)-roomOrder.indexOf(b.room)||(variant==='B'&&a.room==='kitchen'&&b.room==='kitchen'?kitchenRevealRank(doc,a)-kitchenRevealRank(doc,b):rankItem(doc,a)-rankItem(doc,b)))
  const groupFor=i=>Math.max(0,SCAN_GROUPS.findIndex(ids=>ids.includes(i.room)))
  const counts=SCAN_GROUPS.map((_,k)=>furnishings.filter(i=>groupFor(i)===k).length),seen=counts.map(()=>0)
  const animation=[...architectural.map((i,k)=>({i,start:furnitureRevealTime(variant,i,k,architectural.length),arch:true})),
