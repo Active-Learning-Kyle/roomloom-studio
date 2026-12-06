@@ -21,10 +21,12 @@ $('edition').textContent=label;$('variantBadge').textContent=variant==='B'?'Cozy
 $('otherStyle').href='?mode='+(variant==='A'?'B':'A');$('otherStyle').textContent='比較方案 '+(variant==='A'?'B':'A')+' →'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let renderer,doc,base,controller,working=false,welcomeTimer
-const resources=new Map()
+const resources=new Map(),boot=variant==='B'?window.cozyOpeningBoot:null
+let earlySkip=boot?.takeSkip()||false
 const phase=value=>body.dataset.phase=value
 const status=(copy,completed)=>{$('loadStatus').textContent=copy;if(completed!==undefined)$('loadTrack').style.setProperty('--checkpoint',completed)}
 const asset=name=>{
+ if(boot)return boot.asset(name)
  if(!resources.has(name))resources.set(name,fetch(new URL('../'+name,location.href)).then(r=>{if(!r.ok)throw Error('無法載入 '+name);return r.arrayBuffer()}).catch(e=>{resources.delete(name);throw e}))
  return resources.get(name)
 }
@@ -52,7 +54,7 @@ function drawPlan(rooms){
 async function complete(){
  await renderer.prepareInterior()
  await renderer.setMode('inside');renderer.fit('living')
- phase('done');$('skip').hidden=true;$('after').hidden=false;body.classList.add('show-welcome')
+ boot?.stop();phase('done');$('skip').hidden=true;$('after').hidden=false;body.classList.add('show-welcome')
  clearTimeout(welcomeTimer);welcomeTimer=setTimeout(()=>body.classList.remove('show-welcome'),2100)
  working=false
 }
@@ -67,7 +69,8 @@ async function play(){
  if(working)return
  working=true;controller=new AbortController();const signal=controller.signal
  delete body.dataset.error
- body.classList.remove('show-welcome');clearTimeout(welcomeTimer);$('after').hidden=true;$('retry').hidden=true;$('skip').hidden=false;$('headline').textContent='準備進入你的溫馨小窩';$('subline').hidden=true
+ if(earlySkip){earlySkip=false;controller.abort()}
+ body.classList.remove('show-welcome');clearTimeout(welcomeTimer);$('after').hidden=true;$('retry').hidden=true;$('skip').hidden=signal.aborted;$('headline').textContent='準備進入你的溫馨小窩';$('subline').hidden=true
  delete body.dataset.shot;delete body.dataset.shotMotion;body.dataset.buildPhase='loading';phase('loading')
  try{
   if(!renderer){
@@ -83,14 +86,17 @@ async function play(){
    status('正在準備室內光影',.72)
    renderer.sync(doc,base.items)
   }else{drawPlan(doc.rooms);status('載入完成',1)}
+  boot?.ready()
   if(signal.aborted||reduced.matches){await complete();status('載入完成',1);return}
+  if(boot)await boot.align()
+  if(signal.aborted){await complete();return}
   await renderer.playAssemblyPreview(variant,{
-   signal,onReady(){phase('building')},
+   signal,onReady(){phase('building');boot?.stop(true)},
    onProgress(info){body.dataset.buildPhase=info.phase;body.dataset.visibleItems=String(info.visible);body.dataset.totalItems=String(info.total);if(info.shot){body.dataset.shot=String(info.shot.index);body.dataset.shotMotion=info.shot.motion}else{delete body.dataset.shot;delete body.dataset.shotMotion}if(info.phase==='approach'||info.phase==='descent'){status('載入完成',1);phase('flight')}}
   })
   await complete()
  }catch(e){
-  console.error(e);working=false;body.dataset.error='true';phase('loading');$('skip').hidden=true;$('retry').hidden=false;$('headline').textContent='載入未完成';$('subline').hidden=false;$('subline').textContent='請重新試試。';status('需要支援 WebGL 2 的瀏覽器')
+  console.error(e);boot?.stop();working=false;body.dataset.error='true';phase('loading');$('skip').hidden=true;$('retry').hidden=false;$('headline').textContent='載入未完成';$('subline').hidden=false;$('subline').textContent='請重新試試。';status('需要支援 WebGL 2 的瀏覽器')
  }
 }
 play()

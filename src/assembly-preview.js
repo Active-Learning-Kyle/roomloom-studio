@@ -153,11 +153,15 @@ function shotPose(poses,index,local){
  const p=quintic((local-(shot.detailAt-shot.start))/.43)
  return orbitBlend(base,detail,p)
 }
+export function openingWidePose(rooms,aspect,offset=0){
+ const portrait=aspect<.94,azimuth=(portrait?-.10:-Math.PI/2+.10)+offset
+ const pose=orbitFit(rooms,aspect,azimuth,.63,portrait?49:43,true)
+ const clearance=portrait?1.115:1.09
+ return {...pose,position:pose.target.map((v,k)=>v+(pose.position[k]-v)*clearance)}
+}
 function establishingPose(poses){
- const {rooms,aspect,overviewAzimuth,wholeFov}=poses.cinematic
- // Actual cutaway model from the first frame. Portrait and landscape fit the
- // same home without a flat-plan interlude or a rotating phone orientation.
- return orbitFit(rooms,aspect,overviewAzimuth,.63,wholeFov,true)
+ const {rooms,aspect}=poses.cinematic
+ return openingWidePose(rooms,aspect)
 }
 export function assemblyPoses(T,doc,aspect,makeCinematic=true){
  const portrait=aspect<.94,dir=portrait?[-.075,2.5,1.0]:[-1.55,2.35,.24]

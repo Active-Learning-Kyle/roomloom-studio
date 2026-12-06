@@ -67,3 +67,20 @@ html[data-opening-mode="B"] body[data-phase="loading"] #stage canvas{opacity:0}
  html[data-opening-mode="B"] #cinematic .flight-brand{gap:6px;padding:6px 9px 6px 6px}
 }
 @media(prefers-reduced-motion:reduce){html[data-opening-mode="B"] #stage canvas{transition:none}}
+
+/* First-paint mesh uses the same canvas space as the live scene. */
+#bootModel{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+html[data-opening-mode="B"] body[data-phase="loading"] #stage #bootModel{opacity:1}
+html[data-opening-mode="B"] body:not([data-phase="loading"]) #stage #bootModel{opacity:0}
+html[data-opening-mode="B"] #livePreparation{bottom:max(20px,env(safe-area-inset-bottom));width:min(300px,80vw);text-align:center}
+html[data-opening-mode="B"] #liveHeadline{display:block;font-size:14px;font-weight:500;letter-spacing:.075em}
+#liveProgress{width:min(182px,53vw);margin:11px auto 0;--actual-progress:0}
+.download-track{height:2px;background:#cbbfb0;border-radius:5px;overflow:hidden}
+.download-track i{display:block;width:100%;height:100%;background:#ad8260;transform:scaleX(var(--actual-progress));transform-origin:left center;transition:transform .16s linear}
+.download-meta{margin-top:6px;display:flex;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:.055em;color:#957f6a;font-variant-numeric:tabular-nums}
+body[data-resource-stage="ready"][data-phase="building"] #liveProgress,body[data-resource-stage="ready"][data-phase="flight"] #liveProgress{display:none}
+@media(prefers-reduced-motion:reduce){.download-track i{transition:none}}
+/* Immediate visual activity while the tiny WebGL bootstrap itself is fetched. */
+html[data-opening-mode="B"] body:not([data-boot-frame="ready"])[data-phase="loading"] .flight-brand .brand-a2{animation:openingWake 1.5s ease-in-out infinite}
+@keyframes openingWake{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){html[data-opening-mode="B"] body:not([data-boot-frame="ready"])[data-phase="loading"] .flight-brand .brand-a2{animation:none}}

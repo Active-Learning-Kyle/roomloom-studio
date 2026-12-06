@@ -1,9 +1,16 @@
 import { build } from 'esbuild'
 import { mkdir,copyFile,readFile } from 'node:fs/promises'
+import {buildPreviewShell} from './preview-shell.mjs'
 await mkdir('docs/opening-build',{recursive:true})
 await copyFile('src/opening-build-preview.html','docs/opening-build/index.html')
 await copyFile('src/opening-build-preview.css','docs/opening-build/preview.css')
 await copyFile('src/preview-brand-a2.png','docs/opening-build/brand-a2.png')
+const shell=buildPreviewShell()
+await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:'iife',outfile:'docs/opening-build/boot.js',target:'es2020',plugins:[{name:'preview-shell-data',setup(b){
+ b.onResolve({filter:/^virtual:opening-shell$/},()=>({path:'shell',namespace:'opening-shell'}))
+ b.onLoad({filter:/.*/,namespace:'opening-shell'},()=>({contents:'export default '+JSON.stringify(shell),loader:'js'}))
+}}]})
+
 const adapter=`
   async function playAssemblyPreview(variant, options={}) {
     const interiorReady=prepareInterior()
