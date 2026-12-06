@@ -22,7 +22,7 @@ function orbitBlend(a,b,t){
 export const SCAN_GROUPS=[['bed','closet'],['living'],['hall','bath'],['kitchen']]
 export const ASSEMBLY_TIMING={
  A:{floor:0,wall:.90,doors:1.55,furniture:1.88,built:3.95,doorOpen:4.18,descent:4.48,end:6.90},
- B:{outline:0,floor:.78,wall:1.72,doors:2.48,furniture:2.78,built:10.93,orbitStart:2.72,orbitEnd:10.93,plan:11.81,approach:12.28,facade:13.53,front:14.05,doorOpen:14.43,woodOpen:15.03,descent:15.78,end:19.04}
+ B:{outline:0,floor:.78,wall:1.72,doors:2.48,furniture:2.78,built:9.07,orbitStart:2.72,orbitEnd:9.07,plan:9.95,approach:10.42,facade:11.67,front:12.19,doorOpen:12.57,woodOpen:13.17,descent:13.92,end:17.18}
 }
 export function assemblyPhase(variant,elapsed){
  const t=ASSEMBLY_TIMING[variant]||ASSEMBLY_TIMING.A
@@ -41,7 +41,7 @@ export function assemblyPhase(variant,elapsed){
 }
 export function furnitureRevealTime(variant,item,rank,count,groupIndex=0,groupRank=0,groupCount=1){
  if(isRoomDoor(item)||item.curtain)return (variant==='A'?1.52:2.48)+.045*(rank%11)
- if(variant==='B')return 2.78+groupIndex*2.27+.18+.68*(groupCount<=1?0:groupRank/(groupCount-1))
+ if(variant==='B')return 2.78+groupIndex*1.65+.18+.68*(groupCount<=1?0:groupRank/(groupCount-1))
  return 1.88+1.66*(count<=1?0:rank/(count-1))
 }
 function bounds(list,padding=0){
@@ -74,35 +74,65 @@ function fitPose(T,list,aspect,direction,fov,full=false,flat=false){
 // rotating whole home remains inside a portrait or landscape viewport.
 const dot=(a,b)=>a.reduce((n,v,k)=>n+v*b[k],0)
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-// One full clockwise tour of the four sides, starting at the plan bearing.
-// Slow slightly at each cardinal view, without freezing the floating model.
+// One full clockwise turn. Ease into/out of a steady angular velocity,
+// rather than braking and accelerating four times during the four-side tour.
 export function bOrbitAngle(t){
- const cfg=ASSEMBLY_TIMING.B,p=clamp((t-cfg.orbitStart)/(cfg.orbitEnd-cfg.orbitStart))*4
- const quarter=Math.min(3,Math.floor(p)),fraction=p-quarter
- return -Math.PI/2*(quarter+.54*fraction+.46*smooth(fraction))
+ const cfg=ASSEMBLY_TIMING.B,p=clamp((t-cfg.orbitStart)/(cfg.orbitEnd-cfg.orbitStart)),r=.075
+ const ramp=u=>u*u*u*(1-u*.5)*r/(1-r)
+ const fraction=p<r?ramp(p/r):p>1-r?1-ramp((1-p)/r):(p-r*.5)/(1-r)
+ return -2*Math.PI*fraction
 }
 function orbitFit(list,aspect,azimuth,tilt,fov,full=false,heightFactor=1){
  const b=bounds(list,full?.08:.06),target=[(b.x+b.X)/2,b.h*.29*heightFactor,(b.z+b.Z)/2]
  const dir=[Math.sin(azimuth)*Math.sin(tilt),Math.cos(tilt),Math.cos(azimuth)*Math.sin(tilt)]
  const right=[Math.cos(azimuth),0,-Math.sin(azimuth)],up=cross(dir,right),tan=Math.tan(fov*Math.PI/360)
- let distance=1
+ const required=[1]
  for(const r of list){
   const [l,n,rgt,s]=r.bounds,extra=full&&r.id==='living'?.63:0,pad=full?.07:.04
   for(const x of [l-pad-extra,rgt+pad])for(const z of [n-pad,s+pad])for(const y of [0,Math.max(.06,r.height*heightFactor)]){
    const d=[x-target[0],y-target[1],z-target[2]]
-   distance=Math.max(distance,dot(d,dir)+Math.max(Math.abs(dot(d,right))/(tan*aspect*.94),Math.abs(dot(d,up))/(tan*.91))+.07)
+   const horizontal=Math.abs(dot(d,right))/(tan*aspect*.94),vertical=Math.abs(dot(d,up))/(tan*.91)
+   // Include both constraints, smoothing the transition when either one controls framing.
+   required.push(dot(d,dir)+horizontal+.07,dot(d,dir)+vertical+.07)
   }
  }
+ const largest=Math.max(...required),softness=.11
+ const distance=largest+softness*Math.log(required.reduce((sum,d)=>sum+Math.exp((d-largest)/softness),0))
  return {position:target.map((v,k)=>v+dir[k]*distance),target,fov}
 }
-function bRotatingPose(poses,t){
- const {rooms,aspect,wholeFov,planAzimuth}=poses.orbit
- const a=planAzimuth+bOrbitAngle(t)
- // Subtle elevation change lets viewers look into the rooms from all sides.
- const tilt=.68+.10*Math.cos(a*2)
- return orbitFit(rooms,aspect,a,tilt,wholeFov,true)
+const poseRadius=p=>Math.hypot(...p.position.map((v,k)=>v-p.target[k]))
+const withRadius=(p,radius)=>{
+ const d=poseRadius(p),factor=radius/d
+ return {...p,position:p.target.map((v,k)=>v+(p.position[k]-v)*factor)}
 }
-export function assemblyPoses(T,doc,aspect){
+const orbitTilt=a=>.70+.045*Math.cos(a*2)
+// Precompute an eased, circular, conservative camera-distance envelope.
+// This smooths the rapid changes in required framing on narrow phones
+// without falling back to a permanently zoomed-out bounding sphere.
+function orbitProfile(rooms,aspect,fov){
+ const n=240,turn=Math.PI*2,sigma=n*11/360,window=Math.ceil(sigma*3)
+ const weights=Array.from({length:window*2+1},(_,i)=>Math.exp(-.5*((i-window)/sigma)**2))
+ const total=weights.reduce((sum,w)=>sum+w,0)
+ const required=Array.from({length:n},(_,i)=>{
+  const a=i/n*turn
+  return poseRadius(orbitFit(rooms,aspect,a,orbitTilt(a),fov,true))
+ })
+ const eased=required.map((_,i)=>weights.reduce((sum,w,j)=>sum+w*required[(i+j-window+n)%n],0)/total)
+ const margin=Math.max(...required.map((d,i)=>d-eased[i]))+.10
+ const radii=eased.map(d=>d+margin)
+ const target=orbitFit(rooms,aspect,0,orbitTilt(0),fov,true).target
+ return {target,at(angle){
+  const f=((angle/turn*n)%n+n)%n,i=Math.floor(f),x=f-i
+  const [a,b,c,d]=[-1,0,1,2].map(k=>radii[(i+k+n)%n])
+  return .5*((2*b)+(-a+c)*x+(2*a-5*b+4*c-d)*x*x+(-a+3*b-3*c+d)*x*x*x)
+ }}
+}
+function bRotatingPose(poses,t){
+ const {wholeFov,planAzimuth,profile}=poses.orbit,a=planAzimuth+bOrbitAngle(t),tilt=orbitTilt(a)
+ const dir=[Math.sin(a)*Math.sin(tilt),Math.cos(tilt),Math.cos(a)*Math.sin(tilt)],distance=profile.at(a)
+ return {target:[...profile.target],position:profile.target.map((v,k)=>v+dir[k]*distance),fov:wholeFov}
+}
+export function assemblyPoses(T,doc,aspect,makeProfile=true){
  const portrait=aspect<.94,dir=portrait?[-.075,2.5,1.0]:[-1.55,2.35,.24]
  const whole=fitPose(T,doc.rooms,aspect,dir,portrait?51:45,true)
  const top=fitPose(T,doc.rooms,aspect,portrait?[0,1,.001]:[-.001,1,0],portrait?51:45,true,true)
@@ -125,7 +155,7 @@ export function assemblyPoses(T,doc,aspect){
  const front={position:[doorX-frontDist,1.51,doorZ],target:[doorX,1.14,doorZ],fov:frontFov}
  const exteriorHigh={position:[doorX-frontDist-.70,3.35,doorZ],target:[doorX,1.30,doorZ],fov:frontFov}
  const threshold={position:[doorX+.65,1.55,doorZ],target:[doorX+2.26,1.25,doorZ],fov:inside.fov}
- return {top,whole,stops,above,inside,living,bTop,bFinalTop,front,exteriorHigh,threshold,doorX,doorZ,orbit:{rooms:doc.rooms,aspect,planAzimuth,wholeFov:portrait?49:43}}
+ return {top,whole,stops,above,inside,living,bTop,bFinalTop,front,exteriorHigh,threshold,doorX,doorZ,orbit:{rooms:doc.rooms,aspect,planAzimuth,wholeFov:portrait?49:43,profile:makeProfile?orbitProfile(doc.rooms,aspect,portrait?49:43):null}}
 }
 // Closed sliding gate, followed by its wooden entrance door. Never begin
 // the walk while either leaf is still covering the doorway.
@@ -154,13 +184,17 @@ export function assemblyCamera(variant,t,poses){
  if(t>=cfg.plan)return poses.bFinalTop
  if(t<cfg.wall)return poses.bTop
  const whole=bRotatingPose(poses,t)
- const {rooms,aspect,wholeFov,planAzimuth}=poses.orbit
- const tilt=.68+.10*Math.cos(planAzimuth*2)
- const sweep=u=>orbitFit(rooms,aspect,planAzimuth,mix(.003,tilt,u),mix(19,wholeFov,u),true,u)
+ const {rooms,aspect,wholeFov,planAzimuth,profile}=poses.orbit
+ if(t>=cfg.orbitStart&&t<=cfg.orbitEnd)return whole
+ const tilt=orbitTilt(planAzimuth)
+ const extra=profile.at(planAzimuth)-poseRadius(orbitFit(rooms,aspect,planAzimuth,tilt,wholeFov,true))
+ const sweep=u=>{
+  const pose=orbitFit(rooms,aspect,planAzimuth,mix(.003,tilt,u),mix(19,wholeFov,u),true,u)
+  return withRadius(pose,poseRadius(pose)+extra*u)
+ }
  if(t<cfg.orbitStart)return sweep(smooth((t-cfg.wall)/(cfg.orbitStart-cfg.wall)))
- if(t<=cfg.orbitEnd)return whole
- const p=smooth((t-cfg.orbitEnd)/(cfg.plan-cfg.orbitEnd))
- return orbitFit(rooms,aspect,planAzimuth,mix(tilt,.003,p),mix(wholeFov,19,p),true,1)
+ const p=smooth((t-cfg.orbitEnd)/(cfg.plan-cfg.orbitEnd)),pose=orbitFit(rooms,aspect,planAzimuth,mix(tilt,.003,p),mix(wholeFov,19,p),true,1)
+ return withRadius(pose,poseRadius(pose)+extra*(1-p))
 }
 function depth(doc,i){
  let d=0,c=i
@@ -267,6 +301,21 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
  }
 
  let restored=false,inside=false,poseCache=null,aspectCache=0,lastPhase='',lastVisible=-1,lastShadow=0
+ const originalRatio=renderer.getPixelRatio()
+ let previewRatio=originalRatio,averageFrame=16.7,nextQualityCheck=.9,shadowDirty=false
+ function setQuality(ratio){
+  if(Math.abs(previewRatio-ratio)<.001)return
+  previewRatio=ratio;renderer.setPixelRatio(ratio)
+ }
+ function adjustQuality(t,delta){
+  if(variant!=='B')return
+  if(t>=cfg.approach){setQuality(originalRatio);return}
+  averageFrame=.88*averageFrame+.12*Math.min(delta,100)
+  if(t>=nextQualityCheck){
+   nextQualityCheck=t+1.25
+   if(averageFrame>33&&previewRatio>.82)setQuality(Math.max(.82,previewRatio*.86))
+  }
+ }
  function restore(){
   if(restored)return
   restored=true;floorRoot.removeFromParent()
@@ -278,11 +327,12 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
  }
  function camera(t){
   const a=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight))
-  if(!poseCache||Math.abs(a-aspectCache)>.002){aspectCache=a;poseCache=assemblyPoses(T,doc,a)}
+  if(!poseCache||Math.abs(a-aspectCache)>.002){aspectCache=a;poseCache=assemblyPoses(T,doc,a,variant==='B')}
   return assemblyCamera(variant,t,poseCache)
  }
  function apply(t){
   const stage=assemblyPhase(variant,t),pose=camera(t)
+  let movingGeometry=false
   sketch?.update(t)
   if(variant==='B'){
    // Lower only the temporary preview backdrop, leaving the surveyed home's
@@ -300,16 +350,19 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
     const p=variant==='B'?clamp((t-cfg.floor-k*.075)/.32):clamp((t-k*.075)/.46)
     const g=floorGroups[k];g.visible=p>0;g.position.y=-.15*(1-smooth(p))
    }
+   movingGeometry=t>=cfg.floor&&t<cfg.wall+.75
    const w=smooth((t-cfg.wall)/(variant==='A'?.76:.72))
    cutWalls.visible=w>.001;cutWalls.scale.copy(shellState.wallScale);cutWalls.scale.y*=Math.max(.001,w)
    highShell.visible=w>.05;highShell.scale.y=Math.max(.001,w)
    let visible=0
    for(const s of states){
     const k=clamp((t-s.start)/(s.arch?.38:.43)),r=pop(k)
+    if(k>0&&!s.arch)visible++
+    if(variant==='B'&&s.lastK===k)continue
+    s.lastK=k;movingGeometry=true
     s.o.visible=k>0
     s.o.scale.copy(s.scale).multiplyScalar(s.arch?mix(.80,1,r):mix(.70,1,r))
     s.o.position.copy(s.position);s.o.position.y+=(1-r)*(s.arch?.045:.12)
-    if(k>0&&!s.arch)visible++
    }
    if(stage!==lastPhase||visible!==lastVisible){onProgress?.({phase:stage,visible,total:furnishings.length});lastVisible=visible;lastPhase=stage}
   }else{
@@ -323,15 +376,23 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
     doorNode.position.x=p.x;doorNode.position.z=p.z;doorNode.rotation.y=p.angle*Math.PI/180
    }
   }
-  if(variant==='B')animateEntrance(t)
-  // Reuse shadows during lightweight motion; refresh when stage/geometry changes.
-  if(t-lastShadow>.11||t===0){renderer.shadowMap.needsUpdate=true;lastShadow=t}
+  if(variant==='B'){
+   animateEntrance(t)
+   if(t>=cfg.doorOpen&&t<=cfg.descent)movingGeometry=true
+   // Camera motion alone does not invalidate fixed daylight shadow maps.
+   // Recompute during actual geometry changes and once after settling.
+   shadowDirty=shadowDirty||movingGeometry
+   if(t===0||shadowDirty&&(t-lastShadow>.15||!movingGeometry)){
+    renderer.shadowMap.needsUpdate=true;lastShadow=t;shadowDirty=false
+   }
+  }else if(t-lastShadow>.11||t===0){renderer.shadowMap.needsUpdate=true;lastShadow=t}
   setPose(pose);paint()
  }
  ground.material.color.set('#eee5d5')
  cutShell.visible=false;cutWalls.visible=false;if(getFullShell())getFullShell().visible=false
  for(const s of states)s.o.visible=false
  try{
+  if(variant==='B')setQuality(Math.min(originalRatio,1.15))
   apply(0);await waitFrames()
   if(signal?.aborted)return
   onReady?.()
@@ -341,7 +402,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
    const tick=now=>{
     if(signal?.aborted){done();return}
     if(interiorError){cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);reject(interiorError);return}
-    if(last!==null)t=Math.min(cfg.end,t+Math.min(.25,(now-last)/1000))
+    if(last!==null){const delta=Math.max(0,now-last);t=Math.min(cfg.end,t+Math.min(.25,delta/1000));adjustQuality(t,delta)}
     last=now
     // Let the assembly run while full-height interior assets are downloading.
     // Only the real final resource gate may briefly hold an assembled view.
@@ -355,7 +416,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
    signal?.addEventListener('abort',done,{once:true});raf=requestAnimationFrame(tick)
   })
  }finally{
-  restore();resetEntrance()
+  restore();resetEntrance();setQuality(originalRatio)
   ground.material.color.copy(shellState.background)
   ground.position.y=shellState.groundY
   floatingShadow?.dispose();sketch?.dispose()

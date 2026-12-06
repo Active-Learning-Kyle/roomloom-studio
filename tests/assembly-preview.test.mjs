@@ -43,7 +43,8 @@ test('B draws, fills and tilts the same plan, covers all four sides, then return
   assert.ok(tilt(assemblyCamera('B',cfg.plan,poses))<.005)
   assert.ok(Math.abs(yaw(assemblyCamera('B',0,poses))-yaw(assemblyCamera('B',cfg.plan,poses)))<1e-6)
   for(let k=0;k<=4;k++){
-   const t=cfg.orbitStart+duration*k/4,pose=assemblyCamera('B',t,poses),target=poses.orbit.planAzimuth-k*Math.PI/2
+   const fraction=k===0?0:k===4?1:.075*.5+.925*k/4
+   const t=cfg.orbitStart+duration*fraction,pose=assemblyCamera('B',t,poses),target=poses.orbit.planAzimuth-k*Math.PI/2
    assert.ok(Math.abs(Math.sin(yaw(pose)-target))<1e-8)
    assert.ok(Math.cos(yaw(pose)-target)>.999999)
    assert.ok(Math.abs(bOrbitAngle(t)+k*Math.PI/2)<1e-8)
@@ -89,5 +90,24 @@ test('B stops its full orbit when the last furnishings settle and walks through 
   assert.ok(arrived.position[0]>p.doorX+.6)
   const end=assemblyCamera('B',cfg.end,p)
   assert.deepEqual(end,p.inside)
+ }
+})
+
+test('the faster B orbit has one continuous cruise with gentle entry and exit ramps',()=>{
+ const cfg=ASSEMBLY_TIMING.B,d=cfg.orbitEnd-cfg.orbitStart
+ assert.ok(d<=6.5)
+ const rate=p=>(bOrbitAngle(cfg.orbitStart+d*p+.001)-bOrbitAngle(cfg.orbitStart+d*p-.001))/.002
+ const speed=-2*Math.PI/(d*.925)
+ assert.ok(Math.abs(rate(0))<.001&&Math.abs(rate(1))<.001)
+ for(let p=.09;p<.92;p+=.029)assert.ok(Math.abs(rate(p)-speed)<1e-6)
+ for(let p=0;p<1;p+=.01)assert.ok(bOrbitAngle(cfg.orbitStart+d*(p+.01))<=bOrbitAngle(cfg.orbitStart+d*p))
+ assert.ok(Math.abs(bOrbitAngle(cfg.orbitEnd)+2*Math.PI)<1e-9)
+ for(const aspect of [.46,1.78]){
+  const poses=assemblyPoses(T,doc,aspect)
+  // No crop and no abrupt camera-distance derivative at cardinal transitions.
+  const radius=t=>{const p=assemblyCamera('B',t,poses);return Math.hypot(...p.position.map((n,k)=>n-p.target[k]))}
+  let maxAcceleration=0
+  for(let t=cfg.orbitStart+.03;t<cfg.orbitEnd-.03;t+=.015){const a=radius(t-.012),b=radius(t),c=radius(t+.012);maxAcceleration=Math.max(maxAcceleration,Math.abs(c-2*b+a)/(.012*.012))}
+  assert.ok(maxAcceleration<170,'framing motion should remain smooth')
  }
 })
