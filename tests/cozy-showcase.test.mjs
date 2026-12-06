@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
-import {showcaseOrder,showcaseRoomPose,showcaseWholePose,poseAngles,mixOrbitPose,furniturePop,entranceLead,entranceTime,SHOWCASE_ROOMS} from '../src/cozy-showcase.js'
+import {showcaseOrder,showcaseRoomPose,showcaseWholePose,showcaseTravelPose,orbitProgress,poseAngles,mixOrbitPose,furniturePop,entranceLead,entranceTime,SHOWCASE_ROOMS} from '../src/cozy-showcase.js'
 import {ASSEMBLY_TIMING,entranceProgress} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
@@ -52,4 +52,43 @@ test('entering starts after the showcase and opens the iron gate before the wood
  assert.equal((welcome.match(/await scene.playCozyEntrance/g)||[]).length,1)
  const css=readFileSync(new URL('../src/cozy-preview.css',import.meta.url),'utf8')
  assert.match(css,/data-phase="processing"\] :is\(#enterHome,#cozyTutorialEntry\)\{display:none!important\}/)
+})
+
+test('continuous travelling camera matches both room endpoints, opens the view in transit and stays above the house',()=>{
+ const maxHeight=Math.max(...doc.rooms.map(r=>r.height))
+ const dist=(a,b)=>Math.hypot(...a.map((v,k)=>v-b[k]))
+ for(const aspect of [.48,.9,1.5,2.2]){
+  for(const first of SHOWCASE_ROOMS){
+   const order=showcaseOrder(doc.rooms,first)
+   for(let k=0;k<order.length-1;k++){
+    const a=showcaseRoomPose(doc.rooms,aspect,order[k],1),b=showcaseRoomPose(doc.rooms,aspect,order[k+1],0)
+    for(const [p,expected] of [[0,a],[1,b]]){
+     const pose=showcaseTravelPose(a,b,p)
+     assert.ok(dist(pose.position,expected.position)<1e-8&&dist(pose.target,expected.target)<1e-8)
+    }
+    let last=a,steps=0
+    for(let n=1;n<=80;n++){
+     const pose=showcaseTravelPose(a,b,n/80)
+     assert.ok(pose.position.every(Number.isFinite)&&pose.position[1]>maxHeight+.45)
+     assert.ok(dist(pose.position,last.position)<1,'no discontinuous room cut')
+     if(dist(pose.target,last.target)>1e-6)steps++
+     last=pose
+    }
+    assert.ok(steps>75)
+    assert.ok(poseAngles(showcaseTravelPose(a,b,.5)).radius>poseAngles(mixOrbitPose(a,b,.5)).radius)
+   }
+  }
+ }
+ assert.ok(orbitProgress(.001)<.000001&&1-orbitProgress(.999)<.000001)
+ assert.equal(orbitProgress(0),0);assert.equal(orbitProgress(1),1)
+})
+test('the preview scene never clips neighbouring rooms or clears previously revealed furniture on a camera move',()=>{
+ const adapter=readFileSync(new URL('../tools/cozy-showcase-adapter.mjs',import.meta.url),'utf8').split('async function playCozyEntrance')[0]
+ assert.doesNotMatch(adapter,/setBounds\(|new T\.Plane|kind='cut'|s\.i\.room!==id|cv\.style\.opacity=String/)
+ assert.equal((adapter.match(/restoreItems\(\)/g)||[]).length,3,'only definition, final full-house activation and cleanup')
+ assert.match(adapter,/for\(const s of revealStates\)\{s\.o\.visible=false/)
+ assert.match(adapter,/for\(const s of ordered\[sequence\[roomIndex\]\]\)\{s\.o\.position\.copy/)
+ assert.match(adapter,/body\.dataset\.showcaseClipPlanes=String\(renderer\.clippingPlanes\.length\)/)
+ const build=readFileSync(new URL('../tools/build-cozy-preview.mjs',import.meta.url),'utf8')
+ assert.match(build,/gl\.uniform1f\(u\.clipEnabled,0\);body\.dataset\.bootScene='continuous'/)
 })

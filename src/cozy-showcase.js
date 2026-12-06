@@ -3,8 +3,9 @@
 import {COVER_AREAS,coverRoomBounds,kitchenRevealRank,ASSEMBLY_TIMING} from './assembly-preview.js'
 export const SHOWCASE_ROOMS=['bed','closet','living','hall','bath','kitchen']
 export const ROOM_ORBIT_SECONDS=5.6
-export const ROOM_TRANSITION_SECONDS=.46
-export const WHOLE_TRANSITION_SECONDS=1.12
+export const ROOM_TRANSITION_SECONDS=1.40
+export const WHOLE_TRANSITION_SECONDS=1.30
+export const FIRST_APPROACH_SECONDS=1.15
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
 export const ease=x=>{const p=clamp(x);return p*p*(3-2*p)}
 const dot=(a,b)=>a.reduce((n,v,k)=>n+v*b[k],0)
@@ -44,12 +45,35 @@ function fit(rooms,aspect,azimuth,tilt,fov,whole=false){
  const max=Math.max(...required),distance=max+.10*Math.log(required.reduce((n,v)=>n+Math.exp((v-max)/.10),0))
  return {target,position:target.map((v,k)=>v+dir[k]*distance),fov}
 }
+// Short velocity ramps at both ends of the orbit keep each travelling shot
+// continuous at its boundaries without spending half the orbit accelerating.
+export function orbitProgress(progress){
+ const p=clamp(progress),r=.14
+ if(p<r){const u=p/r;return r*(u*u*u-.5*u*u*u*u)/(1-r)}
+ if(p>1-r)return 1-orbitProgress(1-p)
+ return (p-r*.5)/(1-r)
+}
+// Move the same camera through the full home; open up the view in the middle
+// of a longer move, then settle into the following room without a cut.
+export function showcaseTravelPose(from,to,progress){
+ const p=clamp(progress),pose=mixOrbitPose(from,to,p)
+ const distance=Math.hypot(to.target[0]-from.target[0],to.target[2]-from.target[2])
+ const ratio=poseAngles(pose).radius
+ const lift=Math.min(2.4,distance*.42+.22)*Math.sin(Math.PI*p)**2
+ return {...pose,position:pose.position.map((v,k)=>pose.target[k]+(v-pose.target[k])*(1+lift/ratio))}
+}
 export function showcaseRoomPose(rooms,aspect,id,progress,bearing){
  const r=rooms.find(r=>r.id===id)||rooms[0],preset=COVER_AREAS[r.id]||COVER_AREAS.living
- const azimuth=(Number.isFinite(bearing)?bearing:preset.bearing)+Math.PI*2*clamp(progress)
+ const azimuth=(Number.isFinite(bearing)?bearing:preset.bearing)+Math.PI*2*orbitProgress(progress)
  // High oblique view keeps the furniture readable from all four sides.
  const tilt=Math.min(.65,Math.max(.53,preset.tilt-.11))
- return fit([r],aspect,azimuth,tilt,aspect<.9?58:50)
+ const pose=fit([r],aspect,azimuth,tilt,aspect<.9?58:50)
+ // Leave breathing space for the surrounding, still-present architecture.
+ // A camera above the tallest architectural plane also avoids travelling
+ // through neighbouring rooms when the focus is a small hallway or bath.
+ const radius=poseAngles(pose).radius,clearance=(Math.max(...rooms.map(q=>q.height))+.60-pose.target[1])/Math.cos(tilt)
+ const scale=Math.max(1.12,clearance/radius)
+ return {...pose,position:pose.position.map((v,k)=>pose.target[k]+(v-pose.target[k])*scale)}
 }
 export function showcaseWholePose(rooms,aspect,azimuth,tilt=.59){
  return fit(rooms,aspect,azimuth,clamp(tilt,.35,.72),aspect<.94?50:44,true)
