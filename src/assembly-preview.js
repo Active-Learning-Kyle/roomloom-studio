@@ -6,6 +6,19 @@ const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t
 const vec=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
 const blend=(a,b,t)=>({position:vec(a.position,b.position,t),target:vec(a.target,b.target,t),fov:mix(a.fov,b.fov,t)})
+// Interpolate the orbit itself rather than taking a chord through its centre.
+// This avoids a sudden yaw flip when the orbit hands off to a room camera.
+function orbitBlend(a,b,t){
+ const polar=p=>{
+  const d=p.position.map((v,k)=>v-p.target[k])
+  return {radius:Math.hypot(...d),azimuth:Math.atan2(d[0],d[2]),tilt:Math.atan2(Math.hypot(d[0],d[2]),d[1])}
+ }
+ const x=polar(a),y=polar(b),target=vec(a.target,b.target,t)
+ const turn=((y.azimuth-x.azimuth+Math.PI*3)%(Math.PI*2))-Math.PI
+ const az=x.azimuth+turn*t,tilt=mix(x.tilt,y.tilt,t),radius=mix(x.radius,y.radius,t)
+ const dir=[Math.sin(az)*Math.sin(tilt),Math.cos(tilt),Math.cos(az)*Math.sin(tilt)]
+ return {target,position:target.map((v,k)=>v+dir[k]*radius),fov:mix(a.fov,b.fov,t)}
+}
 export const SCAN_GROUPS=[['bed','closet'],['living'],['hall','bath'],['kitchen']]
 export const ASSEMBLY_TIMING={
  A:{floor:0,wall:.90,doors:1.55,furniture:1.88,built:3.95,doorOpen:4.18,descent:4.48,end:6.90},
@@ -53,6 +66,38 @@ function fitPose(T,list,aspect,direction,fov,full=false,flat=false){
  }
  return {position:camera.position.toArray(),target:target.toArray(),fov}
 }
+// Solve the perspective framing analytically at every orbit angle, so the
+// rotating whole home remains inside a portrait or landscape viewport.
+const dot=(a,b)=>a.reduce((n,v,k)=>n+v*b[k],0)
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+export function bOrbitAngle(t){
+ const p=clamp((t-.34)/(ASSEMBLY_TIMING.B.descent-.34))
+ return -Math.PI*.75*(.82*p+.18*smooth(p))
+}
+function orbitFit(list,aspect,azimuth,tilt,fov,full=false){
+ const b=bounds(list,full?.20:.06),target=[(b.x+b.X)/2,b.h*.29,(b.z+b.Z)/2]
+ const dir=[Math.sin(azimuth)*Math.sin(tilt),Math.cos(tilt),Math.cos(azimuth)*Math.sin(tilt)]
+ const right=[Math.cos(azimuth),0,-Math.sin(azimuth)],up=cross(dir,right),tan=Math.tan(fov*Math.PI/360)
+ let distance=1
+ for(const r of list){
+  const [l,n,rgt,s]=r.bounds,extra=full&&r.id==='living'?.63:0,pad=full?.11:.06
+  for(const x of [l-pad-extra,rgt+pad])for(const z of [n-pad,s+pad])for(const y of [0,r.height]){
+   const d=[x-target[0],y-target[1],z-target[2]]
+   distance=Math.max(distance,dot(d,dir)+Math.max(Math.abs(dot(d,right))/(tan*aspect*.87),Math.abs(dot(d,up))/(tan*.84))+.10)
+  }
+ }
+ return {position:target.map((v,k)=>v+dir[k]*distance),target,fov}
+}
+function bRotatingPose(poses,t,group=-1){
+ const {rooms,aspect,baseAzimuth,wholeTilt,roomTilt,wholeFov,roomFov}=poses.orbit
+ const a=baseAzimuth+bOrbitAngle(t),isWhole=group<0
+ const list=isWhole?rooms:rooms.filter(r=>SCAN_GROUPS[group].includes(r.id))
+ const pose=orbitFit(list,aspect,a,isWhole?wholeTilt:roomTilt,isWhole?wholeFov:roomFov,isWhole)
+ // A tiny up-and-down drift in the framing gives the suspended miniature life.
+ // No geometry or stored furniture coordinates are moved.
+ pose.target[1]+=.028*Math.sin(t*2.05)
+ return pose
+}
 export function assemblyPoses(T,doc,aspect){
  const portrait=aspect<.94,dir=portrait?[-.075,2.5,1.0]:[-1.55,2.35,.24]
  const whole=fitPose(T,doc.rooms,aspect,dir,portrait?51:45,true)
@@ -62,25 +107,28 @@ export function assemblyPoses(T,doc,aspect){
  const [x,z,X,Z]=living.bounds
  const above={position:[station.eye[0],Math.max(living.height+1.55,4.3),station.eye[2]+.13],target:[(x+X)/2,.6,(z+Z)/2],fov:Math.max(whole.fov,64)}
  const inside={position:[...station.eye],target:[...station.target],fov:verticalFov(station.width,aspect)}
- return {top,whole,stops,above,inside,living}
+ return {top,whole,stops,above,inside,living,orbit:{rooms:doc.rooms,aspect,baseAzimuth:Math.atan2(dir[0],dir[2]),wholeTilt:Math.atan2(Math.hypot(dir[0],dir[2]),dir[1]),roomTilt:portrait?.66:.72,wholeFov:portrait?51:45,roomFov:portrait?56:52}}
 }
 export function assemblyCamera(variant,t,poses){
  const cfg=ASSEMBLY_TIMING[variant]
  if(t>=cfg.descent){
   const p=clamp((t-cfg.descent)/(cfg.end-cfg.descent))
-  return p<.51?blend(poses.whole,poses.above,smooth(p/.51)):blend(poses.above,poses.inside,smooth((p-.51)/.49))
+  const start=variant==='B'?bRotatingPose(poses,cfg.descent):poses.whole
+  if(variant==='B')return p<.6?orbitBlend(start,poses.above,smooth(p/.6)):blend(poses.above,poses.inside,smooth((p-.6)/.4))
+  return p<.51?blend(start,poses.above,smooth(p/.51)):blend(poses.above,poses.inside,smooth((p-.51)/.49))
  }
  if(variant==='A')return poses.whole
- if(t<1.48)return blend(poses.top,poses.whole,smooth((t-.34)/1.14))
+ const whole=bRotatingPose(poses,t)
+ if(t<1.48)return blend(poses.top,whole,smooth((t-.34)/1.14))
  const start=1.63,step=1.08
- if(t<start)return poses.whole
+ if(t<start)return whole
  const k=Math.floor((t-start)/step)
  if(k<poses.stops.length){
-  const prev=k===0?poses.whole:poses.stops[k-1]
-  return blend(prev,poses.stops[k],smooth((t-start-k*step)/.54))
+  const prev=k===0?whole:bRotatingPose(poses,t,k-1)
+  return blend(prev,bRotatingPose(poses,t,k),smooth((t-start-k*step)/.54))
  }
  const returnAt=start+poses.stops.length*step
- return blend(poses.stops.at(-1),poses.whole,smooth((t-returnAt)/.65))
+ return blend(bRotatingPose(poses,t,poses.stops.length-1),whole,smooth((t-returnAt)/.65))
 }
 function depth(doc,i){
  let d=0,c=i
@@ -96,6 +144,20 @@ const pop=t=>{
  return p===1?1:1-Math.pow(1-p,3)+.035*Math.sin(p*Math.PI)*Math.sin(p*Math.PI*2)
 }
 function waitFrames(){return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}
+function hoveringShadow(T,rooms,scene){
+ const n=128,data=new Uint8Array(n*n*4)
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const r=Math.hypot((x+.5-n/2)/(n/2),(y+.5-n/2)/(n/2))
+  const i=(y*n+x)*4,v=Math.max(0,1-r*r)
+  data[i]=110;data[i+1]=86;data[i+2]=63;data[i+3]=Math.round(72*v*v)
+ }
+ const map=new T.DataTexture(data,n,n);map.needsUpdate=true;map.colorSpace=T.SRGBColorSpace
+ const b=bounds(rooms,.18)
+ const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,opacity:.78,toneMapped:false})
+ const mesh=new T.Mesh(new T.PlaneGeometry((b.X-b.x)*1.38,(b.Z-b.z)*1.20),material)
+ mesh.rotation.x=-Math.PI/2;mesh.position.set((b.x+b.X)/2,0,(b.z+b.Z)/2);scene.add(mesh)
+ return {mesh,dispose(){mesh.removeFromParent();mesh.geometry.dispose();material.dispose();map.dispose()}}
+}
 export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}={}){
  const {T,doc,scene,cutShell,cutWalls,getFullShell,nodes,renderer,host,setPose,enterInside,paint,ground,interiorReady}=ctx
  const cfg=ASSEMBLY_TIMING[variant]||ASSEMBLY_TIMING.A
@@ -125,7 +187,8 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
    floorGroups[Math.max(0,ix)].add(clone)
   }else highShell.add(clone)
  })
- const shellState={shell:cutShell.visible,wall:cutWalls.visible,wallScale:cutWalls.scale.clone(),background:ground.material.color.clone()}
+ const shellState={shell:cutShell.visible,wall:cutWalls.visible,wallScale:cutWalls.scale.clone(),background:ground.material.color.clone(),groundY:ground.position.y}
+ const floatingShadow=variant==='B'?hoveringShadow(T,doc.rooms,scene):null
  const roomOrder=SCAN_GROUPS.flat(),items=doc.items.filter(i=>nodes.get(i.id)?.visible)
  const architectural=items.filter(i=>isRoomDoor(i)||i.curtain)
  const furnishings=items.filter(i=>!architectural.includes(i)).sort((a,b)=>roomOrder.indexOf(a.room)-roomOrder.indexOf(b.room)||rankItem(doc,a)-rankItem(doc,b))
@@ -153,6 +216,15 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
  }
  function apply(t){
   const stage=assemblyPhase(variant,t),pose=camera(t)
+  if(variant==='B'){
+   // Lower only the temporary preview backdrop, leaving the surveyed home's
+   // own floor, door, and furniture elevations exactly as they were.
+   const floatY=shellState.groundY-.54+.025*Math.sin(t*2.05)
+   const landing=smooth((t-cfg.descent)/.54)
+   ground.position.y=mix(floatY,shellState.groundY,landing)
+   floatingShadow.mesh.position.y=ground.position.y+.009
+   floatingShadow.mesh.material.opacity=.78*(1-landing)
+  }
   if(t<cfg.built){
    if(getFullShell())getFullShell().visible=false
    // For B the same real floor is presented from a true top-down starting pose.
@@ -215,6 +287,8 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
  }finally{
   restore()
   ground.material.color.copy(shellState.background)
+  ground.position.y=shellState.groundY
+  floatingShadow?.dispose()
   if(!interiorLoaded&&!interiorError)onProgress?.({phase:'waiting',visible:furnishings.length,total:furnishings.length})
   await interior
   if(interiorError)throw interiorError

@@ -4,7 +4,7 @@ import {sample,upgradeLights} from './layout.js'
 import {upgradeGeometry} from './sample-update.js'
 const $=id=>document.getElementById(id),body=document.body
 const variant=new URLSearchParams(location.search).get('mode')?.toUpperCase()==='B'?'B':'A'
-const label=variant==='A'?'A · 逐件搭建':'B · 房間巡遊'
+const label=variant==='A'?'A · 逐件搭建':'B · 懸浮巡遊'
 $('edition').textContent=label;$('variantBadge').textContent=label;$('endVariant').textContent=label
 $('otherStyle').href='?mode='+(variant==='A'?'B':'A');$('otherStyle').textContent='比較方案 '+(variant==='A'?'B':'A')+' →'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')

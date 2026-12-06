@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
-import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,furnitureRevealTime} from '../src/assembly-preview.js'
+import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,furnitureRevealTime,bOrbitAngle} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
 test('both storyboards reveal real rooms and finish at the canonical living station',()=>{
  for(const aspect of [.46,1.78,2.16])for(const variant of ['A','B']){
@@ -26,5 +26,20 @@ test('furniture is staggered after the structural and opening stages',()=>{
  for(const v of ['A','B']){
   const a=furnitureRevealTime(v,i,0,10,0,0,10),b=furnitureRevealTime(v,i,9,10,0,9,10)
   assert.ok(a>=ASSEMBLY_TIMING[v].doors&&b>a)
+ }
+})
+
+test('B keeps turning during the room holds and joins the final descent without a jump',()=>{
+ for(const aspect of [.46,1.78]){
+  const poses=assemblyPoses(T,doc,aspect)
+  for(const [t,u] of [[2.22,2.53],[3.36,3.62],[4.5,4.7],[5.58,5.88]]){
+   const a=assemblyCamera('B',t,poses),b=assemblyCamera('B',u,poses)
+   const yaw=p=>Math.atan2(p.position[0]-p.target[0],p.position[2]-p.target[2])
+   assert.ok(Math.abs(yaw(b)-yaw(a))>.04)
+  }
+  const end=ASSEMBLY_TIMING.B.descent,a=assemblyCamera('B',end-.0001,poses),b=assemblyCamera('B',end,poses)
+  assert.ok(Math.hypot(...a.position.map((x,i)=>x-b.position[i]))<.01)
+  assert.ok(Math.abs(bOrbitAngle(end))>Math.PI*.70)
+  assert.deepEqual(assemblyCamera('A',1.6,poses),assemblyCamera('A',3.2,poses))
  }
 })
