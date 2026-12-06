@@ -14,8 +14,8 @@ html=change(html,'<html lang="zh-Hans">','<html lang="zh-Hant" data-opening-mode
 html=change(html,'<body class="booting">','<body class="cozyWelcome" data-phase="loading">')
 html=change(html,'<section id="stage">','<section id="stage">'+welcome)
 html=html.replace(/<link rel="manifest"[^>]*>/g,'').replace(/<link rel="apple-touch-icon"[^>]*>/g,'').replace(/<title>[^<]*<\/title>/,'<title>窩居 · Cozy Room — 互動預覽</title>').replaceAll('style.css?v=cozy18','../style.css?v=cozy18').replaceAll('icon.svg?v=cozy18','brand-a2.png').replace('type="image/svg+xml"','type="image/png"').replace('name="theme-color" content="#203a32"','name="theme-color" content="#eee9e2"').replace('<span class="brand"><img src="brand-a2.png" alt="">Roomloom</span>','<span class="brand"><img src="brand-a2.png" alt="">窩居</span>')
-html=change(html,'</head>','<link rel="stylesheet" href="welcome.css?v=18.2"></head>')
-html=change(html,'<script src="studio.js?v=cozy18" defer></script>','<script src="tips.js?v=18.2" defer></script><script src="boot.js?v=18.2" defer></script><script src="editor.js?v=18.2" defer></script>')
+html=change(html,'</head>','<link rel="stylesheet" href="welcome.css?v=18.3"></head>')
+html=change(html,'<script src="studio.js?v=cozy18" defer></script>','<script src="tips.js?v=18.3" defer></script><script src="boot.js?v=18.3" defer></script><script src="editor.js?v=18.3" defer></script>')
 await writeFile(output+'/index.html',html)
 await copyFile('src/cozy-preview.css',output+'/welcome.css')
 await copyFile('src/preview-brand-a2.png',output+'/brand-a2.png')
@@ -147,7 +147,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   let s=await readFile(args.path,'utf8')
   if(args.path.endsWith('/app.js'))s=previewApp(s)
   else if(args.path.endsWith('/view.js')){
-   s="import { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseWholePose,poseAngles,mixOrbitPose,showcaseTravelPose,orbitProgress,furnitureOrder,furniturePop,ROOM_ORBIT_SECONDS,ROOM_TRANSITION_SECONDS,WHOLE_TRANSITION_SECONDS,FIRST_APPROACH_SECONDS,ease,entranceLead,entranceTime} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
+   s="import { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,ROOM_PUSH_SECONDS,ROOM_PULL_SECONDS,roomRevealSeconds,wideTurnSeconds,ease,entranceLead,entranceTime} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
    s=change(s,'  let pendingFrame = false','  let previewOwnsFrame=false\n  let pendingFrame = false')
    s=change(s,'    if (pendingFrame) return','    if (pendingFrame||previewOwnsFrame) return')
    s=change(s,'      pendingFrame = false','      pendingFrame = false\n      if(previewOwnsFrame)return')
@@ -173,11 +173,11 @@ const shell=buildPreviewShell('docs',{includeFurniture:false})
 // The real renderer inherits the identical camera pose at handoff.
 function continuousBoot(s){
  s=change(s,'let mainReady=false','let coverPose=null,coverRoom=null\n let mainReady=false')
- s=change(s,"!reduce&&!frozen&&body.dataset.coverActive!=='true'",'!reduce&&!frozen')
+ s=change(s,"}else if(!reduce&&!frozen&&body.dataset.coverActive!=='true')angle=advanceOpeningOrbit(angle,dt)",'}')
  s=change(s,'coverState(){return motion.state()}','coverState(){return {pose:coverPose,room:coverRoom}}')
  s=change(s,'cover:motion.state().room','cover:coverRoom')
  s=change(s,"   if(gallery&&lastRoom&&room!==lastRoom&&!reduce&&body.dataset.coverNative!=='true'&&body.dataset.coverPreparing!=='true')dissolveCoverFrame(canvas)\n   lastRoom=room;gl.uniform1f(u.clipEnabled,gallery?1:0);gl.uniform4fv(u.clipArea,coverRoomBounds(data.rooms,room))","   lastRoom=room;gl.uniform1f(u.clipEnabled,0);body.dataset.bootScene='continuous';body.dataset.bootClipPlanes='0'")
- s=change(s,'const pose=gallery?motion.update(room,now,Math.max(.25,w/h)):openingWidePose(data.rooms,Math.max(.25,w/h),angle)','const pose=openingWidePose(data.rooms,Math.max(.25,w/h),angle)')
+ s=change(s,'const pose=gallery?motion.update(room,now,Math.max(.25,w/h)):openingWidePose(data.rooms,Math.max(.25,w/h),angle)','const pose=openingWidePose(data.rooms,Math.max(.25,w/h),angle+(w/h<.94?-2.27:0))')
  s=change(s,'   gl.uniform3fv(u.eye,pose.position);','   coverPose=pose;coverRoom=room;gl.uniform3fv(u.eye,pose.position);')
  return s
 }

@@ -21,10 +21,9 @@ export const adapter=`
     // Hide unrevealed furniture once; never isolate, reset or clip a room.
     const revealStates=Object.values(ordered).flat()
     for(const s of revealStates){s.o.visible=false;s.lastPop=-1}
-    let stopped=false,raf=0,last=null,lastRender=-Infinity,roomIndex=0,elapsed=0,kind='approach',fromFull,currentPose
-    let cameraStart=initialPose?poseAngles(initialPose).azimuth:undefined
+    let stopped=false,raf=0,last=null,lastRender=-Infinity,roomIndex=0,elapsed=0,kind='turn',fromFull,currentPose,turnTime=0
     let labelledRoom=sequence[0]
-    body.dataset.showcaseState='transition';body.dataset.showcaseRoom=labelledRoom
+    body.dataset.showcaseState='transition';body.dataset.showcaseMotion='turn';body.dataset.showcaseRoom=labelledRoom
     window.cozyOpeningTips?.setSceneRoom(labelledRoom)
     renderer.shadowMap.needsUpdate=true
     let lastW=0,lastH=0,shadowAt=-Infinity,resolveReady,wholeDrawn=false
@@ -35,7 +34,7 @@ export const adapter=`
     function setRoom(id){
       // Previously completed rooms, doors and windows remain visible.
       labelledRoom=id
-      body.dataset.showcaseState='room';body.dataset.showcaseRoom=id;body.dataset.showcaseAngle='0'
+      body.dataset.showcaseState='room';body.dataset.showcaseMotion='hold';body.dataset.showcaseRoom=id;body.dataset.showcaseProgress='0'
       body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[id].length)
       window.cozyOpeningTips?.setSceneRoom(id)
       renderer.shadowMap.needsUpdate=true
@@ -46,17 +45,17 @@ export const adapter=`
       currentPose=pose
     }
     function roomFrame(p,w,h){
-      const id=sequence[roomIndex],pose=showcaseRoomPose(doc.rooms,Math.max(.25,w/h),id,reduced?0:p,cameraStart)
+      const id=sequence[roomIndex],pose=showcaseRoomPose(doc.rooms,Math.max(.25,w/h),id,reduced?0:p)
       setPose(pose,w,h);let count=0,changed=false
       for(const [k,s] of ordered[id].entries()){
         const q=furniturePop(p,k,ordered[id].length)
         if(q>=.999)count++
         if(q===s.lastPop)continue
         s.lastPop=q;changed=true;s.o.visible=q>0
-        s.o.scale.copy(s.scale).multiplyScalar(.68+.32*q)
-        s.o.position.copy(s.position);s.o.position.y+=.12*(1-q)
+        s.o.scale.copy(s.scale).multiplyScalar(.32+.68*q)
+        s.o.position.copy(s.position);s.o.position.y+=.16*(1-q)
       }
-      body.dataset.showcaseAngle=String(Math.round(orbitProgress(p)*360))
+      body.dataset.showcaseProgress=String(Math.round(p*100))
       body.dataset.showcaseRevealed=String(count)
       if(changed&&performance.now()-shadowAt>180){renderer.shadowMap.needsUpdate=true;shadowAt=performance.now()}
     }
@@ -71,7 +70,7 @@ export const adapter=`
     }
     function activateWhole(w,h){
       restoreItems();renderer.clippingPlanes=[];cv.style.opacity=''
-      body.dataset.showcaseState='whole';body.dataset.showcaseRoom='whole'
+      body.dataset.showcaseState='whole';body.dataset.showcaseMotion='whole';body.dataset.showcaseRoom='whole'
       body.dataset.coverInteractive='true';window.cozyOpeningTips?.setSceneRoom('whole')
       controls();control.enabled=true;control.enableRotate=true;control.enableZoom=true;control.enablePan=false
       control.enableDamping=true;control.dampingFactor=.13
@@ -96,33 +95,43 @@ export const adapter=`
         const actual=renderer.getSize(new T.Vector2())
         if(renderSize||actual.x!==w||actual.y!==h){renderer.setSize(w,h,false);renderSize=null}
         lastW=w;lastH=h
-        if(kind==='approach'||kind==='travel'){
-          elapsed+=dt
-          const first=kind==='approach',p=Math.min(1,elapsed/(first?FIRST_APPROACH_SECONDS:ROOM_TRANSITION_SECONDS))
-          const aspect=Math.max(.25,w/h)
-          if(!fromFull)fromFull=initialPose||showcaseWholePose(doc.rooms,aspect,cameraStart??-2.37)
-          const id=sequence[roomIndex],to=showcaseRoomPose(doc.rooms,aspect,id,0,cameraStart)
-          setPose(reduced?to:showcaseTravelPose(fromFull,to,p),w,h)
+        const aspect=Math.max(.25,w/h),id=sequence[roomIndex]
+        if(kind==='turn'){
+          const to=showcaseRoomWide(doc.rooms,aspect,id)
+          if(!fromFull){fromFull=initialPose||showcaseWholePose(doc.rooms,aspect,-Math.PI/2+.10);turnTime=wideTurnSeconds(fromFull,to)}
+          if(!turnTime)turnTime=wideTurnSeconds(fromFull,to)
+          elapsed+=dt;const p=Math.min(1,elapsed/turnTime)
+          setPose(reduced?to:showcaseWideTurnPose(doc.rooms,aspect,fromFull,to,p),w,h)
+          body.dataset.showcaseProgress=String(Math.round(p*100))
+          if(p>=1){
+            fromFull=currentPose;elapsed=0;kind='push'
+            body.dataset.showcaseMotion='push';body.dataset.showcaseProgress='0'
+          }
+        }else if(kind==='push'){
+          elapsed+=dt;const p=Math.min(1,elapsed/ROOM_PUSH_SECONDS)
+          const to=showcaseRoomPose(doc.rooms,aspect,id,0)
+          setPose(reduced?to:mixOrbitPose(fromFull,to,p),w,h)
+          body.dataset.showcaseProgress=String(Math.round(p*100))
           if(p>=1){setRoom(id);elapsed=0;kind='room'}
         }else if(kind==='room'){
-          elapsed+=dt;const p=Math.min(1,elapsed/ROOM_ORBIT_SECONDS);roomFrame(p,w,h)
+          elapsed+=dt;const p=Math.min(1,elapsed/roomRevealSeconds(ordered[id].length));roomFrame(p,w,h)
           if(p>=1){
-            for(const s of ordered[sequence[roomIndex]]){s.o.position.copy(s.position);s.o.scale.copy(s.scale);s.o.visible=s.visible}
-            completed.push(sequence[roomIndex]);body.dataset.showcaseCompleted=completed.join(',')
-            elapsed=0;cameraStart=undefined;fromFull=currentPose
-            renderer.shadowMap.needsUpdate=true
-            if(roomIndex+1<sequence.length){
-              roomIndex++;kind='travel';body.dataset.showcaseState='transition'
-              // Update the title at the continuous hand-off, while preserving
-              // the just-completed room and the entire surrounding scene.
-              window.cozyOpeningTips?.setSceneRoom(sequence[roomIndex])
-            }else{kind='zoomout';body.dataset.showcaseState='assembling'}
+            for(const s of ordered[id]){s.o.position.copy(s.position);s.o.scale.copy(s.scale);s.o.visible=s.visible}
+            completed.push(id);body.dataset.showcaseCompleted=completed.join(',')
+            elapsed=0;fromFull=currentPose;renderer.shadowMap.needsUpdate=true
+            kind='pull';body.dataset.showcaseState='transition';body.dataset.showcaseMotion='pull';body.dataset.showcaseProgress='0'
           }
-        }else if(kind==='zoomout'){
-          elapsed+=dt;const p=Math.min(1,elapsed/WHOLE_TRANSITION_SECONDS),az=poseAngles(fromFull).azimuth
-          const to=showcaseWholePose(doc.rooms,Math.max(.25,w/h),az)
+        }else if(kind==='pull'){
+          elapsed+=dt;const p=Math.min(1,elapsed/ROOM_PULL_SECONDS),to=showcaseRoomWide(doc.rooms,aspect,id)
           setPose(reduced?to:mixOrbitPose(fromFull,to,p),w,h)
-          if(p>=1)activateWhole(w,h)
+          body.dataset.showcaseProgress=String(Math.round(p*100))
+          if(p>=1){
+            if(roomIndex+1<sequence.length){
+              roomIndex++;elapsed=0;turnTime=0;fromFull=currentPose;kind='turn'
+              body.dataset.showcaseState='transition';body.dataset.showcaseMotion='turn';body.dataset.showcaseProgress='0'
+              body.dataset.showcaseRoom=sequence[roomIndex];window.cozyOpeningTips?.setSceneRoom(sequence[roomIndex])
+            }else activateWhole(w,h)
+          }
         }else{
           eye.aspect=w/h;eye.updateProjectionMatrix();control.update()
           currentPose=readPose()
@@ -134,7 +143,7 @@ export const adapter=`
       }
       raf=requestAnimationFrame(draw)
     }
-    body.dataset.showcaseCompleted='';body.dataset.showcaseAngle='0';body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[sequence[0]].length);draw(performance.now())
+    body.dataset.showcaseCompleted='';body.dataset.showcaseProgress='0';body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[sequence[0]].length);draw(performance.now())
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
     function restoreCover(){
       restoreItems();renderer.clippingPlanes=[];cv.style.opacity='';ground.material.color.copy(savedGround);scene.background=savedBackground;clearCoverDissolve()
