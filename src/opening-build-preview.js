@@ -4,7 +4,8 @@ import {sample,upgradeLights} from './layout.js'
 import {upgradeGeometry} from './sample-update.js'
 const $=id=>document.getElementById(id),body=document.body
 const variant=new URLSearchParams(location.search).get('mode')?.toUpperCase()==='B'?'B':'A'
-const label=variant==='A'?'A · 逐件搭建':'B · 懸浮巡遊'
+body.dataset.variant=variant
+const label=variant==='A'?'A · 逐件搭建':'B · 四面巡遊'
 $('edition').textContent=label;$('variantBadge').textContent=label;$('endVariant').textContent=label
 $('otherStyle').href='?mode='+(variant==='A'?'B':'A');$('otherStyle').textContent='比較方案 '+(variant==='A'?'B':'A')+' →'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -31,7 +32,7 @@ function drawPlan(rooms){
  for(const [k,r] of rooms.entries()){
   const [x,z,X,Z]=r.bounds,a=ox+(portrait?x-minX:z-minZ)*scale,b=oy+(portrait?z-minZ:maxX-X)*scale,rw=(portrait?X-x:Z-z)*scale,rh=(portrait?Z-z:X-x)*scale
   const item=svg('g',{style:'--delay:'+k*55+'ms','data-room':r.id})
-  item.append(svg('rect',{x:a,y:b,width:rw,height:rh,rx:1.5,fill:colors[r.id]||'#eedec7',stroke:'#b69573','stroke-width':1.6}))
+  item.append(svg('rect',{x:a,y:b,width:rw,height:rh,rx:1.5,fill:colors[r.id]||'#eedec7',stroke:'#b69573','stroke-width':1.6,pathLength:1}))
   const title=svg('text',{x:a+rw/2,y:b+rh/2+4,'font-size':Math.max(7,Math.min(13,rw/(String(names[r.id]||r.name).length+.5),rh*.38)),'text-anchor':'middle',fill:'#745a43'})
   title.textContent=names[r.id]||r.name;item.append(title);g.append(item)
  }

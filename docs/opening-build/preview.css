@@ -15,3 +15,10 @@ body[data-phase="building"] #cinematic,body[data-phase="flight"] #cinematic{opac
 @media(prefers-reduced-motion:reduce){#floorOutlines g{animation:none}}
 #waitingShade{display:none;position:absolute;left:50%;bottom:max(25px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 15px;border:1px solid #dfcbb2;border-radius:99px;background:#fff9ef;color:#89694e;font-size:12px;white-space:nowrap}
 body[data-build-phase="waiting"] #waitingShade{display:block}
+
+/* B's loading sheet is traced before the actual 3D floor fills in. */
+body[data-variant="B"] #floorOutlines rect{stroke-dasharray:1;animation:tracePlan .68s ease-out both;animation-delay:var(--delay,0ms)}
+body[data-variant="B"] #floorOutlines text{animation:planLabel .4s .55s ease-out both}
+@keyframes tracePlan{0%{stroke-dashoffset:1;fill-opacity:0}60%{stroke-dashoffset:0;fill-opacity:0}100%{stroke-dashoffset:0;fill-opacity:1}}
+@keyframes planLabel{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){body[data-variant="B"] #floorOutlines rect,body[data-variant="B"] #floorOutlines text{animation:none;stroke-dashoffset:0}}

@@ -22,22 +22,24 @@ function orbitBlend(a,b,t){
 export const SCAN_GROUPS=[['bed','closet'],['living'],['hall','bath'],['kitchen']]
 export const ASSEMBLY_TIMING={
  A:{floor:0,wall:.90,doors:1.55,furniture:1.88,built:3.95,doorOpen:4.18,descent:4.48,end:6.90},
- B:{floor:0,wall:.62,doors:1.27,furniture:1.63,built:6.65,doorOpen:6.91,descent:7.18,end:9.60}
+ B:{outline:0,floor:.78,wall:1.72,doors:2.48,furniture:2.78,built:7.05,orbitStart:2.72,orbitEnd:11.32,plan:12.22,doorOpen:12.86,descent:13.15,end:15.57}
 }
 export function assemblyPhase(variant,elapsed){
  const t=ASSEMBLY_TIMING[variant]||ASSEMBLY_TIMING.A
  if(elapsed>=t.end)return 'done'
  if(elapsed>=t.descent)return 'descent'
  if(elapsed>=t.doorOpen)return 'door'
+ if(variant==='B'&&elapsed>=t.plan)return 'plan'
  if(elapsed>=t.built)return 'overview'
  if(elapsed>=t.furniture)return 'furniture'
  if(elapsed>=t.doors)return 'doors'
  if(elapsed>=t.wall)return 'walls'
+ if(variant==='B'&&elapsed<t.floor)return 'outline'
  return 'floor'
 }
 export function furnitureRevealTime(variant,item,rank,count,groupIndex=0,groupRank=0,groupCount=1){
- if(isRoomDoor(item)||item.curtain)return (variant==='A'?1.52:1.25)+.045*(rank%11)
- if(variant==='B')return 1.72+groupIndex*1.08+.29+.44*(groupCount<=1?0:groupRank/(groupCount-1))
+ if(isRoomDoor(item)||item.curtain)return (variant==='A'?1.52:2.48)+.045*(rank%11)
+ if(variant==='B')return 2.78+groupIndex*.98+.18+.49*(groupCount<=1?0:groupRank/(groupCount-1))
  return 1.88+1.66*(count<=1?0:rank/(count-1))
 }
 function bounds(list,padding=0){
@@ -70,33 +72,33 @@ function fitPose(T,list,aspect,direction,fov,full=false,flat=false){
 // rotating whole home remains inside a portrait or landscape viewport.
 const dot=(a,b)=>a.reduce((n,v,k)=>n+v*b[k],0)
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+// One full clockwise tour of the four sides, starting at +X (east).
+// Slow slightly at each cardinal view, without freezing the floating model.
 export function bOrbitAngle(t){
- const p=clamp((t-.34)/(ASSEMBLY_TIMING.B.descent-.34))
- return -Math.PI*.75*(.82*p+.18*smooth(p))
+ const cfg=ASSEMBLY_TIMING.B,p=clamp((t-cfg.orbitStart)/(cfg.orbitEnd-cfg.orbitStart))*4
+ const quarter=Math.min(3,Math.floor(p)),fraction=p-quarter
+ return -Math.PI/2*(quarter+.54*fraction+.46*smooth(fraction))
 }
-function orbitFit(list,aspect,azimuth,tilt,fov,full=false){
- const b=bounds(list,full?.20:.06),target=[(b.x+b.X)/2,b.h*.29,(b.z+b.Z)/2]
+function orbitFit(list,aspect,azimuth,tilt,fov,full=false,heightFactor=1){
+ const b=bounds(list,full?.08:.06),target=[(b.x+b.X)/2,b.h*.29*heightFactor,(b.z+b.Z)/2]
  const dir=[Math.sin(azimuth)*Math.sin(tilt),Math.cos(tilt),Math.cos(azimuth)*Math.sin(tilt)]
  const right=[Math.cos(azimuth),0,-Math.sin(azimuth)],up=cross(dir,right),tan=Math.tan(fov*Math.PI/360)
  let distance=1
  for(const r of list){
-  const [l,n,rgt,s]=r.bounds,extra=full&&r.id==='living'?.63:0,pad=full?.11:.06
-  for(const x of [l-pad-extra,rgt+pad])for(const z of [n-pad,s+pad])for(const y of [0,r.height]){
+  const [l,n,rgt,s]=r.bounds,extra=full&&r.id==='living'?.63:0,pad=full?.07:.04
+  for(const x of [l-pad-extra,rgt+pad])for(const z of [n-pad,s+pad])for(const y of [0,Math.max(.06,r.height*heightFactor)]){
    const d=[x-target[0],y-target[1],z-target[2]]
-   distance=Math.max(distance,dot(d,dir)+Math.max(Math.abs(dot(d,right))/(tan*aspect*.87),Math.abs(dot(d,up))/(tan*.84))+.10)
+   distance=Math.max(distance,dot(d,dir)+Math.max(Math.abs(dot(d,right))/(tan*aspect*.94),Math.abs(dot(d,up))/(tan*.91))+.07)
   }
  }
  return {position:target.map((v,k)=>v+dir[k]*distance),target,fov}
 }
-function bRotatingPose(poses,t,group=-1){
- const {rooms,aspect,baseAzimuth,wholeTilt,roomTilt,wholeFov,roomFov}=poses.orbit
- const a=baseAzimuth+bOrbitAngle(t),isWhole=group<0
- const list=isWhole?rooms:rooms.filter(r=>SCAN_GROUPS[group].includes(r.id))
- const pose=orbitFit(list,aspect,a,isWhole?wholeTilt:roomTilt,isWhole?wholeFov:roomFov,isWhole)
- // A tiny up-and-down drift in the framing gives the suspended miniature life.
- // No geometry or stored furniture coordinates are moved.
- pose.target[1]+=.028*Math.sin(t*2.05)
- return pose
+function bRotatingPose(poses,t){
+ const {rooms,aspect,wholeFov}=poses.orbit
+ const a=Math.PI/2+bOrbitAngle(t)
+ // Subtle elevation change lets viewers look into the rooms from all sides.
+ const tilt=.68+.10*Math.cos(a*2)
+ return orbitFit(rooms,aspect,a,tilt,wholeFov,true)
 }
 export function assemblyPoses(T,doc,aspect){
  const portrait=aspect<.94,dir=portrait?[-.075,2.5,1.0]:[-1.55,2.35,.24]
@@ -107,28 +109,30 @@ export function assemblyPoses(T,doc,aspect){
  const [x,z,X,Z]=living.bounds
  const above={position:[station.eye[0],Math.max(living.height+1.55,4.3),station.eye[2]+.13],target:[(x+X)/2,.6,(z+Z)/2],fov:Math.max(whole.fov,64)}
  const inside={position:[...station.eye],target:[...station.target],fov:verticalFov(station.width,aspect)}
- return {top,whole,stops,above,inside,living,orbit:{rooms:doc.rooms,aspect,baseAzimuth:Math.atan2(dir[0],dir[2]),wholeTilt:Math.atan2(Math.hypot(dir[0],dir[2]),dir[1]),roomTilt:portrait?.66:.72,wholeFov:portrait?51:45,roomFov:portrait?56:52}}
+ // The two plan views keep the same screen orientation. A narrow FOV
+ // and near-vertical axis give the last furnished view a clean plan appearance.
+ const planAzimuth=portrait?0:-Math.PI/2
+ const bTop=orbitFit(doc.rooms,aspect,planAzimuth,.003,19,true,0)
+ const bFinalTop=orbitFit(doc.rooms,aspect,planAzimuth,.003,19,true,1)
+ return {top,whole,stops,above,inside,living,bTop,bFinalTop,orbit:{rooms:doc.rooms,aspect,planAzimuth,wholeFov:portrait?49:43}}
 }
 export function assemblyCamera(variant,t,poses){
  const cfg=ASSEMBLY_TIMING[variant]
  if(t>=cfg.descent){
   const p=clamp((t-cfg.descent)/(cfg.end-cfg.descent))
-  const start=variant==='B'?bRotatingPose(poses,cfg.descent):poses.whole
+  const start=variant==='B'?poses.bFinalTop:poses.whole
   if(variant==='B')return p<.6?orbitBlend(start,poses.above,smooth(p/.6)):blend(poses.above,poses.inside,smooth((p-.6)/.4))
   return p<.51?blend(start,poses.above,smooth(p/.51)):blend(poses.above,poses.inside,smooth((p-.51)/.49))
  }
  if(variant==='A')return poses.whole
+ if(t<cfg.wall)return poses.bTop
  const whole=bRotatingPose(poses,t)
- if(t<1.48)return blend(poses.top,whole,smooth((t-.34)/1.14))
- const start=1.63,step=1.08
- if(t<start)return whole
- const k=Math.floor((t-start)/step)
- if(k<poses.stops.length){
-  const prev=k===0?whole:bRotatingPose(poses,t,k-1)
-  return blend(prev,bRotatingPose(poses,t,k),smooth((t-start-k*step)/.54))
- }
- const returnAt=start+poses.stops.length*step
- return blend(bRotatingPose(poses,t,poses.stops.length-1),whole,smooth((t-returnAt)/.65))
+ const {rooms,aspect,wholeFov,planAzimuth}=poses.orbit
+ const sweep=(u)=>orbitFit(rooms,aspect,mix(planAzimuth,Math.PI/2,u),mix(.003,.58,u),mix(19,wholeFov,u),true,u)
+ if(t<cfg.orbitStart)return sweep(smooth((t-cfg.wall)/(cfg.orbitStart-cfg.wall)))
+ if(t<=cfg.orbitEnd)return whole
+ const p=smooth((t-cfg.orbitEnd)/(cfg.plan-cfg.orbitEnd))
+ return orbitFit(rooms,aspect,mix(Math.PI/2,planAzimuth,p),mix(.58,.003,p),mix(wholeFov,19,p),true,1)
 }
 function depth(doc,i){
  let d=0,c=i
@@ -157,6 +161,25 @@ function hoveringShadow(T,rooms,scene){
  const mesh=new T.Mesh(new T.PlaneGeometry((b.X-b.x)*1.38,(b.Z-b.z)*1.20),material)
  mesh.rotation.x=-Math.PI/2;mesh.position.set((b.x+b.X)/2,0,(b.z+b.Z)/2);scene.add(mesh)
  return {mesh,dispose(){mesh.removeFromParent();mesh.geometry.dispose();material.dispose();map.dispose()}}
+}
+function planSketch(T,rooms,scene){
+ const edges=[]
+ for(const r of rooms){
+  const [x,z,X,Z]=r.bounds,y=.048
+  const corners=[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]]
+  for(let k=0;k<4;k++)edges.push([corners[k],corners[(k+1)%4]])
+ }
+ const coords=new Float32Array(edges.length*6),geo=new T.BufferGeometry()
+ const pos=new T.BufferAttribute(coords,3);pos.setUsage(T.DynamicDrawUsage);geo.setAttribute('position',pos)
+ const material=new T.LineBasicMaterial({color:'#9d7957',transparent:true,opacity:1,depthTest:false,depthWrite:false,toneMapped:false})
+ const mesh=new T.LineSegments(geo,material);mesh.frustumCulled=false;mesh.renderOrder=20;scene.add(mesh)
+ return {update(t){
+  const p=clamp(t/.72)*edges.length
+  mesh.visible=t<1.65
+  material.opacity=1-smooth((t-.94)/.65)
+  edges.forEach(([a,b],k)=>{coords.set(a,k*6);coords.set(vec(a,b,clamp(p-k)),k*6+3)})
+  geo.setDrawRange(0,2*Math.min(edges.length,Math.ceil(p)));pos.needsUpdate=true
+ },dispose(){mesh.removeFromParent();geo.dispose();material.dispose()}}
 }
 export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}={}){
  const {T,doc,scene,cutShell,cutWalls,getFullShell,nodes,renderer,host,setPose,enterInside,paint,ground,interiorReady}=ctx
@@ -189,6 +212,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
  })
  const shellState={shell:cutShell.visible,wall:cutWalls.visible,wallScale:cutWalls.scale.clone(),background:ground.material.color.clone(),groundY:ground.position.y}
  const floatingShadow=variant==='B'?hoveringShadow(T,doc.rooms,scene):null
+ const sketch=variant==='B'?planSketch(T,doc.rooms,scene):null
  const roomOrder=SCAN_GROUPS.flat(),items=doc.items.filter(i=>nodes.get(i.id)?.visible)
  const architectural=items.filter(i=>isRoomDoor(i)||i.curtain)
  const furnishings=items.filter(i=>!architectural.includes(i)).sort((a,b)=>roomOrder.indexOf(a.room)-roomOrder.indexOf(b.room)||rankItem(doc,a)-rankItem(doc,b))
@@ -216,6 +240,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
  }
  function apply(t){
   const stage=assemblyPhase(variant,t),pose=camera(t)
+  sketch?.update(t)
   if(variant==='B'){
    // Lower only the temporary preview backdrop, leaving the surveyed home's
    // own floor, door, and furniture elevations exactly as they were.
@@ -223,13 +248,13 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
    const landing=smooth((t-cfg.descent)/.54)
    ground.position.y=mix(floatY,shellState.groundY,landing)
    floatingShadow.mesh.position.y=ground.position.y+.009
-   floatingShadow.mesh.material.opacity=.78*(1-landing)
+   floatingShadow.mesh.material.opacity=.78*(1-landing)*smooth((t-cfg.floor)/.5)
   }
   if(t<cfg.built){
    if(getFullShell())getFullShell().visible=false
    // For B the same real floor is presented from a true top-down starting pose.
    for(let k=0;k<floorGroups.length;k++){
-    const p=variant==='B'?1:clamp((t-k*.075)/.46)
+    const p=variant==='B'?clamp((t-cfg.floor-k*.075)/.32):clamp((t-k*.075)/.46)
     const g=floorGroups[k];g.visible=p>0;g.position.y=-.15*(1-smooth(p))
    }
    const w=smooth((t-cfg.wall)/(variant==='A'?.76:.72))
@@ -288,7 +313,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
   restore()
   ground.material.color.copy(shellState.background)
   ground.position.y=shellState.groundY
-  floatingShadow?.dispose()
+  floatingShadow?.dispose();sketch?.dispose()
   if(!interiorLoaded&&!interiorError)onProgress?.({phase:'waiting',visible:furnishings.length,total:furnishings.length})
   await interior
   if(interiorError)throw interiorError
