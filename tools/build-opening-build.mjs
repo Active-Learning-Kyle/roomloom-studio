@@ -5,6 +5,7 @@ await mkdir('docs/opening-build',{recursive:true})
 await copyFile('src/opening-build-preview.html','docs/opening-build/index.html')
 await copyFile('src/opening-build-preview.css','docs/opening-build/preview.css')
 await copyFile('src/preview-brand-a2.png','docs/opening-build/brand-a2.png')
+await build({entryPoints:['src/opening-tips.js'],bundle:true,minify:true,format:'iife',outfile:'docs/opening-build/tips.js',target:'es2020'})
 const shell=buildPreviewShell()
 await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:'iife',outfile:'docs/opening-build/boot.js',target:'es2020',plugins:[{name:'preview-shell-data',setup(b){
  b.onResolve({filter:/^virtual:opening-shell$/},()=>({path:'shell',namespace:'opening-shell'}))

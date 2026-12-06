@@ -128,7 +128,14 @@ const initialBearing=aspect=>aspect<.94?-.10:-Math.PI/2+.10
 const doorBearing=-Math.PI/2
 const shotBearing=(shot,end=false)=>shot.bearing+(end?ARC/2:-ARC/2)
 export function openingWidePose(rooms,aspect,offset=0){
- return wideAt(rooms,aspect,initialBearing(aspect)+offset)
+ const azimuth=initialBearing(aspect)+offset,portrait=aspect<.94
+ const p=widen(wideAt(rooms,aspect,azimuth),portrait?1.06:1.035)
+ // Reserve space for the two title-page actions without moving the house
+ // abruptly when the tip page fades out. The cinematic shares this framing.
+ const delta=p.position.map((v,k)=>v-p.target[k]),r=Math.hypot(...delta)
+ const up=cross(delta.map(v=>v/r),[Math.cos(azimuth),0,-Math.sin(azimuth)])
+ const shift=r*Math.tan(p.fov*Math.PI/360)*(portrait?.08:.04)
+ return {...p,position:p.position.map((v,k)=>v-up[k]*shift),target:p.target.map((v,k)=>v-up[k]*shift)}
 }
 function establishingPose(poses){
  const {rooms,aspect,openingOffset}=poses.cinematic

@@ -70,7 +70,7 @@ function skip(){
  controller?.abort();$('skip').hidden=true
  if(body.dataset.phase==='loading')status('載入完成後直接進入客廳')
 }
-$('skip').onclick=skip;$('retry').onclick=()=>location.reload();$('replay').onclick=()=>play()
+$('skip').onclick=skip;$('directHome').onclick=skip;$('retry').onclick=()=>location.reload();$('replay').onclick=()=>play()
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&working)skip()})
 window.addEventListener('resize',()=>{if(doc&&body.dataset.phase==='loading')drawPlan(doc.rooms)})
 async function play(){
