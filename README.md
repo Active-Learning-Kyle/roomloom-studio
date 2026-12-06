@@ -12,7 +12,7 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/"><img src="https://img.shields.io/badge/demo-online-2E493D" alt="在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.20.1-2E493D" alt="v1.20.1">
+    <img src="https://img.shields.io/badge/version-1.21.0-2E493D" alt="v1.21.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
   </p>
@@ -32,7 +32,10 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 当前版本从已有示例住宅开始，重点是家具布置和室内体验，而不是自动识别户型图、从零绘制建筑图或施工测绘。
 
-## 当前版本 · v1.20.1
+## 当前版本 · v1.21.0
+
+- **互动新手教学**：首次正常打开时，在开场结束后进入十步实际操作练习；电脑键鼠与手机触屏采用各自的操作说明及实时指向。完成行走、环视、交互、鸟瞰、双击选中、拖动、旋转/缩放、添加家具、撤销、保存的真实动作后，自动确认并进入下一步。可以随时跳过，或在「设置 → 重新播放新手教学」中再次练习。[直接体验教学](https://active-learning-kyle.github.io/roomloom-studio/latest/?tutorial=1&intro=0)。教学使用独立样板，所有练习改动均不写入正式方案；已有方案的用户不会被强制要求首次教学。
+- **小家日记开场预览**：[独立预览](https://active-learning-kyle.github.io/roomloom-studio/opening-c/) —— 奶油色背景、实际房间轮廓逐个出现、家具小图案依次弹出，再开门飞入住宅。进度对应资源加载里程碑。此预览与现有正式开场独立，供设计确认。
 
 - **选中物品后自由行走**：手机浮动摇杆直径扩大为原来的两倍（172–216 CSS px）。按住移动提示也可以直接唤起摇杆；单选、多选及打开属性面板时继续行走，跨房间保持选择。拖动已选物品或移动手柄接近画面边缘时，镜头轻缓转动，松手即停止；减少动态效果设置下不自动转动。碰撞检查、独立拖动和自然步速不变。
 
@@ -273,7 +276,7 @@ iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也�
 - 不需要账户、付费 API 或照片上传服务器。图像处理、近似建模和布局编辑在浏览器本地完成。
 - 浏览器方案及导出文件保存布局、模型参数、颜色、位置和交互状态等，不包含原始上传照片。
 - 支持 Service Worker 的浏览器在首次成功加载并完整缓存后，可离线运行。也可构建为一个独立 HTML 文件。
-- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.20.1 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
+- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.21.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
 
 ## 本地运行与开发
 
@@ -310,7 +313,7 @@ GitHub Pages 从 `main` 分支的 `/docs` 发布；`/latest/` 是稳定的最新
 
 ### 测试与兼容性
 
-`npm test` 运行 Node.js 自动化测试；v1.20.1 的 74 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好、双滑门、直角吸附、累积多选、键鼠网格、风扇及窗机修订，开场镜头与直接进入策略，以及拖动边缘的比例转向。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
+`npm test` 运行 Node.js 自动化测试；v1.21.0 的 76 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好、双滑门、直角吸附、累积多选、键鼠网格、风扇及窗机修订，开场镜头与直接进入策略，拖动边缘的比例转向，以及首次教学判定和动作识别。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
 
 ### 目录结构
 
@@ -343,7 +346,9 @@ roomloom-studio/
 
 **Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 
-**[Try the v1.20.1 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
+**[Try the v1.21.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
+
+First-time visitors get a ten-step, action-verified walkthrough with a pointing hand and distinct desktop/touch directions. Skip anytime or replay through Settings. Practice edits occur in a disposable sample and never replace your saved plan. [Try the tutorial directly](https://active-learning-kyle.github.io/roomloom-studio/latest/?tutorial=1&intro=0). A separate [Little Home opening design preview](https://active-learning-kyle.github.io/roomloom-studio/opening-c/) shows animated room and furniture illustrations during loading.
 
 On normal visits, a branded loading screen leads into a real-time, approximately 3.2-second camera flight from the overview to the first-person living-room view. Skip with the on-screen button or Escape, disable the intro in Settings, or use `?intro=0`. Reduced-motion preferences and explicit plan/overview links bypass the flight. [View the three actual UI layouts and opening screenshots.](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html)
 
@@ -379,7 +384,7 @@ Keep editing in one draft, undo/redo with the buttons or Ctrl/Cmd+Z (redo with C
 
 ### Development and privacy
 
-The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 74 automated tests passed for v1.20.1, including double sliders, rotation detents, cumulative selection, independent input-device mesh extraction, fixed facilities, window AC geometry, and cinematic camera endpoints, entry preferences and proportional edge turning. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
+The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 76 automated tests passed for v1.21.0, including double sliders, rotation detents, cumulative selection, independent input-device mesh extraction, fixed facilities, window AC geometry, and cinematic camera endpoints, entry preferences, proportional edge turning and first-run tutorial action recognition. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
 
 <div align="center">
   <strong>Roomloom Studio</strong> · Make your space feel like home.

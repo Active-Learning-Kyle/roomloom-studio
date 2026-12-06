@@ -1,4 +1,5 @@
 const english = {
+  '重新播放新手教学':'Replay tutorial','练习已完成，正式方案不变':'Practice saved; your real plan is unchanged','欢迎开始布置自己的家！':'Make your home your own!','练习小椅子':'Practice chair','无法创建练习空间':'Could not create the practice space',
   '走进你的家':'Step into your home','在虚拟空间里，预见真实生活。':'Imagine real life in your virtual space.',
   '正在打开空间模型…':'Opening your home…','正在布置家具与材质…':'Preparing furniture and materials…','正在准备室内光影…':'Preparing interior lighting…',
   '跳过开场':'Skip intro','重新加载':'Reload','从空间，到生活。':'From space to everyday life.',

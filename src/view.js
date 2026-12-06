@@ -25,7 +25,7 @@ import { tapIntent,angularDelta } from './gesture-intent.js'
 import { deskFanModel } from './desk-fan.js'
 import { splitInputTemplates,reviseWindowUnits,roomCurtainModel } from './stock-mesh-revisions.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
-export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch, activate, walkControls, isSelected) {
+export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBatch, activate, walkControls, isSelected, onTurn) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
   renderer.setSize(100, 100, false)
@@ -1295,6 +1295,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     yaw += dx * sensitivity
     pitch = clamp(pitch - dy * sensitivity, -1.48, 1.48)
     look()
+    onTurn?.(Math.hypot(dx,dy)*sensitivity)
   }
   document.addEventListener('mousemove', e => {
     if (mode === 'inside' && document.pointerLockElement === cv) turnBy(e.movementX, e.movementY)
@@ -1476,6 +1477,27 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         ruler = null
       }
       paint()
+    },
+    guideScreen(id) {
+      const object=nodes.get(id),item=doc?.items.find(i=>i.id===id)
+      if(!object?.visible||!item)return null
+      cam.updateMatrixWorld()
+      const b=cv.getBoundingClientRect(),bounds=projectedBox(item)
+      if(!bounds)return null
+      const center=new T.Box3().setFromObject(object).getCenter(V()).project(cam)
+      const check=(x,y)=>{
+        const clientX=b.left+(1+x)*b.width/2,clientY=b.top+(1-y)*b.height/2
+        if(clientX<b.left+6||clientX>b.right-6||clientY<b.top+6||clientY>b.bottom-6)return null
+        if(hitAt({clientX,clientY}).id===id)return [clientX,clientY]
+        return null
+      }
+      const first=check(center.x,center.y)
+      if(first)return first
+      for(const fx of [.5,.27,.73,.13,.87])for(const fy of [.65,.34,.8,.2]){
+        const p=check(bounds.minX+(bounds.maxX-bounds.minX)*fx,bounds.minY+(bounds.maxY-bounds.minY)*fy)
+        if(p)return p
+      }
+      return null
     },
     screen(id) {
       const o = nodes.get(id)

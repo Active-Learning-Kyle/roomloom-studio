@@ -35,6 +35,7 @@ import { photoDialog } from './photo-dialog.js'
 import { uiLayout } from './ui-layout.js'
 import { toggleEditSelection,initialRotation,rotationDetent } from './gesture-intent.js'
 import { entryMode, shouldPlayIntro, INTRO_KEY } from './intro-camera.js'
+import { createTutorial,shouldStartTutorial,editFacts,TUTORIAL_KEY,PRACTICE_ID } from './tutorial.js'
 const $ = (s) => document.querySelector(s),
   el = (tag, txt) => {
     const e = document.createElement(tag)
@@ -110,6 +111,7 @@ let base,
   timer
 let filter = '',
   bulk = null
+let lessonSnapshot=null,tutorial
 const past = [],
   future = [],
   clone = structuredClone
@@ -160,6 +162,7 @@ async function asset(name) {
   return res.arrayBuffer()
 }
 function save() {
+  if(lessonSnapshot)return true // The tutorial runs on an isolated, disposable sample.
   try {
     localStorage.setItem(prefix + current, JSON.stringify(doc))
     localStorage.setItem(prefix + 'active', current)
@@ -177,6 +180,7 @@ function warnUncommitted(e) {
   e.returnValue=''
 }
 function setPending(next) {
+  if(lessonSnapshot){pendingSave=next;return}
   if(pendingSave&&!next)window.removeEventListener('beforeunload',warnUncommitted)
   if(!pendingSave&&next)window.addEventListener('beforeunload',warnUncommitted)
   pendingSave=next
@@ -220,7 +224,8 @@ function commitEdits() {
   if(!save())return false
   setPending(null)
   updateEditActions()
-  say('已保存修改')
+  say(lessonSnapshot?'练习已完成，正式方案不变':'已保存修改')
+  tutorial?.event('save',true)
   return true
 }
 function discard() {
@@ -257,6 +262,7 @@ function record(before, context) {
   future.length = 0
   markDraft(before,context)
   refresh()
+  if(lessonSnapshot)tutorial?.event('edit',editFacts(before,doc))
 }
 function change(fn) {
   const before = clone(doc), context = checkpoint()
@@ -272,6 +278,7 @@ function swap(list, other) {
   if(!doc.items.some(i=>i.id===selected&&!i.stored))selected=''
   markDraft(before,context)
   refresh()
+  if(lessonSnapshot&&list===past)tutorial?.event('undo',true)
 }
 for(const id of ['historyBack','editUndo','draftUndo'])$('#'+id).onclick=()=>swap(past,future)
 for(const id of ['historyNext','editRedo','draftRedo'])$('#'+id).onclick=()=>swap(future,past)
@@ -358,6 +365,7 @@ function scenePick(id,intent,panel){
   setChecked(toggleEditSelection(ids,id))
   selectedDoor=selected===id?door:''
   refresh()
+  if(lessonSnapshot&&selected===id)tutorial?.event('select',id)
 }
 function activateInteraction(id,panel){
   const i=doc.items.find(o=>o.id===id&&!o.stored)
@@ -1181,6 +1189,7 @@ function library() {
       s.className = 'swatch'
       s.style.background = color || TYPES[type][2]
       b.append(s, t(name))
+      b.dataset.catalogType=type
       grid.append(b)
     }
   }
@@ -1266,6 +1275,7 @@ function setMode(m, detail = '') {
   }
   for (const b of $('#modes').children) b.classList.toggle('active', b.dataset.mode === m)
   refresh()
+  tutorial?.event('mode',m)
 }
 $('#modes').onclick = (e) => {
   if (e.target.dataset.mode) setMode(e.target.dataset.mode)
@@ -1275,7 +1285,7 @@ const stopWalking = bindWalkControls(
   $('#walk'),
   () => !booting && scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
     !hud.busy() && !$('#precisionControl').open && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
-  (side, forward, turn) => scene.walk(side, forward, turn),
+  (side, forward, turn) => {scene.walk(side, forward, turn);if(lessonSnapshot){tutorial?.event('walk',Math.hypot(side,forward));tutorial?.event('look',Math.abs(turn))}},
   action => scene.stance(action)
 )
 // Keep a guaranteed walking target outside the property sheet, including a
@@ -1598,6 +1608,7 @@ function plans() {
   const actions = div(
     'settingsGrid',
     button('界面布局', layoutSettings.show),
+    button('重新播放新手教学',()=>{close();startLesson()}),
     button('导入备份', () => f.click()),
     button('导出备份', download)
   )
@@ -1608,6 +1619,79 @@ function plans() {
   modal('设置', actions, introSetting, f, more, hint('Roomloom ' + releaseVersion + ' · ' + buildId.slice(0, 7)))
 }
 $('#plans').onclick = plans
+function visibleGuideTarget(selector){
+ for(const part of selector.split(','))for(const node of document.querySelectorAll(part)){
+  const b=node.getBoundingClientRect(),style=getComputedStyle(node)
+  if(b.width>0&&b.height>0&&b.right>0&&b.bottom>0&&b.left<innerWidth&&b.top<innerHeight&&style.visibility==='visible'&&style.display!=='none'&&!node.closest('[hidden]'))return b
+ }
+ return null
+}
+let guideCache={id:'',time:0,point:null}
+function guidePoint(id){
+ const now=performance.now()
+ if(guideCache.id!==id||now-guideCache.time>220){guideCache={id,time:now,point:scene?.guideScreen(id)}}
+ const point=guideCache.point,b=$('#stage').getBoundingClientRect()
+ if(!point||point[0]<b.left+8||point[0]>b.right-8||point[1]<b.top+8||point[1]>b.bottom-8)return null
+ const [x,y]=point;return {left:x-24,right:x+24,top:y-24,bottom:y+24}
+}
+function guideTarget(step){
+ const mobile=compactLayout.matches
+ if(step==='walk')return visibleGuideTarget('#moveHint')
+ if(step==='look'){
+  const b=$('#stage').getBoundingClientRect(),x=b.left+b.width*.73,y=b.top+b.height*.48
+  return {left:x-30,right:x+30,top:y-28,bottom:y+28}
+ }
+ if(step==='interact')return visibleGuideTarget('#quickAction,.sceneAction')||guidePoint('living-monitor')||guidePoint('living-lamp')
+ if(step==='orbit')return visibleGuideTarget(mobile?'#roomOverview':'#modes [data-mode=orbit]')
+ if(step==='select'||step==='move')return guidePoint(PRACTICE_ID)
+ if(step==='shape')return visibleGuideTarget('.sceneHandles [data-action=rotate],.sceneHandles [data-action=scale]')||guidePoint(PRACTICE_ID)
+ if(step==='add'){
+  if(D.open)return visibleGuideTarget('#dialog [data-catalog-type=plant]')||visibleGuideTarget('#dialog .catalog button')
+  return visibleGuideTarget(mobile?'#trayAdd,#mobileAdd,#itemsHandle':'#library')
+ }
+ if(step==='undo')return visibleGuideTarget(mobile?'#draftUndo,#editUndo':'#historyBack')
+ if(step==='save')return visibleGuideTarget(mobile?'#draftSave,#confirmEdit':'#headerSave')
+ return null
+}
+function startLesson(){
+ if(lessonSnapshot||!scene)return
+ if(drag)dragging('cancel')
+ const ctx=checkpoint(),wasPending=pendingSave,original=doc,training=clone(base)
+ const practice=createItem('seat','living',{name:'练习小椅子',size:[.35,.35,.45],color:'#c79579'})
+ practice.id=PRACTICE_ID
+ const place=findSpace(training,practice,'living')
+ if(!place){say('无法创建练习空间');return}
+ training.items.push(place)
+ setPending(null)
+ lessonSnapshot={doc:original,context:ctx,pending:wasPending}
+ doc=training;current='tutorial-practice'
+ selected=selectedDoor='';bulk=null;filter='';clearInteraction();past.length=future.length=0
+ chooseRoom('living');setMode('inside')
+ tutorial.start()
+}
+function finishLesson(skipped){
+ if(!lessonSnapshot)return
+ stopWalking()
+ if(drag)dragging('cancel')
+ if(D.open)close()
+ const snapshot=lessonSnapshot,ctx=snapshot.context
+ lessonSnapshot=null
+ doc=snapshot.doc;current=ctx.current;room=ctx.room;selected=ctx.selected;selectedDoor=ctx.selectedDoor;filter=ctx.filter;bulk=ctx.bulk
+ past.splice(0,past.length,...ctx.past);future.splice(0,future.length,...ctx.future)
+ clearInteraction();pendingSave=null;setPending(snapshot.pending)
+ document.body.classList.remove('detailsOpen','sheetTall')
+ setMode(ctx.mode);scene.fit(room)
+ if(!skipped)say('欢迎开始布置自己的家！')
+}
+tutorial=createTutorial({
+ mobile:()=>compactLayout.matches,language,target:guideTarget,
+ onStep(step){
+  guideCache={id:'',time:0,point:null}
+  if(step==='interact'){chooseRoom('living');setMode('inside')}
+  if(step==='select'){chooseRoom('living');setMode('orbit')}
+ },
+ onFinish:finishLesson
+})
 async function start() {
   const data = JSON.parse(new TextDecoder().decode(await asset('home.json')))
   base = sample(data)
@@ -1677,7 +1761,8 @@ async function start() {
     () => !!bulk,
     activateInteraction,
     stopWalking,
-    id=>selectionIds().has(id)
+    id=>selectionIds().has(id),
+    angle=>{if(lessonSnapshot)tutorial?.event('look',angle)}
   )
   save()
   refresh()
@@ -1720,6 +1805,12 @@ async function start() {
   booting=false
   localizeChrome()
   updateTimeButton(night)
+  let tutorialState=''
+  try{tutorialState=localStorage.getItem(TUTORIAL_KEY)||''}catch{}
+  if(shouldStartTutorial({force:entry.get('tutorial')==='1',complete:tutorialState,hasPlan:validDoc(saved),explicit:!!(entry.get('view')||entry.get('room')),shared:!!shared})){
+    if(entry.has('tutorial')){entry.delete('tutorial');history.replaceState(null,'',location.pathname+(entry.size?'?'+entry.toString():'')+location.hash)}
+    startLesson()
+  }
   if ('serviceWorker' in navigator && window.isSecureContext && !window.ROOMLOOM) {
     const worker = new URL('sw.js', document.baseURI)
     navigator.serviceWorker
