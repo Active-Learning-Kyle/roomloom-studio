@@ -98,49 +98,86 @@ html[data-opening-mode="B"] body[data-phase="starting"] #liveProgress{display:no
 @media (orientation:landscape) and (max-height:540px){#entryScreen{bottom:max(12px,env(safe-area-inset-bottom));right:max(15px,env(safe-area-inset-right));left:auto;transform:none;width:185px}#enterHome.pill{min-width:152px;min-height:40px;font-size:13px;padding:9px 14px}}
 @media(prefers-reduced-motion:reduce){html[data-opening-mode="B"] #stage #bootModel{transition:none}}
 
-/* Game loading guide: genuine, lightweight screenshots are the hero while
-   resources load. The same continuously rotating house stays behind them. */
-#loadingTips{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:78px 7vw 92px;background:rgba(242,237,229,.955);opacity:0;pointer-events:none;transition:opacity .32s ease;overflow:hidden}
+/* One continuous 3D welcome gallery. The real room is the hero; the
+   text remains readable when loading finishes and the buttons appear. */
+html[data-opening-mode="B"] body[data-cover-active="true"] #stage{
+ --cover-left:4.5vw;--cover-right:39vw;--cover-top:78px;--cover-bottom:40px;
+ background:#f1ede6;
+}
+html[data-opening-mode="B"] body[data-cover-active="true"] #stage>canvas{
+ position:absolute;inset:auto;left:var(--cover-left);top:var(--cover-top);
+ width:calc(100% - var(--cover-left) - var(--cover-right));
+ height:calc(100% - var(--cover-top) - var(--cover-bottom));
+ border-radius:20px;pointer-events:none;box-shadow:0 12px 42px #7558370c;
+ background:#eee9e2;
+}
+html[data-opening-mode="B"] body[data-cover-active="true"][data-cover-native="true"] #stage>canvas:not(#bootModel):not(#coverDissolve){opacity:1}
+html[data-opening-mode="B"] body[data-cover-active="true"][data-cover-native="true"] #stage #bootModel{opacity:0}
+html[data-opening-mode="B"] body[data-cover-active="true"] #livePreparation{display:none}
+#loadingTips{position:absolute;z-index:9;left:65%;right:5vw;top:78px;bottom:40px;display:flex;align-items:center;opacity:0;pointer-events:none;transition:opacity .32s ease}
 #loadingTips[hidden]{display:none!important}
-body[data-phase="loading"] #loadingTips[data-active="true"]{opacity:1;pointer-events:auto}
-.tip-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr);align-items:center;gap:clamp(24px,4vw,64px);width:min(1100px,100%);max-height:100%}
-.tip-figure{margin:0;min-width:0;align-self:center}
-.tip-image-wrap{position:relative;aspect-ratio:8 / 5;width:100%;overflow:hidden;border-radius:18px;background:#e8e5de;border:1px solid #d8cabc;box-shadow:0 12px 38px #72533718}
-.tip-image-wrap img{width:100%;height:100%;object-fit:contain;display:block;opacity:0;transition:opacity .18s ease}
-#loadingTips[data-image-ready="true"] .tip-image-wrap img{opacity:1}
-.tip-image-placeholder{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;letter-spacing:.06em;color:#99816d}
-#loadingTips[data-image-ready="true"] .tip-image-placeholder{display:none}
-#loadingTips[data-image-ready="error"] .tip-image-placeholder{color:#99816d}
-.tip-figure figcaption{font-size:11px;letter-spacing:.12em;color:#9a8270;margin:10px 2px 0;text-align:center}
-.tip-detail{min-width:0;color:#694e3a}
+body:is([data-phase="loading"],[data-phase="entry"]) #loadingTips[data-active="true"]{opacity:1;pointer-events:auto}
+.tip-detail{width:100%;min-width:0;color:#694e3a}
+.cover-location{display:flex;align-items:center;gap:7px;color:#79634e;font-size:14px;font-weight:650;letter-spacing:.10em;margin-bottom:22px}
+.cover-dot{width:7px;height:7px;background:#a88367;border-radius:100%}
+.cover-type{font-size:10px;color:#ae957f;font-weight:400;letter-spacing:.16em;margin-left:5px}
 .tip-kicker{display:flex;align-items:center;gap:7px;color:#967961;font-size:12px;font-weight:650;letter-spacing:.12em}
 .tip-star{font-size:15px;color:#b38a69}.tip-en{font-family:Georgia,serif;letter-spacing:.14em;font-size:10px;color:#a68a75}
 .tip-description h2{font-size:clamp(23px,3vw,34px);line-height:1.35;font-weight:600;letter-spacing:.02em;color:#6b4b35;margin:13px 0 10px;text-wrap:balance}
 .tip-description p{font-size:clamp(14px,1.35vw,17px);line-height:1.75;color:#806b58;margin:0;min-height:3.5em;overflow-wrap:anywhere}
-.tip-controls{display:flex;align-items:center;gap:12px;margin-top:22px;color:#a78b73;letter-spacing:.12em;font-variant-numeric:tabular-nums;font-size:11px}
+.tip-controls{display:flex;align-items:center;gap:12px;margin-top:18px;color:#a78b73;letter-spacing:.12em;font-variant-numeric:tabular-nums;font-size:11px}
 .tip-controls button{background:#fff9ef;border:1px solid #dfd1c0;border-radius:99px;width:34px;height:34px;display:grid;place-items:center;line-height:1;font:400 23px Georgia,serif;color:#8f6c52;cursor:pointer;touch-action:manipulation}
 .tip-controls button:focus-visible,.entry-secondary:focus-visible{outline:2px solid #ad8563;outline-offset:3px}
 .tip-controls button:hover{background:#fffdfa}
-#entryScreen .entry-secondary{display:block;margin:5px auto 0;padding:6px 12px;border:0;background:transparent;color:#806b58;font-size:12px;min-height:26px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation}
+#coverProgress{margin-top:25px;width:min(245px,100%);min-height:75px}
+.cover-status{font-size:12px;color:#806b58;letter-spacing:.05em}
+#coverProgress #liveProgress{margin:10px 0 0;width:100%}
+body[data-phase="entry"] #coverProgress{display:none}
+body[data-cover-active="true"] #entryScreen{position:static;transform:none;text-align:left;width:100%;margin:24px 0 0;min-height:75px}
+body[data-cover-active="true"] #entryScreen p{margin:0 0 9px}
+.entry-buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#entryScreen .entry-secondary{padding:6px 3px;border:0;background:transparent;color:#806b58;font-size:12px;min-height:30px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 body[data-phase="entry"] #skip{visibility:hidden}
-@media(max-width:650px) and (orientation:portrait){
- #loadingTips{padding:72px 7vw 100px}
- .tip-layout{grid-template-columns:minmax(0,1fr);gap:22px;max-width:440px;align-content:center}
- .tip-image-wrap{border-radius:14px}.tip-figure figcaption{margin-top:7px}
- .tip-detail{text-align:center}.tip-kicker,.tip-controls{justify-content:center}
- .tip-description h2{font-size:24px;margin:8px 0 7px}.tip-description p{font-size:14px;min-height:3.5em;line-height:1.65}
- .tip-controls{margin-top:15px}
+#coverVeil{position:absolute;inset:0;z-index:31;background:#f1ede6;opacity:0;transition:opacity .22s ease;pointer-events:none}
+body[data-cover-transition="true"] #coverVeil{opacity:1}
+@media(orientation:portrait){
+ html[data-opening-mode="B"] body[data-cover-active="true"] #stage{
+  --cover-left:4vw;--cover-right:4vw;--cover-top:70px;--cover-bottom:clamp(259px,34dvh,300px);
+ }
+ html[data-opening-mode="B"] body[data-cover-active="true"] #stage>canvas{border-radius:16px}
+ #loadingTips{top:calc(100% - clamp(259px,34dvh,300px) + 8px);bottom:max(13px,env(safe-area-inset-bottom));left:7vw;right:7vw;align-items:center}
+ .tip-detail{text-align:center}.cover-location,.tip-kicker,.tip-controls,.entry-buttons{justify-content:center}
+ .cover-location{margin-bottom:10px;font-size:13px}
+ .tip-description h2{font-size:24px;margin:7px 0 6px}.tip-description p{font-size:14px;min-height:3em;line-height:1.6}
+ .tip-controls{margin-top:9px}.tip-controls button{width:31px;height:31px;font-size:21px}
+ #coverProgress{margin:12px auto 0;min-height:54px}
+ body[data-cover-active="true"] #entryScreen{text-align:center;margin:12px auto 0;min-height:63px}
+ body[data-cover-active="true"] #entryScreen p{margin-bottom:6px}
+ #enterHome.pill{min-width:166px;min-height:42px;padding:9px 17px}
+}
+@media(orientation:portrait) and (max-height:700px){
+ .cover-location{margin-bottom:7px}.tip-description h2{font-size:21px;margin:5px 0}.tip-description p{font-size:13px;line-height:1.48}
+ .tip-kicker{font-size:11px}.tip-controls{margin-top:7px}.tip-controls button{width:28px;height:28px}
+ body[data-cover-active="true"] #entryScreen{margin-top:9px}#coverProgress{margin-top:10px}
 }
 @media(orientation:landscape) and (max-height:540px){
- #loadingTips{padding:82px 6vw 70px}
- .tip-layout{grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);gap:24px;width:min(850px,100%)}
- .tip-image-wrap{max-height:calc(100dvh - 176px);width:auto;aspect-ratio:8 / 5;margin:auto;border-radius:12px}
- .tip-figure figcaption{margin-top:4px;font-size:10px}
- .tip-description h2{font-size:21px;margin:6px 0}.tip-description p{font-size:12px;min-height:0;line-height:1.5}
- .tip-kicker{font-size:10px}.tip-controls{margin-top:9px;gap:8px}.tip-controls button{width:27px;height:27px;font-size:19px}
- #entryScreen .entry-secondary{margin-top:3px;padding:3px 10px;font-size:11px;min-height:21px}
+ html[data-opening-mode="B"] body[data-cover-active="true"] #stage{--cover-left:3vw;--cover-right:43vw;--cover-top:82px;--cover-bottom:14px}
+ html[data-opening-mode="B"] body[data-cover-active="true"] #stage>canvas{border-radius:13px}
+ #loadingTips{left:60%;right:3.5vw;top:82px;bottom:14px}
+ .cover-location{margin-bottom:9px;font-size:12px}.tip-kicker{font-size:10px}
+ .tip-description h2{font-size:20px;margin:5px 0}.tip-description p{font-size:12px;min-height:0;line-height:1.5}
+ .tip-controls{margin-top:8px;gap:8px}.tip-controls button{width:27px;height:27px;font-size:19px}
+ #coverProgress{margin-top:12px;min-height:49px}
+ body[data-cover-active="true"] #entryScreen{margin-top:12px;min-height:58px}
+ body[data-cover-active="true"] #entryScreen p{margin-bottom:5px}
+ #enterHome.pill{min-width:127px;min-height:37px;font-size:12px;padding:8px 10px}
+ #entryScreen .entry-secondary{font-size:11px;min-height:24px;padding:3px 0}
 }
-@media(max-width:380px) and (orientation:portrait) and (max-height:650px){
- #loadingTips{padding:62px 6vw 88px}.tip-layout{gap:12px}.tip-description h2{font-size:20px;margin:5px 0}.tip-description p{font-size:13px;line-height:1.45}.tip-controls{margin-top:8px}.tip-figure figcaption{font-size:10px;margin-top:4px}
-}
-@media(prefers-reduced-motion:reduce){#loadingTips,.tip-image-wrap img{transition:none}}
+@media(prefers-reduced-motion:reduce){#loadingTips,#coverVeil{transition:none}}
+
+/* Soft live cross-dissolve between complete, isolated room scenes. */
+#coverDissolve{z-index:3;pointer-events:none;opacity:0}
+#coverDissolve[hidden]{display:none!important}
+
+/* If the small guide script cannot load, keep the entry buttons reachable. */
+#loadingTips.entry-only .cover-location,#loadingTips.entry-only .tip-kicker,#loadingTips.entry-only .tip-description,#loadingTips.entry-only .tip-controls,#loadingTips.entry-only #coverProgress{display:none}

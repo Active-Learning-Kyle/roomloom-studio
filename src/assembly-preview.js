@@ -137,6 +137,52 @@ export function openingWidePose(rooms,aspect,offset=0){
  const shift=r*Math.tan(p.fov*Math.PI/360)*(portrait?.08:.04)
  return {...p,position:p.position.map((v,k)=>v-up[k]*shift),target:p.target.map((v,k)=>v-up[k]*shift)}
 }
+// The welcome gallery is a sequence of furnished room vignettes, not a
+// turntable. Each room has a deliberately chosen three-quarter camera.
+export const COVER_AREAS={
+ living:{bearing:-2.03,tilt:.84},
+ bed:{bearing:-.70,tilt:.76},
+ closet:{bearing:.55,tilt:.72},
+ kitchen:{bearing:Math.PI+.22,tilt:.68},
+ bath:{bearing:-.72,tilt:.65},
+ hall:{bearing:-1.15,tilt:.70}
+}
+export const COVER_MOVE_MS=1700
+export function coverRoomBounds(rooms,id){
+ const r=rooms.find(r=>r.id===id)||rooms.find(r=>r.id==='living')||rooms[0],p=.075
+ return [r.bounds[0]-p,r.bounds[1]-p,r.bounds[2]+p,r.bounds[3]+p]
+}
+export function coverRoomPose(rooms,aspect,roomId,progress=0){
+ const area=COVER_AREAS[roomId]||COVER_AREAS.living
+ const list=rooms.filter(r=>r.id===roomId)
+ const p=quintic(progress),fov=aspect<.9?58:50
+ return widen(orbitFit(list.length?list:rooms,aspect,area.bearing+.055*p,area.tilt+.015*p,fov,false),1.025-.025*p)
+}
+export function createCoverMotion(rooms,{pose:seed=null,room:seedRoom=null,reduced=false,isolated=false}={}){
+ let current=seed,lastRoom=seedRoom,from=seed,changedAt=null,lastAspect=null
+ return {
+  update(room,now,aspect){
+   if(!COVER_AREAS[room])room='living'
+   if(lastAspect!==null&&Math.abs(lastAspect-aspect)>.025){
+    current=coverRoomPose(rooms,aspect,room);from=current;changedAt=now;lastRoom=room
+   }
+   lastAspect=aspect
+   if(changedAt===null||room!==lastRoom){
+    // Different isolated room shots are dissolved, not flown through walls.
+    from=isolated&&room!==lastRoom?null:current;changedAt=now;lastRoom=room
+   }
+   const elapsed=Math.max(0,now-changedAt),target=coverRoomPose(rooms,aspect,room,reduced?0:clamp((elapsed-COVER_MOVE_MS)/8500))
+   current=reduced||!from?target:orbitBlend(from,target,quintic(elapsed/COVER_MOVE_MS))
+   return current
+  },
+  state(){return {pose:current,room:lastRoom}}
+ }
+}
+export function coverOpeningOffset(pose,aspect){
+ if(!pose)return 0
+ const d=pose.position.map((v,i)=>v-pose.target[i])
+ return Math.atan2(d[0],d[2])-initialBearing(aspect)
+}
 function establishingPose(poses){
  const {rooms,aspect,openingOffset}=poses.cinematic
  return openingWidePose(rooms,aspect,openingOffset)

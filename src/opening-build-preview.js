@@ -1,5 +1,7 @@
 // Isolated comparison: no plan storage, save, tutorial, or service worker.
 import {view} from './view.js'
+import {clearCoverDissolve} from './cover-dissolve.js'
+import {coverOpeningOffset} from './assembly-preview.js'
 import {sample,upgradeLights} from './layout.js'
 import {upgradeGeometry} from './sample-update.js'
 const $=id=>document.getElementById(id),body=document.body
@@ -20,7 +22,7 @@ const label=variant==='A'?'A · 逐件搭建':'B · 3D 開場'
 $('edition').textContent=label;$('variantBadge').textContent=variant==='B'?'Cozy Room':label;$('endVariant').textContent=variant==='B'?'Cozy Room':label
 $('otherStyle').href='?mode='+(variant==='A'?'B':'A');$('otherStyle').textContent='比較方案 '+(variant==='A'?'B':'A')+' →'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let renderer,doc,base,controller,working=false,welcomeTimer
+let renderer,doc,base,controller,coverHandle,working=false,welcomeTimer
 const resources=new Map(),boot=variant==='B'?window.cozyOpeningBoot:null
 let earlySkip=boot?.takeSkip()||false
 const phase=value=>body.dataset.phase=value
@@ -51,15 +53,29 @@ function drawPlan(rooms){
   title.textContent=names[r.id]||r.name;item.append(title);g.append(item)
  }
 }
+function resetCover(){
+ const pose=coverHandle?.pose();delete body.dataset.coverActive;delete body.dataset.coverNative;delete body.dataset.coverPreparing;clearCoverDissolve()
+ coverHandle?.stop();coverHandle=null;return pose
+}
+function clearVeil(){delete body.dataset.coverTransition}
+async function exitCover(){
+ if(!coverHandle){resetCover();return 0}
+ body.dataset.coverTransition='true'
+ if(!reduced.matches)await new Promise(resolve=>setTimeout(resolve,230))
+ const pose=resetCover()
+ return coverOpeningOffset(pose,Math.max(.25,innerWidth/Math.max(1,innerHeight)))
+}
 async function complete(){
+ resetCover()
  await renderer.prepareInterior()
  await renderer.setMode('inside');renderer.fit('living')
- $('entryScreen').hidden=true;boot?.stop();phase('done');$('skip').hidden=true;$('after').hidden=false;body.classList.add('show-welcome')
+ $('entryScreen').hidden=true;boot?.stop();phase('done');clearVeil();$('skip').hidden=true;$('after').hidden=false;body.classList.add('show-welcome')
  clearTimeout(welcomeTimer);welcomeTimer=setTimeout(()=>body.classList.remove('show-welcome'),2100)
  working=false
 }
 function waitForEntry(signal){
  const panel=$('entryScreen'),button=$('enterHome')
+ if(!window.cozyOpeningTips?.active()){const wrap=$('loadingTips');wrap.hidden=false;wrap.dataset.active='true';wrap.classList.add('entry-only')}
  return new Promise(resolve=>{
   const finish=()=>{button.removeEventListener('click',finish);signal.removeEventListener('abort',finish);panel.hidden=true;phase('starting');resolve()}
   if(signal.aborted){finish();return}
@@ -95,24 +111,32 @@ async function play(){
    status('正在準備室內光影',.72)
    renderer.sync(doc,base.items)
   }else{drawPlan(doc.rooms);status('載入完成',1)}
+  let openingOffset=0
   if(variant==='B'&&firstVisit){
-   // Prepare the whole house behind the rotating title screen so tapping
-   // Enter does not initiate another download or interrupt the film later.
+   // Readiness replaces the progress indicator with buttons, while the
+   // current tip and room remain on exactly the same title page.
    await renderer.prepareAssemblyEntry()
    boot?.ready()
+   if(!signal.aborted&&body.dataset.coverActive==='true'){
+    body.dataset.coverPreparing='true'
+    const initial=boot?.coverState?.()||{}
+    coverHandle=await renderer.startAssemblyCover({initialPose:initial.pose,initialRoom:initial.room,getRoom:()=>window.cozyOpeningTips?.room()||'living',reduced:reduced.matches})
+    body.dataset.coverNative='true';delete body.dataset.coverPreparing;boot?.stop(true)
+   }
    if(!signal.aborted)await waitForEntry(signal)
+   if(coverHandle)openingOffset=await exitCover()
   }else boot?.ready()
   if(signal.aborted||reduced.matches){await complete();status('載入完成',1);return}
-  const openingOffset=boot?await boot.handoff():0
+  if(variant==='B'&&firstVisit&&!body.dataset.coverTransition&&boot)openingOffset=await boot.handoff()
   if(signal.aborted){await complete();return}
   body.dataset.openingOffset=String(openingOffset)
   await renderer.playAssemblyPreview(variant,{
-   signal,openingOffset,onReady(){phase('building');boot?.stop(true)},
+   signal,openingOffset,onReady(){phase('building');clearVeil();boot?.stop(true)},
    onProgress(info){body.dataset.buildPhase=info.phase;body.dataset.visibleItems=String(info.visible);body.dataset.totalItems=String(info.total);if(info.shot){body.dataset.shot=String(info.shot.index);body.dataset.shotMotion=info.shot.motion}else{delete body.dataset.shot;delete body.dataset.shotMotion}if(info.phase==='approach'||info.phase==='descent'){status('載入完成',1);phase('flight')}}
   })
   await complete()
  }catch(e){
-  console.error(e);$('entryScreen').hidden=true;boot?.stop();working=false;body.dataset.error='true';phase('loading');$('skip').hidden=true;$('retry').hidden=false;$('headline').textContent='載入未完成';$('subline').hidden=false;$('subline').textContent='請重新試試。';status('需要支援 WebGL 2 的瀏覽器')
+  console.error(e);resetCover();clearVeil();$('entryScreen').hidden=true;boot?.stop();working=false;body.dataset.error='true';phase('loading');$('skip').hidden=true;$('retry').hidden=false;$('headline').textContent='載入未完成';$('subline').hidden=false;$('subline').textContent='請重新試試。';status('需要支援 WebGL 2 的瀏覽器')
  }
 }
 play()
