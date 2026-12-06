@@ -14,15 +14,15 @@ html=change(html,'<html lang="zh-Hans">','<html lang="zh-Hant" data-opening-mode
 html=change(html,'<body class="booting">','<body class="cozyWelcome" data-phase="loading">')
 html=change(html,'<section id="stage">','<section id="stage">'+welcome)
 html=html.replace(/<link rel="manifest"[^>]*>/g,'').replace(/<link rel="apple-touch-icon"[^>]*>/g,'').replace(/<title>[^<]*<\/title>/,'<title>窩居 · Cozy Room — 互動預覽</title>').replaceAll('style.css?v=cozy18','../style.css?v=cozy18').replaceAll('icon.svg?v=cozy18','brand-a2.png').replace('type="image/svg+xml"','type="image/png"').replace('name="theme-color" content="#203a32"','name="theme-color" content="#eee9e2"').replace('<span class="brand"><img src="brand-a2.png" alt="">Roomloom</span>','<span class="brand"><img src="brand-a2.png" alt="">窩居</span>')
-html=change(html,'</head>','<link rel="stylesheet" href="welcome.css?v=18.3"></head>')
-html=change(html,'<script src="studio.js?v=cozy18" defer></script>','<script src="tips.js?v=18.3" defer></script><script src="boot.js?v=18.3" defer></script><script src="editor.js?v=18.3" defer></script>')
+html=change(html,'</head>','<link rel="stylesheet" href="welcome.css?v=18.4"></head>')
+html=change(html,'<script src="studio.js?v=cozy18" defer></script>','<script src="tips.js?v=18.4" defer></script><script src="boot.js?v=18.4" defer></script><script src="editor.js?v=18.4" defer></script>')
 await writeFile(output+'/index.html',html)
 await copyFile('src/cozy-preview.css',output+'/welcome.css')
 await copyFile('src/preview-brand-a2.png',output+'/brand-a2.png')
 await mkdir(output+'/tips',{recursive:true})
 for(const name of await readdir('src/cozy-tip-assets'))await copyFile('src/cozy-tip-assets/'+name,output+'/tips/'+name)
 function previewApp(s){
- s="import {previewStorage as localStorage,returningUser} from './cozy-storage.js'\nimport {runCozyWelcome} from './cozy-welcome.js'\n"+s
+ s="import {previewStorage as localStorage,returningUser} from './cozy-storage.js'\nimport {runCozyWelcome,playCozyArrival} from './cozy-welcome.js'\n"+s
  s=change(s,"TUTORIAL_KEY,PRACTICE_ID } from './tutorial.js'","TUTORIAL_KEY,PRACTICE_ID,SECOND_ID } from './cozy-tutorial.js'")
  s=change(s,"from './photo-dialog.js'","from './cozy-photo-dialog.js'")
  s=change(s,"photoDialog({ roomId, rooms: doc.rooms, add, preview: scene.photoPreview, dialog: D,","photoDialog({ roomId, rooms: doc.rooms, add, preview: scene.photoPreview, dialog: D, lesson:!!lessonSnapshot&&tutorial?.current()==='photo',lessonPhase:()=>tutorial?.photoPhase(),onLesson:event=>tutorial?.event('photo',event),")
@@ -131,9 +131,7 @@ function guideTarget(step,photoPhase){
   chooseRoom('living');setMode('inside')
   localizeChrome();updateTimeButton(night)
   document.body.dataset.editorReady='true'
-  document.body.dataset.arrival='true'
-  await new Promise(r=>setTimeout(r,1250))
-  delete document.body.dataset.arrival
+  await playCozyArrival()
   let tutorialState=''
   try{tutorialState=localStorage.getItem(TUTORIAL_KEY)||''}catch{}
   const force=choice==='tutorial'||new URLSearchParams(location.search).get('tutorial')==='1'
@@ -147,7 +145,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   let s=await readFile(args.path,'utf8')
   if(args.path.endsWith('/app.js'))s=previewApp(s)
   else if(args.path.endsWith('/view.js')){
-   s="import { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,ROOM_PUSH_SECONDS,ROOM_PULL_SECONDS,roomRevealSeconds,wideTurnSeconds,ease,entranceLead,entranceTime} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
+   s="import { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ease,entranceLead,entranceTime} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
    s=change(s,'  let pendingFrame = false','  let previewOwnsFrame=false\n  let pendingFrame = false')
    s=change(s,'    if (pendingFrame) return','    if (pendingFrame||previewOwnsFrame) return')
    s=change(s,'      pendingFrame = false','      pendingFrame = false\n      if(previewOwnsFrame)return')

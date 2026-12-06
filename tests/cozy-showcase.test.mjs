@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
-import {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWideTurnPose,showcaseWholePose,poseAngles,mixOrbitPose,furniturePop,roomRevealSeconds,wideTurnSeconds,entranceLead,entranceTime,SHOWCASE_ROOMS,SHOWCASE_SHOTS} from '../src/cozy-showcase.js'
+import {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWideTurnPose,showcaseWholePose,poseAngles,mixOrbitPose,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ARRIVAL_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS,roomRevealSeconds,wideTurnSeconds,entranceLead,entranceTime,SHOWCASE_ROOMS,SHOWCASE_SHOTS} from '../src/cozy-showcase.js'
 import {ASSEMBLY_TIMING,entranceProgress,COVER_AREAS,openingWidePose} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
@@ -43,7 +43,7 @@ test('before every new room the camera pulls out to the full home, turns while w
    let previous=openingWidePose(doc.rooms,aspect)
    for(const id of order){
     const wide=showcaseRoomWide(doc.rooms,aspect,id),start=showcaseRoomPose(doc.rooms,aspect,id,0),end=showcaseRoomPose(doc.rooms,aspect,id,1)
-    assert.ok(wideTurnSeconds(previous,wide)>.65&&wideTurnSeconds(previous,wide)<1.65)
+    assert.ok(wideTurnSeconds(previous,wide)>.12&&wideTurnSeconds(previous,wide)<.31)
     for(const [p,q] of [[0,previous],[1,wide]]){const k=showcaseWideTurnPose(doc.rooms,aspect,previous,wide,p);assert.ok(dist(k.position,q.position)<1e-7&&dist(k.target,q.target)<1e-7)}
     for(let n=0;n<=64;n++){
      const p=n/64,turn=showcaseWideTurnPose(doc.rooms,aspect,previous,wide,p)
@@ -61,16 +61,62 @@ test('before every new room the camera pulls out to the full home, turns while w
   }
  }
 })
-test('furniture growth is smooth, monotonic and settles before each hold completes',()=>{
- for(const count of [1,2,10,30]){
-  assert.ok(roomRevealSeconds(count)>=2.65&&roomRevealSeconds(count)<=5.35)
+test('near-full size furniture springs pop promptly, overshoot subtly and settle at the exact original transform',()=>{
+ for(const count of [1,2,10,30,200]){
+  assert.ok(roomRevealSeconds(count)>=.55&&roomRevealSeconds(count)<=.73)
   for(let k=0;k<count;k++){
    assert.equal(furniturePop(0,k,count),0);assert.equal(furniturePop(1,k,count),1)
    assert.ok(furniturePop(.95,k,count)>=.999)
-   let last=0
-   for(let n=0;n<=100;n++){const q=furniturePop(n/100,k,count);assert.ok(q>=last-1e-12&&q<=1);last=q}
+   let peak=1
+   for(let n=0;n<=1000;n++){
+    const q=furniturePop(n/1000,k,count),scale=furnitureScale(q),lift=furnitureLift(q)
+    if(q>0){assert.ok(scale>=.78&&scale<=1.05);peak=Math.max(peak,scale)}
+    assert.ok(lift>=0&&lift<=.125)
+   }
+   assert.ok(peak>1.015&&peak<1.045,'small elastic overshoot')
+   assert.equal(furnitureScale(1),1);assert.equal(furnitureLift(1),0)
   }
  }
+})
+test('every six-room timeline stays below nine seconds across orderings, viewports and furnishings; skipped frames settle exactly',()=>{
+ for(const aspect of [.48,.9,1.5,2.2])for(const first of SHOWCASE_ROOMS){
+  const order=showcaseOrder(doc.rooms,first),counts=Object.fromEntries(order.map(id=>[id,doc.items.filter(i=>i.room===id).length]))
+  for(const furnished of [counts,Object.fromEntries(order.map(id=>[id,200]))]){
+   const t=buildShowcaseTimeline(doc.rooms,aspect,order,furnished,openingWidePose(doc.rooms,aspect))
+   assert.ok(t.duration<9.2&&t.duration>5,JSON.stringify({aspect,first,duration:t.duration}))
+   assert.equal(t.segments.length,24);assert.equal(Object.keys(t.holds).length,6)
+   for(const id of order)assert.deepEqual(t.segments.filter(s=>s.id===id).map(s=>s.motion),['turn','push','hold','pull'])
+   let prev=null
+   for(const s of t.segments){
+    if(prev)assert.ok(Math.abs(s.start-prev.end)<1e-10&&dist(s.from.position,prev.to.position)<1e-8)
+    const f=showcaseTimelineFrame(t,doc.rooms,aspect,(s.start+s.end)/2)
+    assert.equal(f.id,s.id);assert.equal(f.motion,s.motion);assert.ok(f.pose.position.every(Number.isFinite))
+    prev=s
+   }
+   const seen=new Set();let completeAt=null
+   for(let wall=0;wall<12;wall+=.68){
+    const sample=showcasePlaybackTime(t,order,seen,wall),f=showcaseTimelineFrame(t,doc.rooms,aspect,sample)
+    if(f.done){completeAt=wall;break}
+    if(f.motion==='hold')seen.add(f.id)
+   }
+   assert.equal(seen.size,6,'frame drops must not skip an entire room shot')
+   assert.ok(completeAt!==null&&completeAt<10)
+   const last=showcaseTimelineFrame(t,doc.rooms,aspect,t.duration+1)
+   assert.equal(last.done,true);assert.deepEqual(last.pose,t.whole)
+  }
+ }
+})
+test('the original arrival message remains for about three seconds and fades for about one, before tutorial begins',()=>{
+ const css=readFileSync(new URL('../src/cozy-preview.css',import.meta.url),'utf8')
+ const build=readFileSync(new URL('../tools/build-cozy-preview.mjs',import.meta.url),'utf8')
+ assert.equal(ARRIVAL_MS,4250)
+ assert.equal(ARRIVAL_HOLD_MS,3000);assert.equal(ARRIVAL_FADE_MS,1000)
+ assert.match(css,/animation:cozyArriveOut 1s ease both/)
+ const welcome=readFileSync(new URL('../src/cozy-welcome.js',import.meta.url),'utf8')
+ assert.match(welcome,/toast\.addEventListener\('animationend',ended\)/)
+ assert.ok(welcome.indexOf('await sleep(ARRIVAL_HOLD_MS)')<welcome.indexOf("await animate('fade','cozyArriveOut',ARRIVAL_FADE_MS)"))
+ assert.ok(welcome.indexOf("await animate('fade','cozyArriveOut',ARRIVAL_FADE_MS)")<welcome.indexOf('delete body.dataset.arrival'))
+ assert.ok(build.indexOf('await playCozyArrival()')<build.indexOf('if(shouldStartTutorial({force}))startLesson()'))
 })
 test('entering starts after the showcase and opens the iron gate before the wooden door',()=>{
  const cfg=ASSEMBLY_TIMING.B
@@ -94,7 +140,7 @@ test('the preview never clips neighbouring rooms, clears finished furniture, or 
  assert.equal((adapter.match(/restoreItems\(\)/g)||[]).length,3,'only definition, last full-house activation and cleanup')
  assert.match(adapter,/for\(const s of revealStates\)\{s\.o\.visible=false/)
  assert.match(adapter,/for\(const s of ordered\[id\]\)\{s\.o\.position\.copy/)
- assert.match(adapter,/kind='pull'/);assert.match(adapter,/kind='turn'/);assert.match(adapter,/kind='push'/)
+ assert.match(adapter,/buildShowcaseTimeline/);assert.match(adapter,/showcaseTimelineFrame/);assert.match(adapter,/performance\.now\(\)-startedAt/)
  const build=readFileSync(new URL('../tools/build-cozy-preview.mjs',import.meta.url),'utf8')
  assert.match(build,/gl\.uniform1f\(u\.clipEnabled,0\);body\.dataset\.bootScene='continuous'/)
 })

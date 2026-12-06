@@ -13,7 +13,7 @@ export const adapter=`
     eye.up.set(0,1,0)
     const body=document.body,savedGround=ground.material.color.clone(),savedBackground=scene.background,ratio=renderer.getPixelRatio()
     scene.background=new T.Color('#eee9e2');ground.material.color.set('#eee5d5')
-    renderer.setPixelRatio(Math.min(ratio,1.0))
+    renderer.setPixelRatio(Math.min(ratio,.82))
     const states=doc.items.filter(i=>nodes.get(i.id)?.visible).map(i=>{const o=nodes.get(i.id);return {i,o,position:o.position.clone(),scale:o.scale.clone(),visible:o.visible}})
     const sequence=showcaseOrder(doc.rooms,initialRoom),completed=[]
     const ordered=Object.fromEntries(sequence.map(id=>[id,furnitureOrder(doc,states.filter(s=>s.i.room===id&&!isRoomDoor(s.i)&&!s.i.curtain).map(s=>s.i),id).map(i=>states.find(s=>s.i.id===i.id))]))
@@ -21,43 +21,44 @@ export const adapter=`
     // Hide unrevealed furniture once; never isolate, reset or clip a room.
     const revealStates=Object.values(ordered).flat()
     for(const s of revealStates){s.o.visible=false;s.lastPop=-1}
-    let stopped=false,raf=0,last=null,lastRender=-Infinity,roomIndex=0,elapsed=0,kind='turn',fromFull,currentPose,turnTime=0
-    let labelledRoom=sequence[0]
+    let stopped=false,raf=0,lastRender=-Infinity,kind='sequence',currentPose,timeline,startedAt=null
+    let labelledRoom=sequence[0],lastMotion='',scaleMin=1,scaleMax=1
+    const counts=Object.fromEntries(sequence.map(id=>[id,ordered[id].length]))
+    const settled=new Set(),seenHolds=new Set()
     body.dataset.showcaseState='transition';body.dataset.showcaseMotion='turn';body.dataset.showcaseRoom=labelledRoom
     window.cozyOpeningTips?.setSceneRoom(labelledRoom)
     renderer.shadowMap.needsUpdate=true
-    let lastW=0,lastH=0,shadowAt=-Infinity,resolveReady,wholeDrawn=false
+    let lastW=0,lastH=0,resolveReady,wholeDrawn=false,readyPublished=false,frameCount=0,lowQuality=false
     const ready=new Promise(resolve=>{resolveReady=resolve})
     function restoreItems(){
       for(const s of states){s.o.position.copy(s.position);s.o.scale.copy(s.scale);s.o.visible=s.visible}
     }
-    function setRoom(id){
-      // Previously completed rooms, doors and windows remain visible.
-      labelledRoom=id
-      body.dataset.showcaseState='room';body.dataset.showcaseMotion='hold';body.dataset.showcaseRoom=id;body.dataset.showcaseProgress='0'
-      body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[id].length)
-      window.cozyOpeningTips?.setSceneRoom(id)
-      renderer.shadowMap.needsUpdate=true
+    function settleRoom(id){
+      if(settled.has(id))return
+      for(const s of ordered[id]){s.o.position.copy(s.position);s.o.scale.copy(s.scale);s.o.visible=s.visible}
+      settled.add(id);completed.push(id);body.dataset.showcaseCompleted=completed.join(',')
+      // A brief spring shot needs no new shadow pass for every individual
+      // room. Refresh on alternating rooms and on the final whole scene.
+      if(completed.length%2===0||completed.length===sequence.length)renderer.shadowMap.needsUpdate=true
     }
     function setPose(pose,w,h){
       eye.aspect=w/h;eye.fov=pose.fov;eye.updateProjectionMatrix()
       eye.position.set(...pose.position);lookAt(...pose.target)
       currentPose=pose
     }
-    function roomFrame(p,w,h){
-      const id=sequence[roomIndex],pose=showcaseRoomPose(doc.rooms,Math.max(.25,w/h),id,reduced?0:p)
-      setPose(pose,w,h);let count=0,changed=false
+    function roomFrame(id,p){
+      let count=0
       for(const [k,s] of ordered[id].entries()){
         const q=furniturePop(p,k,ordered[id].length)
         if(q>=.999)count++
         if(q===s.lastPop)continue
-        s.lastPop=q;changed=true;s.o.visible=q>0
-        s.o.scale.copy(s.scale).multiplyScalar(.32+.68*q)
-        s.o.position.copy(s.position);s.o.position.y+=.16*(1-q)
+        s.lastPop=q;s.o.visible=q>0
+        const scale=furnitureScale(q)
+        if(q>0){scaleMin=Math.min(scaleMin,scale);scaleMax=Math.max(scaleMax,scale)}
+        s.o.scale.copy(s.scale).multiplyScalar(scale)
+        s.o.position.copy(s.position);s.o.position.y+=furnitureLift(q)
       }
-      body.dataset.showcaseProgress=String(Math.round(p*100))
       body.dataset.showcaseRevealed=String(count)
-      if(changed&&performance.now()-shadowAt>180){renderer.shadowMap.needsUpdate=true;shadowAt=performance.now()}
     }
     function auditScene(){
       // Derived from actual live mesh visibility and clipping state, not a
@@ -67,9 +68,12 @@ export const adapter=`
       body.dataset.showcaseVisible=JSON.stringify(Object.fromEntries(sequence.map(id=>[id,ordered[id].filter(s=>s.o.visible).length])))
       body.dataset.showcaseCamera=JSON.stringify(currentPose)
       body.dataset.showcaseArchitecture=String(!!cutShell?.visible&&!!cutWalls?.visible)
+      body.dataset.showcaseSpringMin=String(scaleMin);body.dataset.showcaseSpringMax=String(scaleMax)
+      body.dataset.showcaseSeenRooms=[...seenHolds].join(',')
     }
     function activateWhole(w,h){
       restoreItems();renderer.clippingPlanes=[];cv.style.opacity=''
+      renderer.setPixelRatio(Math.min(ratio,1.0));renderer.setSize(w,h,false)
       body.dataset.showcaseState='whole';body.dataset.showcaseMotion='whole';body.dataset.showcaseRoom='whole'
       body.dataset.coverInteractive='true';window.cozyOpeningTips?.setSceneRoom('whole')
       controls();control.enabled=true;control.enableRotate=true;control.enableZoom=true;control.enablePan=false
@@ -81,7 +85,7 @@ export const adapter=`
       const distance=eye.position.distanceTo(control.target)
       control.minDistance=distance*.56;control.maxDistance=distance*2.4
       control.update();renderer.shadowMap.needsUpdate=true
-      kind='whole';resolveReady()
+      kind='whole'
     }
     function readPose(){
       if(kind==='whole')return {position:eye.position.toArray(),target:control.target.toArray(),fov:eye.fov}
@@ -90,47 +94,36 @@ export const adapter=`
     function draw(now){
       if(stopped)return
       const w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight),resized=w!==lastW||h!==lastH
-      if(now-lastRender>=32||resized){
-        const dt=last===null?0:Math.min(.48,Math.max(0,(now-last)/1000));last=now;lastRender=now
+      if(now-lastRender>=24||resized){
+        const gap=now-lastRender;lastRender=now
+        if(kind==='sequence'&&!lowQuality&&frameCount>2&&gap>300){
+          lowQuality=true;renderer.setPixelRatio(Math.min(ratio,.54));renderer.setSize(w,h,false)
+        }
         const actual=renderer.getSize(new T.Vector2())
         if(renderSize||actual.x!==w||actual.y!==h){renderer.setSize(w,h,false);renderSize=null}
         lastW=w;lastH=h
-        const aspect=Math.max(.25,w/h),id=sequence[roomIndex]
-        if(kind==='turn'){
-          const to=showcaseRoomWide(doc.rooms,aspect,id)
-          if(!fromFull){fromFull=initialPose||showcaseWholePose(doc.rooms,aspect,-Math.PI/2+.10);turnTime=wideTurnSeconds(fromFull,to)}
-          if(!turnTime)turnTime=wideTurnSeconds(fromFull,to)
-          elapsed+=dt;const p=Math.min(1,elapsed/turnTime)
-          setPose(reduced?to:showcaseWideTurnPose(doc.rooms,aspect,fromFull,to,p),w,h)
-          body.dataset.showcaseProgress=String(Math.round(p*100))
-          if(p>=1){
-            fromFull=currentPose;elapsed=0;kind='push'
-            body.dataset.showcaseMotion='push';body.dataset.showcaseProgress='0'
-          }
-        }else if(kind==='push'){
-          elapsed+=dt;const p=Math.min(1,elapsed/ROOM_PUSH_SECONDS)
-          const to=showcaseRoomPose(doc.rooms,aspect,id,0)
-          setPose(reduced?to:mixOrbitPose(fromFull,to,p),w,h)
-          body.dataset.showcaseProgress=String(Math.round(p*100))
-          if(p>=1){setRoom(id);elapsed=0;kind='room'}
-        }else if(kind==='room'){
-          elapsed+=dt;const p=Math.min(1,elapsed/roomRevealSeconds(ordered[id].length));roomFrame(p,w,h)
-          if(p>=1){
-            for(const s of ordered[id]){s.o.position.copy(s.position);s.o.scale.copy(s.scale);s.o.visible=s.visible}
-            completed.push(id);body.dataset.showcaseCompleted=completed.join(',')
-            elapsed=0;fromFull=currentPose;renderer.shadowMap.needsUpdate=true
-            kind='pull';body.dataset.showcaseState='transition';body.dataset.showcaseMotion='pull';body.dataset.showcaseProgress='0'
-          }
-        }else if(kind==='pull'){
-          elapsed+=dt;const p=Math.min(1,elapsed/ROOM_PULL_SECONDS),to=showcaseRoomWide(doc.rooms,aspect,id)
-          setPose(reduced?to:mixOrbitPose(fromFull,to,p),w,h)
-          body.dataset.showcaseProgress=String(Math.round(p*100))
-          if(p>=1){
-            if(roomIndex+1<sequence.length){
-              roomIndex++;elapsed=0;turnTime=0;fromFull=currentPose;kind='turn'
-              body.dataset.showcaseState='transition';body.dataset.showcaseMotion='turn';body.dataset.showcaseProgress='0'
-              body.dataset.showcaseRoom=sequence[roomIndex];window.cozyOpeningTips?.setSceneRoom(sequence[roomIndex])
-            }else activateWhole(w,h)
+        const aspect=Math.max(.25,w/h)
+        if(kind==='sequence'){
+          if(!timeline||resized){timeline=buildShowcaseTimeline(doc.rooms,aspect,sequence,counts,initialPose);body.dataset.showcaseDurationMs=String(Math.round(timeline.duration*1000))}
+          // A real wall-clock timeline: dropped frames do not extend the
+          // entire loading ceremony. Any crossed room is settled exactly.
+          const elapsed=startedAt===null?0:Math.max(0,(performance.now()-startedAt)/1000)
+          const frameTime=showcasePlaybackTime(timeline,sequence,seenHolds,elapsed)
+          for(const id of sequence)if(frameTime>=timeline.holds[id].end)settleRoom(id)
+          const f=showcaseTimelineFrame(timeline,doc.rooms,aspect,frameTime,reduced)
+          if(f.done){
+            setPose(f.pose,w,h);activateWhole(w,h)
+          }else{
+            const id=f.id
+            if(labelledRoom!==id){labelledRoom=id;window.cozyOpeningTips?.setSceneRoom(id)}
+            if(lastMotion!==f.motion||body.dataset.showcaseRoom!==id){
+              lastMotion=f.motion;body.dataset.showcaseMotion=f.motion;body.dataset.showcaseRoom=id
+              body.dataset.showcaseState=f.motion==='hold'?'room':'transition'
+              body.dataset.showcaseTotal=String(counts[id]);body.dataset.showcaseRevealed=String(settled.has(id)?counts[id]:0)
+            }
+            body.dataset.showcaseProgress=String(Math.round(f.p*100))
+            setPose(f.pose,w,h)
+            if(f.motion==='hold'){roomFrame(id,f.p);seenHolds.add(id)}
           }
         }else{
           eye.aspect=w/h;eye.updateProjectionMatrix();control.update()
@@ -139,12 +132,16 @@ export const adapter=`
           if(wholeDrawn&&!resized&&camera===body.dataset.showcaseCamera){raf=requestAnimationFrame(draw);return}
           body.dataset.showcaseCamera=camera;wholeDrawn=true
         }
-        auditScene();renderer.render(scene,eye)
+        auditScene();renderer.render(scene,eye);frameCount++
+        if(startedAt===null){startedAt=performance.now();body.dataset.showcaseStartedAt=String(startedAt)}
+        if(kind==='whole'&&!readyPublished){
+          readyPublished=true;body.dataset.showcaseElapsedMs=String(Math.round(performance.now()-startedAt));resolveReady()
+        }
       }
       raf=requestAnimationFrame(draw)
     }
-    body.dataset.showcaseCompleted='';body.dataset.showcaseProgress='0';body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[sequence[0]].length);draw(performance.now())
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    body.dataset.showcaseCompleted='';body.dataset.showcaseProgress='0';body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[sequence[0]].length)
+    draw(performance.now())
     function restoreCover(){
       restoreItems();renderer.clippingPlanes=[];cv.style.opacity='';ground.material.color.copy(savedGround);scene.background=savedBackground;clearCoverDissolve()
       renderer.setPixelRatio(ratio);delete body.dataset.coverInteractive

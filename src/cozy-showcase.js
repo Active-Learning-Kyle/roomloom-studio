@@ -11,13 +11,20 @@ export const SHOWCASE_SHOTS={
  bed:{bearing:-1.23,tilt:.77},closet:{bearing:1.55,tilt:.74},living:{bearing:-1.65,tilt:.74},
  hall:{bearing:-2.37,tilt:.72},bath:{bearing:-1.30,tilt:.67},kitchen:{bearing:-1.85,tilt:.69}
 }
-export const ROOM_PUSH_SECONDS=1.06
-export const ROOM_PULL_SECONDS=1.08
-export function roomRevealSeconds(count){return Math.max(2.65,Math.min(5.35,2.40+.135*count))}
+// Six spaces share a short real-time budget instead of accumulating
+// frame-by-frame delays on a slower renderer.
+export const ROOM_PUSH_SECONDS=.21
+export const ROOM_PULL_SECONDS=.21
+export const ARRIVAL_APPEAR_MS=250
+export const ARRIVAL_HOLD_MS=3000
+export const ARRIVAL_FADE_MS=1000
+export const ARRIVAL_MS=ARRIVAL_APPEAR_MS+ARRIVAL_HOLD_MS+ARRIVAL_FADE_MS
+export function roomRevealSeconds(count){return .55+.008*Math.min(22,Math.max(0,count))}
+
 export function wideTurnSeconds(from,to){
  const a=poseAngles(from),b=poseAngles(to)
  const delta=Math.abs(Math.atan2(Math.sin(b.azimuth-a.azimuth),Math.cos(b.azimuth-a.azimuth)))
- return .66+delta*.31
+ return .13+delta*.055
 }
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
 export const ease=x=>{const p=clamp(x);return p*p*(3-2*p)}
@@ -94,10 +101,52 @@ export function furnitureOrder(doc,items,room){
  const depth=i=>{let n=0,p=i;while(p.parent&&n<8){p=doc.items.find(q=>q.id===p.parent)||{};n++}return n}
  return [...items].sort((a,b)=>room==='kitchen'?kitchenRevealRank(doc,a)-kitchenRevealRank(doc,b):((a.type==='rug'?-10:depth(a)*5+a.y*.15)-(b.type==='rug'?-10:depth(b)*5+b.y*.15)))
 }
+// Stagger pairs and overlap their spring motions. A piece appears at
+// near-full scale, overshoots slightly and settles, rather than growing
+// slowly from a miniature. The actual mesh transforms remain temporary.
 export function furniturePop(progress,index,count){
- const at=.055+.68*(count<=1?0:index/(count-1)),p=clamp((progress-at)/.205)
- // Smooth growth and landing, without a jarring oversized bounce.
- return ease(p)
+ const groups=Math.ceil(count/2),group=Math.floor(index/2)
+ const at=.035+.46*(groups<=1?0:group/(groups-1)),t=clamp((progress-at)/.44)
+ if(t===0)return 0
+ if(t===1)return 1
+ const x=t-1,c=2.0
+ return 1+(c+1)*x*x*x+c*x*x
+}
+export const furnitureScale=q=>.78+.22*q
+export function furnitureLift(q){return .125*(1-Math.min(1,Math.max(0,q)))}
+export function buildShowcaseTimeline(rooms,aspect,sequence,counts,initialPose){
+ let previous=initialPose||showcaseWholePose(rooms,aspect,-Math.PI/2+.10),cursor=0
+ const segments=[],holds={}
+ const append=(id,motion,from,to,duration)=>{
+  const s={id,motion,from,to,start:cursor,end:cursor+duration,duration}
+  segments.push(s);cursor=s.end;return s
+ }
+ for(const id of sequence){
+  const wide=showcaseRoomWide(rooms,aspect,id),close=showcaseRoomPose(rooms,aspect,id,0),end=showcaseRoomPose(rooms,aspect,id,1)
+  append(id,'turn',previous,wide,wideTurnSeconds(previous,wide))
+  append(id,'push',wide,close,ROOM_PUSH_SECONDS)
+  holds[id]=append(id,'hold',close,end,roomRevealSeconds(counts[id]||0))
+  append(id,'pull',end,wide,ROOM_PULL_SECONDS)
+  previous=wide
+ }
+ return {segments,holds,duration:cursor,whole:previous}
+}
+// Do not let a slow device silently skip a room's actual reveal shot.
+// A missed hold gets one visible spring frame, then the next frame
+// catches up to the wall-clock rather than restarting the room timer.
+export function showcasePlaybackTime(timeline,sequence,seen,elapsed){
+ const missed=sequence.find(id=>!seen.has(id)&&elapsed>=timeline.holds[id].end)
+ if(missed){const hold=timeline.holds[missed];return hold.start+hold.duration*.72}
+ return elapsed
+}
+export function showcaseTimelineFrame(timeline,rooms,aspect,elapsed,reduced=false){
+ const t=clamp(elapsed,0,timeline.duration)
+ if(t>=timeline.duration)return {done:true,pose:timeline.whole}
+ const segment=timeline.segments.find(s=>t<s.end)||timeline.segments.at(-1),p=clamp((t-segment.start)/segment.duration)
+ const pose=reduced?(segment.motion==='hold'?segment.from:segment.to):
+  segment.motion==='turn'?showcaseWideTurnPose(rooms,aspect,segment.from,segment.to,p):
+  segment.motion==='hold'?showcaseRoomPose(rooms,aspect,segment.id,p):mixOrbitPose(segment.from,segment.to,p)
+ return {done:false,id:segment.id,motion:segment.motion,p,pose}
 }
 export function entranceLead(start,arrival){
  const a=poseAngles(start),b=poseAngles(arrival),delta=Math.abs(Math.atan2(Math.sin(a.azimuth-b.azimuth),Math.cos(a.azimuth-b.azimuth)))

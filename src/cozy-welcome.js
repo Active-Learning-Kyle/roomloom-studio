@@ -1,4 +1,5 @@
 import {clearCoverDissolve} from './cover-dissolve.js'
+import {ARRIVAL_APPEAR_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS} from './cozy-showcase.js'
 const $=id=>document.getElementById(id)
 const phase=v=>document.body.dataset.phase=v
 export async function runCozyWelcome(scene,doc,signal){
@@ -12,14 +13,14 @@ export async function runCozyWelcome(scene,doc,signal){
   boot?.ready()
   const initial=boot?.coverState?.()||{}
   body.dataset.coverPreparing='true'
-  phase('processing');$('cozyStartHeading').textContent='正在布置你的小窩'
+  body.dataset.showcaseProcessingAt=String(performance.now());phase('processing');$('cozyStartHeading').textContent='正在布置你的小窩'
   cover=await scene.startAssemblyCover({initialPose:initial.pose,initialRoom:initial.room,reduced})
   body.dataset.coverNative='true';delete body.dataset.coverPreparing
   boot?.stop(true);boot?.takeSkip()
   // Real downloading has finished. This is the actual room construction
   // sequence, not an invented loading percentage; no entry before it ends.
   await cover.ready
-  phase('entry');$('cozyStartHeading').textContent='今天想怎麼布置？'
+  body.dataset.showcaseReadyAt=String(performance.now());phase('entry');$('cozyStartHeading').textContent='今天想怎麼布置？'
   for(const id of ['enterHome','cozyTutorialEntry'])$(id).disabled=false
   choice=await new Promise(resolve=>{
    const buttons={enterHome:'film',cozyTutorialEntry:'tutorial'}
@@ -47,4 +48,36 @@ export async function runCozyWelcome(scene,doc,signal){
   delete body.dataset.coverActive;delete body.dataset.coverNative;delete body.dataset.coverPreparing;delete body.dataset.coverInteractive
   $('skip').hidden=true
  }
+}
+
+// Retain the original text, styling and position. Begin the readable
+// three-second hold after a real painted frame, not while the indoor
+// renderer is still busy. Fade fully before the guide can appear.
+export async function playCozyArrival(){
+ const body=document.body,toast=$('cozyArrival')
+ const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+ await paint()
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const animate=(phase,name,ms)=>new Promise(resolve=>{
+  let timer
+  const finish=reason=>{
+   clearTimeout(timer);toast.removeEventListener('animationend',ended);resolve(reason)
+  }
+  const ended=e=>{if(e.target===toast&&e.animationName===name)finish('animationend')}
+  toast.addEventListener('animationend',ended)
+  body.dataset.arrivalPhase=phase
+  timer=setTimeout(()=>finish('fallback'),ms+6000)
+ })
+ body.dataset.arrival='true'
+ if(!reduced)await animate('appear','cozyArriveIn',ARRIVAL_APPEAR_MS)
+ body.dataset.arrivalPhase='hold'
+ await paint()
+ body.dataset.arrivalHoldAt=String(performance.now())
+ await sleep(ARRIVAL_HOLD_MS)
+ body.dataset.arrivalFadeAt=String(performance.now())
+ if(reduced){await sleep(ARRIVAL_FADE_MS);body.dataset.arrivalEndReason='reduced'}
+ else body.dataset.arrivalEndReason=await animate('fade','cozyArriveOut',ARRIVAL_FADE_MS)
+ delete body.dataset.arrival;delete body.dataset.arrivalPhase
+ await new Promise(resolve=>requestAnimationFrame(resolve))
 }

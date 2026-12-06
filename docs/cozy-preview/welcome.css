@@ -149,9 +149,12 @@ body.cozyWelcome[data-cover-interactive="true"] #stage>canvas:not(#bootModel):no
 body.cozyWelcome[data-cover-interactive="true"] #stage>canvas:not(#bootModel):not(#coverDissolve):active{cursor:grabbing}
 body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:11px;font-weight:400;color:#8f7965}
 #cozyArrival{position:absolute;z-index:12;top:36%;left:50%;transform:translate(-50%,-50%);text-align:center;padding:20px 27px;border-radius:18px;background:#fff9efed;box-shadow:0 10px 30px #65462819;pointer-events:none;color:#77533b;display:none}
-body[data-arrival="true"]:not(.cozyWelcome) #cozyArrival{display:block!important;animation:cozyArrive 1.25s ease both}
+body[data-arrival="true"]:not(.cozyWelcome) #cozyArrival{display:block!important;opacity:1}
+body[data-arrival-phase="appear"]:not(.cozyWelcome) #cozyArrival{animation:cozyArriveIn .25s ease both}
+body[data-arrival-phase="fade"]:not(.cozyWelcome) #cozyArrival{animation:cozyArriveOut 1s ease both}
 #cozyArrival b{display:block;font-size:30px;letter-spacing:.08em}#cozyArrival span{display:block;margin-top:5px;font-size:14px;color:#977c65}
-@keyframes cozyArrive{0%{opacity:0;transform:translate(-50%,-44%)}22%,72%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-53%)}}
+@keyframes cozyArriveIn{from{opacity:0;transform:translate(-50%,-44%)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes cozyArriveOut{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(-50%,-53%)}}
 @media(orientation:portrait){
  body.cozyWelcome .cozy-enter{min-height:142px}
  body.cozyWelcome[data-phase="processing"] .cozy-enter{text-align:center;display:flex;flex-direction:column;justify-content:center}
