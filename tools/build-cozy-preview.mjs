@@ -14,8 +14,8 @@ html=change(html,'<html lang="zh-Hans">','<html lang="zh-Hant" data-opening-mode
 html=change(html,'<body class="booting">','<body class="cozyWelcome" data-phase="loading">')
 html=change(html,'<section id="stage">','<section id="stage">'+welcome)
 html=html.replace(/<link rel="manifest"[^>]*>/g,'').replace(/<link rel="apple-touch-icon"[^>]*>/g,'').replace(/<title>[^<]*<\/title>/,'<title>窩居 · Cozy Room — 互動預覽</title>').replaceAll('style.css?v=cozy18','../style.css?v=cozy18').replaceAll('icon.svg?v=cozy18','brand-a2.png').replace('type="image/svg+xml"','type="image/png"').replace('name="theme-color" content="#203a32"','name="theme-color" content="#eee9e2"').replace('<span class="brand"><img src="brand-a2.png" alt="">Roomloom</span>','<span class="brand"><img src="brand-a2.png" alt="">窩居</span>')
-html=change(html,'</head>','<link rel="stylesheet" href="welcome.css?v=18"></head>')
-html=change(html,'<script src="studio.js?v=cozy18" defer></script>','<script src="tips.js?v=18" defer></script><script src="boot.js?v=18" defer></script><script src="editor.js?v=18" defer></script>')
+html=change(html,'</head>','<link rel="stylesheet" href="welcome.css?v=18.1"></head>')
+html=change(html,'<script src="studio.js?v=cozy18" defer></script>','<script src="tips.js?v=18.1" defer></script><script src="boot.js?v=18.1" defer></script><script src="editor.js?v=18.1" defer></script>')
 await writeFile(output+'/index.html',html)
 await copyFile('src/cozy-preview.css',output+'/welcome.css')
 await copyFile('src/preview-brand-a2.png',output+'/brand-a2.png')
@@ -48,10 +48,11 @@ function previewApp(s){
       })
 `+s.slice(b)
  const first=s.indexOf('function guideTarget(step)'),last=s.indexOf('function startLesson()',first)
- s=s.slice(0,first)+`let lastPhotoTarget=null
+ s=s.slice(0,first)+`let lastPhotoTarget=null,lastPhotoViewport=''
 function photoGuideTarget(selector){
  const el=$(selector);if(!el||el.closest('[hidden]'))return null
- if(el!==lastPhotoTarget){lastPhotoTarget=el;el.scrollIntoView({block:'center',inline:'nearest'})}
+ const viewport=innerWidth+'x'+innerHeight
+ if(el!==lastPhotoTarget||viewport!==lastPhotoViewport){lastPhotoTarget=el;lastPhotoViewport=viewport;el.scrollIntoView({block:'center',inline:'nearest'})}
  return visibleGuideTarget(selector)
 }
 function guideTarget(step,photoPhase){
@@ -69,7 +70,7 @@ function guideTarget(step,photoPhase){
  }
  if(step==='orbit')return visibleGuideTarget(mobile?'#roomOverview':'#modes [data-mode=orbit]')
  if(step==='select'||step==='move')return guidePoint(PRACTICE_ID)
- if(step==='multi')return guidePoint(SECOND_ID)
+ if(step==='multi')return guidePoint(selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID)
  if(step==='rotate'||step==='scale')return visibleGuideTarget('.sceneHandles [data-action='+step+']')||guidePoint(PRACTICE_ID)
  if(step==='add'){
   if(D.open){

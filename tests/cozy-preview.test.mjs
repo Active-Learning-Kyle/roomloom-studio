@@ -69,3 +69,9 @@ test('photo lesson requires the real opened, decoded, adjusted, rotated and plac
  assert.match(photo,/if\(didPlace\)\{placed=true;notify\('placed'\)\}/)
  assert.match(photo,/lessonPhase\(\)!=='place'/)
 })
+
+test('the preview guide recovers from accidentally deselecting a practice chair and repositions photo instructions on rotation',()=>{
+ const source=readFileSync(new URL('../tools/build-cozy-preview.mjs',import.meta.url),'utf8')
+ assert.ok(source.includes('guidePoint(selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID)'))
+ assert.ok(source.includes('viewport!==lastPhotoViewport'))
+})

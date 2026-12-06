@@ -54,7 +54,7 @@ const copy={
  move:{zh:['給椅子換個位置','按住已選中的椅子，拖到旁邊一點空地。'],en:['Move the chair','Drag the selected chair a little toward an empty spot.']},
  rotate:{zh:['換個朝向','拖動小椅子旁的圓形旋轉把手。'],en:['Rotate the chair','Drag the circular rotate handle beside the chair.']},
  scale:{zh:['試試大小','拖動斜向箭頭縮放把手，讓椅子稍微變大或變小。'],en:['Resize the chair','Drag the diagonal scale handle to make the chair a bit larger or smaller.']},
- multi:{zh:['兩件家具一起選','保留第一把椅子的選擇，雙擊小手指向的第二把椅子。','保留第一把椅子的選擇，快速輕點第二把椅子兩次。'],en:['Select two pieces at once','Keep the first chair selected and double-click the second.','Keep the first chair selected and double-tap the second.']},
+ multi:{zh:['兩件家具一起選','依照提示雙擊尚未選中的練習椅，直到兩把椅子都選中。','依照提示雙擊尚未選中的練習椅，直到兩把椅子都選中。'],en:['Select two pieces at once','Double-click the highlighted unselected practice chair until both are selected.','Double-tap the highlighted unselected practice chair until both are selected.']},
  add:{zh:['添一盆小綠植','打開「添加物品」，選擇植物，然後確認加入。','打開物品欄，點「添加物品」，選植物並確認加入。'],en:['Add a little plant','Open Add items, choose a plant, then confirm.','Open the items tray, choose Add items, select a plant and confirm.']},
  undo:{zh:['不滿意？撤銷就好','點擊撤銷，或按 Ctrl+Z，回到上一步。','點擊撤銷，回到上一步。'],en:['Undo an edit','Click Undo or press Ctrl+Z.','Tap Undo to return to the previous edit.']},
  redo:{zh:['想改回來？','點擊重做，或按 Ctrl+Y，恢復上一步。','點擊重做，把剛才的修改恢復。'],en:['Redo the edit','Click Redo or press Ctrl+Y.','Tap Redo to restore that edit.']},
