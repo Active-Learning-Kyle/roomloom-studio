@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
-import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,furnitureRevealTime,bOrbitAngle} from '../src/assembly-preview.js'
+import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,furnitureRevealTime,bOrbitAngle,entranceProgress} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
 test('both storyboards reveal real rooms and finish at the canonical living station',()=>{
  for(const aspect of [.46,1.78,2.16])for(const variant of ['A','B']){
@@ -43,7 +43,7 @@ test('B draws, fills and tilts the same plan, covers all four sides, then return
   assert.ok(tilt(assemblyCamera('B',cfg.plan,poses))<.005)
   assert.ok(Math.abs(yaw(assemblyCamera('B',0,poses))-yaw(assemblyCamera('B',cfg.plan,poses)))<1e-6)
   for(let k=0;k<=4;k++){
-   const t=cfg.orbitStart+duration*k/4,pose=assemblyCamera('B',t,poses),target=Math.PI/2-k*Math.PI/2
+   const t=cfg.orbitStart+duration*k/4,pose=assemblyCamera('B',t,poses),target=poses.orbit.planAzimuth-k*Math.PI/2
    assert.ok(Math.abs(Math.sin(yaw(pose)-target))<1e-8)
    assert.ok(Math.cos(yaw(pose)-target)>.999999)
    assert.ok(Math.abs(bOrbitAngle(t)+k*Math.PI/2)<1e-8)
@@ -58,5 +58,36 @@ test('B draws, fills and tilts the same plan, covers all four sides, then return
   const end=cfg.descent,a=assemblyCamera('B',end-.0001,poses),b=assemblyCamera('B',end,poses)
   assert.ok(Math.hypot(...a.position.map((x,i)=>x-b.position[i]))<.01)
   assert.deepEqual(assemblyCamera('A',1.6,poses),assemblyCamera('A',3.2,poses))
+ }
+})
+
+test('B stops its full orbit when the last furnishings settle and walks through the open main door',()=>{
+ const cfg=ASSEMBLY_TIMING.B
+ assert.ok(furnitureRevealTime('B',{room:'kitchen'},0,1,3,9,10)+.43<=cfg.orbitEnd)
+ assert.ok(furnitureRevealTime('B',{room:'kitchen'},0,1,3,9,10)+.43>cfg.orbitEnd-.15)
+ assert.equal(assemblyPhase('B',cfg.front+.01),'front')
+ assert.deepEqual(entranceProgress(cfg.front),{gate:0,wood:0})
+ assert.deepEqual(entranceProgress(cfg.woodOpen),{gate:1,wood:0})
+ assert.deepEqual(entranceProgress(cfg.descent),{gate:1,wood:1})
+ for(const aspect of [.46,1.78,2.16]){
+  const p=assemblyPoses(T,doc,aspect)
+  assert.deepEqual(assemblyCamera('B',cfg.front,p),p.front)
+  assert.deepEqual(assemblyCamera('B',cfg.woodOpen+.2,p),p.front)
+  assert.ok(p.front.position[0]<p.doorX-1)
+  assert.equal(p.front.position[2],p.doorZ)
+  assert.equal(p.front.target[2],p.doorZ)
+  const camera=new T.PerspectiveCamera(p.front.fov,aspect,.03,150)
+  camera.position.fromArray(p.front.position);camera.lookAt(new T.Vector3(...p.front.target));camera.updateMatrixWorld(true)
+  for(const y of [.015,1.98])for(const z of [p.doorZ-.45,p.doorZ+.45]){const q=new T.Vector3(p.doorX,y,z).project(camera);assert.ok(Math.abs(q.x)<.95&&Math.abs(q.y)<.95)}
+  const duration=cfg.end-cfg.descent
+  for(let q=0;q<.64;q+=.025){
+   const pose=assemblyCamera('B',cfg.descent+duration*q,p)
+   assert.ok(Math.abs(pose.position[2]-p.doorZ)<1e-8)
+   assert.ok(Math.abs(pose.position[1]-1.53)<.04)
+  }
+  const arrived=assemblyCamera('B',cfg.descent+duration*.64,p)
+  assert.ok(arrived.position[0]>p.doorX+.6)
+  const end=assemblyCamera('B',cfg.end,p)
+  assert.deepEqual(end,p.inside)
  }
 })

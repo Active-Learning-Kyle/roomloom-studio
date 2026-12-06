@@ -22,13 +22,15 @@ function orbitBlend(a,b,t){
 export const SCAN_GROUPS=[['bed','closet'],['living'],['hall','bath'],['kitchen']]
 export const ASSEMBLY_TIMING={
  A:{floor:0,wall:.90,doors:1.55,furniture:1.88,built:3.95,doorOpen:4.18,descent:4.48,end:6.90},
- B:{outline:0,floor:.78,wall:1.72,doors:2.48,furniture:2.78,built:7.05,orbitStart:2.72,orbitEnd:11.32,plan:12.22,doorOpen:12.86,descent:13.15,end:15.57}
+ B:{outline:0,floor:.78,wall:1.72,doors:2.48,furniture:2.78,built:10.93,orbitStart:2.72,orbitEnd:10.93,plan:11.81,approach:12.28,facade:13.53,front:14.05,doorOpen:14.43,woodOpen:15.03,descent:15.78,end:19.04}
 }
 export function assemblyPhase(variant,elapsed){
  const t=ASSEMBLY_TIMING[variant]||ASSEMBLY_TIMING.A
  if(elapsed>=t.end)return 'done'
  if(elapsed>=t.descent)return 'descent'
  if(elapsed>=t.doorOpen)return 'door'
+ if(variant==='B'&&elapsed>=t.front)return 'front'
+ if(variant==='B'&&elapsed>=t.approach)return 'approach'
  if(variant==='B'&&elapsed>=t.plan)return 'plan'
  if(elapsed>=t.built)return 'overview'
  if(elapsed>=t.furniture)return 'furniture'
@@ -39,7 +41,7 @@ export function assemblyPhase(variant,elapsed){
 }
 export function furnitureRevealTime(variant,item,rank,count,groupIndex=0,groupRank=0,groupCount=1){
  if(isRoomDoor(item)||item.curtain)return (variant==='A'?1.52:2.48)+.045*(rank%11)
- if(variant==='B')return 2.78+groupIndex*.98+.18+.49*(groupCount<=1?0:groupRank/(groupCount-1))
+ if(variant==='B')return 2.78+groupIndex*2.27+.18+.68*(groupCount<=1?0:groupRank/(groupCount-1))
  return 1.88+1.66*(count<=1?0:rank/(count-1))
 }
 function bounds(list,padding=0){
@@ -72,7 +74,7 @@ function fitPose(T,list,aspect,direction,fov,full=false,flat=false){
 // rotating whole home remains inside a portrait or landscape viewport.
 const dot=(a,b)=>a.reduce((n,v,k)=>n+v*b[k],0)
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-// One full clockwise tour of the four sides, starting at +X (east).
+// One full clockwise tour of the four sides, starting at the plan bearing.
 // Slow slightly at each cardinal view, without freezing the floating model.
 export function bOrbitAngle(t){
  const cfg=ASSEMBLY_TIMING.B,p=clamp((t-cfg.orbitStart)/(cfg.orbitEnd-cfg.orbitStart))*4
@@ -94,8 +96,8 @@ function orbitFit(list,aspect,azimuth,tilt,fov,full=false,heightFactor=1){
  return {position:target.map((v,k)=>v+dir[k]*distance),target,fov}
 }
 function bRotatingPose(poses,t){
- const {rooms,aspect,wholeFov}=poses.orbit
- const a=Math.PI/2+bOrbitAngle(t)
+ const {rooms,aspect,wholeFov,planAzimuth}=poses.orbit
+ const a=planAzimuth+bOrbitAngle(t)
  // Subtle elevation change lets viewers look into the rooms from all sides.
  const tilt=.68+.10*Math.cos(a*2)
  return orbitFit(rooms,aspect,a,tilt,wholeFov,true)
@@ -114,25 +116,51 @@ export function assemblyPoses(T,doc,aspect){
  const planAzimuth=portrait?0:-Math.PI/2
  const bTop=orbitFit(doc.rooms,aspect,planAzimuth,.003,19,true,0)
  const bFinalTop=orbitFit(doc.rooms,aspect,planAzimuth,.003,19,true,1)
- return {top,whole,stops,above,inside,living,bTop,bFinalTop,orbit:{rooms:doc.rooms,aspect,planAzimuth,wholeFov:portrait?49:43}}
+ // The preview walks through the measured west-facing main entrance.
+ // These camera waypoints do not change the door, furniture or saved layout.
+ const entrance=doc.items.find(i=>i.id==='fixed-17')
+ const doorX=entrance?.x??x,doorZ=entrance?.z??(z+Z)/2
+ const frontFov=verticalFov(83,aspect),tan=Math.tan(frontFov*Math.PI/360)
+ const frontDist=Math.max(1.48,1.17/tan,.64/(tan*aspect))
+ const front={position:[doorX-frontDist,1.51,doorZ],target:[doorX,1.14,doorZ],fov:frontFov}
+ const exteriorHigh={position:[doorX-frontDist-.70,3.35,doorZ],target:[doorX,1.30,doorZ],fov:frontFov}
+ const threshold={position:[doorX+.65,1.55,doorZ],target:[doorX+2.26,1.25,doorZ],fov:inside.fov}
+ return {top,whole,stops,above,inside,living,bTop,bFinalTop,front,exteriorHigh,threshold,doorX,doorZ,orbit:{rooms:doc.rooms,aspect,planAzimuth,wholeFov:portrait?49:43}}
+}
+// Closed sliding gate, followed by its wooden entrance door. Never begin
+// the walk while either leaf is still covering the doorway.
+export function entranceProgress(t){
+ const cfg=ASSEMBLY_TIMING.B
+ return {gate:smooth((t-cfg.doorOpen)/.55),wood:smooth((t-cfg.woodOpen)/.66)}
 }
 export function assemblyCamera(variant,t,poses){
  const cfg=ASSEMBLY_TIMING[variant]
+ if(variant==='A'){
+  if(t<cfg.descent)return poses.whole
+  const p=clamp((t-cfg.descent)/(cfg.end-cfg.descent))
+  return p<.51?blend(poses.whole,poses.above,smooth(p/.51)):blend(poses.above,poses.inside,smooth((p-.51)/.49))
+ }
  if(t>=cfg.descent){
   const p=clamp((t-cfg.descent)/(cfg.end-cfg.descent))
-  const start=variant==='B'?poses.bFinalTop:poses.whole
-  if(variant==='B')return p<.6?orbitBlend(start,poses.above,smooth(p/.6)):blend(poses.above,poses.inside,smooth((p-.6)/.4))
-  return p<.51?blend(start,poses.above,smooth(p/.51)):blend(poses.above,poses.inside,smooth((p-.51)/.49))
+  // Move straight through the real threshold at eye height before turning
+  // into the canonical living-room camera station.
+  return p<.64?blend(poses.front,poses.threshold,smooth(p/.64)):blend(poses.threshold,poses.inside,smooth((p-.64)/.36))
  }
- if(variant==='A')return poses.whole
+ if(t>=cfg.front)return poses.front
+ if(t>=cfg.approach){
+  const p=clamp((t-cfg.approach)/(cfg.front-cfg.approach))
+  return p<.70?blend(poses.bFinalTop,poses.exteriorHigh,smooth(p/.70)):blend(poses.exteriorHigh,poses.front,smooth((p-.70)/.30))
+ }
+ if(t>=cfg.plan)return poses.bFinalTop
  if(t<cfg.wall)return poses.bTop
  const whole=bRotatingPose(poses,t)
  const {rooms,aspect,wholeFov,planAzimuth}=poses.orbit
- const sweep=(u)=>orbitFit(rooms,aspect,mix(planAzimuth,Math.PI/2,u),mix(.003,.58,u),mix(19,wholeFov,u),true,u)
+ const tilt=.68+.10*Math.cos(planAzimuth*2)
+ const sweep=u=>orbitFit(rooms,aspect,planAzimuth,mix(.003,tilt,u),mix(19,wholeFov,u),true,u)
  if(t<cfg.orbitStart)return sweep(smooth((t-cfg.wall)/(cfg.orbitStart-cfg.wall)))
  if(t<=cfg.orbitEnd)return whole
  const p=smooth((t-cfg.orbitEnd)/(cfg.plan-cfg.orbitEnd))
- return orbitFit(rooms,aspect,mix(Math.PI/2,planAzimuth,p),mix(.58,.003,p),mix(wholeFov,19,p),true,1)
+ return orbitFit(rooms,aspect,planAzimuth,mix(tilt,.003,p),mix(wholeFov,19,p),true,1)
 }
 function depth(doc,i){
  let d=0,c=i
@@ -223,6 +251,21 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
  const states=animation.map(a=>{const o=nodes.get(a.i.id);return {...a,o,position:o.position.clone(),scale:o.scale.clone(),rotation:o.rotation.clone(),visible:o.visible}})
  const door=doc.items.find(i=>i.id==='fixed-17'),doorNode=door&&nodes.get(door.id)
  const originalDoor=doorNode&&{position:doorNode.position.clone(),rotation:doorNode.rotation.clone()}
+ const gate=doc.items.find(i=>i.id==='living-iron-gate')
+ const entranceStates=variant==='B'?states.filter(s=>s.i.id===door?.id||s.i.id===gate?.id||(gate&&s.i.doorMount===gate.id)):[]
+ function animateEntrance(t){
+  const {gate:slide,wood:swing}=entranceProgress(t)
+  for(const s of entranceStates){
+   const wooden=s.i.id===door?.id,host=wooden?door:gate
+   if(!host)continue
+   const p=doorPose(host,wooden?swing:slide,s.i)
+   s.o.position.x=p.x;s.o.position.z=p.z;s.o.rotation.y=p.angle*Math.PI/180
+  }
+ }
+ function resetEntrance(){
+  for(const s of entranceStates){s.o.position.copy(s.position);s.o.rotation.copy(s.rotation)}
+ }
+
  let restored=false,inside=false,poseCache=null,aspectCache=0,lastPhase='',lastVisible=-1,lastShadow=0
  function restore(){
   if(restored)return
@@ -245,7 +288,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
    // Lower only the temporary preview backdrop, leaving the surveyed home's
    // own floor, door, and furniture elevations exactly as they were.
    const floatY=shellState.groundY-.54+.025*Math.sin(t*2.05)
-   const landing=smooth((t-cfg.descent)/.54)
+   const landing=smooth((t-cfg.approach)/.8)
    ground.position.y=mix(floatY,shellState.groundY,landing)
    floatingShadow.mesh.position.y=ground.position.y+.009
    floatingShadow.mesh.material.opacity=.78*(1-landing)*smooth((t-cfg.floor)/.5)
@@ -272,14 +315,15 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
   }else{
    restore()
    if(stage!==lastPhase){onProgress?.({phase:stage,visible:furnishings.length,total:furnishings.length});lastPhase=stage}
-   if(!inside&&t>=cfg.descent&&pose.position[1]<poseCache.living.height-.12){
+   if(!inside&&(variant==='B'?t>=cfg.facade:t>=cfg.descent&&pose.position[1]<poseCache.living.height-.12)){
     inside=true;enterInside()
    }
-   if(doorNode&&door&&t>=cfg.doorOpen&&!inside){
+   if(variant==='A'&&doorNode&&door&&t>=cfg.doorOpen&&!inside){
     const fraction=smooth((t-cfg.doorOpen)/.54),p=doorPose(door,fraction)
     doorNode.position.x=p.x;doorNode.position.z=p.z;doorNode.rotation.y=p.angle*Math.PI/180
    }
   }
+  if(variant==='B')animateEntrance(t)
   // Reuse shadows during lightweight motion; refresh when stage/geometry changes.
   if(t-lastShadow>.11||t===0){renderer.shadowMap.needsUpdate=true;lastShadow=t}
   setPose(pose);paint()
@@ -301,8 +345,9 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
     last=now
     // Let the assembly run while full-height interior assets are downloading.
     // Only the real final resource gate may briefly hold an assembled view.
-    if(t>=cfg.descent&&!interiorLoaded){
-     t=cfg.descent-.002;apply(t)
+    const gateAt=variant==='B'?cfg.facade:cfg.descent
+    if(t>=gateAt&&!interiorLoaded){
+     t=gateAt-.002;apply(t)
      if(!waiting){waiting=true;onProgress?.({phase:'waiting',visible:furnishings.length,total:furnishings.length})}
     }else{waiting=false;apply(t)}
     if(t>=cfg.end)done();else raf=requestAnimationFrame(tick)
@@ -310,7 +355,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
    signal?.addEventListener('abort',done,{once:true});raf=requestAnimationFrame(tick)
   })
  }finally{
-  restore()
+  restore();resetEntrance()
   ground.material.color.copy(shellState.background)
   ground.position.y=shellState.groundY
   floatingShadow?.dispose();sketch?.dispose()

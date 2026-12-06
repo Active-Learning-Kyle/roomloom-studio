@@ -72,7 +72,7 @@ async function play(){
   if(signal.aborted||reduced.matches){await complete();status('載入完成',1);return}
   await renderer.playAssemblyPreview(variant,{
    signal,onReady(){phase('building')},
-   onProgress(info){body.dataset.buildPhase=info.phase;body.dataset.visibleItems=String(info.visible);body.dataset.totalItems=String(info.total);if(info.phase==='descent'){status('載入完成',1);phase('flight')}}
+   onProgress(info){body.dataset.buildPhase=info.phase;body.dataset.visibleItems=String(info.visible);body.dataset.totalItems=String(info.total);if(info.phase==='approach'||info.phase==='descent'){status('載入完成',1);phase('flight')}}
   })
   await complete()
  }catch(e){
