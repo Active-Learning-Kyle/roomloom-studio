@@ -12,9 +12,8 @@ test('both storyboards reveal real rooms and finish at the canonical living stat
   for(let ms=0;ms<=t.end*1000;ms+=30){const pose=assemblyCamera(variant,ms/1000,p);assert.ok([...pose.position,...pose.target,pose.fov].every(Number.isFinite))}
   const end=assemblyCamera(variant,t.end,p)
   assert.ok(end.position.every((v,i)=>Math.abs(v-p.inside.position[i])<1e-8))
-  assert.equal(assemblyPhase(variant,0),variant==='B'?'outline':'floor')
-  assert.equal(assemblyPhase(variant,t.floor+.01),'floor')
-  assert.equal(assemblyPhase(variant,t.wall+.01),'walls')
+  assert.equal(assemblyPhase(variant,0),variant==='B'?'model':'floor')
+  if(variant==='A'){assert.equal(assemblyPhase(variant,t.floor+.01),'floor');assert.equal(assemblyPhase(variant,t.wall+.01),'walls')}
   assert.equal(assemblyPhase(variant,t.furniture+.1),'furniture')
   assert.equal(assemblyPhase(variant,t.descent+.1),'descent')
   assert.equal(assemblyPhase(variant,t.end),'done')
@@ -26,22 +25,33 @@ test('furniture is staggered after the structural and opening stages',()=>{
  const i=doc.items.find(i=>i.id==='living-sofa')
  for(const v of ['A','B']){
   const a=furnitureRevealTime(v,i,0,10,0,0,10),b=furnitureRevealTime(v,i,9,10,0,9,10)
-  assert.ok(a>=ASSEMBLY_TIMING[v].doors&&b>a)
+  assert.ok(a>=(v==='A'?ASSEMBLY_TIMING[v].doors:0)&&b>a)
  }
 })
 
-test('B has four distinct room shots, fast transfers and a fully furnished final 2D plan',()=>{
+test('B starts in a real oblique 3D view and preserves four room shots without a plan interlude',()=>{
  const cfg=ASSEMBLY_TIMING.B
  const yaw=p=>Math.atan2(p.position[0]-p.target[0],p.position[2]-p.target[2])
  const tilt=p=>Math.atan2(Math.hypot(p.position[0]-p.target[0],p.position[2]-p.target[2]),p.position[1]-p.target[1])
  const difference=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
  for(const aspect of [.46,.74,1.78,2.16]){
   const poses=assemblyPoses(T,doc,aspect)
-  assert.equal(assemblyPhase('B',0),'outline')
-  assert.equal(assemblyPhase('B',cfg.plan+.1),'plan')
-  assert.ok(tilt(assemblyCamera('B',0,poses))<.005)
-  assert.ok(tilt(assemblyCamera('B',cfg.plan,poses))<.005)
-  assert.ok(Math.abs(difference(yaw(assemblyCamera('B',0,poses)),yaw(assemblyCamera('B',cfg.plan,poses))))<1e-6)
+  assert.equal(assemblyPhase('B',0),'model')
+  assert.equal(assemblyPhase('B',cfg.overviewEnd+.1),'overview')
+  assert.ok(cfg.furniture<.8)
+  assert.ok(tilt(assemblyCamera('B',0,poses))>.5)
+  assert.ok(tilt(assemblyCamera('B',cfg.overviewEnd,poses))>.5)
+  for(let t=0;t<cfg.approach;t+=.033){
+   assert.ok(!['outline','floor','walls','plan'].includes(assemblyPhase('B',t)))
+   assert.ok(tilt(assemblyCamera('B',t,poses))>.23)
+  }
+  for(const t of [0,cfg.overviewEnd]){
+   const p=assemblyCamera('B',t,poses),cam=new T.PerspectiveCamera(p.fov,aspect,.03,150)
+   cam.position.fromArray(p.position);cam.lookAt(new T.Vector3(...p.target));cam.updateMatrixWorld(true)
+   for(const r of doc.rooms){const [x,z,X,Z]=r.bounds;for(const xx of [x,X])for(const zz of [z,Z])for(const y of [0,r.height]){
+    const q=new T.Vector3(xx,y,zz).project(cam);assert.ok(Math.abs(q.x)<.96&&Math.abs(q.y)<.93)
+   }}
+  }
   for(const shot of B_SHOTS){
    const midpoint=(shot.reveal+shot.settled)/2,pose=assemblyCamera('B',midpoint,poses)
    assert.ok(Math.abs(difference(yaw(pose),shot.bearing))<.12)

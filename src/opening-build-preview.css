@@ -16,64 +16,28 @@ body[data-phase="building"] #cinematic,body[data-phase="flight"] #cinematic{opac
 #waitingShade{display:none;position:absolute;left:50%;bottom:max(25px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 15px;border:1px solid #dfcbb2;border-radius:99px;background:#fff9ef;color:#89694e;font-size:12px;white-space:nowrap}
 body[data-build-phase="waiting"] #waitingShade{display:block}
 
-/* B's loading sheet is traced before the actual 3D floor fills in. */
-body[data-variant="B"] #floorOutlines rect{stroke-dasharray:1;animation:tracePlan .68s ease-out both;animation-delay:var(--delay,0ms)}
-body[data-variant="B"] #floorOutlines text{animation:planLabel .4s .55s ease-out both}
-@keyframes tracePlan{0%{stroke-dashoffset:1;fill-opacity:0}60%{stroke-dashoffset:0;fill-opacity:0}100%{stroke-dashoffset:0;fill-opacity:1}}
-@keyframes planLabel{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){body[data-variant="B"] #floorOutlines rect,body[data-variant="B"] #floorOutlines text{animation:none;stroke-dashoffset:0}}
 
-/* Cozy Nook: a horizontal paper-to-real-home storyboard. */
-body[data-variant="B"] #loader{
- background:radial-gradient(ellipse at 48% 32%,#fffaf0 0%,#faf1e2 44%,#f1e8d8 100%);
-}
-body[data-variant="B"] .wordmark b{font-family:Georgia,"Noto Serif TC",serif;font-size:clamp(26px,4.4vw,39px);letter-spacing:.08em}
-body[data-variant="B"] .wordmark span{font-family:Georgia,serif;font-size:12px;letter-spacing:.06em;color:#aa8a70}
-body[data-variant="B"] .loading-content{width:min(94vw,810px);gap:0;transform:translateY(-1.5vh)}
-body[data-variant="B"] #planPreview{
- --plan-mix:0;position:relative;isolation:isolate;width:min(92vw,740px);height:auto;
- aspect-ratio:1000/460;margin:0 auto 34px;border:1px solid #e4cdb5;
- border-radius:18px;background:#fff9ee;box-shadow:0 19px 40px #8c65461f,0 4px 9px #78593b12;
- transition:transform .45s cubic-bezier(.2,.7,.3,1),opacity .42s ease;
-}
-body[data-variant="B"] #planPreview::before{
- content:"";position:absolute;z-index:-1;inset:6px -5px -7px 5px;border:1px solid #ead9c5;
- border-radius:18px;background:#f6e8d5;transform:rotate(-.8deg);box-shadow:0 9px 17px #88664a0d;
-}
-body[data-variant="B"] #planRender,body[data-variant="B"] #assemblyPlan{
- position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:17px;
-}
-body[data-variant="B"] #planRender{opacity:var(--plan-mix);object-fit:fill;z-index:1}
-body[data-variant="B"] #assemblyPlan{z-index:2;filter:none}
-body[data-variant="B"] #paper,body[data-variant="B"] #gridPaper,body[data-variant="B"] .draft-room{opacity:calc(1 - var(--plan-mix))}
-body[data-variant="B"] #floorOutlines .plan-label-pill{
- animation:none;stroke-dasharray:none;opacity:var(--plan-mix);filter:drop-shadow(0 2px 3px #6d503225)
-}
-body[data-variant="B"] #floorOutlines .plan-room-label{font-weight:600;letter-spacing:.015em}
-body[data-variant="B"] .loading-copy h1{font-size:clamp(25px,4.9vw,39px);letter-spacing:.045em;font-weight:600;}
-body[data-variant="B"] .loading-copy{padding:0 6px}
-body[data-variant="B"] .loading-track{width:min(220px,56vw)}
-body[data-variant="B"][data-phase="building"] #planPreview{transform:scale(1.085);opacity:0}
-body[data-variant="B"][data-phase="building"] .loading-copy{opacity:0}
-@media(max-width:650px) and (orientation:portrait){
- body[data-variant="B"] #planPreview{width:92vw;margin-bottom:30px;border-radius:13px}
- body[data-variant="B"] #planPreview::before{border-radius:13px}
- body[data-variant="B"] #planRender,body[data-variant="B"] #assemblyPlan{border-radius:12px}
- body[data-variant="B"] .loading-copy h1{font-size:clamp(23px,5.5vw,30px)}
-}
-@media(orientation:landscape) and (max-height:540px){
- body[data-variant="B"] .loading-content{width:94vw;gap:20px;transform:none}
- body[data-variant="B"] #planPreview{width:min(52vw,540px);height:auto;margin:0;flex-shrink:0}
- body[data-variant="B"] .loading-copy{min-width:0}
- body[data-variant="B"] .loading-copy h1{font-size:clamp(23px,3.8vw,31px)}
- body[data-variant="B"] .loading-track{width:min(170px,100%)}
-}
-@media(prefers-reduced-motion:reduce){body[data-variant="B"] #planPreview{transition:none}}
-/* Mid-height laptop windows need a side-by-side composition too. */
-@media(orientation:landscape) and (min-height:541px) and (max-height:700px){
- body[data-variant="B"] .loading-content{width:min(94vw,1120px);flex-direction:row;justify-content:center;gap:24px;transform:none}
- body[data-variant="B"] #planPreview{width:min(55vw,665px);height:auto;margin:0;flex-shrink:0}
- body[data-variant="B"] .loading-copy{flex:1;text-align:left;min-width:0}
- body[data-variant="B"] .loading-copy h1{font-size:clamp(27px,3.4vw,38px)}
- body[data-variant="B"] .loading-track{width:min(220px,100%);margin-left:0}
+/* B is a clean live-model opening, not a separate loading illustration. */
+body[data-variant="B"] #loader{background:#f2ede3;transition:opacity .23s ease,visibility .23s}
+body[data-variant="B"] #planPreview,body[data-variant="B"] #loadTrack{display:none}
+body[data-variant="B"] .wordmark b{font-family:Georgia,"Noto Serif TC",serif;font-size:clamp(25px,3.5vw,35px);letter-spacing:.08em}
+body[data-variant="B"] .wordmark span{font-family:Georgia,serif;font-size:12px;letter-spacing:.06em;color:#a68c76}
+body[data-variant="B"] .loading-content{width:min(92vw,640px);flex-direction:column;justify-content:center;transform:none}
+body[data-variant="B"] .loading-copy{text-align:center;min-width:0;flex:none;padding:0 5px}
+body[data-variant="B"] .loading-copy h1{font-size:clamp(22px,4.8vw,32px);font-weight:500;letter-spacing:.04em}
+body[data-variant="B"] #loadStatus{font-size:12px;color:#a58a72;margin-top:15px}
+body[data-variant="B"] #cinematic .flight-brand{background:#fffaf1d9;border-color:#e7d9c8;box-shadow:0 2px 8px #4938270d}
+@media(prefers-reduced-motion:reduce){body[data-variant="B"] #loader{transition:none}}
+
+/* Approved A2 mark is small and understated; the real model remains the hero. */
+body[data-variant="B"] .brand-a2{width:38px;height:38px;object-fit:cover;border-radius:10px;flex:0 0 auto;box-shadow:0 2px 5px #83644517}
+body[data-variant="B"] .wordmark{gap:9px}
+body[data-variant="B"] .wordmark .brand-a2{width:43px;height:43px}
+body[data-variant="B"] .flight-brand,body[data-variant="B"] .end-brand{gap:8px;align-items:center;padding:7px 12px 7px 7px}
+body[data-variant="B"] .flight-brand span,body[data-variant="B"] .end-brand span{font:400 11px/1.2 Georgia,serif;color:#987b62;letter-spacing:.04em}
+body[data-variant="B"] .edition{display:none}
+@media(max-width:650px){
+ body[data-variant="B"] .wordmark .brand-a2{width:37px;height:37px}
+ body[data-variant="B"] .flight-brand .brand-a2,body[data-variant="B"] .end-brand .brand-a2{width:32px;height:32px;border-radius:8px}
+ body[data-variant="B"] .flight-brand,body[data-variant="B"] .end-brand{gap:6px;padding:6px 9px 6px 6px}
 }
