@@ -38,7 +38,8 @@ test('B starts in a real oblique 3D view and preserves four room shots without a
   const poses=assemblyPoses(T,doc,aspect)
   assert.equal(assemblyPhase('B',0),'model')
   assert.equal(assemblyPhase('B',cfg.overviewEnd+.1),'overview')
-  assert.ok(cfg.furniture<.8)
+  assert.equal(cfg.furniture,B_SHOTS[0].reveal)
+  assert.ok(cfg.furniture>B_SHOTS[0].arrived)
   assert.ok(tilt(assemblyCamera('B',0,poses))>.5)
   assert.ok(tilt(assemblyCamera('B',cfg.overviewEnd,poses))>.5)
   for(let t=0;t<cfg.approach;t+=.033){
@@ -57,9 +58,10 @@ test('B starts in a real oblique 3D view and preserves four room shots without a
    assert.ok(Math.abs(difference(yaw(pose),shot.bearing))<.12)
    assert.deepEqual(bShotAt(shot.start+.1),{index:shot.index,motion:'transfer'})
    assert.deepEqual(bShotAt(midpoint),{index:shot.index,motion:'reveal'})
-   assert.ok(shot.arrived<shot.reveal&&shot.reveal<shot.settled&&shot.settled<shot.end)
-   assert.ok(shot.arrived-shot.start<=.4)
-   const list=doc.rooms.filter(r=>shot.rooms.includes(r.id))
+   assert.ok(shot.start<shot.turnEnd&&shot.turnEnd<shot.arrived&&shot.arrived<shot.reveal&&shot.reveal<shot.settled&&shot.settled<shot.pullStart&&shot.pullStart<shot.end)
+   assert.deepEqual(bShotAt((shot.turnEnd+shot.arrived)/2),{index:shot.index,motion:'push-in'})
+   assert.deepEqual(bShotAt((shot.pullStart+shot.end)/2),{index:shot.index,motion:'pull-out'})
+   const list=doc.rooms.filter(r=>(shot.focus||shot.rooms).includes(r.id))
    for(let t=shot.arrived;t<shot.settled;t+=.09){
     const p=assemblyCamera('B',t,poses),cam=new T.PerspectiveCamera(p.fov,aspect,.03,150)
     cam.position.fromArray(p.position);cam.lookAt(new T.Vector3(...p.target));cam.updateMatrixWorld(true)
@@ -68,7 +70,7 @@ test('B starts in a real oblique 3D view and preserves four room shots without a
     }}
    }
    // Exact endpoints meet continuously rather than teleporting or crossing a wall.
-   for(const t of [shot.start,shot.arrived,shot.end]){
+   for(const t of [shot.start,shot.turnEnd,shot.arrived,shot.reveal,shot.settled,shot.pullStart,shot.end]){
     const a=assemblyCamera('B',t-.00001,poses),b=assemblyCamera('B',t,poses)
     assert.ok(Math.hypot(...a.position.map((x,i)=>x-b.position[i]))<.01)
    }
@@ -76,16 +78,18 @@ test('B starts in a real oblique 3D view and preserves four room shots without a
   assert.deepEqual(assemblyCamera('A',1.6,poses),assemblyCamera('A',3.2,poses))
  }
 })
-test('B finishes the last room close-up and walks through the open main door',()=>{
+test('B pulls back from the kitchen and walks through the open main door',()=>{
  const cfg=ASSEMBLY_TIMING.B
- assert.ok(furnitureRevealTime('B',{room:'kitchen'},0,1,3,9,10)+.43<=B_SHOTS[3].detailAt)
+ assert.ok(furnitureRevealTime('B',{room:'kitchen'},0,1,3,9,10)+.50<=B_SHOTS[3].pullStart)
  assert.ok(B_SHOTS[3].end===cfg.shotEnd)
+ assert.ok(cfg.approach-cfg.overviewEnd>=.30,'hold the final home view long enough even at a low frame rate')
  assert.equal(assemblyPhase('B',cfg.front+.01),'front')
  assert.deepEqual(entranceProgress(cfg.front),{gate:0,wood:0})
  assert.deepEqual(entranceProgress(cfg.woodOpen),{gate:1,wood:0})
  assert.deepEqual(entranceProgress(cfg.descent),{gate:1,wood:1})
  for(const aspect of [.46,1.78,2.16]){
   const p=assemblyPoses(T,doc,aspect)
+  for(const t of [cfg.shotEnd,cfg.overviewEnd,cfg.approach,cfg.front,cfg.descent]){const a=assemblyCamera('B',t-.00001,p),b=assemblyCamera('B',t,p);assert.ok(Math.hypot(...a.position.map((x,i)=>x-b.position[i]))<.01)}
   assert.deepEqual(assemblyCamera('B',cfg.front,p),p.front)
   assert.deepEqual(assemblyCamera('B',cfg.woodOpen+.2,p),p.front)
   assert.ok(p.front.position[0]<p.doorX-1)
@@ -107,27 +111,34 @@ test('B finishes the last room close-up and walks through the open main door',()
  }
 })
 
-test('room reveal timing precedes every transition and the selected close-ups visibly enlarge actual objects',()=>{
+test('every room is approached before furnishing, gently pushed in during reveals, then pulled back',()=>{
  const radius=p=>Math.hypot(...p.position.map((n,k)=>n-p.target[k]))
+ const scale=p=>1/(radius(p)*Math.tan(p.fov*Math.PI/360))
+ const tilt=p=>Math.atan2(Math.hypot(p.position[0]-p.target[0],p.position[2]-p.target[2]),p.position[1]-p.target[1])
  for(const shot of B_SHOTS){
   const a=furnitureRevealTime('B',{room:shot.rooms[0]},0,10,shot.index,0,10)
   const b=furnitureRevealTime('B',{room:shot.rooms[0]},9,10,shot.index,9,10)
-  assert.ok(a>=shot.arrived&&b+.43<=shot.settled+.00001)
-  assert.ok(b+.43<shot.end)
+  assert.ok(a>=shot.arrived&&b+.50<=shot.settled+.00001)
+  assert.ok(b+.50<shot.pullStart)
  }
- for(const aspect of [.46,1.78]){
+ for(const aspect of [.46,.74,1.78,2.16]){
   const poses=assemblyPoses(T,doc,aspect)
   for(const shot of B_SHOTS){
-   const mid=(shot.reveal+shot.settled)/2,move=shot.start+.19
-   const speed=t=>{const a=assemblyCamera('B',t-.004,poses),b=assemblyCamera('B',t+.004,poses);return Math.hypot(...a.position.map((x,i)=>x-b.position[i]))/.008}
-   assert.ok(speed(move)>speed(mid)*4)
-   if(!shot.detail.length)continue
-   const base=assemblyCamera('B',shot.detailAt-.0001,poses),close=assemblyCamera('B',shot.end-.025,poses)
-   assert.deepEqual(bShotAt(shot.end-.025),{index:shot.index,motion:'closeup'})
-   assert.ok(close.fov<base.fov)
-   const localScale=(p)=>1/(radius(p)*Math.tan(p.fov*Math.PI/360))
-   assert.ok(localScale(close)>localScale(base)*1.15)
-   assert.ok(close.position[1]>Math.max(...doc.rooms.map(r=>r.height)))
+   const p=t=>assemblyCamera('B',t,poses),wide=p(shot.turnEnd),entry=p(shot.arrived),close=p(shot.pullStart),out=p(shot.end)
+   assert.ok(scale(entry)>scale(wide)*1.12,shot.rooms.join(',')+' must already be brought closer before furniture appears')
+   assert.ok(scale(close)>scale(entry)*1.04,'quiet continuous push during reveal')
+   assert.ok(scale(out)<scale(close)*.85,'pull back rather than cut to a different object')
+   assert.ok(tilt(close)>tilt(wide)+.07,'lower, semi-immersive angle')
+   assert.ok(tilt(close)<1.12,'never become first-person during room shots')
+   const speed=t=>Math.hypot(...p(t-.004).position.map((x,i)=>x-p(t+.004).position[i]))/.008
+   assert.ok(speed((shot.turnEnd+shot.arrived)/2)>speed((shot.reveal+shot.settled)/2)*2)
+   for(let t=shot.start;t<shot.end;t+=.033){
+    assert.ok(p(t).position[1]>Math.max(...doc.rooms.map(r=>r.height)), 'no camera-wall interference before entrance')
+    assert.ok(!['detail','closeup'].includes(bShotAt(t)?.motion))
+   }
+   for(const t of [shot.turnEnd,shot.arrived,shot.pullStart,shot.end]){
+    assert.ok(speed(t)<.07,'smooth easing at shot boundaries')
+   }
   }
  }
 })
@@ -145,5 +156,5 @@ test('kitchen reveal looks in from the hallway side and brings in lower fixtures
  assert.ok(order.indexOf('fixed-1')<order.indexOf('kitchen-hob'))
  assert.ok(order.indexOf('kitchen-hob')<order.indexOf('fixed-10'))
  assert.ok(order.indexOf('kitchen-fridge')<order.indexOf('kitchen-plant'))
- assert.ok(shot.detailAt-shot.settled>=.3)
+ assert.ok(shot.pullStart>shot.settled)
 })
