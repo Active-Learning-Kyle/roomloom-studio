@@ -54,9 +54,17 @@ function drawPlan(rooms){
 async function complete(){
  await renderer.prepareInterior()
  await renderer.setMode('inside');renderer.fit('living')
- boot?.stop();phase('done');$('skip').hidden=true;$('after').hidden=false;body.classList.add('show-welcome')
+ $('entryScreen').hidden=true;boot?.stop();phase('done');$('skip').hidden=true;$('after').hidden=false;body.classList.add('show-welcome')
  clearTimeout(welcomeTimer);welcomeTimer=setTimeout(()=>body.classList.remove('show-welcome'),2100)
  working=false
+}
+function waitForEntry(signal){
+ const panel=$('entryScreen'),button=$('enterHome')
+ return new Promise(resolve=>{
+  const finish=()=>{button.removeEventListener('click',finish);signal.removeEventListener('abort',finish);panel.hidden=true;phase('starting');resolve()}
+  if(signal.aborted){finish();return}
+  panel.hidden=false;phase('entry');button.addEventListener('click',finish,{once:true});signal.addEventListener('abort',finish,{once:true})
+ })
 }
 function skip(){
  controller?.abort();$('skip').hidden=true
@@ -67,6 +75,7 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&working)skip()})
 window.addEventListener('resize',()=>{if(doc&&body.dataset.phase==='loading')drawPlan(doc.rooms)})
 async function play(){
  if(working)return
+ const firstVisit=!renderer
  working=true;controller=new AbortController();const signal=controller.signal
  delete body.dataset.error
  if(earlySkip){earlySkip=false;controller.abort()}
@@ -86,17 +95,24 @@ async function play(){
    status('正在準備室內光影',.72)
    renderer.sync(doc,base.items)
   }else{drawPlan(doc.rooms);status('載入完成',1)}
-  boot?.ready()
+  if(variant==='B'&&firstVisit){
+   // Prepare the whole house behind the rotating title screen so tapping
+   // Enter does not initiate another download or interrupt the film later.
+   await renderer.prepareAssemblyEntry()
+   boot?.ready()
+   if(!signal.aborted)await waitForEntry(signal)
+  }else boot?.ready()
   if(signal.aborted||reduced.matches){await complete();status('載入完成',1);return}
-  if(boot)await boot.align()
+  const openingOffset=boot?await boot.handoff():0
   if(signal.aborted){await complete();return}
+  body.dataset.openingOffset=String(openingOffset)
   await renderer.playAssemblyPreview(variant,{
-   signal,onReady(){phase('building');boot?.stop(true)},
+   signal,openingOffset,onReady(){phase('building');boot?.stop(true)},
    onProgress(info){body.dataset.buildPhase=info.phase;body.dataset.visibleItems=String(info.visible);body.dataset.totalItems=String(info.total);if(info.shot){body.dataset.shot=String(info.shot.index);body.dataset.shotMotion=info.shot.motion}else{delete body.dataset.shot;delete body.dataset.shotMotion}if(info.phase==='approach'||info.phase==='descent'){status('載入完成',1);phase('flight')}}
   })
   await complete()
  }catch(e){
-  console.error(e);boot?.stop();working=false;body.dataset.error='true';phase('loading');$('skip').hidden=true;$('retry').hidden=false;$('headline').textContent='載入未完成';$('subline').hidden=false;$('subline').textContent='請重新試試。';status('需要支援 WebGL 2 的瀏覽器')
+  console.error(e);$('entryScreen').hidden=true;boot?.stop();working=false;body.dataset.error='true';phase('loading');$('skip').hidden=true;$('retry').hidden=false;$('headline').textContent='載入未完成';$('subline').hidden=false;$('subline').textContent='請重新試試。';status('需要支援 WebGL 2 的瀏覽器')
  }
 }
 play()

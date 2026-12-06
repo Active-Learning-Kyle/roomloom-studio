@@ -23,7 +23,7 @@ export const SCAN_GROUPS=[['bed','closet'],['living'],['hall','bath'],['kitchen'
 // One continuous camera move per room: navigate while wide, dolly down
 // toward the room, quietly furnish it, and pull back before moving again.
 // The camera never hunts individual pieces or changes shot size suddenly.
-const SHOT_START=.18,REVEAL_LEAD=.06,ROOM_POP=.50,HOLD=.10,ARC=.12
+const SHOT_START=.40,REVEAL_LEAD=.06,ROOM_POP=.50,HOLD=.10,ARC=.12
 const shotSpecs=[
  {turn:.65,push:.57,stagger:.83,pull:.53,bearing:-.70,tilt:.80},
  {turn:.76,push:.63,stagger:1.00,pull:.58,bearing:-2.03,tilt:.92},
@@ -31,7 +31,8 @@ const shotSpecs=[
  {turn:1.02,push:.58,stagger:.86,pull:.54,bearing:Math.PI+.22,tilt:.70},
 ]
 let shotCursor=SHOT_START
-export const B_SHOTS=shotSpecs.map((spec,index)=>{
+export const B_SHOTS=shotSpecs.map((original,index)=>{
+ const spec={...original,turn:original.turn*.94,push:original.push*.86,pull:original.pull*.86}
  const start=shotCursor,turnEnd=start+spec.turn,arrived=turnEnd+spec.push
  const reveal=arrived+REVEAL_LEAD,settled=reveal+spec.stagger+ROOM_POP,pullStart=settled+HOLD
  const end=pullStart+spec.pull;shotCursor=end
@@ -40,7 +41,7 @@ export const B_SHOTS=shotSpecs.map((spec,index)=>{
 const B_END=shotCursor
 export const ASSEMBLY_TIMING={
  A:{floor:0,wall:.90,doors:1.55,furniture:1.88,built:3.95,doorOpen:4.18,descent:4.48,end:6.90},
- B:{model:0,furniture:B_SHOTS[0].reveal,built:B_END,shotStart:SHOT_START,shotEnd:B_END,overviewEnd:B_END+.74,approach:B_END+1.12,facade:B_END+1.82,front:B_END+2.17,doorOpen:B_END+2.37,woodOpen:B_END+2.97,descent:B_END+3.72,end:B_END+6.14}
+ B:{model:0,furniture:B_SHOTS[0].reveal,built:B_END,shotStart:SHOT_START,shotEnd:B_END,overviewEnd:B_END+.60,approach:B_END+.94,facade:B_END+1.52,front:B_END+1.80,doorOpen:B_END+1.90,woodOpen:B_END+2.49,descent:B_END+3.19,end:B_END+5.29}
 }
 export function bShotAt(t){
  const shot=B_SHOTS.find(s=>t>=s.start&&t<s.end)
@@ -130,8 +131,8 @@ export function openingWidePose(rooms,aspect,offset=0){
  return wideAt(rooms,aspect,initialBearing(aspect)+offset)
 }
 function establishingPose(poses){
- const {rooms,aspect}=poses.cinematic
- return openingWidePose(rooms,aspect)
+ const {rooms,aspect,openingOffset}=poses.cinematic
+ return openingWidePose(rooms,aspect,openingOffset)
 }
 function contextPose(poses,shot,end=false){
  const {rooms,aspect}=poses.cinematic,list=rooms.filter(r=>shot.rooms.includes(r.id)),bearing=shotBearing(shot,end)
@@ -169,7 +170,20 @@ function shotPose(poses,shot,t){
  if(t<shot.pullStart)return shotRoomPose(poses,shot,(t-shot.arrived)/(shot.pullStart-shot.arrived))
  return orbitBlend(shotRoomPose(poses,shot,1),contextPose(poses,shot,true),quintic((t-shot.pullStart)/shot.pull))
 }
-export function assemblyPoses(T,doc,aspect){
+// Reserve extra movement time only if the loading orbit stopped far from
+// the first room. Never rotate the boot camera back to a fixed beginning.
+export function openingTurnExtra(aspect,offset=0){
+ const from=initialBearing(aspect)+offset,to=shotBearing(B_SHOTS[0])
+ const delta=Math.abs(Math.atan2(Math.sin(to-from),Math.cos(to-from)))
+ return Math.max(0,delta/(Math.PI*.63)-B_SHOTS[0].turn)
+}
+export function openingTimelineTime(clock,extra=0){
+ const s=B_SHOTS[0]
+ if(clock<=s.start)return clock
+ if(clock<s.turnEnd+extra)return s.start+(clock-s.start)*s.turn/(s.turn+extra)
+ return clock-extra
+}
+export function assemblyPoses(T,doc,aspect,openingOffset=0){
  const portrait=aspect<.94,dir=portrait?[-.075,2.5,1.0]:[-1.55,2.35,.24]
  const whole=fitPose(T,doc.rooms,aspect,dir,portrait?51:45,true)
  const top=fitPose(T,doc.rooms,aspect,portrait?[0,1,.001]:[-.001,1,0],portrait?51:45,true,true)
@@ -187,7 +201,7 @@ export function assemblyPoses(T,doc,aspect){
  const front={position:[doorX-frontDist,1.51,doorZ],target:[doorX,1.14,doorZ],fov:frontFov}
  const exteriorHigh={position:[doorX-frontDist-.70,3.35,doorZ],target:[doorX,1.30,doorZ],fov:frontFov}
  const threshold={position:[doorX+.65,1.55,doorZ],target:[doorX+2.26,1.25,doorZ],fov:inside.fov}
- const poses={top,whole,stops,above,inside,living,front,exteriorHigh,threshold,doorX,doorZ,cinematic:{rooms:doc.rooms,aspect,shotFov:portrait?65:53}}
+ const poses={top,whole,stops,above,inside,living,front,exteriorHigh,threshold,doorX,doorZ,cinematic:{rooms:doc.rooms,aspect,shotFov:portrait?65:53,openingOffset:Number.isFinite(openingOffset)?openingOffset:0}}
  return poses
 }
 // Closed sliding gate, followed by its wooden entrance door. Never begin
@@ -264,7 +278,7 @@ function hoveringShadow(T,rooms,scene){
  mesh.rotation.x=-Math.PI/2;mesh.position.set((b.x+b.X)/2,0,(b.z+b.Z)/2);scene.add(mesh)
  return {mesh,dispose(){mesh.removeFromParent();mesh.geometry.dispose();material.dispose();map.dispose()}}
 }
-export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}={}){
+export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress,openingOffset=0}={}){
  const {T,doc,scene,cutShell,cutWalls,getFullShell,nodes,renderer,host,setPose,enterInside,paint,ground,interiorReady}=ctx
  const cfg=ASSEMBLY_TIMING[variant]||ASSEMBLY_TIMING.A
  let interiorLoaded=!!getFullShell(),interiorError=null
@@ -347,7 +361,7 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
  }
  function camera(t){
   const a=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight))
-  if(!poseCache||Math.abs(a-aspectCache)>.002){aspectCache=a;poseCache=assemblyPoses(T,doc,a)}
+  if(!poseCache||Math.abs(a-aspectCache)>.002){aspectCache=a;poseCache=assemblyPoses(T,doc,a,openingOffset)}
   return assemblyCamera(variant,t,poseCache)
  }
  function apply(t){
@@ -421,19 +435,20 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress}
   apply(0);await waitFrames()
   if(signal?.aborted)return
   onReady?.()
+  const extra=variant==='B'?openingTurnExtra(Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),openingOffset):0
   await new Promise((resolve,reject)=>{
-   let raf,last=null,t=0,waiting=false
+   let raf,last=null,t=0,clock=0,waiting=false
    const done=()=>{cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);resolve()}
    const tick=now=>{
     if(signal?.aborted){done();return}
     if(interiorError){cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);reject(interiorError);return}
-    if(last!==null){const delta=Math.max(0,now-last);t=Math.min(cfg.end,t+Math.min(.25,delta/1000));adjustQuality(t,delta)}
+    if(last!==null){const delta=Math.max(0,now-last);clock=Math.min(cfg.end+extra,clock+Math.min(.25,delta/1000));t=clock>=cfg.end+extra?cfg.end:variant==='B'?openingTimelineTime(clock,extra):clock;adjustQuality(t,delta)}
     last=now
     // Let the assembly run while full-height interior assets are downloading.
     // Only the real final resource gate may briefly hold an assembled view.
     const gateAt=variant==='B'?cfg.facade:cfg.descent
     if(t>=gateAt&&!interiorLoaded){
-     t=gateAt-.002;apply(t)
+     t=gateAt-.002;clock=t+extra;apply(t)
      if(!waiting){waiting=true;onProgress?.({phase:'waiting',visible:furnishings.length,total:furnishings.length})}
     }else{waiting=false;apply(t)}
     if(t>=cfg.end)done();else raf=requestAnimationFrame(tick)

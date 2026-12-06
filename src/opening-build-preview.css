@@ -60,8 +60,8 @@ html[data-opening-mode="B"] #livePreparation{
 html[data-opening-mode="B"] #waitingShade{display:none}
 html[data-opening-mode="B"] body[data-phase="done"] #cinematic,
 html[data-opening-mode="B"] body[data-error="true"] #cinematic{opacity:0;visibility:hidden}
-html[data-opening-mode="B"] #stage canvas{transition:opacity .18s ease;opacity:1}
-html[data-opening-mode="B"] body[data-phase="loading"] #stage canvas{opacity:0}
+html[data-opening-mode="B"] #stage canvas{transition:none;opacity:1}
+html[data-opening-mode="B"] body:is([data-phase="loading"],[data-phase="entry"],[data-phase="starting"]) #stage canvas{opacity:0}
 @media(max-width:650px){
  html[data-opening-mode="B"] #cinematic .brand-a2{width:32px;height:32px;border-radius:8px}
  html[data-opening-mode="B"] #cinematic .flight-brand{gap:6px;padding:6px 9px 6px 6px}
@@ -70,8 +70,8 @@ html[data-opening-mode="B"] body[data-phase="loading"] #stage canvas{opacity:0}
 
 /* First-paint mesh uses the same canvas space as the live scene. */
 #bootModel{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
-html[data-opening-mode="B"] body[data-phase="loading"] #stage #bootModel{opacity:1}
-html[data-opening-mode="B"] body:not([data-phase="loading"]) #stage #bootModel{opacity:0}
+html[data-opening-mode="B"] body:is([data-phase="loading"],[data-phase="entry"],[data-phase="starting"]) #stage #bootModel{opacity:1}
+html[data-opening-mode="B"] body:not([data-phase="loading"]):not([data-phase="entry"]):not([data-phase="starting"]) #stage #bootModel{opacity:0}
 html[data-opening-mode="B"] #livePreparation{bottom:max(20px,env(safe-area-inset-bottom));width:min(300px,80vw);text-align:center}
 html[data-opening-mode="B"] #liveHeadline{display:block;font-size:14px;font-weight:500;letter-spacing:.075em}
 #liveProgress{width:min(182px,53vw);margin:11px auto 0;--actual-progress:0}
@@ -84,3 +84,16 @@ body[data-resource-stage="ready"][data-phase="building"] #liveProgress,body[data
 html[data-opening-mode="B"] body:not([data-boot-frame="ready"])[data-phase="loading"] .flight-brand .brand-a2{animation:openingWake 1.5s ease-in-out infinite}
 @keyframes openingWake{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){html[data-opening-mode="B"] body:not([data-boot-frame="ready"])[data-phase="loading"] .flight-brand .brand-a2{animation:none}}
+
+/* The title and entrance share the same rotating model. Fade only the opaque
+   lightweight layer over the already-painted full-quality frame. */
+html[data-opening-mode="B"] #stage #bootModel{transition:opacity .40s ease-in-out}
+html[data-opening-mode="B"] body[data-phase="entry"] #livePreparation{display:none}
+html[data-opening-mode="B"] body[data-phase="starting"] #liveProgress{display:none}
+#entryScreen{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(260px,86vw);z-index:24;text-align:center}
+#entryScreen[hidden]{display:none!important}
+#entryScreen p{margin:0 0 8px;color:#806b58;font-size:12px;letter-spacing:.12em;text-shadow:0 1px 2px #f9f7f2}
+#enterHome.pill{min-height:48px;min-width:188px;padding:12px 22px;border-radius:14px;font-size:15px;letter-spacing:.08em;background:#a77c61;border-color:#a77c61;box-shadow:0 5px 15px #775b3c22}
+#enterHome.pill:hover{background:#966c52}
+@media (orientation:landscape) and (max-height:540px){#entryScreen{bottom:max(12px,env(safe-area-inset-bottom));right:max(15px,env(safe-area-inset-right));left:auto;transform:none;width:185px}#enterHome.pill{min-width:152px;min-height:40px;font-size:13px;padding:9px 14px}}
+@media(prefers-reduced-motion:reduce){html[data-opening-mode="B"] #stage #bootModel{transition:none}}

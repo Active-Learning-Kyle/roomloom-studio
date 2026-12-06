@@ -2,11 +2,12 @@
 // The main renderer reuses these same asset promises; never download twice.
 import data from 'virtual:opening-shell'
 import {openingWidePose} from './assembly-preview.js'
+import {advanceOpeningOrbit,brakeOpeningOrbit,OPENING_BRAKE_MS} from './opening-motion.js'
 if(document.documentElement.dataset.openingMode==='B')start()
 function start(){
  const $=id=>document.getElementById(id),body=document.body,canvas=$('bootModel')
  const loaded={},done={},promises=new Map(),total=Object.values(data.sizes).reduce((a,b)=>a+b,0)
- let mainReady=false,active=true,raf=0,angle=0,alignment=null,skipRequested=false,gl=null,disposeTimer=0
+ let mainReady=false,active=true,raf=0,angle=0,brake=null,frozen=false,handoffAngle=null,skipRequested=false,gl=null,disposeTimer=0
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
  for(const n of Object.keys(data.sizes))loaded[n]=0
  function progress(){
@@ -40,18 +41,29 @@ function start(){
  progress();asset('home.json');asset('home.glb');asset('walls.glb')
  const earlySkip=()=>{skipRequested=true;$('skip').hidden=true}
  $('skip').addEventListener('click',earlySkip)
+ function finishBrake(){
+  frozen=true;handoffAngle=angle
+  if(brake){const pending=brake;brake=null;clearTimeout(pending.timer);pending.resolve(angle)}
+ }
  function stop(fade=false){
   active=false;cancelAnimationFrame(raf);clearTimeout(disposeTimer)
-  if(alignment){clearTimeout(alignment.timer);alignment.resolve();alignment=null}
+  if(brake)finishBrake()
   const dispose=()=>{canvas.hidden=true;if(gl){gl.getExtension('WEBGL_lose_context')?.loseContext();gl=null}}
-  if(fade&&!reduce&&!canvas.hidden)disposeTimer=setTimeout(dispose,220);else dispose()
+  if(fade&&!reduce&&!canvas.hidden)disposeTimer=setTimeout(dispose,460);else dispose()
   progress()
  }
- function align(){
-  if(!active||!gl||reduce||Math.abs(angle)<.012){angle=0;return Promise.resolve()}
-  return new Promise(resolve=>{alignment={start:performance.now(),from:angle,resolve,timer:setTimeout(()=>{if(alignment){alignment=null;angle=0;resolve()}},300)}})
+ function handoff(){
+  // Replays do not have a live loading canvas. If WebGL cannot start,
+  // continue with the normal cinematic camera rather than delaying entry.
+  if(!active||!gl||reduce||canvas.hidden||body.dataset.bootFrame!=='ready')return Promise.resolve(0)
+  if(frozen)return Promise.resolve(angle)
+  if(brake)return brake.promise
+  let resolve;const promise=new Promise(r=>resolve=r)
+  brake={from:angle,elapsed:0,resolve,promise,timer:setTimeout(finishBrake,500)}
+  return promise
  }
- window.cozyOpeningBoot={asset,align,stop,ready(){mainReady=true;progress()},takeSkip(){ $('skip').removeEventListener('click',earlySkip);return skipRequested },state(){return {loaded:{...loaded},done:{...done},percent:Number(body.dataset.resourcePercent)}}}
+ window.cozyOpeningBoot={asset,handoff,stop,ready(){mainReady=true;progress()},takeSkip(){ $('skip').removeEventListener('click',earlySkip);return skipRequested },state(){return {loaded:{...loaded},done:{...done},percent:Number(body.dataset.resourcePercent),spinAngle:angle,handoffAngle,frozen}}}
+
  try{
   gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'})
   if(!gl){canvas.hidden=true;return}
@@ -77,16 +89,17 @@ function start(){
   const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
   const uniform=n=>gl.getUniformLocation(program,n),u={};for(const n of ['eye','forward','right','up','lens','shadow','unit'])u[n]=uniform(n)
   gl.uniform1f(u.unit,data.units)
-  gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)
+  gl.enable(gl.DEPTH_TEST);gl.clearColor(236/255,233/255,228/255,1)
   const norm=a=>{const m=Math.hypot(...a);return a.map(v=>v/m)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-  let first=0
+  let last=null
   function draw(now){
    if(!active)return
-   first||=now
-   if(alignment){
-    const t=Math.min(1,(now-alignment.start)/190),e=t*t*(3-2*t);angle=alignment.from*(1-e)
-    if(t===1){const a=alignment;clearTimeout(a.timer);alignment=null;angle=0;a.resolve()}
-   }else if(!reduce&&!mainReady)angle=.18*Math.sin((now-first)/1250)
+   const dt=last===null?0:Math.min(100,Math.max(0,now-last));last=now
+   let settled=false
+   if(brake){
+    brake.elapsed+=dt;angle=brakeOpeningOrbit(brake.from,brake.elapsed)
+    settled=brake.elapsed>=OPENING_BRAKE_MS
+   }else if(!reduce&&!frozen)angle=advanceOpeningOrbit(angle,dt)
    const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),ratio=Math.min(devicePixelRatio||1,1.15)
    if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);gl.viewport(0,0,canvas.width,canvas.height)}
    const pose=openingWidePose(data.rooms,Math.max(.25,w/h),angle),f=norm(pose.target.map((v,i)=>v-pose.position[i])),r=norm(cross(f,[0,1,0])),up=cross(r,f),tan=Math.tan(pose.fov*Math.PI/360)
@@ -95,6 +108,8 @@ function start(){
    gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.shadow,1);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
    gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(u.shadow,0);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
    body.dataset.bootFrame='ready'
+   // Resolve only after the exact final orientation has actually been painted.
+   if(settled)finishBrake()
    raf=requestAnimationFrame(draw)
   }
   canvas.hidden=false;raf=requestAnimationFrame(draw)

@@ -12,6 +12,10 @@ await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:
 }}]})
 
 const adapter=`
+  async function prepareAssemblyEntry() {
+    await prepareInterior()
+    if(!cutShell||!cutWalls||!fullShell)throw Error('完整的小窩模型未能載入')
+  }
   async function playAssemblyPreview(variant, options={}) {
     const interiorReady=prepareInterior()
     if(options.signal?.aborted)return
@@ -45,7 +49,7 @@ await build({entryPoints:['src/opening-build-preview.js'],bundle:true,minify:tru
   let s=await readFile(args.path,'utf8')
   const insert='  const sliding=new Map()',ret='    prepareInterior,playIntro,'
   if(!s.includes(insert)||!s.includes(ret))throw Error('View adapter anchor changed')
-  s="import { runAssemblyPreview } from './assembly-preview.js'\n"+s.replace(insert,adapter+'\n'+insert).replace(ret,ret+'playAssemblyPreview,')
+  s="import { runAssemblyPreview } from './assembly-preview.js'\n"+s.replace(insert,adapter+'\n'+insert).replace(ret,ret+'prepareAssemblyEntry,playAssemblyPreview,')
   return {contents:s,loader:'js'}
  })
 }}]})
