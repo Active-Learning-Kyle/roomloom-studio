@@ -43,7 +43,7 @@ test('before every new room the camera pulls out to the full home, turns while w
    let previous=openingWidePose(doc.rooms,aspect)
    for(const id of order){
     const wide=showcaseRoomWide(doc.rooms,aspect,id),start=showcaseRoomPose(doc.rooms,aspect,id,0),end=showcaseRoomPose(doc.rooms,aspect,id,1)
-    assert.ok(wideTurnSeconds(previous,wide)>.12&&wideTurnSeconds(previous,wide)<.31)
+    assert.ok(wideTurnSeconds(previous,wide)>=.25&&wideTurnSeconds(previous,wide)<.66)
     for(const [p,q] of [[0,previous],[1,wide]]){const k=showcaseWideTurnPose(doc.rooms,aspect,previous,wide,p);assert.ok(dist(k.position,q.position)<1e-7&&dist(k.target,q.target)<1e-7)}
     for(let n=0;n<=64;n++){
      const p=n/64,turn=showcaseWideTurnPose(doc.rooms,aspect,previous,wide,p)
@@ -63,10 +63,11 @@ test('before every new room the camera pulls out to the full home, turns while w
 })
 test('near-full size furniture springs pop promptly, overshoot subtly and settle at the exact original transform',()=>{
  for(const count of [1,2,10,30,200]){
-  assert.ok(roomRevealSeconds(count)>=.55&&roomRevealSeconds(count)<=.73)
+  assert.ok(roomRevealSeconds(count)>=1.36&&roomRevealSeconds(count)<=1.89)
   for(let k=0;k<count;k++){
    assert.equal(furniturePop(0,k,count),0);assert.equal(furniturePop(1,k,count),1)
-   assert.ok(furniturePop(.95,k,count)>=.999)
+   assert.ok(furniturePop(.94,k,count)>=.999)
+   if(k>=Math.max(1,Math.ceil(count/12)))assert.ok(furniturePop(.08,k,count)===0,'later groups remain unshown during first spring')
    let peak=1
    for(let n=0;n<=1000;n++){
     const q=furniturePop(n/1000,k,count),scale=furnitureScale(q),lift=furnitureLift(q)
@@ -78,13 +79,15 @@ test('near-full size furniture springs pop promptly, overshoot subtly and settle
   }
  }
 })
-test('every six-room timeline stays below nine seconds across orderings, viewports and furnishings; skipped frames settle exactly',()=>{
+test('five quiet room shots give every spring time to settle; the hallway is not a shot',()=>{
+ assert.deepEqual(showcaseOrder(doc.rooms,'hall'),showcaseOrder(doc.rooms,'living'))
+ assert.ok(!SHOWCASE_ROOMS.includes('hall'))
  for(const aspect of [.48,.9,1.5,2.2])for(const first of SHOWCASE_ROOMS){
   const order=showcaseOrder(doc.rooms,first),counts=Object.fromEntries(order.map(id=>[id,doc.items.filter(i=>i.room===id).length]))
   for(const furnished of [counts,Object.fromEntries(order.map(id=>[id,200]))]){
    const t=buildShowcaseTimeline(doc.rooms,aspect,order,furnished,openingWidePose(doc.rooms,aspect))
-   assert.ok(t.duration<9.2&&t.duration>5,JSON.stringify({aspect,first,duration:t.duration}))
-   assert.equal(t.segments.length,24);assert.equal(Object.keys(t.holds).length,6)
+   assert.ok(t.duration>12&&t.duration<17,JSON.stringify({aspect,first,duration:t.duration}))
+   assert.equal(t.segments.length,20);assert.equal(Object.keys(t.holds).length,5);assert.ok(!t.holds.hall)
    for(const id of order)assert.deepEqual(t.segments.filter(s=>s.id===id).map(s=>s.motion),['turn','push','hold','pull'])
    let prev=null
    for(const s of t.segments){
@@ -94,13 +97,13 @@ test('every six-room timeline stays below nine seconds across orderings, viewpor
     prev=s
    }
    const seen=new Set();let completeAt=null
-   for(let wall=0;wall<12;wall+=.68){
+   for(let wall=0;wall<22;wall+=.68){
     const sample=showcasePlaybackTime(t,order,seen,wall),f=showcaseTimelineFrame(t,doc.rooms,aspect,sample)
     if(f.done){completeAt=wall;break}
     if(f.motion==='hold')seen.add(f.id)
    }
-   assert.equal(seen.size,6,'frame drops must not skip an entire room shot')
-   assert.ok(completeAt!==null&&completeAt<10)
+   assert.equal(seen.size,5,'frame drops must not skip an entire room shot')
+   assert.ok(completeAt!==null&&completeAt<t.duration+2)
    const last=showcaseTimelineFrame(t,doc.rooms,aspect,t.duration+1)
    assert.equal(last.done,true);assert.deepEqual(last.pose,t.whole)
   }
@@ -139,6 +142,8 @@ test('the preview never clips neighbouring rooms, clears finished furniture, or 
  assert.doesNotMatch(adapter,/setBounds\(|new T\.Plane|kind='cut'|s\.i\.room!==id|cv\.style\.opacity=String|orbitProgress/)
  assert.equal((adapter.match(/restoreItems\(\)/g)||[]).length,3,'only definition, last full-house activation and cleanup')
  assert.match(adapter,/for\(const s of revealStates\)\{s\.o\.visible=false/)
+ assert.match(adapter,/const revealStates=sequence\.flatMap\(id=>ordered\[id\]\)/)
+ assert.match(adapter,/const passive=Object\.keys\(ordered\)\.filter\(id=>!sequence\.includes\(id\)\)/)
  assert.match(adapter,/for\(const s of ordered\[id\]\)\{s\.o\.position\.copy/)
  assert.match(adapter,/buildShowcaseTimeline/);assert.match(adapter,/showcaseTimelineFrame/);assert.match(adapter,/performance\.now\(\)-startedAt/)
  const build=readFileSync(new URL('../tools/build-cozy-preview.mjs',import.meta.url),'utf8')

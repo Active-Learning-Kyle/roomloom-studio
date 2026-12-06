@@ -16,13 +16,16 @@ export const adapter=`
     renderer.setPixelRatio(Math.min(ratio,.82))
     const states=doc.items.filter(i=>nodes.get(i.id)?.visible).map(i=>{const o=nodes.get(i.id);return {i,o,position:o.position.clone(),scale:o.scale.clone(),visible:o.visible}})
     const sequence=showcaseOrder(doc.rooms,initialRoom),completed=[]
-    const ordered=Object.fromEntries(sequence.map(id=>[id,furnitureOrder(doc,states.filter(s=>s.i.room===id&&!isRoomDoor(s.i)&&!s.i.curtain).map(s=>s.i),id).map(i=>states.find(s=>s.i.id===i.id))]))
+    const ordered=Object.fromEntries(doc.rooms.map(({id})=>[id,furnitureOrder(doc,states.filter(s=>s.i.room===id&&!isRoomDoor(s.i)&&!s.i.curtain).map(s=>s.i),id).map(i=>states.find(s=>s.i.id===i.id))]))
+    const passive=Object.keys(ordered).filter(id=>!sequence.includes(id))
+    body.dataset.showcasePassiveRooms=passive.join(',')
     // Every architectural mesh and finished item stays in this one world.
     // Hide unrevealed furniture once; never isolate, reset or clip a room.
-    const revealStates=Object.values(ordered).flat()
+    // The hallway door and mirror remain in their real places throughout.
+    const revealStates=sequence.flatMap(id=>ordered[id])
     for(const s of revealStates){s.o.visible=false;s.lastPop=-1}
     let stopped=false,raf=0,lastRender=-Infinity,kind='sequence',currentPose,timeline,startedAt=null
-    let labelledRoom=sequence[0],lastMotion='',scaleMin=1,scaleMax=1
+    let labelledRoom=sequence[0]||'whole',lastMotion='',scaleMin=1,scaleMax=1
     const counts=Object.fromEntries(sequence.map(id=>[id,ordered[id].length]))
     const settled=new Set(),seenHolds=new Set()
     body.dataset.showcaseState='transition';body.dataset.showcaseMotion='turn';body.dataset.showcaseRoom=labelledRoom
@@ -65,7 +68,7 @@ export const adapter=`
       // synthetic animation counter. QA can verify continuity across moves.
       body.dataset.showcaseScene='continuous'
       body.dataset.showcaseClipPlanes=String(renderer.clippingPlanes.length)
-      body.dataset.showcaseVisible=JSON.stringify(Object.fromEntries(sequence.map(id=>[id,ordered[id].filter(s=>s.o.visible).length])))
+      body.dataset.showcaseVisible=JSON.stringify(Object.fromEntries(Object.keys(ordered).map(id=>[id,ordered[id].filter(s=>s.o.visible).length])))
       body.dataset.showcaseCamera=JSON.stringify(currentPose)
       body.dataset.showcaseArchitecture=String(!!cutShell?.visible&&!!cutWalls?.visible)
       body.dataset.showcaseSpringMin=String(scaleMin);body.dataset.showcaseSpringMax=String(scaleMax)
@@ -140,7 +143,7 @@ export const adapter=`
       }
       raf=requestAnimationFrame(draw)
     }
-    body.dataset.showcaseCompleted='';body.dataset.showcaseProgress='0';body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[sequence[0]].length)
+    body.dataset.showcaseCompleted='';body.dataset.showcaseProgress='0';body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[sequence[0]]?.length||0)
     draw(performance.now())
     function restoreCover(){
       restoreItems();renderer.clippingPlanes=[];cv.style.opacity='';ground.material.color.copy(savedGround);scene.background=savedBackground;clearCoverDissolve()

@@ -1,7 +1,8 @@
 // The welcome is the preparation sequence. These camera calculations only
 // affect the preview renderer, never the saved household geometry.
 import {COVER_AREAS,coverRoomBounds,kitchenRevealRank,ASSEMBLY_TIMING} from './assembly-preview.js'
-export const SHOWCASE_ROOMS=['bed','closet','living','hall','bath','kitchen']
+// The hallway stays furnished in the continuous scene, without a close-up.
+export const SHOWCASE_ROOMS=['bed','closet','living','bath','kitchen']
 // Reference-based compositions: retain the clear side of each room from
 // the original angle sheet, with a quieter, lower three-quarter camera.
 // Chosen after comparing 26 actual furnished-camera candidates against
@@ -9,22 +10,22 @@ export const SHOWCASE_ROOMS=['bed','closet','living','hall','bath','kitchen']
 // longer obscures the induction counter, and the closet is seen face-on.
 export const SHOWCASE_SHOTS={
  bed:{bearing:-1.23,tilt:.77},closet:{bearing:1.55,tilt:.74},living:{bearing:-1.65,tilt:.74},
- hall:{bearing:-2.37,tilt:.72},bath:{bearing:-1.30,tilt:.67},kitchen:{bearing:-1.85,tilt:.69}
+ bath:{bearing:-1.30,tilt:.67},kitchen:{bearing:-1.85,tilt:.69}
 }
-// Six spaces share a short real-time budget instead of accumulating
-// frame-by-frame delays on a slower renderer.
-export const ROOM_PUSH_SECONDS=.21
-export const ROOM_PULL_SECONDS=.21
+// Give the camera time to ease in and out, and leave a short settled
+// moment after the last furniture spring. No artificial ten-second cap.
+export const ROOM_PUSH_SECONDS=.48
+export const ROOM_PULL_SECONDS=.46
 export const ARRIVAL_APPEAR_MS=250
 export const ARRIVAL_HOLD_MS=3000
 export const ARRIVAL_FADE_MS=1000
 export const ARRIVAL_MS=ARRIVAL_APPEAR_MS+ARRIVAL_HOLD_MS+ARRIVAL_FADE_MS
-export function roomRevealSeconds(count){return .55+.008*Math.min(22,Math.max(0,count))}
+export function roomRevealSeconds(count){return 1.36+.024*Math.min(22,Math.max(0,count))}
 
 export function wideTurnSeconds(from,to){
  const a=poseAngles(from),b=poseAngles(to)
  const delta=Math.abs(Math.atan2(Math.sin(b.azimuth-a.azimuth),Math.cos(b.azimuth-a.azimuth)))
- return .13+delta*.055
+ return .25+delta*.13
 }
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
 export const ease=x=>{const p=clamp(x);return p*p*(3-2*p)}
@@ -34,8 +35,8 @@ const mix=(a,b,p)=>a+(b-a)*p
 const vec=(a,b,p)=>a.map((v,k)=>mix(v,b[k],p))
 export function showcaseOrder(rooms,first){
  const order=SHOWCASE_ROOMS.filter(id=>rooms.some(r=>r.id===id))
- for(const r of rooms)if(!order.includes(r.id))order.push(r.id)
- const k=order.indexOf(first)
+ for(const r of rooms)if(r.id!=='hall'&&!order.includes(r.id))order.push(r.id)
+ const k=order.indexOf(first==='hall'?'living':first)
  return k<0?order:[...order.slice(k),...order.slice(0,k)]
 }
 export function poseAngles(pose){
@@ -101,12 +102,13 @@ export function furnitureOrder(doc,items,room){
  const depth=i=>{let n=0,p=i;while(p.parent&&n<8){p=doc.items.find(q=>q.id===p.parent)||{};n++}return n}
  return [...items].sort((a,b)=>room==='kitchen'?kitchenRevealRank(doc,a)-kitchenRevealRank(doc,b):((a.type==='rug'?-10:depth(a)*5+a.y*.15)-(b.type==='rug'?-10:depth(b)*5+b.y*.15)))
 }
-// Stagger pairs and overlap their spring motions. A piece appears at
-// near-full scale, overshoots slightly and settles, rather than growing
-// slowly from a miniature. The actual mesh transforms remain temporary.
+// Small collections appear individually; busy rooms use pairs or small
+// groups. Keep a quick spring but spread entrances across the shot and
+// let the newly furnished room breathe briefly before pulling away.
 export function furniturePop(progress,index,count){
- const groups=Math.ceil(count/2),group=Math.floor(index/2)
- const at=.035+.46*(groups<=1?0:group/(groups-1)),t=clamp((progress-at)/.44)
+ const duration=roomRevealSeconds(count),groupSize=Math.max(1,Math.ceil(count/12))
+ const groups=Math.ceil(count/groupSize),group=Math.floor(index/groupSize)
+ const at=.08+(duration-.54)*(groups<=1?0:group/(groups-1)),t=clamp((progress*duration-at)/.32)
  if(t===0)return 0
  if(t===1)return 1
  const x=t-1,c=2.0
