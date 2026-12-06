@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {OPENING_TIPS,shuffledTips,coverTipOrder,tipForDevice,TIP_INTERVAL_MS,COVER_ROOM_NAMES} from '../src/opening-tips.js'
 import {buildPreviewShell} from '../tools/preview-shell.mjs'
@@ -14,7 +15,7 @@ test('tips are short, device-aware, paired with real rooms and do not request sc
  }
  assert.match(tipForDevice(OPENING_TIPS.find(t=>t.id==='walk'),false).copy,/WASD/)
  assert.match(tipForDevice(OPENING_TIPS.find(t=>t.id==='walk'),true).copy,/搖桿/)
- assert.ok(TIP_INTERVAL_MS>=9000&&TIP_INTERVAL_MS<=12000)
+ assert.ok(TIP_INTERVAL_MS>=4000&&TIP_INTERVAL_MS<=5000)
 })
 test('each visit starts with a random tip and the gallery visits different regions',()=>{
  const low=coverTipOrder(OPENING_TIPS,()=>0),high=coverTipOrder(OPENING_TIPS,()=>.9999)
@@ -22,7 +23,7 @@ test('each visit starts with a random tip and the gallery visits different regio
  assert.deepEqual([...low.map(t=>t.id)].sort(),[...high.map(t=>t.id)].sort())
  assert.equal(new Set(low.map(t=>t.id)).size,OPENING_TIPS.length)
  assert.equal(OPENING_TIPS[0].id,'lighting')
- for(const deck of [low,high])assert.ok(deck.slice(1).filter((t,k)=>t.room!==deck[k].room).length>=5)
+ for(const deck of [low,high])assert.ok(deck.every((t,k)=>t.room!==deck[(k+1)%deck.length].room))
 })
 test('fast-loading model contains real major furniture and remains much smaller than the full assets',()=>{
  const p=buildPreviewShell('docs',{includeFurniture:true})
@@ -59,4 +60,13 @@ test('isolated gallery cuts keep the destination room intact, independent of nei
  const [x,z,X,Z]=coverRoomBounds(rooms,'kitchen'),r=rooms.find(r=>r.id==='kitchen')
  assert.ok(x<r.bounds[0]&&z<r.bounds[1]&&X>r.bounds[2]&&Z>r.bounds[3])
  const next=m.update('bath',200,.8);assert.deepEqual(next,coverRoomPose(rooms,.8,'bath'))
+})
+
+test('loading tips have no manual carousel and use real readiness instead of a dwell gate',()=>{
+ const html=readFileSync(new URL('../src/opening-build-preview.html',import.meta.url),'utf8')
+ const js=readFileSync(new URL('../src/opening-tips.js',import.meta.url),'utf8')
+ assert.doesNotMatch(html,/id="tip(?:Prev|Next|Counter)"/)
+ assert.doesNotMatch(js,/tip(?:Prev|Next|Counter)/)
+ assert.match(js,/setTimeout\(\(\)=>show\(1\),TIP_INTERVAL_MS\)/)
+ assert.match(html,/id="enterHome"/)
 })

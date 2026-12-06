@@ -20,15 +20,17 @@ function orbitBlend(a,b,t){
  return {target,position:target.map((v,k)=>v+dir[k]*radius),fov:mix(a.fov,b.fov,t)}
 }
 export const SCAN_GROUPS=[['bed','closet'],['living'],['hall','bath'],['kitchen']]
+export const B_SCAN_GROUPS=[['bed'],['closet'],['living'],['hall','bath'],['kitchen']]
 // One continuous camera move per room: navigate while wide, dolly down
 // toward the room, quietly furnish it, and pull back before moving again.
 // The camera never hunts individual pieces or changes shot size suddenly.
 const SHOT_START=.40,REVEAL_LEAD=.06,ROOM_POP=.50,HOLD=.10,ARC=.12
 const shotSpecs=[
- {turn:.65,push:.57,stagger:.83,pull:.53,bearing:-.70,tilt:.80},
- {turn:.76,push:.63,stagger:1.00,pull:.58,bearing:-2.03,tilt:.92},
- {turn:.74,push:.57,stagger:.69,pull:.54,bearing:-.72,tilt:.68,focus:['bath']},
- {turn:1.02,push:.58,stagger:.86,pull:.54,bearing:Math.PI+.22,tilt:.70},
+ {turn:.59,push:.53,stagger:.65,pull:.48,bearing:-.76,tilt:.73},
+ {turn:.72,push:.53,stagger:.64,pull:.48,bearing:2.29,tilt:.72},
+ {turn:.74,push:.59,stagger:.86,pull:.53,bearing:-2.37,tilt:.70},
+ {turn:.68,push:.53,stagger:.60,pull:.48,bearing:-1.30,tilt:.62,focus:['bath']},
+ {turn:.83,push:.53,stagger:.72,pull:.49,bearing:-2.39,tilt:.67},
 ]
 let shotCursor=SHOT_START
 export const B_SHOTS=shotSpecs.map((original,index)=>{
@@ -36,7 +38,7 @@ export const B_SHOTS=shotSpecs.map((original,index)=>{
  const start=shotCursor,turnEnd=start+spec.turn,arrived=turnEnd+spec.push
  const reveal=arrived+REVEAL_LEAD,settled=reveal+spec.stagger+ROOM_POP,pullStart=settled+HOLD
  const end=pullStart+spec.pull;shotCursor=end
- return {...spec,index,rooms:SCAN_GROUPS[index],start,turnEnd,arrived,reveal,settled,pullStart,end,duration:end-start}
+ return {...spec,index,rooms:B_SCAN_GROUPS[index],start,turnEnd,arrived,reveal,settled,pullStart,end,duration:end-start}
 })
 const B_END=shotCursor
 export const ASSEMBLY_TIMING={
@@ -140,11 +142,11 @@ export function openingWidePose(rooms,aspect,offset=0){
 // The welcome gallery is a sequence of furnished room vignettes, not a
 // turntable. Each room has a deliberately chosen three-quarter camera.
 export const COVER_AREAS={
- living:{bearing:-2.03,tilt:.84},
- bed:{bearing:-.70,tilt:.76},
- closet:{bearing:.55,tilt:.72},
- kitchen:{bearing:Math.PI+.22,tilt:.68},
- bath:{bearing:-.72,tilt:.65},
+ living:{bearing:-2.37,tilt:.68},
+ bed:{bearing:-.76,tilt:.75},
+ closet:{bearing:2.29,tilt:.74},
+ kitchen:{bearing:-2.39,tilt:.70},
+ bath:{bearing:-1.30,tilt:.62},
  hall:{bearing:-1.15,tilt:.70}
 }
 export const COVER_MOVE_MS=1700
@@ -156,7 +158,7 @@ export function coverRoomPose(rooms,aspect,roomId,progress=0){
  const area=COVER_AREAS[roomId]||COVER_AREAS.living
  const list=rooms.filter(r=>r.id===roomId)
  const p=quintic(progress),fov=aspect<.9?58:50
- return widen(orbitFit(list.length?list:rooms,aspect,area.bearing+.055*p,area.tilt+.015*p,fov,false),1.025-.025*p)
+ return widen(orbitFit(list.length?list:rooms,aspect,area.bearing+.055*p,area.tilt+.015*p,fov,false),1.0-.025*p)
 }
 export function createCoverMotion(rooms,{pose:seed=null,room:seedRoom=null,reduced=false,isolated=false}={}){
  let current=seed,lastRoom=seedRoom,from=seed,changedAt=null,lastAspect=null
@@ -190,11 +192,12 @@ function establishingPose(poses){
 function contextPose(poses,shot,end=false){
  const {rooms,aspect}=poses.cinematic,list=rooms.filter(r=>shot.rooms.includes(r.id)),bearing=shotBearing(shot,end)
  const fov=aspect<.94?57:48
- const room=orbitFit(list,aspect,bearing,.63,fov,false),whole=wideAt(rooms,aspect,bearing)
+ const tilt=Math.min(.63,shot.tilt-.14)
+ const room=orbitFit(list,aspect,bearing,tilt,fov,false),whole=wideAt(rooms,aspect,bearing)
  const target=vec(room.target,whole.target,.16)
  const distance=Math.min(Math.hypot(...room.position.map((v,k)=>v-room.target[k]))*1.56,
   Math.hypot(...whole.position.map((v,k)=>v-whole.target[k])))
- const dir=[Math.sin(bearing)*Math.sin(.63),Math.cos(.63),Math.cos(bearing)*Math.sin(.63)]
+ const dir=[Math.sin(bearing)*Math.sin(tilt),Math.cos(tilt),Math.cos(bearing)*Math.sin(tilt)]
  // Pull back far enough to see the room in context, not so far that a
  // long horizontal apartment becomes a tiny sliver on a portrait phone.
  return {target,position:target.map((v,k)=>v+dir[k]*distance),fov}
@@ -365,8 +368,8 @@ export async function runAssemblyPreview(ctx,variant,{signal,onReady,onProgress,
  const roomOrder=SCAN_GROUPS.flat(),items=doc.items.filter(i=>nodes.get(i.id)?.visible)
  const architectural=items.filter(i=>isRoomDoor(i)||i.curtain)
  const furnishings=items.filter(i=>!architectural.includes(i)).sort((a,b)=>roomOrder.indexOf(a.room)-roomOrder.indexOf(b.room)||(variant==='B'&&a.room==='kitchen'&&b.room==='kitchen'?kitchenRevealRank(doc,a)-kitchenRevealRank(doc,b):rankItem(doc,a)-rankItem(doc,b)))
- const groupFor=i=>Math.max(0,SCAN_GROUPS.findIndex(ids=>ids.includes(i.room)))
- const counts=SCAN_GROUPS.map((_,k)=>furnishings.filter(i=>groupFor(i)===k).length),seen=counts.map(()=>0)
+ const groupFor=i=>Math.max(0,(variant==='B'?B_SCAN_GROUPS:SCAN_GROUPS).findIndex(ids=>ids.includes(i.room)))
+ const counts=(variant==='B'?B_SCAN_GROUPS:SCAN_GROUPS).map((_,k)=>furnishings.filter(i=>groupFor(i)===k).length),seen=counts.map(()=>0)
  const animation=[...architectural.map((i,k)=>({i,start:furnitureRevealTime(variant,i,k,architectural.length),arch:true})),
   ...furnishings.map((i,k)=>{const group=groupFor(i);return {i,start:furnitureRevealTime(variant,i,k,furnishings.length,group,seen[group]++,counts[group]),arch:false}})]
  const states=animation.map(a=>{const o=nodes.get(a.i.id);return {...a,o,position:o.position.clone(),scale:o.scale.clone(),rotation:o.rotation.clone(),visible:o.visible}})

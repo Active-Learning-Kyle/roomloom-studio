@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
-import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,furnitureRevealTime,B_SHOTS,bShotAt,entranceProgress,kitchenRevealRank} from '../src/assembly-preview.js'
+import {assemblyPoses,assemblyCamera,ASSEMBLY_TIMING,assemblyPhase,SCAN_GROUPS,B_SCAN_GROUPS,furnitureRevealTime,B_SHOTS,bShotAt,entranceProgress,kitchenRevealRank} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
 test('both storyboards reveal real rooms and finish at the canonical living station',()=>{
  for(const aspect of [.46,1.78,2.16])for(const variant of ['A','B']){
@@ -29,13 +29,15 @@ test('furniture is staggered after the structural and opening stages',()=>{
  }
 })
 
-test('B starts in a real oblique 3D view and preserves four room shots without a plan interlude',()=>{
+test('B starts in a real oblique 3D view and shows five distinct room shots without a plan interlude',()=>{
  const cfg=ASSEMBLY_TIMING.B
  const yaw=p=>Math.atan2(p.position[0]-p.target[0],p.position[2]-p.target[2])
  const tilt=p=>Math.atan2(Math.hypot(p.position[0]-p.target[0],p.position[2]-p.target[2]),p.position[1]-p.target[1])
  const difference=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
  for(const aspect of [.46,.74,1.78,2.16]){
   const poses=assemblyPoses(T,doc,aspect)
+  assert.deepEqual(B_SCAN_GROUPS.flat().sort(),doc.rooms.map(r=>r.id).sort())
+  assert.equal(B_SHOTS.length,5)
   assert.equal(assemblyPhase('B',0),'model')
   assert.equal(assemblyPhase('B',cfg.overviewEnd+.1),'overview')
   assert.equal(cfg.furniture,B_SHOTS[0].reveal)
@@ -80,8 +82,8 @@ test('B starts in a real oblique 3D view and preserves four room shots without a
 })
 test('B pulls back from the kitchen and walks through the open main door',()=>{
  const cfg=ASSEMBLY_TIMING.B
- assert.ok(furnitureRevealTime('B',{room:'kitchen'},0,1,3,9,10)+.50<=B_SHOTS[3].pullStart)
- assert.ok(B_SHOTS[3].end===cfg.shotEnd)
+ assert.ok(furnitureRevealTime('B',{room:'kitchen'},0,1,B_SHOTS.length-1,9,10)+.50<=B_SHOTS.at(-1).pullStart)
+ assert.ok(B_SHOTS.at(-1).end===cfg.shotEnd)
  assert.ok(cfg.approach-cfg.overviewEnd>=.30,'hold the final home view long enough even at a low frame rate')
  assert.equal(assemblyPhase('B',cfg.front+.01),'front')
  assert.deepEqual(entranceProgress(cfg.front),{gate:0,wood:0})

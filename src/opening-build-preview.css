@@ -125,10 +125,6 @@ body:is([data-phase="loading"],[data-phase="entry"]) #loadingTips[data-active="t
 .tip-star{font-size:15px;color:#b38a69}.tip-en{font-family:Georgia,serif;letter-spacing:.14em;font-size:10px;color:#a68a75}
 .tip-description h2{font-size:clamp(23px,3vw,34px);line-height:1.35;font-weight:600;letter-spacing:.02em;color:#6b4b35;margin:13px 0 10px;text-wrap:balance}
 .tip-description p{font-size:clamp(14px,1.35vw,17px);line-height:1.75;color:#806b58;margin:0;min-height:3.5em;overflow-wrap:anywhere}
-.tip-controls{display:flex;align-items:center;gap:12px;margin-top:18px;color:#a78b73;letter-spacing:.12em;font-variant-numeric:tabular-nums;font-size:11px}
-.tip-controls button{background:#fff9ef;border:1px solid #dfd1c0;border-radius:99px;width:34px;height:34px;display:grid;place-items:center;line-height:1;font:400 23px Georgia,serif;color:#8f6c52;cursor:pointer;touch-action:manipulation}
-.tip-controls button:focus-visible,.entry-secondary:focus-visible{outline:2px solid #ad8563;outline-offset:3px}
-.tip-controls button:hover{background:#fffdfa}
 #coverProgress{margin-top:25px;width:min(245px,100%);min-height:75px}
 .cover-status{font-size:12px;color:#806b58;letter-spacing:.05em}
 #coverProgress #liveProgress{margin:10px 0 0;width:100%}
@@ -136,20 +132,21 @@ body[data-phase="entry"] #coverProgress{display:none}
 body[data-cover-active="true"] #entryScreen{position:static;transform:none;text-align:left;width:100%;margin:24px 0 0;min-height:75px}
 body[data-cover-active="true"] #entryScreen p{margin:0 0 9px}
 .entry-buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#entryScreen .entry-secondary:focus-visible{outline:2px solid #ad8563;outline-offset:3px}
 #entryScreen .entry-secondary{padding:6px 3px;border:0;background:transparent;color:#806b58;font-size:12px;min-height:30px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 body[data-phase="entry"] #skip{visibility:hidden}
 #coverVeil{position:absolute;inset:0;z-index:31;background:#f1ede6;opacity:0;transition:opacity .22s ease;pointer-events:none}
 body[data-cover-transition="true"] #coverVeil{opacity:1}
 @media(orientation:portrait){
  html[data-opening-mode="B"] body[data-cover-active="true"] #stage{
-  --cover-left:4vw;--cover-right:4vw;--cover-top:70px;--cover-bottom:clamp(259px,34dvh,300px);
+  --cover-left:3vw;--cover-right:3vw;--cover-top:70px;--cover-bottom:clamp(215px,29dvh,255px);
  }
  html[data-opening-mode="B"] body[data-cover-active="true"] #stage>canvas{border-radius:16px}
- #loadingTips{top:calc(100% - clamp(259px,34dvh,300px) + 8px);bottom:max(13px,env(safe-area-inset-bottom));left:7vw;right:7vw;align-items:center}
- .tip-detail{text-align:center}.cover-location,.tip-kicker,.tip-controls,.entry-buttons{justify-content:center}
+ #loadingTips{top:calc(100% - clamp(215px,29dvh,255px) + 8px);bottom:max(13px,env(safe-area-inset-bottom));left:7vw;right:7vw;align-items:center}
+ .tip-detail{text-align:center}.cover-location,.tip-kicker,.entry-buttons{justify-content:center}
  .cover-location{margin-bottom:10px;font-size:13px}
  .tip-description h2{font-size:24px;margin:7px 0 6px}.tip-description p{font-size:14px;min-height:3em;line-height:1.6}
- .tip-controls{margin-top:9px}.tip-controls button{width:31px;height:31px;font-size:21px}
+
  #coverProgress{margin:12px auto 0;min-height:54px}
  body[data-cover-active="true"] #entryScreen{text-align:center;margin:12px auto 0;min-height:63px}
  body[data-cover-active="true"] #entryScreen p{margin-bottom:6px}
@@ -157,7 +154,7 @@ body[data-cover-transition="true"] #coverVeil{opacity:1}
 }
 @media(orientation:portrait) and (max-height:700px){
  .cover-location{margin-bottom:7px}.tip-description h2{font-size:21px;margin:5px 0}.tip-description p{font-size:13px;line-height:1.48}
- .tip-kicker{font-size:11px}.tip-controls{margin-top:7px}.tip-controls button{width:28px;height:28px}
+ .tip-kicker{font-size:11px}
  body[data-cover-active="true"] #entryScreen{margin-top:9px}#coverProgress{margin-top:10px}
 }
 @media(orientation:landscape) and (max-height:540px){
@@ -166,7 +163,7 @@ body[data-cover-transition="true"] #coverVeil{opacity:1}
  #loadingTips{left:60%;right:3.5vw;top:82px;bottom:14px}
  .cover-location{margin-bottom:9px;font-size:12px}.tip-kicker{font-size:10px}
  .tip-description h2{font-size:20px;margin:5px 0}.tip-description p{font-size:12px;min-height:0;line-height:1.5}
- .tip-controls{margin-top:8px;gap:8px}.tip-controls button{width:27px;height:27px;font-size:19px}
+
  #coverProgress{margin-top:12px;min-height:49px}
  body[data-cover-active="true"] #entryScreen{margin-top:12px;min-height:58px}
  body[data-cover-active="true"] #entryScreen p{margin-bottom:5px}
@@ -180,4 +177,4 @@ body[data-cover-transition="true"] #coverVeil{opacity:1}
 #coverDissolve[hidden]{display:none!important}
 
 /* If the small guide script cannot load, keep the entry buttons reachable. */
-#loadingTips.entry-only .cover-location,#loadingTips.entry-only .tip-kicker,#loadingTips.entry-only .tip-description,#loadingTips.entry-only .tip-controls,#loadingTips.entry-only #coverProgress{display:none}
+#loadingTips.entry-only .cover-location,#loadingTips.entry-only .tip-kicker,#loadingTips.entry-only .tip-description,#loadingTips.entry-only #coverProgress{display:none}
