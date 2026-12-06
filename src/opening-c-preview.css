@@ -34,10 +34,10 @@ body:not([data-phase="done"]) #stage canvas{pointer-events:none}
 .door-hinge{position:absolute;left:-3px;width:3px;height:12%;border-radius:3px;background:#ac916e}
 .door-hinge.top{top:26%}.door-hinge.bottom{bottom:15%}
 .door-sill{position:absolute;left:-5%;right:-5%;height:5%;bottom:-3%;background:#c19a6f;border-radius:2px;box-shadow:0 2px 0 #a17b56}
-.loading-copy{position:relative;padding:0 10px}
+.loading-copy{position:relative;padding:0 10px;transition:opacity .18s ease}
 .small-heading{display:flex;justify-content:center;align-items:center;gap:9px;color:#b07e61;font-size:10px;font-weight:650;letter-spacing:.20em;margin-bottom:9px}
 .small-heading i{height:1px;width:15px;background:#d6b59d}
-h1{margin:0 0 7px;font:500 clamp(36px,5vw,56px)/1.23 Georgia,"Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.085em;color:#7b4c34}
+h1{margin:0 0 7px;font:500 clamp(26px,4vw,43px)/1.3 Georgia,"Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.035em;color:#7b4c34;text-wrap:balance}
 #subline{margin:0;color:#8e7260;font-size:clamp(13px,2.5vw,15px);letter-spacing:.04em}
 .loading-track{position:relative;display:flex;align-items:center;justify-content:space-between;width:178px;margin:29px auto 15px;height:12px}
 .loading-track::before{content:'';height:1px;position:absolute;left:0;right:0;top:6px;background:#cdb197}
@@ -88,10 +88,38 @@ body[data-phase="done"].show-welcome #arrival{opacity:1;transform:translate(-50%
   #arrival{top:16%;min-width:238px;padding-inline:20px}
 }
 @media(orientation:landscape) and (max-height:540px){
-  .loading-content{flex-direction:row;width:min(600px,84vw);justify-content:center;gap:17px;transform:none}.miniature{width:min(310px,39vw);margin:0}.loading-copy{min-width:190px;text-align:left}.small-heading{justify-content:flex-start}.loading-track{margin:14px 0 8px;width:135px}.loading-copy h1{font-size:37px}
+  .loading-content{flex-direction:row;width:min(600px,84vw);justify-content:center;gap:17px;transform:none}.miniature{width:min(310px,39vw);margin:0}.loading-copy{min-width:190px;text-align:left}.small-heading{justify-content:flex-start}.loading-track{margin:14px 0 8px;width:135px}.loading-copy h1{font-size:30px}
   .preview-header{top:12px;left:16px;right:16px}.wordmark svg{width:24px;height:24px}.wordmark b{font-size:22px}.loader-footer{bottom:12px;left:16px;right:16px}#skip{top:9px;right:13px}
   .flight-caption{padding-top:30px;padding-bottom:14px}.flight-caption h2{font-size:24px}
 }
 @media(prefers-reduced-motion:reduce){
  .plant,.spark,.tiny-key{animation:none}.door-leaf,.loader,#cinematic,#arrival{transition:none}
 }
+
+body[data-phase="opening"] .loading-copy,body[data-phase="flight"] .loading-copy{opacity:0}
+
+/* Loading illustrations progress by actual completed asset milestones. */
+.stage-art {position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s;overflow:visible}
+.mini-objects,.door-model{transition:opacity .22s ease,visibility .22s}
+body[data-load-stage="rooms"] #roomArt,body[data-load-stage="furniture"] #furnitureArt{opacity:1;visibility:visible}
+body:is([data-load-stage="rooms"],[data-load-stage="furniture"]) .mini-objects,body:is([data-load-stage="rooms"],[data-load-stage="furniture"]) .door-model{opacity:0;visibility:hidden}
+#roomSketch{animation:sketchDraw 3s linear infinite}
+#roomArt.has-plan #roomSketch{opacity:0}
+@keyframes sketchDraw{to{stroke-dashoffset:-78}}
+.room-plan-tile{transform-box:fill-box;transform-origin:center;opacity:0}
+body[data-load-stage="rooms"] .room-plan-tile{animation:roomPop .48s cubic-bezier(.18,.7,.3,1) var(--room-delay,0ms) both}
+@keyframes roomPop{0%{opacity:0;translate:0 6px;scale:.92}100%{opacity:1;translate:0 0;scale:1}}
+.furniture-pop{opacity:0;transform-box:fill-box;transform-origin:center}
+body[data-load-stage="furniture"] .furniture-pop{animation:furniturePop .54s cubic-bezier(.2,.65,.33,1.4) var(--pop-delay,0ms) both}
+@keyframes furniturePop{0%{opacity:0;translate:0 13px;scale:.70}70%{opacity:1;translate:0 -3px;scale:1.05}100%{opacity:1;translate:0 0;scale:1}}
+.loading-track{--checkpoint:0}
+body[data-load-stage="furniture"] .loading-track{--checkpoint:.34}
+body[data-load-stage="lighting"] .loading-track{--checkpoint:.69}
+body[data-load-stage="ready"] .loading-track{--checkpoint:1}
+.loading-track::after{content:'';height:2px;width:calc(var(--checkpoint)*100%);position:absolute;left:0;top:5px;background:#bf916c;transition:width .35s ease;border-radius:4px}
+.loading-track span{z-index:1}
+.tiny-key{z-index:2;left:calc((100% - 33px) * var(--checkpoint));transition:left .35s ease;animation:keyBob 1.25s ease-in-out infinite}
+@keyframes keyBob{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(3deg) translateY(-2px)}}
+body[data-load-stage="ready"] .tiny-key{animation:none}
+body[data-load-stage="lighting"] .spark{animation:sparkle .8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.stage-art,.mini-objects,.door-model,.loading-copy,.tiny-key,.loading-track::after{transition:none}.room-plan-tile,.furniture-pop,body[data-load-stage="rooms"] .room-plan-tile,body[data-load-stage="furniture"] .furniture-pop{animation:none;opacity:1}.tiny-key,#roomSketch{animation:none}}

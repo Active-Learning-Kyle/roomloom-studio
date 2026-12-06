@@ -4,12 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#faf4e9">
 <title>Roomloom · 小家日記 — 開場動畫預覽</title>
-<link rel="stylesheet" href="preview.css?v=1">
-<script src="preview.js?v=1" defer></script>
+<link rel="stylesheet" href="preview.css?v=3">
+<script src="preview.js?v=3" defer></script>
 </head>
-<body data-phase="loading">
+<body data-phase="loading" data-load-stage="rooms">
 <main id="stage" aria-label="Roomloom 3D 家居">
-  <div id="arrival" aria-hidden="true"><span class="arrival-star">✦</span><p>HOME, SWEET HOME</p><h2>到家啦。</h2><span>今天，想怎麼布置？</span></div>
+  <div id="arrival" aria-hidden="true"><span class="arrival-star">✦</span><p>HOME, SWEET HOME</p><h2>到家啦！</h2><span>今天想怎麼布置？</span></div>
   <div id="loader" class="loader">
     <header class="preview-header">
       <div class="wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14 16 3l13 11v14H19v-8h-6v8H3z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9"/><path d="M23 6v5M26 5l2-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><b>Roomloom</b><span>小家日記</span></div>
@@ -17,6 +17,72 @@
     </header>
     <div class="loading-content">
       <div class="miniature" aria-hidden="true">
+        <svg id="roomArt" class="stage-art" viewBox="0 0 420 290" fill="none">
+          <defs><pattern id="planPaper" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M13 0H0V13" stroke="#c4a990" stroke-width=".6" opacity=".24"/></pattern></defs>
+          <rect x="21" y="48" width="378" height="193" rx="11" fill="#bca384" opacity=".12" transform="translate(3 7)"/>
+          <rect x="21" y="48" width="378" height="193" rx="11" fill="#fffaf0" stroke="#dfc9ad"/>
+          <rect x="29" y="56" width="362" height="177" rx="6" fill="url(#planPaper)"/>
+          <g id="roomSketch" stroke="#bd9a76" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 5"><path d="M61 104h102v-18h109v18h84v95H213v-20H61z"/><path d="M163 104v75m109-75v95M213 104v75M61 149h102"/></g>
+          <g id="roomPlan"></g>
+          <g transform="translate(45 214)" stroke="#b39b82" stroke-width="1.2" stroke-linecap="round"><path d="M0 0h42m-42-3v6m42-6v6"/><path d="M21-2v4"/></g>
+          <g transform="translate(354 57)"><path d="m0 10 20-7-8 19-4-9z" fill="#b88b65" stroke="#8d6c50" stroke-width="1"/><path d="m8 13 12-10" stroke="#f5e4cd" stroke-width="1"/></g>
+          <path d="M45 30h10m-5-5v10M376 255h10m-5-5v10" stroke="#c89470" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <svg id="furnitureArt" class="stage-art" viewBox="0 0 420 290" fill="none">
+          <path d="M47 152Q211 243 372 152" stroke="#b99a79" stroke-width="1.2" stroke-dasharray="3 8" opacity=".42"/>
+          <g class="furniture-pop" style="--pop-delay:0ms" transform="translate(37 42)">
+            <ellipse cx="68" cy="75" rx="65" ry="8" fill="#b9a08a" opacity=".19"/>
+            <path d="M11 56v16m97-15v15" stroke="#9c7a59" stroke-width="4" stroke-linecap="round"/>
+            <rect x="10" y="12" width="116" height="45" rx="12" fill="#e5d5bc" stroke="#b9a38a" stroke-width="1.4"/>
+            <rect x="14" y="30" width="108" height="35" rx="8" fill="#f1e5d0" stroke="#c8b598" stroke-width="1.2"/>
+            <rect x="8" y="27" width="18" height="39" rx="8" fill="#ede0cc" stroke="#bba88d"/>
+            <rect x="111" y="27" width="18" height="39" rx="8" fill="#ede0cc" stroke="#bba88d"/>
+            <path d="M68 31v26M31 38h75" stroke="#c6b091" stroke-width="1.15"/>
+            <path d="M42 18h20v17H42z" fill="#f7eee0" stroke="#d1bfa6" transform="rotate(-5 52 26)"/>
+            <path d="M86 19h18v16H86z" fill="#c9987c" stroke="#b98468" transform="rotate(8 95 27)"/>
+          </g>
+          <g class="furniture-pop" style="--pop-delay:95ms" transform="translate(227 43)">
+            <ellipse cx="70" cy="86" rx="67" ry="8" fill="#b9a08a" opacity=".2"/>
+            <path d="M17 57v26h6V57m91 0v26h6V57" fill="#504943"/>
+            <rect x="12" y="8" width="113" height="55" rx="4" fill="#4b4641" stroke="#2e2926"/>
+            <path d="M14 39h109v23H14z" fill="#ded6c8"/>
+            <rect x="14" y="35" width="110" height="19" fill="#fbf5e8"/>
+            <path d="M23 36v18m9-18v18m9-18v18m9-18v18m9-18v18m9-18v18m9-18v18m9-18v18m9-18v18m9-18v18m9-18v18" stroke="#8c8176" stroke-width=".8"/>
+            <path d="M21 35h5v10h-5zM35 35h5v10h-5zM47 35h5v10h-5zM61 35h5v10h-5zM75 35h5v10h-5zM89 35h5v10h-5zM101 35h5v10h-5zM115 35h5v10h-5z" fill="#393632"/>
+            <path d="M49 3h41v26H49z" fill="#625954" stroke="#514a44" stroke-width="1"/>
+            <path d="M49 74h55v13H49z" fill="#5a5149" stroke="#403a35" stroke-width="1.2"/><path d="M53 86v8m47-8v8" stroke="#514840" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <g class="furniture-pop" style="--pop-delay:185ms" transform="translate(148 141)">
+            <ellipse cx="65" cy="88" rx="56" ry="6" fill="#b9a08a" opacity=".18"/>
+            <path d="M15 43v42m97-42v42M27 62h74" stroke="#b69c80" stroke-width="4" stroke-linecap="round"/>
+            <path d="M8 38h113v12H8z" fill="#f4eee3" stroke="#bba78f" stroke-width="1.3" stroke-linejoin="round"/>
+            <rect x="39" y="4" width="54" height="28" rx="2" fill="#4a4641" stroke="#312e2b" stroke-width="1.2"/>
+            <rect x="43" y="8" width="46" height="20" rx="1" fill="#8d9a96"/>
+            <path d="M66 32v8m-11 0h22" stroke="#544b45" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M44 43h37" stroke="#777169" stroke-width="2.3" stroke-linecap="round"/>
+          </g>
+          <g class="furniture-pop" style="--pop-delay:270ms" transform="translate(40 173)">
+            <path d="m9 23 74-11 30 20-76 14z" fill="#dbc4a5" stroke="#b69b7a" stroke-width="1.3"/>
+            <path d="m19 26 73-11m-65 17 73-12m-65 17 73-13m-79-10 31 21m-19-23 31 20m-19-23 30 19" stroke="#bca181" stroke-width=".65" opacity=".85"/>
+            <path d="m9 23-4 3m9 2-5 4m10 4-4 3m13 1-5 4m67-30 5-3m3 8 5-3m3 8 5-3" stroke="#c4a98a" stroke-width="1" stroke-linecap="round"/>
+          </g>
+          <g class="furniture-pop" style="--pop-delay:350ms" transform="translate(324 143)">
+            <ellipse cx="24" cy="93" rx="25" ry="5" fill="#b9a08a" opacity=".18"/>
+            <ellipse cx="24" cy="90" rx="20" ry="4" fill="#b9a388"/>
+            <path d="M24 32v57" stroke="#8b7867" stroke-width="3"/>
+            <path d="M6 31 14 5h20l9 26z" fill="#f3e3c5" stroke="#c4aa89" stroke-width="1.3"/>
+            <path d="M16 8 12 28M33 8l5 20" stroke="#dcc6a5" stroke-width="1.1"/>
+            <path d="M8 32h33" stroke="#bf9f7d" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <g class="furniture-pop" style="--pop-delay:420ms" transform="translate(278 187)">
+            <ellipse cx="21" cy="54" rx="22" ry="4" fill="#b9a08a" opacity=".18"/>
+            <path d="M4 30h34l-5 22q-12 6-24 0z" fill="#e2d0b2" stroke="#b9a088"/>
+            <ellipse cx="21" cy="30" rx="17" ry="4" fill="#92745b"/>
+            <path d="M21 30V7m0 19-10-9m10 6 12-12" stroke="#76865d" stroke-width="1.5"/>
+            <path d="M20 13Q7 8 13 0q11 0 7 13Zm3 7Q26 3 39 8q0 12-16 12Zm-4 5Q1 24 3 14q13-3 16 11Z" fill="#91a174" stroke="#74845e" stroke-width=".6"/>
+          </g>
+          <g stroke="#bd8966" stroke-linecap="round" stroke-width="1.8" opacity=".8"><path d="M200 50v12m-6-6h12M395 124v10m-5-5h10M16 135v12m-6-6h12"/></g>
+        </svg>
         <svg class="mini-objects" viewBox="0 0 420 290" fill="none">
           <defs>
             <linearGradient id="rug" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3e7cc"/><stop offset="1" stop-color="#d8c1a0"/></linearGradient>
@@ -58,9 +124,8 @@
         </div>
       </div>
       <div class="loading-copy">
-        <div class="small-heading"><i></i> YOUR LITTLE HOME <i></i></div>
-        <h1 id="headline">回家吧。</h1>
-        <p id="subline">正在把小小的家準備好…</p>
+        <h1 id="headline">準備進入你的溫馨小窩</h1>
+        <p id="subline" hidden></p>
         <div class="loading-track" aria-hidden="true">
           <svg class="tiny-key" viewBox="0 0 35 15"><path d="M13 7.5h18v3h-4v3h-4v-3h-10M13 7.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Z" stroke="currentColor" stroke-width="1.8" fill="#faf0df" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span></span><span></span><span></span><span></span><span></span>
@@ -68,11 +133,9 @@
         <p id="loadStatus" role="status" aria-live="polite">正在載入家裡的空間</p>
       </div>
     </div>
-    <footer class="loader-footer"><span>一個小家，無限種生活。</span><span>RO O M L O O M</span></footer>
   </div>
   <div id="cinematic">
     <div class="flight-brand"><b>Roomloom</b><span>小家日記</span></div>
-    <div class="flight-caption" id="flightCaption"><div class="phase-line"><i></i></div><p id="flightLabel">這是你的家</p><h2>從小小的空間開始。</h2></div>
   </div>
   <button id="skip" class="pill" type="button">跳過 <span aria-hidden="true">→</span></button>
   <div id="after" hidden>
