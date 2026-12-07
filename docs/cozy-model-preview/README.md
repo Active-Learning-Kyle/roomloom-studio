@@ -1,12 +1,12 @@
-# 窩居 · Cozy Room — Home Detail Release (18.5-detail5)
+# 窩居 · Cozy Room — Home Detail Release (18.5-detail6)
 
-[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail5)
+[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail6)
 
 This independent public edition builds on the V18.5 welcome experience. The existing stable app and earlier preview remain available with their original storage namespaces. Only generated model geometry, procedural textures and previously published brand and UI illustrations are included. Original reference photographs, videos and personal saved plans are not included.
 
 ## Features
 - One synchronized preparation bar spans asset loading, continuous furnishing animation and ready-to-use interior resources. The five room reveals share a continuous home scene; the hallway remains furnished but does not have a separate shot.
-- Enter via the front door or choose the action-guided tutorial. Both routes use the same entry animation. Tutorial practice edits remain separate from saved plans.
+- Once furnished, the whole-home preview gently rotates until the user chooses to enter. Drag or pinch to control it; automatic rotation resumes after a pause (and respects reduced-motion settings). Both entry routes fade directly to the closed, straight-on entrance, open the sliding gate and wooden door in order, and walk inside. Tutorial practice edits remain separate from saved plans.
 - Furniture editing, grouped selections, grid and axis snapping, collision checks, lighting, three device layouts, camera movement and local JSON backups remain available.
 - The revised bedroom and wardrobe room have aligned window-side walls. The vanity is correctly oriented and scaled; furnishings preserve their relative positions. Structural measurements not independently confirmed remain approximate.
 - Tap the projector roller to lower or retract the screen, with clearance checks. The small animated hamster remains in its habitat.
@@ -22,4 +22,4 @@ COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
 npm test
 ```
 
-Serve the repository's `docs` folder and open `cozy-model-preview/`. The 119 automated tests include measured shell alignment, unchanged neighboring geometry, vanity clearance, independent cabinet hinges and door sweeps. The published model is for home-layout visualization, not construction surveying.
+Serve the repository's `docs` folder and open `cozy-model-preview/`. The 122 automated tests include measured shell alignment, unchanged neighboring geometry, vanity clearance, independent cabinet hinges and door sweeps. The published model is for home-layout visualization, not construction surveying.

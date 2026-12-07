@@ -8,7 +8,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail5':'18.5'
+const version=detail?'18.5-detail6':'18.5'
 await mkdir(output,{recursive:true})
 let html=await readFile('src/index.html','utf8')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -163,7 +163,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   let s=await readFile(args.path,'utf8')
   if(args.path.endsWith('/cozy-tips.js')){if(detail)s="import {mountDetailProgress} from './cozy-preparation-progress.js'\nmountDetailProgress()\n"+s}
   else if(args.path.endsWith('/cozy-welcome.js')){if(detail){
-   s=change(s,'await cover.ready','await Promise.all([cover.ready,scene.prepareAssemblyEntry(true).then(()=>window.cozyPreparation?.interior())])\n  window.cozyPreparation?.finish();cover.unlock()')
+   s=change(s,'await cover.ready','await Promise.all([cover.ready,scene.prepareAssemblyEntry(true).then(()=>window.cozyPreparation?.interior())])\n  window.cozyPreparation?.finish()')
   }}
   else if(args.path.endsWith('/cozy-storage.js')){if(detail)s=s.replaceAll('cozy.preview.','cozy.detailPreview5.')}
   else if(args.path.endsWith('/cabinet-doors.js')){if(detail)s=change(s,"'fixed-0': numbered('fixed-0',[['neg',0],['pos',1],['neg',2]]),","'fixed-0': [panel('hinge-neg-fixed-0-left','左侧下柜门'),panel('hinge-pos-fixed-0-right','右侧下柜门')],")}
@@ -172,18 +172,15 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   else if(args.path.endsWith('/sample-walls.js')){if(detail){s="import {detailWallObstacles,measuredBedroomFrames} from './home-detail-layout.js'\n"+s;s=change(s,'return frames[room].map','return measuredBedroomFrames(doc,room,frames[room]).map');s=change(s,"size:[X-x,Z-z,Y-y],angle:0,name:'墙体或门框'}))","size:[X-x,Z-z,Y-y],angle:0,name:'墙体或门框'})).concat(detailWallObstacles(doc,room))")}}
   else if(args.path.endsWith('/app.js'))s=previewApp(s)
   else if(args.path.endsWith('/view.js')){
-   s="import { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ease,entranceLead,entranceTime} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
+   s="import { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ease,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_PAUSE_MS,FRONT_COVER_FADE_MS,frontEntryFrame} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
    s=change(s,'  let pendingFrame = false','  let previewOwnsFrame=false\n  let pendingFrame = false')
    s=change(s,'    if (pendingFrame) return','    if (pendingFrame||previewOwnsFrame) return')
    s=change(s,'      pendingFrame = false','      pendingFrame = false\n      if(previewOwnsFrame)return')
    if(detail){
     s=change(s,"async function prepareAssemblyEntry(){\n    await prepareInterior()\n    if(!cutShell||!cutWalls||!fullShell)throw Error('完整的小窩模型未能載入')","async function prepareAssemblyEntry(complete=false){\n    ensureFullShell()\n    if(complete){await prepareInterior();if(!fullShell)throw Error('完整的小窩模型未能載入')}\n    if(!cutShell||!cutWalls)throw Error('小窩核心模型未能載入')")
-    s=change(s,"body.dataset.coverInteractive='true';window.cozyOpeningTips?.setSceneRoom('whole')","window.cozyOpeningTips?.setSceneRoom('whole')")
-    s=change(s,"control.update();renderer.shadowMap.needsUpdate=true\n      kind='whole'","control.update();control.enabled=false;renderer.shadowMap.needsUpdate=true\n      kind='whole'")
     s=change(s,"let lastW=0,lastH=0,resolveReady,","let paintedProgress=0,paintedRoom='';let lastW=0,lastH=0,resolveReady,")
     s=change(s,"const f=showcaseTimelineFrame(timeline,doc.rooms,aspect,frameTime,reduced)","const f=showcaseTimelineFrame(timeline,doc.rooms,aspect,frameTime,reduced)\n          paintedProgress=f.done?1:Math.max(paintedProgress,Math.min(1,frameTime/Math.max(.001,timeline.duration)));paintedRoom=f.done?'whole':f.id")
     s=change(s,"auditScene();renderer.render(scene,eye);frameCount++","auditScene();renderer.render(scene,eye);frameCount++\n        window.cozyPreparation?.frame(paintedProgress,paintedRoom)")
-    s=change(s,"return {ready,pose:readPose,async expand","return {ready,unlock(){body.dataset.coverInteractive='true';control.enabled=true},pose:readPose,async expand")
     s="import {SCREEN_ID,CAGE_ID} from './home-detail-layout.js'\nimport {fits as detailFits,doorBlocked as detailDoorBlocked} from './layout.js'\nimport {isCorrectedKitchenHinge,detailKitchenHingeYaw,DETAIL_KITCHEN_HINGES} from './detail-kitchen-hinges.js'\nimport {installDetailTemplates,installDetailArchitecture,expandBedroomArchitecture,setProjectorFraction,updateHamster} from './home-detail-models.js'\n"+s
     s=change(s,'  splitInputTemplates(templates)','  splitInputTemplates(templates)\n  installDetailTemplates(templates)')
     s=change(s,'cutShell = prep(o)','expandBedroomArchitecture(o,\'cutFloor\');cutShell = prep(o)')

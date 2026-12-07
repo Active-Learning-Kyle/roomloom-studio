@@ -20,7 +20,7 @@ export async function runCozyWelcome(scene,doc,signal){
   // Real downloading has finished. This is the actual room construction
   // sequence, not an invented loading percentage; no entry before it ends.
   await cover.ready
-  body.dataset.showcaseReadyAt=String(performance.now());phase('entry');$('cozyStartHeading').textContent='今天想怎麼布置？'
+  body.dataset.showcaseReadyAt=String(performance.now());phase('entry');cover.unlock();$('cozyStartHeading').textContent='今天想怎麼布置？'
   for(const id of ['enterHome','cozyTutorialEntry'])$(id).disabled=false
   choice=await new Promise(resolve=>{
    const buttons={enterHome:'film',cozyTutorialEntry:'tutorial'}
@@ -31,10 +31,10 @@ export async function runCozyWelcome(scene,doc,signal){
    controller.signal.addEventListener('abort',cancel,{once:true})
   })
   phase('starting')
-  const startPose=await cover.expand({signal:controller.signal});cover=null
+  await cover.expand({signal:controller.signal});cover=null
   if(!controller.signal.aborted){
    phase('flight');$('liveHeadline').textContent='正在走進你的小窩'
-   await scene.playCozyEntrance(startPose,{signal:controller.signal,onProgress(v){
+   await scene.playCozyEntrance({signal:controller.signal,onProgress(v){
     body.dataset.buildPhase=v.phase;body.dataset.entryGate=String(v.gate);body.dataset.entryWood=String(v.wood)
    }})
   }

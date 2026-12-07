@@ -155,3 +155,29 @@ export function entranceLead(start,arrival){
  return 1.12+Math.min(1.18,delta*.38)
 }
 export function entranceTime(elapsed,lead){return elapsed<lead?ASSEMBLY_TIMING.B.overviewEnd:Math.min(ASSEMBLY_TIMING.B.end,ASSEMBLY_TIMING.B.overviewEnd+elapsed-lead)}
+
+// Welcome-ready orbit: one slow turn in about 100 s, with a quiet interval
+// and an ease-in after any direct pointer/touch/zoom interaction.
+export const READY_ORBIT_SPEED=.60
+export const READY_ORBIT_PAUSE_MS=1600
+export const READY_ORBIT_RAMP_MS=950
+export function readyOrbitSpeed(now,lastInteraction,interacting=false,reduced=false){
+ if(interacting||reduced)return 0
+ return READY_ORBIT_SPEED*ease((now-lastInteraction-READY_ORBIT_PAUSE_MS)/READY_ORBIT_RAMP_MS)
+}
+// Retain the user's current relative zoom while fitting every rotating
+// bearing. In particular the long portrait floorplan does not clip.
+export function readyOrbitFitRadius(rooms,aspect,pose){
+ const a=poseAngles(pose),p=fit(rooms,aspect,a.azimuth,a.tilt,pose.fov,true,pose.target)
+ return poseAngles(p).radius
+}
+// The departure fades the current whole view; the next rendered image is
+// already a straight-on, closed entrance. No intermediate angled approach.
+export const FRONT_COVER_FADE_MS=180
+export const FRONT_APPEAR_SECONDS=.26
+export const FRONT_HOLD_SECONDS=.34
+export function frontEntryFrame(elapsed){
+ const cfg=ASSEMBLY_TIMING.B
+ const e=Math.max(0,elapsed),t=Math.min(cfg.end,cfg.front+Math.max(0,e-FRONT_HOLD_SECONDS))
+ return {time:t,opacity:ease(e/FRONT_APPEAR_SECONDS),duration:FRONT_HOLD_SECONDS+cfg.end-cfg.front}
+}

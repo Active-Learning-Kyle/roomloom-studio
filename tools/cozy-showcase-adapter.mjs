@@ -26,6 +26,7 @@ export const adapter=`
     for(const s of revealStates){s.o.visible=false;s.lastPop=-1}
     let stopped=false,raf=0,lastRender=-Infinity,kind='sequence',currentPose,timeline,startedAt=null
     let labelledRoom=sequence[0]||'whole',lastMotion='',scaleMin=1,scaleMax=1
+    let orbitUnlocked=false,orbitDragging=false,orbitResumeAt=0,orbitZoom=1,lastOrbitFrame=null,orbitWasMoving=false
     const counts=Object.fromEntries(sequence.map(id=>[id,ordered[id].length]))
     const settled=new Set(),seenHolds=new Set()
     body.dataset.showcaseState='transition';body.dataset.showcaseMotion='turn';body.dataset.showcaseRoom=labelledRoom
@@ -78,8 +79,8 @@ export const adapter=`
       restoreItems();renderer.clippingPlanes=[];cv.style.opacity=''
       renderer.setPixelRatio(Math.min(ratio,1.0));renderer.setSize(w,h,false)
       body.dataset.showcaseState='whole';body.dataset.showcaseMotion='whole';body.dataset.showcaseRoom='whole'
-      body.dataset.coverInteractive='true';window.cozyOpeningTips?.setSceneRoom('whole')
-      controls();control.enabled=true;control.enableRotate=true;control.enableZoom=true;control.enablePan=false
+      window.cozyOpeningTips?.setSceneRoom('whole')
+      controls();control.enabled=false;control.enableRotate=true;control.enableZoom=true;control.enablePan=false
       control.enableDamping=true;control.dampingFactor=.13
       control.minPolarAngle=.25;control.maxPolarAngle=.92
       control.touches.ONE=T.TOUCH.ROTATE;control.touches.TWO=T.TOUCH.DOLLY_ROTATE
@@ -87,6 +88,9 @@ export const adapter=`
       control.target.set(...currentPose.target)
       const distance=eye.position.distanceTo(control.target)
       control.minDistance=distance*.56;control.maxDistance=distance*2.4
+      control.autoRotate=false
+      control.addEventListener('start',()=>{orbitDragging=true;orbitWasMoving=false;orbitResumeAt=performance.now();control.autoRotate=false})
+      control.addEventListener('end',()=>{orbitDragging=false;orbitResumeAt=performance.now();orbitWasMoving=false})
       control.update();renderer.shadowMap.needsUpdate=true
       kind='whole'
     }
@@ -129,7 +133,24 @@ export const adapter=`
             if(f.motion==='hold'){roomFrame(id,f.p);seenHolds.add(id)}
           }
         }else{
-          eye.aspect=w/h;eye.updateProjectionMatrix();control.update()
+          eye.aspect=w/h;eye.updateProjectionMatrix()
+          const dt=lastOrbitFrame===null?0:Math.min(.10,Math.max(0,(now-lastOrbitFrame)/1000));lastOrbitFrame=now
+          const speed=orbitUnlocked?readyOrbitSpeed(now,orbitResumeAt,orbitDragging,reduced):0
+          // Sample the user-chosen zoom when a gesture's damping has settled.
+          // Subsequent automatic turns fit the full object at that zoom.
+          if(speed>0&&!orbitWasMoving){
+            const p=readPose();orbitZoom=poseAngles(p).radius/readyOrbitFitRadius(doc.rooms,aspect,p)
+          }
+          control.autoRotate=speed>0;control.autoRotateSpeed=speed;control.update(dt)
+          if(speed>0){
+            const p=readPose(),radius=poseAngles(p).radius
+            const desired=clamp(readyOrbitFitRadius(doc.rooms,aspect,p)*orbitZoom,control.minDistance,control.maxDistance)
+            const scale=desired/Math.max(.001,radius)
+            eye.position.sub(control.target).multiplyScalar(scale).add(control.target);eye.lookAt(control.target)
+          }
+          orbitWasMoving=speed>0
+          body.dataset.readyOrbit=speed>0?'rotating':orbitDragging?'dragging':'paused'
+          body.dataset.readyOrbitSpeed=String(speed)
           currentPose=readPose()
           const camera=JSON.stringify(currentPose)
           if(wholeDrawn&&!resized&&camera===body.dataset.showcaseCamera){raf=requestAnimationFrame(draw);return}
@@ -149,67 +170,67 @@ export const adapter=`
       restoreItems();renderer.clippingPlanes=[];cv.style.opacity='';ground.material.color.copy(savedGround);scene.background=savedBackground;clearCoverDissolve()
       renderer.setPixelRatio(ratio);delete body.dataset.coverInteractive
     }
-    return {ready,pose:readPose,async expand({signal}={}){
-      stopped=true;cancelAnimationFrame(raf);control.enabled=false
-      const from=readPose(),aspect=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),az=poseAngles(from).azimuth
-      const to=showcaseWholePose(doc.rooms,aspect,az,poseAngles(from).tilt)
-      const old=cv.getBoundingClientRect(),stage=host.getBoundingClientRect(),css=cv.style.cssText
-      const start=[old.left-stage.left,old.top-stage.top,old.width,old.height],end=[0,0,stage.width,stage.height]
-      const render=p=>{
-       const e=ease(p),box=start.map((v,k)=>v+(end[k]-v)*e),w=Math.max(1,box[2]),h=Math.max(1,box[3])
-       Object.assign(cv.style,{inset:'auto',left:box[0]+'px',top:box[1]+'px',width:w+'px',height:h+'px'})
-       renderer.setSize(w,h,false);setPose(mixOrbitPose(from,to,p),w,h);renderer.render(scene,eye)
-      }
-      render(0);delete body.dataset.coverActive;delete body.dataset.coverInteractive
-      await new Promise(resolve=>{let started=null;const tick=now=>{if(started===null)started=now;const p=signal?.aborted?1:Math.min(1,(now-started)/720);render(p);if(p<1)requestAnimationFrame(tick);else resolve()};requestAnimationFrame(tick)})
-      cv.style.cssText=css;restoreCover();renderer.setSize(host.clientWidth,host.clientHeight,false);renderSize=null
-      setPose(to,host.clientWidth,host.clientHeight);renderer.render(scene,eye)
-      return to
-    },stop(){if(stopped)return;stopped=true;cancelAnimationFrame(raf);control.enabled=false;restoreCover();previewOwnsFrame=false;size();resolveReady()}}
+    return {ready,unlock(){
+      if(stopped||orbitUnlocked)return
+      orbitUnlocked=true;control.enabled=true;body.dataset.coverInteractive='true'
+      orbitResumeAt=performance.now()-READY_ORBIT_PAUSE_MS;lastOrbitFrame=null;orbitWasMoving=false
+    },pose:readPose,async expand({signal}={}){
+      stopped=true;cancelAnimationFrame(raf);control.autoRotate=false;control.enabled=false
+      // Freeze exactly the frame the user chose; fade it before resize or
+      // changing the door poses. The next visible scene is the real front.
+      const css=cv.style.cssText
+      const fadeMs=reduced?0:FRONT_COVER_FADE_MS
+      await new Promise(resolve=>{let started=null;const tick=now=>{if(started===null)started=now;const p=signal?.aborted||!fadeMs?1:Math.min(1,(now-started)/fadeMs);cv.style.opacity=String(1-ease(p));if(p<1)requestAnimationFrame(tick);else resolve()};requestAnimationFrame(tick)})
+      delete body.dataset.coverActive;delete body.dataset.coverInteractive;delete body.dataset.readyOrbit;delete body.dataset.readyOrbitSpeed
+      cv.style.cssText=css;restoreCover();cv.style.opacity=signal?.aborted?'':'0'
+      renderer.setSize(host.clientWidth,host.clientHeight,false);renderSize=null
+    },stop(){if(stopped)return;stopped=true;cancelAnimationFrame(raf);control.autoRotate=false;control.enabled=false;restoreCover();previewOwnsFrame=false;size();resolveReady()}}
   }
-  async function playCozyEntrance(startPose,{signal,onProgress}={}){
-    if(signal?.aborted)return
+  async function playCozyEntrance({signal,onProgress}={}){
+    if(signal?.aborted){cv.style.opacity='';return}
     await prepareInterior()
     const originalLayers={...layers},destination=doc.rooms.find(r=>r.id==='living')||doc.rooms[0],cfg=ASSEMBLY_TIMING.B
     previewOwnsFrame=true;cancel();control.enabled=false;faces.setEnabled(false);active.clear()
-    mode='orbit';cam=eye;focus='';renderer.clippingPlanes=[]
+    mode='inside';cam=eye;focus='';renderer.clippingPlanes=[]
     Object.assign(layers,{walls:true,ceiling:false,lights:false})
     shellVisible();custom();for(const i of doc.items)refreshItem(i)
     const door=doc.items.find(i=>i.id==='fixed-17'),gate=doc.items.find(i=>i.id==='living-iron-gate')
     const leaves=doc.items.filter(i=>i.id===door?.id||i.id===gate?.id||(gate&&i.doorMount===gate.id)).map(i=>({i,o:nodes.get(i.id)})).filter(s=>s.o)
     const saved=leaves.map(s=>({o:s.o,position:s.o.position.clone(),rotation:s.o.rotation.clone()}))
-    const a=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),initial=assemblyPoses(T,doc,a,0),arrival=assemblyCamera('B',cfg.overviewEnd,initial)
-    const lead=entranceLead(startPose,arrival),duration=lead+cfg.end-cfg.overviewEnd
-    let inside=false,clock=0,last=null,raf=0,shadowAt=-Infinity,poseAspect=a,poseCache=initial
+    const a=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),initial=assemblyPoses(T,doc,a,0)
+    const duration=frontEntryFrame(0).duration
+    let clock=0,last=null,raf=0,shadowAt=-Infinity,poseAspect=a,poseCache=initial
     const ratio=renderer.getPixelRatio();renderer.setPixelRatio(Math.min(ratio,1.1))
     function draw(){
       const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h
       if(aspect!==poseAspect){poseAspect=aspect;poseCache=assemblyPoses(T,doc,aspect,0)}
       const poses=poseCache
-      const t=entranceTime(clock,lead),turn=clock<lead,p=turn?mixOrbitPose(startPose,assemblyCamera('B',cfg.overviewEnd,poses),clock/lead):assemblyCamera('B',t,poses)
-      if(!inside&&!turn&&t>=cfg.facade){inside=true;mode='inside';shellVisible();custom();for(const i of doc.items)refreshItem(i)}
-      const f=turn?{gate:(gate?.open?1:0)*(1-ease(clock/Math.min(.8,lead))),wood:(door?.open?1:0)*(1-ease(clock/Math.min(.8,lead)))}:entranceProgress(t)
+      const frame=frontEntryFrame(clock),t=frame.time,p=assemblyCamera('B',t,poses)
+      // Both leaves are placed CLOSED on the first invisible render, using
+      // the real pivots. No visible closing or orbit through the front wall.
+      const f=entranceProgress(t)
       for(const s of leaves){
        const wooden=s.i.id===door?.id,host=wooden?door:gate
        if(!host)continue
        const p=doorPose(host,wooden?f.wood:f.gate,s.i);s.o.position.x=p.x;s.o.position.z=p.z;s.o.rotation.y=p.angle*Math.PI/180
       }
-      const stage=turn?'approach':assemblyPhase('B',t)
+      const stage=assemblyPhase('B',t)
       onProgress?.({phase:stage,gate:f.gate,wood:f.wood,elapsed:clock})
       eye.aspect=aspect;eye.fov=p.fov;eye.updateProjectionMatrix();eye.position.set(...p.position);lookAt(...p.target)
       const sz=renderer.getSize(new T.Vector2());if(sz.x!==w||sz.y!==h||renderSize){renderer.setSize(w,h,false);renderSize=null}
       if(performance.now()-shadowAt>180){renderer.shadowMap.needsUpdate=true;shadowAt=performance.now()}
-      renderer.render(scene,eye)
+      renderer.render(scene,eye);cv.style.opacity=frame.opacity>=.999?'':String(frame.opacity)
+      document.body.dataset.entryCamera=JSON.stringify(p)
     }
     try{
-     draw();await new Promise(resolve=>{
+     cv.style.opacity='0';draw();await new Promise(resolve=>{
       const done=()=>{cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);resolve()}
       const tick=now=>{if(signal?.aborted){done();return}if(last!==null)clock=Math.min(duration,clock+Math.min(.38,Math.max(0,(now-last)/1000)));last=now;draw();if(clock>=duration)done();else raf=requestAnimationFrame(tick)}
       signal?.addEventListener('abort',done,{once:true});raf=requestAnimationFrame(tick)
      })
     }finally{
      for(const s of saved){s.o.position.copy(s.position);s.o.rotation.copy(s.rotation)}
-     renderer.setPixelRatio(ratio);Object.assign(layers,originalLayers);previewOwnsFrame=false
+     cv.style.opacity='';renderer.setPixelRatio(ratio);Object.assign(layers,originalLayers);previewOwnsFrame=false
      mode='inside';cam=eye;focus=destination.id;controls();shellVisible();custom()
      for(const i of doc.items)refreshItem(i)
      fit(destination.id);highlight(selection)

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
-import {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWideTurnPose,showcaseWholePose,poseAngles,mixOrbitPose,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ARRIVAL_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS,roomRevealSeconds,wideTurnSeconds,entranceLead,entranceTime,SHOWCASE_ROOMS,SHOWCASE_SHOTS} from '../src/cozy-showcase.js'
-import {ASSEMBLY_TIMING,entranceProgress,COVER_AREAS,openingWidePose} from '../src/assembly-preview.js'
+import {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWideTurnPose,showcaseWholePose,poseAngles,mixOrbitPose,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ARRIVAL_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS,roomRevealSeconds,wideTurnSeconds,entranceLead,entranceTime,SHOWCASE_ROOMS,SHOWCASE_SHOTS,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_SPEED,READY_ORBIT_PAUSE_MS,READY_ORBIT_RAMP_MS,frontEntryFrame,FRONT_APPEAR_SECONDS,FRONT_HOLD_SECONDS} from '../src/cozy-showcase.js'
+import {ASSEMBLY_TIMING,entranceProgress,COVER_AREAS,openingWidePose,assemblyPoses,assemblyCamera,assemblyPhase} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 const dist=(a,b)=>Math.hypot(...a.map((v,k)=>v-b[k]))
@@ -139,7 +139,7 @@ test('entering starts after the showcase and opens the iron gate before the wood
 })
 test('the preview never clips neighbouring rooms, clears finished furniture, or uses a room orbit',()=>{
  const adapter=readFileSync(new URL('../tools/cozy-showcase-adapter.mjs',import.meta.url),'utf8').split('async function playCozyEntrance')[0]
- assert.doesNotMatch(adapter,/setBounds\(|new T\.Plane|kind='cut'|s\.i\.room!==id|cv\.style\.opacity=String|orbitProgress/)
+ assert.doesNotMatch(adapter.split('async expand')[0],/setBounds\(|new T\.Plane|kind='cut'|s\.i\.room!==id|cv\.style\.opacity=String|orbitProgress/)
  assert.equal((adapter.match(/restoreItems\(\)/g)||[]).length,3,'only definition, last full-house activation and cleanup')
  assert.match(adapter,/for\(const s of revealStates\)\{s\.o\.visible=false/)
  assert.match(adapter,/const revealStates=sequence\.flatMap\(id=>ordered\[id\]\)/)
@@ -148,4 +148,52 @@ test('the preview never clips neighbouring rooms, clears finished furniture, or 
  assert.match(adapter,/buildShowcaseTimeline/);assert.match(adapter,/showcaseTimelineFrame/);assert.match(adapter,/performance\.now\(\)-startedAt/)
  const build=readFileSync(new URL('../tools/build-cozy-preview.mjs',import.meta.url),'utf8')
  assert.match(build,/gl\.uniform1f\(u\.clipEnabled,0\);body\.dataset\.bootScene='continuous'/)
+})
+
+test('the furnished ready overview slowly auto-rotates, yields to gestures, and eases back in after a pause',()=>{
+ const t=10000
+ for(let n=0;n<5000;n+=50){
+  assert.equal(readyOrbitSpeed(t+n,t,true),0)
+  assert.equal(readyOrbitSpeed(t+n,t,false,true),0)
+ }
+ assert.equal(readyOrbitSpeed(t+READY_ORBIT_PAUSE_MS,t),0)
+ let last=0
+ for(let n=0;n<=READY_ORBIT_RAMP_MS;n+=10){
+  const speed=readyOrbitSpeed(t+READY_ORBIT_PAUSE_MS+n,t)
+  assert.ok(speed>=last&&speed<=READY_ORBIT_SPEED);last=speed
+ }
+ assert.equal(readyOrbitSpeed(t+READY_ORBIT_PAUSE_MS+READY_ORBIT_RAMP_MS,t),READY_ORBIT_SPEED)
+ assert.ok(READY_ORBIT_SPEED<1)
+})
+test('ready overview fits the entire home at every automatic bearing, including phone portrait',()=>{
+ for(const aspect of [.48,.9,1.5,2.2])for(let i=0;i<=72;i++){
+  const p=showcaseWholePose(doc.rooms,aspect,i*Math.PI/36)
+  const radius=readyOrbitFitRadius(doc.rooms,aspect,p)
+  assert.ok(Math.abs(radius-poseAngles(p).radius)<1e-8)
+  visible(p,doc.rooms,aspect)
+ }
+})
+test('both entries fade directly to the already closed straight-on doors, then open in sequence before walking',()=>{
+ for(const aspect of [.48,.9,1.5,2.2]){
+  const poses=assemblyPoses(T,doc,aspect,0),cfg=ASSEMBLY_TIMING.B
+  const start=frontEntryFrame(0)
+  assert.equal(start.opacity,0);assert.equal(start.time,cfg.front)
+  assert.equal(frontEntryFrame(FRONT_APPEAR_SECONDS).opacity,1)
+  assert.deepEqual(entranceProgress(frontEntryFrame(FRONT_HOLD_SECONDS).time),{gate:0,wood:0})
+  let g=0,w=0
+  for(let n=0;n<=400;n++){
+   const f=frontEntryFrame(start.duration*n/400),p=assemblyCamera('B',f.time,poses),progress=entranceProgress(f.time)
+   assert.ok(progress.gate>=g&&progress.wood>=w)
+   g=progress.gate;w=progress.wood
+   if(w>0)assert.equal(g,1)
+   assert.ok(['front','door','descent','done'].includes(assemblyPhase('B',f.time)))
+   if(f.time<cfg.descent){assert.deepEqual(p,poses.front);assert.equal(p.position[2],p.target[2])}
+   else assert.deepEqual(progress,{gate:1,wood:1})
+  }
+  const end=assemblyCamera('B',frontEntryFrame(start.duration+1).time,poses)
+  assert.ok(dist(end.position,poses.inside.position)<1e-8&&dist(end.target,poses.inside.target)<1e-8)
+ }
+ const welcome=readFileSync(new URL('../src/cozy-welcome.js',import.meta.url),'utf8')
+ assert.ok(welcome.indexOf('await cover.ready')<welcome.indexOf('cover.unlock()'))
+ assert.ok(welcome.indexOf('choice=await new Promise')<welcome.indexOf('await cover.expand'))
 })
