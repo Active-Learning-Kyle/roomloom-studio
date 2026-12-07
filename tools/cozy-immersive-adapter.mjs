@@ -41,7 +41,7 @@ export const immersiveViewCode=`
     if(observation||!doc||mode!=='inside'||document.body.classList.contains('cozyWelcome')||document.body.classList.contains('tutorialActive')||document.querySelector('#dialog[open]')||document.body.classList.contains('detailsOpen')||selection||isBatch?.()||press?.drag||placementCallback){
       nearAction.hidden=true;nearSignature='';return
     }
-    if(!seated&&(performance.now()-lastNearMotion<220||activeInteraction&&!manualComfortId)){
+    if(!seated&&(document.querySelector('#joystick.held')||performance.now()-lastNearMotion<220||activeInteraction&&!manualComfortId)){
       nearAction.hidden=true;nearSignature='';return
     }
     const item=manualComfortId&&doc.items.find(i=>i.id===manualComfortId&&!i.stored&&!i.hidden)
@@ -73,6 +73,14 @@ export const immersiveViewCode=`
     lastNearMotion=performance.now();nearTarget=null;manualComfortId='';nearSignature='';nearAction.hidden=true
     clearTimeout(nearTimer);nearTimer=setTimeout(()=>{refreshProximity();paint()},235)
   }
+  // Touching the floating movement target hides proximity actions in the
+  // input event itself, not only on the next rendered walking frame.
+  document.addEventListener('pointerdown',e=>{
+    if(mode==='inside'&&!observation&&e.target?.closest?.('#moveHint,#joystick'))closeProximityDuringMove()
+  },true)
+  document.addEventListener('pointermove',()=>{
+    if(mode==='inside'&&!observation&&document.querySelector('#joystick.held')&&!nearAction.hidden)closeProximityDuringMove()
+  },true)
   function showManualComfort(id){
     const i=doc?.items.find(o=>o.id===id)
     if(mode!=='inside'||!comfortActions(i).length)return false

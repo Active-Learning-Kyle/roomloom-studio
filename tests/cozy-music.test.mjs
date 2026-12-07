@@ -1,6 +1,55 @@
-import test from 'node:test';import assert from 'node:assert/strict';import{createMusicController,readMusicPreference,MUSIC_PREF_KEY}from'../src/cozy-music.js'
-const memory=()=>{let s={};return{getItem:k=>s[k]??null,setItem:(k,v)=>s[k]=v}},dummyGain={value:0,cancelScheduledValues(){},setTargetAtTime(v){this.value=v}}
-class MockContext{constructor(){this.state='suspended';this.currentTime=0;this.destination={}}createGain(){return{gain:dummyGain,connect(){}}}resume(){this.state='running';return Promise.resolve()}suspend(){this.state='suspended';return Promise.resolve()}decodeAudioData(){return Promise.resolve({duration:40})}createBufferSource(){return{loop:false,connect(){},start(){}}}}
-test('music is default on, starts only with unlocked gesture, loops once and remembers switch and volume',async()=>{
- const storage=memory();let hidden=false,loads=0;const c=createMusicController({storage,AudioContextClass:MockContext,fetchAudio:()=>{loads++;return new ArrayBuffer(4)},hidden:()=>hidden,delay:()=>{}});assert.deepEqual(readMusicPreference(storage),{enabled:true,volume:.24});assert.equal(await c.play(false),false);await c.play(true);assert.equal(c.snapshot().startCount,1);assert.equal(c.snapshot().loop,true);assert.equal(c.snapshot().duration,40);await c.play(true);assert.equal(c.snapshot().startCount,1);assert.equal(loads,1);c.setVolume(.42);assert.equal(JSON.parse(storage.getItem(MUSIC_PREF_KEY)).volume,.42);hidden=true;c.visibility();assert.equal(c.snapshot().running,false);hidden=false;c.visibility();await c.play(false);assert.equal(c.snapshot().running,true);assert.equal(c.snapshot().startCount,1);await c.setEnabled(false,true);assert.equal(c.snapshot().running,false);const fresh=createMusicController({storage,AudioContextClass:MockContext,fetchAudio:()=>new ArrayBuffer(4),delay:()=>{}});await fresh.play(true);assert.equal(fresh.snapshot().enabled,false);assert.equal(fresh.snapshot().startCount,0);await fresh.setEnabled(true,true);assert.equal(fresh.snapshot().startCount,1);assert.equal(fresh.snapshot().volume,.42)
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import{createMusicController,readMusicPreference,MUSIC_PREF_KEY,nearestMusicLevel,musicTrack,isAppleTouchMedia}from'../src/cozy-music.js'
+const memory=()=>{let s={};return{getItem:k=>s[k]??null,setItem:(k,v)=>s[k]=v}}
+class MockMedia extends EventTarget{
+ constructor(){super();this.paused=true;this.muted=false;this.currentTime=0;this.duration=40.045;this.readyState=4;this.networkState=1;this.calls=[];this.volume=1;this.reject=false}
+ set src(v){this._src=v;this.currentTime=0;this.calls.push(['src',v])}get src(){return this._src}
+ play(){this.calls.push(['play']);if(this.reject)return Promise.reject(Object.assign(Error('blocked'),{name:'NotAllowedError'}));this.paused=false;return Promise.resolve()}
+ pause(){this.paused=true;this.calls.push(['pause'])}
+ load(){this.calls.push(['load'])}
+ advance(delta){this.currentTime+=delta;this.dispatchEvent(new Event('timeupdate'))}
+}
+test('native play is called synchronously in the first gesture, only actual time progress reports playing, and one source resumes',async()=>{
+ const storage=memory(),media=new MockMedia();let hidden=false,session=0
+ const c=createMusicController({storage,media,hidden:()=>hidden,activateSession:()=>session++,delay:()=>{}})
+ c.preload();assert.deepEqual(readMusicPreference(storage),{enabled:true,volume:.24})
+ await c.play(false);assert.equal(media.calls.filter(x=>x[0]==='play').length,0)
+ const p=c.play(true);assert.equal(media.calls.at(-1)[0],'play');assert.equal(session,1);assert.equal(c.snapshot().running,false)
+ await p;assert.equal(c.snapshot().playPromise,'fulfilled');assert.equal(c.snapshot().running,false)
+ media.advance(.25);assert.equal(c.snapshot().running,true);assert.equal(c.snapshot().startCount,1);assert.equal(media.volume,.24)
+ await c.play(true);assert.equal(media.calls.filter(x=>x[0]==='play').length,1)
+ await c.setVolume(.42,true);assert.equal(media.volume,.42);assert.equal(c.snapshot().volume,.42)
+ hidden=true;c.visibility();assert.equal(c.snapshot().state,'background');assert.equal(media.paused,true)
+ hidden=false;c.visibility();media.advance(.25);assert.equal(c.snapshot().running,true);assert.equal(c.snapshot().startCount,1)
+ await c.setEnabled(false,true);assert.equal(c.snapshot().state,'off');assert.equal(JSON.parse(storage.getItem(MUSIC_PREF_KEY)).enabled,false)
+ const m2=new MockMedia(),fresh=createMusicController({storage,media:m2,delay:()=>{}});fresh.preload();await fresh.play(true);assert.equal(fresh.snapshot().state,'off')
+ const resumed=fresh.setEnabled(true,true);assert.equal(m2.calls.at(-1)[0],'play');await resumed;m2.advance(.25);assert.equal(fresh.snapshot().running,true);assert.equal(fresh.snapshot().volume,.42)
+})
+test('blocked native play is not mislabeled, retry explicitly reloads and unlocks, mute and background persist',async()=>{
+ const m=new MockMedia();m.reject=true;const c=createMusicController({storage:memory(),media:m,delay:()=>{}});c.preload();await c.play(true);assert.equal(c.snapshot().state,'retry');assert.equal(c.snapshot().error,'NotAllowedError');assert.equal(c.snapshot().running,false)
+ m.reject=false;const res=c.retry();assert.equal(m.calls.at(-1)[0],'play');await res;m.advance(.2);assert.equal(c.snapshot().running,true)
+ await c.setVolume(0,true);assert.equal(c.snapshot().state,'muted');assert.ok(m.paused&&m.muted)
+ const p=c.setVolume(.3,true);assert.equal(m.calls.at(-1)[0],'play');await p;m.advance(.2);assert.equal(c.snapshot().running,true)
+})
+test('native iPhone/iPad volume assets really differ, with direct gesture swap and no duplicate player',async()=>{
+ assert.equal(isAppleTouchMedia({userAgent:'iPhone'}),true);assert.equal(isAppleTouchMedia({platform:'MacIntel',maxTouchPoints:5}),true);assert.equal(isAppleTouchMedia({userAgent:'Android'}),false)
+ assert.equal(nearestMusicLevel(.24),.24);assert.equal(nearestMusicLevel(.01),.12);assert.equal(musicTrack(.24,true),'quiet-afternoon-loop-24.mp3');assert.equal(musicTrack(.24,false),'quiet-afternoon-loop.mp3')
+ const m=new MockMedia(),c=createMusicController({storage:memory(),media:m,stepped:true,delay:()=>{}});c.preload();assert.match(c.snapshot().asset,/-24\.mp3$/);assert.equal(m.src,undefined);assert.equal(m.volume,1)
+ await c.play(true);m.advance(.5);assert.equal(c.snapshot().running,true)
+ const p=c.setVolume(.74,true);assert.match(m.src,/-75\.mp3$/);assert.equal(m.calls.at(-1)[0],'play');await p
+ m.dispatchEvent(new Event('loadedmetadata'));m.advance(.25);assert.equal(c.snapshot().effectiveVolume,.75);assert.equal(c.snapshot().startCount,1);assert.equal(c.snapshot().running,true)
+})
+test('a stalled or pending native play exposes a retry; the next trusted gesture supersedes a non-gesture pending attempt',async()=>{
+ const m=new MockMedia(),timers=[];let resolve;m.play=()=>{m.calls.push(['play']);m.paused=false;return new Promise(r=>resolve=r)}
+ const c=createMusicController({storage:memory(),media:m,delay:f=>timers.push(f)});c.preload();c.play(true);timers.at(-1)();assert.equal(c.snapshot().state,'retry')
+ c.retry();assert.equal(m.calls.at(-1)[0],'play');resolve();await Promise.resolve();m.advance(.5);assert.equal(c.snapshot().running,true)
+})
+
+test('prepared complete audio is chosen synchronously, and native failure can retry by the alternate source',async()=>{
+ const m=new MockMedia();let ready=false;const storage=memory(),c=createMusicController({storage,media:m,primeMediaURL:()=>{},resolveMediaURL:url=>ready?'blob:complete-track':url,delay:()=>{}})
+ c.preload();assert.equal(m.src,undefined,'never open a remote native stream before the first gesture')
+ ready=true;const p=c.play(true);assert.equal(m.src,'blob:complete-track');assert.equal(m.calls.at(-1)[0],'play');await p;m.advance(.25);assert.equal(c.snapshot().mediaURLKind,'blob')
+ m.error={code:2};m.dispatchEvent(new Event('error'));assert.equal(c.snapshot().state,'error')
+ await c.retry();assert.equal(m.src,'quiet-afternoon-loop.mp3');m.advance(.25);assert.equal(c.snapshot().running,true);assert.equal(c.snapshot().startCount,1)
 })

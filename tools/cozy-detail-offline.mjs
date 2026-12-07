@@ -8,16 +8,30 @@ const INDEX=new URL('index.html',BASE).href;
 let retired=false;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(CACHE);
- await c.addAll(ASSETS.map(p=>new URL(p,BASE).href));
+ await c.addAll(ASSETS.map(p=>new Request(new URL(p,BASE).href,{cache:'reload'})));
+ const shell=await c.match(INDEX);if(!shell||!(await shell.text()).includes('editor.js?v='+VERSION)){await caches.delete(CACHE);throw Error('Release shell mismatch')}
  await self.skipWaiting()
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('cozy-model-preview-')&&key!==CACHE)await caches.delete(key);
  await self.clients.claim()
 })()));
+// Safari asks native media for byte ranges, including when offline. Never
+// return a full 200 or write a partial 206 into the cached complete MP3.
+async function mediaRange(response,range){
+ const bytes=await response.arrayBuffer(),size=bytes.byteLength;
+ const m=/^bytes=(\\d*)-(\\d*)$/.exec(range.trim());let first,last;
+ if(m&&(m[1]||m[2])){
+  if(!m[1]){const tail=Number(m[2]);first=Math.max(0,size-tail);last=size-1}
+  else{first=Number(m[1]);last=m[2]?Math.min(size-1,Number(m[2])):size-1}
+ }
+ if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||first<0||first>=size||last<first)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size,'Accept-Ranges':'bytes'}});
+ return new Response(bytes.slice(first,last+1),{status:206,headers:{'Content-Type':response.headers.get('Content-Type')||'audio/mpeg','Content-Range':'bytes '+first+'-'+last+'/'+size,'Accept-Ranges':'bytes','Content-Length':String(last-first+1)}})
+}
 self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url);
- if(retired||r.method!=='GET'||u.origin!==BASE.origin)return;
+ const audio=u.pathname.endsWith('.mp3'),head=audio&&r.method==='HEAD';
+ if(retired||(r.method!=='GET'&&!head)||u.origin!==BASE.origin)return;
  const nav=r.mode==='navigate'&&(u.pathname===BASE.pathname||u.pathname===new URL(INDEX).pathname);
  if(!nav&&!URLS.has(u.pathname))return;
  e.respondWith((async()=>{
@@ -45,9 +59,13 @@ self.addEventListener('fetch',e=>{
   if(v&&v!==VERSION&&v!=='cozy18')return fetch(r,{cache:'no-cache'});
   const c=await caches.open(CACHE),key=new URL(u.pathname,BASE.origin).href;
   const cached=await c.match(key,{ignoreSearch:true});
-  if(cached)return cached;
+  const range=r.headers?.get('Range');
+  if(cached){
+   if(head){const size=(await cached.arrayBuffer()).byteLength;return new Response(null,{status:200,headers:{'Content-Type':cached.headers.get('Content-Type')||'audio/mpeg','Content-Length':String(size),'Accept-Ranges':'bytes'}})}
+   return range&&audio?mediaRange(cached,range):cached
+  }
   const res=await fetch(r);
-  if(res.ok)await c.put(key,res.clone());
+  if(res.status===200&&!range&&!head)await c.put(key,res.clone());
   return res
  })())
 });

@@ -11,7 +11,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail20':'18.5'
+const version=detail?'18.5-detail21':'18.5'
 await mkdir(output,{recursive:true})
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -211,6 +211,7 @@ function guideTarget(step,photoPhase){
  return null
 }
 `+s.slice(last)
+ s=change(s,"function startLesson(){\n if(lessonSnapshot||!scene)return","function startLesson(){\n if(lessonSnapshot||!scene)return\n clearCozyNotice()")
  s=change(s,"training=clone(base)","training=createLessonLayout(doc,base)||upgradeGeometry(upgradeLights(clone(base)),base)\n if(!doc.rooms.some(r=>r.id==='living')||!doc.rooms.some(r=>r.id==='bed'))say('当前方案缺少教学所需房间，将使用示例方案练习')")
  s=change(s,"const practice=createItem('seat','living',{name:'练习小椅子',size:[.35,.35,.45],color:'#b69a75'})","const practice=practiceTable()")
  s=change(s,"const place=findSpace(training,practice,'living')","const place=placePracticeTable(training,practice)")
@@ -417,7 +418,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   }else if(args.path.endsWith('/opening-tips.js'))s=s.replace("if(typeof document!=='undefined')mountOpeningTips()","")
   else {
    if(args.path.endsWith('/i18n.js'))s=change(s,'const english = {',`const english = {
-    '背景音樂':'Background music','音量':'Volume','關閉背景音樂':'Turn music off','開啟背景音樂':'Turn music on','點一下播放音樂':'Tap to play music','音樂已關閉':'Music off','播放中':'Playing','等待點擊播放':'Tap to play','準備播放':'Preparing music','觀察倉鼠':'Observe hamsters','倉鼠觀察':'Hamster habitat','返回小窩':'Return home','位小住客':'little residents','拖動旋轉 · 雙指或滾輪縮放':'Drag to orbit · pinch or scroll to zoom','正在靠近小小世界…':'Moving closer…','回到小窩中…':'Returning home…','返回開始頁':'Return to welcome','躺下':'Lie down','坐下':'Sit','空调':'Air conditioner','打开空调':'Turn on AC','关闭空调':'Turn off AC','打开水龙头':'Turn on tap','关闭水龙头':'Turn off tap','排气扇':'Exhaust fan','打开排气扇':'Turn on exhaust fan','关闭排气扇':'Turn off exhaust fan','打开马桶盖':'Open toilet lid','关上马桶盖':'Close toilet lid','厨房水龙头':'Kitchen tap','洗手盆水龙头':'Bathroom tap','WASD 移动 · 鼠标环视 · 右键蹲下':'WASD move · mouse look · right-click crouch',
+    '背景音樂':'Background music','音量':'Volume','關閉背景音樂':'Turn music off','開啟背景音樂':'Turn music on','點一下播放音樂':'Tap to play music','音樂已關閉':'Music off','播放中':'Playing','等待點擊播放':'Tap to play','準備播放':'Preparing music','音量為零':'Volume is zero','音樂載入失敗':'Music could not load','音樂載入中':'Loading music','音樂暫停':'Music paused','重新播放音樂':'Restart music','iPhone／iPad 音量分段調整，也可使用實體音量鍵。':'iPhone/iPad uses volume steps; device volume buttons also work.','若無聲，請確認裝置媒體音量及音訊輸出。':'If silent, check device media volume and audio output.','觀察倉鼠':'Observe hamsters','倉鼠觀察':'Hamster habitat','返回小窩':'Return home','位小住客':'little residents','拖動旋轉 · 雙指或滾輪縮放':'Drag to orbit · pinch or scroll to zoom','正在靠近小小世界…':'Moving closer…','回到小窩中…':'Returning home…','返回開始頁':'Return to welcome','躺下':'Lie down','坐下':'Sit','空调':'Air conditioner','打开空调':'Turn on AC','关闭空调':'Turn off AC','打开水龙头':'Turn on tap','关闭水龙头':'Turn off tap','排气扇':'Exhaust fan','打开排气扇':'Turn on exhaust fan','关闭排气扇':'Turn off exhaust fan','打开马桶盖':'Open toilet lid','关上马桶盖':'Close toilet lid','厨房水龙头':'Kitchen tap','洗手盆水龙头':'Bathroom tap','WASD 移动 · 鼠标环视 · 右键蹲下':'WASD move · mouse look · right-click crouch',
     ${detail?"'卷轴式投影幕':'Roll-down projector screen','放下投影幕':'Lower screen','收起投影幕':'Retract screen','透明仓鼠笼与小仓鼠':'Hamster habitat','白色层架与蓝色收纳盒':'White shelf and blue boxes','墙边化妆收纳盒':'Cosmetics organiser','梳妆台化妆用品':'Vanity cosmetics','装饰相框':'Decorative frame','四分之一圆花砖纹地垫':'Quarter-circle patterned mat',":''}'使用示範圖':'Use example image','確認放入':'Confirm placement',
     '確認將物品放入目前房間？':'Place the item in the current room?',
     '照片只在本機處理，不會上傳。相機未授權時可直接選取本機圖片。':'Photos stay on this device. If camera access is denied, choose a local image instead.',
@@ -459,4 +460,4 @@ await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:
 await build({entryPoints:['src/cozy-tips.js'],bundle:true,minify:true,format:'iife',outfile:output+'/tips.js',target:'es2020',plugins:[plugin]})
 await build({entryPoints:['src/app.js'],bundle:true,minify:true,format:'iife',outfile:output+'/editor.js',target:'es2020',legalComments:'inline',plugins:[plugin]})
 
-if(detail){await copyFile('src/audio/quiet-afternoon-loop.mp3',output+'/quiet-afternoon-loop.mp3');const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp','quiet-afternoon-loop.mp3','../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
+if(detail){const audio=(await readdir('src/audio')).filter(n=>/^quiet-afternoon-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}

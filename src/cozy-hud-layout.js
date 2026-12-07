@@ -50,8 +50,10 @@ function usableBounds(stage,safe){
 }
 export function installCompactDraftHud({compact,state,selectionRegion}){
  const stage=document.getElementById('stage'),bar=document.getElementById('draftBar')
+ const orientation=()=>matchMedia('(orientation:landscape)').matches?'landscape':'portrait'
+ document.body.dataset.cozyHudOrientation=orientation()
  const safe=document.createElement('div');safe.className='cozySafeBounds';safe.setAttribute('aria-hidden','true');stage.append(safe)
- let lastPoint=null,anchor=null,pointerId=null,press=false,lastTime=0,lastKey='',frame=0,hiddenState=null
+ let lastPoint=null,anchor=null,pointerId=null,press=false,lastTime=0,lastKey='',frame=0,hiddenState=null,resizeFrame=0,resizeGeneration=0
  const setHidden=hidden=>{if(hiddenState===hidden)return;hiddenState=hidden;bar.classList.toggle('cozyFloatHidden',hidden);if(hidden)bar.setAttribute('aria-hidden','true');else bar.removeAttribute('aria-hidden')}
  const onPointer=e=>{
   if(!compact.matches||!stage.contains(e.target)||e.target.closest('#draftBar'))return
@@ -83,6 +85,7 @@ export function installCompactDraftHud({compact,state,selectionRegion}){
   frame=0
   const isCompact=compact.matches
   document.body.classList.toggle('cozyCompactHud',isCompact)
+  if(isCompact&&document.body.dataset.cozyHudOrientation!==orientation()&&!document.body.classList.contains('cozyHudRelayout'))relayout()
   if(!isCompact){setHidden(false);bar.style.removeProperty('--cozy-float-x');bar.style.removeProperty('--cozy-float-y');lastKey='';return}
   const s=state()
   const lessonHistory=s.lesson&&['undo','redo','save'].includes(s.step)
@@ -102,13 +105,30 @@ export function installCompactDraftHud({compact,state,selectionRegion}){
      const p=overlayPosition(bounds,{width:w,height:h},a,hard,soft,8)
      bar.style.setProperty('--cozy-float-x',Math.round(p.x-r.left)+'px')
      bar.style.setProperty('--cozy-float-y',Math.round(p.y-r.top)+'px')
+     bar.style.setProperty('--cozy-float-w',w+'px');bar.style.setProperty('--cozy-float-h',h+'px')
      bar.dataset.clear=String(!p.blocked);lastKey=key
     }
    }
   }
   frame=requestAnimationFrame(tick)
  }
- compact.addEventListener('change',()=>{lastKey='';pulse()})
+ // Responsive CSS changes before WebGL projects the next handle positions.
+ // Never expose stale floating coordinates while the viewport is rotating.
+ function relayout(){
+  if(!compact.matches){document.body.classList.remove('cozyHudRelayout');return}
+  const generation=++resizeGeneration;lastKey='';lastTime=0
+  document.body.classList.add('cozyHudRelayout')
+  cancelAnimationFrame(resizeFrame)
+  resizeFrame=requestAnimationFrame(()=>{resizeFrame=requestAnimationFrame(()=>{resizeFrame=requestAnimationFrame(()=>{
+   if(generation!==resizeGeneration)return
+   document.body.dataset.cozyHudOrientation=orientation();document.body.classList.remove('cozyHudRelayout');lastKey='';lastTime=0;pulse()
+  })})})
+  pulse()
+ }
+ window.addEventListener('resize',relayout,{passive:true})
+ window.visualViewport?.addEventListener('resize',relayout,{passive:true})
+ new ResizeObserver(relayout).observe(stage)
+ compact.addEventListener('change',()=>{lastKey='';relayout();pulse()})
  pulse()
  return {noteEdit,pulse}
 }

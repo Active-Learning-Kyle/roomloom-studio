@@ -859,3 +859,37 @@ body.cozyWelcome #cozyMusicRetry,body.cozyHabitatFocus #cozyMusicRetry,body.tuto
 .cozyMusicHeading{display:flex;justify-content:space-between;align-items:center;gap:8px}.cozyMusicHeading>div{display:flex;flex-direction:column;gap:3px}.cozyMusicHeading b{font-size:15px}.cozyMusicHeading small{font-size:11px;color:#8d765f}
 .musicSwitch{position:relative;display:inline-flex;width:46px;height:27px;flex:0 0 46px;cursor:pointer}.musicSwitch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.musicSwitch span{width:46px;height:27px;border-radius:15px;background:#c9bbab;pointer-events:none;transition:background .18s}.musicSwitch span:after{content:'';position:absolute;left:3px;top:3px;background:white;width:21px;height:21px;border-radius:50%;box-shadow:0 1px 4px #60483244;transition:transform .18s}.musicSwitch input:checked+span{background:#81966f}.musicSwitch input:checked+span:after{transform:translateX(19px)}.musicSwitch input:focus-visible+span{outline:2px solid #a98769;outline-offset:3px}
 .cozyVolumeRow{display:grid;grid-template-columns:auto minmax(70px,1fr) 42px;align-items:center;gap:10px;font-size:13px}.cozyVolumeRow input{width:100%;min-width:0;accent-color:#9b795b}.cozyVolumeRow span{text-align:right}#cozyMusicStatus{font-size:11px;color:#a28c74}
+
+#cozyMusicPlayer{display:none}
+.cozyMusicFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#cozyMusicStatus{color:#745b45;font-size:12px;min-width:0}
+#cozyMusicStatus[data-state=error],#cozyMusicStatus[data-state=retry]{color:#9e4e28}
+#cozyMusicVolumeHint{color:#745b45;font-size:11px;line-height:1.45}
+#cozyMusicTry{flex:0 0 auto;min-height:38px;padding:7px 10px;border:1px solid #d8c4a8;border-radius:9px;background:#fffaf2;color:#725237;font-size:12px;font-weight:600;touch-action:manipulation}
+#cozyMusicTry[hidden]{display:none!important}
+#cozyMusicTry:focus-visible,#cozyMusicQuick:focus-visible,#cozyMusicRetry:focus-visible{outline:3px solid #9b795b;outline-offset:3px}
+/* The visible switch stays compact, but its actual touch target is 44px tall. */
+.musicSwitch{height:44px;align-items:center}
+#cozyMusicTry,#cozyMusicQuick,#cozyMusicRetry{min-height:44px}
+#cozyMusicQuick{width:44px;height:44px}
+
+/* Keep transient stale projected controls out of the way until the new viewport settles. */
+body.cozyHudRelayout #draftBar, body.cozyHudRelayout .sceneHandles, body.cozyHudRelayout .sceneAction, body.cozyHudRelayout #nearAction{visibility:hidden!important;pointer-events:none!important}
+
+/* CSS reacts to the orientation before a slow JS/WebGL frame can relayout. */
+@media(orientation:landscape){
+ body.cozyCompactHud[data-cozy-hud-orientation=portrait] #draftBar,
+ body.cozyCompactHud[data-cozy-hud-orientation=portrait] .sceneHandles,
+ body.cozyCompactHud[data-cozy-hud-orientation=portrait] .sceneAction,
+ body.cozyCompactHud[data-cozy-hud-orientation=portrait] #nearAction{visibility:hidden!important;pointer-events:none!important}
+}
+@media(orientation:portrait){
+ body.cozyCompactHud[data-cozy-hud-orientation=landscape] #draftBar,
+ body.cozyCompactHud[data-cozy-hud-orientation=landscape] .sceneHandles,
+ body.cozyCompactHud[data-cozy-hud-orientation=landscape] .sceneAction,
+ body.cozyCompactHud[data-cozy-hud-orientation=landscape] #nearAction{visibility:hidden!important;pointer-events:none!important}
+}
+body.cozyCompactHud:not(.cozyWelcome) #draftBar{
+ left:clamp(8px,var(--cozy-float-x,12px),max(8px,calc(100% - var(--cozy-float-w,194px) - 8px)))!important;
+ top:clamp(8px,var(--cozy-float-y,100px),max(8px,calc(100% - var(--cozy-float-h,50px) - 8px)))!important
+}

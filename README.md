@@ -4,7 +4,7 @@
   <p><strong>在浏览器中重新布置家，提前感受每一种生活方案。</strong></p>
   <p>A local-first, interactive 3D home layout studio for desktop and mobile.</p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail20"><strong>窩居 · Cozy Room 最新体验</strong></a> ·
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21"><strong>窩居 · Cozy Room 最新体验</strong></a> ·
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/">旧版 Roomloom Studio</a> ·
     <a href="#快速开始">快速开始</a> ·
     <a href="#使用指南">使用指南</a> ·
@@ -12,7 +12,7 @@
     <a href="#english">English</a>
   </p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail20"><img src="https://img.shields.io/badge/Cozy_Room-online-C7A98C" alt="Cozy Room 在线体验"></a>
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21"><img src="https://img.shields.io/badge/Cozy_Room-online-C7A98C" alt="Cozy Room 在线体验"></a>
     <img src="https://img.shields.io/badge/version-1.21.0-2E493D" alt="v1.21.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
@@ -35,9 +35,9 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 ## 窩居 · Cozy Room — 正式发布
 
-**[当前公开入口（18.5-detail20）](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail20)**
+**[当前公开入口（18.5-detail21）](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21)**
 
-以下说明包含 Detail 16–20 的已发布改进：
+以下说明包含 Detail 16–21 的已发布改进：
 
 - 奶油风品牌与连续真实 3D 布置动画；资源加载及家具落位完成后停留在缓慢自动旋转的完整全屋鸟瞰，出现「進入小窩」「新手教學」两个入口。可随时拖动或双指缩放，停止操作后缓慢恢复旋转。初始资源准备采用「把家，住成喜歡的樣子。」的奶油风品牌页、基于原客厅布置重新设计的轻量 3D 风插画（不含练习凳）及真实进度；首个真实模型画面出现后，顶部居中放大操作提示，底部入口与进度栏统一布局，并为手机直屏和横屏适配。
 - 点击任一入口，先转至大门在下方的正向鸟瞰，再从房屋外侧平滑下降到正对已关闭的家门，先打开铁栅门再打开木门并走入；新手教学循序引导实际操作，包括拍照/上传物品、尺寸设置及近似模型生成。照片仅在浏览器内处理，单张图片并非精确扫描。
@@ -66,6 +66,14 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 - 籠內新增分區墊料、兩級連續承托平台和有開口的遮蔽區，保留可通行的閉環管路。虛擬倉鼠獨立隨機選擇探索、休息、跑輪、進食飲水與等待時長；小寶寶可進入較小的藏身處。遊戲場景不代表現實飼養或繁殖建議。
 - 配樂採用已確認的原創《Quiet Afternoon｜小窩的午後》（72 BPM），40 秒的無縫循環。預設開啟、音量 24%，在第一次進入的使用者手勢中啟動；若瀏覽器阻擋，提供播放按鈕。設定中可隨時關閉及更改音量，獨立記憶音樂偏好，切換空間、教學或觀察時不疊播。背景暫停、回前景按原偏好恢復。首次成功完成離線資源快取後可離線載入模型與音樂。
 - 164 項自動化測試通過（含線上更新及回滾的離線快取測試）；電腦及模擬手機直／橫屏已完成觀察模式、完整 22 步教學和配樂設定的互動驗收。實體 iPhone Safari 音訊中斷仍需實機確認。正式入口及既有存檔鍵保持不變。上一個正式版本保留於 Git 回滾分支 [cozy-room-18.5-detail15](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail15)，可回滾。
+
+## Detail 21 · iPhone 音訊相容性修復
+
+- 《Quiet Afternoon｜小窩的午後》使用單一原生 HTML 音訊播放器，首次點擊／觸控進入時同步請求播放，支援播放中斷及明確重試；不再依賴可能在 iOS 無聲的 Web Audio 輸出。完整音訊先下載到穩定的本地 Blob，避開串流在 Service Worker 接管時的讀取失敗，並保留直接 URL 重試途徑。
+- 背景音樂預設開啟、24%。電腦支援連續音量；iPhone／iPad 採用已核對音量的同一首曲目分段資源（0、12、24、50、75、100%），因此不依賴 iOS 不可靠的網頁音量屬性。也可使用裝置媒體音量鍵。原音樂偏好及方案存檔不清除。
+- 顯示實際播放時間進展、載入、暫停、靜音與失敗／重試；設定內一直有重新播放入口。切換房間及教學不疊播，背景暫停並按原偏好恢復。
+- 更新離線快取版本，支援音訊 206 Range、HEAD 及完整檔案，避免把分段資料寫成完整快取。重開教學時收起尚未消失的歡迎提示；轉屏期間隱藏舊座標浮層，移動手勢開始立即收起附近操作提示。
+- [完整修改日誌與實機驗收方式](CHANGELOG.md)。保留 [Detail 20 回滾分支](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail20)。
 
 ## 旧版稳定入口 · v1.21.0
 
@@ -379,7 +387,7 @@ roomloom-studio/
 
 ## English
 
-**Cozy Room** is the newest publicly accessible edition of Roomloom Studio. [Open the newest edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail20). Its independently saved sample plan features the new welcome experience with a gently revolving interactive overview and a direct front-door transition, 22-step hands-on tutorial, refined room layout, interactive cabinets and appliances, furniture-specific sitting and lying poses, the live hamster habitat observation mode, and the approved looping soundtrack “Quiet Afternoon.” Existing saved plans are retained; soundtrack preferences are independent. Reference photographs, videos and personal saved plans are not included. The older stable edition remains available and the previous Cozy Room release is preserved by branch `cozy-room-18.5-detail15`.
+**Cozy Room** is the newest publicly accessible edition of Roomloom Studio. [Open the newest edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21). Its independently saved sample plan features the new welcome experience with a gently revolving interactive overview and a direct front-door transition, 22-step hands-on tutorial, refined room layout, interactive cabinets and appliances, furniture-specific sitting and lying poses, the live hamster habitat observation mode, and the approved looping soundtrack “Quiet Afternoon.” Existing saved plans are retained; soundtrack preferences are independent. Reference photographs, videos and personal saved plans are not included. The older stable edition remains available and the previous Cozy Room release is preserved by branch `cozy-room-18.5-detail20`, with the Detail 15 branch also retained.
 
 **Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 
