@@ -18,7 +18,7 @@ export function mountDetailProgress(){
   body.dataset.preparationInterior=String(state.interior)
   bar.style.setProperty('--actual-progress',last/100);bar.style.setProperty('--progress-offset',last+'%')
   bar.setAttribute('aria-valuenow',String(last));percent.textContent=last+'%'
-  stage.textContent=state.complete?'小窩準備完成':!state.core?(state.resources===100?'正在準備 3D 模型':'正在載入房屋資源'):state.scene===1?'已布置完成 · 正在準備室內':room&&names[room]?'正在布置 · '+names[room]:'正在布置房屋'
+  stage.textContent=state.complete?'準備完成':!state.core?(state.resources===100?'準備 3D 模型':'載入房屋資源'):state.scene===1?'準備室內體驗':room&&names[room]?'布置'+names[room]:'布置房屋'
  }
  const api={
   resources(value){state.resources=Math.max(state.resources,Math.max(0,Math.min(100,value)));render()},

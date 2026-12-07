@@ -8,13 +8,15 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail7':'18.5'
+const version=detail?'18.5-detail8':'18.5'
 await mkdir(output,{recursive:true})
 let html=await readFile('src/index.html','utf8')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
 if(detail){
- welcome=welcome.replace('正在準備你的小窩','正在布置你的小窩').replace('真實模型載入進度','小窩準備進度').replace('<div class="download-track"><i></i></div>','<div class="download-track"><i></i><span class="download-marker" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7 9 7v9h-6v-6H9v6H3z"/></svg></span></div>')
- welcome=welcome.replace('<div class="cozy-hero-label">','<div id="cozyPendingHero" aria-hidden="true"><div class="pending-icon"><svg viewBox="0 0 48 48" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 23 24 9l17 14v17H29V28H19v12H7z"/><path d="M5 22 24 6l19 16M32 12V8h6v10"/></svg></div><span>正在準備模型</span></div><div class="cozy-hero-label">')
+ welcome=welcome.replace('真實模型載入進度','小窩準備進度').replace('<div class="download-track"><i></i></div>','<div class="download-track"><i></i><span class="download-marker" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7 9 7v9h-6v-6H9v6H3z"/></svg></span></div>')
+ // Before the first native frame, a lightweight rendering of the same
+ // public sample home and the real progress bar form one hero composition.
+ welcome=welcome.replace('<div class="cozy-hero-label">','<div id="cozyPendingHero" aria-hidden="true"><picture><source media="(orientation:portrait)" srcset="welcome-model-tall.webp"><img src="welcome-model-wide.webp" alt="" fetchpriority="high" decoding="async"></picture></div><div class="cozy-hero-label">')
  welcome=welcome.replace('    <p class="cozy-overline">WELCOME HOME</p>\n','').replace('aria-label="小窩小貼士"','aria-label="操作提示"').replace('<i></i> 小窩小貼士','操作提示').replace('<span id="coverRoomLabel">客廳</span><i></i><span id="coverHint">你的 3D 小窩</span>','<svg class="cover-orbit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10c1.4-2.7 5-4 9-4s7.6 1.3 9 4M3 10l1-5m-1 5 5 1m13 3c-1.4 2.7-5 4-9 4s-7.6-1.3-9-4m18 0-1 5m1-5-5-1"/></svg><span id="coverRoomLabel">客廳</span><span id="coverHint"></span>').replace('disabled>新手教學</button>','disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4a4 4 0 0 1 4 4v11a4 4 0 0 0-4-4H4zM20 5h-4a4 4 0 0 0-4 4v11a4 4 0 0 1 4-4h4z"/></svg><span>新手教學</span></button>')
 }
 const change=(s,a,b)=>{if(!s.includes(a))throw Error('Preview build anchor missing: '+a.slice(0,110));return s.replace(a,()=>b)}
@@ -30,6 +32,7 @@ await writeFile(output+'/index.html',html)
 if(detail)await writeFile(output+'/welcome.css',(await readFile('src/cozy-preview.css','utf8'))+'\n'+(await readFile('src/cozy-detail-progress.css','utf8')))
 else await copyFile('src/cozy-preview.css',output+'/welcome.css')
 await copyFile('src/preview-brand-a2.png',output+'/brand-a2.png')
+if(detail)for(const image of ['welcome-model-wide.webp','welcome-model-tall.webp'])await copyFile('src/cozy-'+image,output+'/'+image)
 await mkdir(output+'/tips',{recursive:true})
 for(const name of await readdir('src/cozy-tip-assets'))await copyFile('src/cozy-tip-assets/'+name,output+'/tips/'+name)
 function previewApp(s){

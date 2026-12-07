@@ -180,10 +180,6 @@ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStart
 #liveProgress .download-meta{margin-top:11px;font-size:12px;color:#8b725e;letter-spacing:.02em}
 #livePercent{font-variant-numeric:tabular-nums;color:#966d52;font-weight:650}
 #cozyPendingHero{display:none}
-body.cozyWelcome[data-phase="loading"] #cozyPendingHero{display:flex;position:absolute;top:var(--hero-top);bottom:var(--hero-bottom);left:var(--hero-left);right:var(--hero-right);align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#947760;pointer-events:none}
-#cozyPendingHero .pending-icon{display:grid;place-items:center;width:84px;height:84px;border-radius:25px;background:linear-gradient(150deg,#faf4eb,#e3d5c6);box-shadow:0 12px 33px #b3987b24,inset 0 0 0 1px #fff9ed}
-#cozyPendingHero svg{width:47px;height:47px;stroke:#ba9579}
-#cozyPendingHero span{font-size:12px;letter-spacing:.10em;color:#a48a74}
 body.cozyWelcome[data-phase="loading"] .cozy-hero-label{visibility:hidden}
 body.cozyWelcome[data-phase="loading"] #bootModel{display:none!important}
 @media(orientation:portrait){
@@ -193,107 +189,150 @@ body.cozyWelcome[data-phase="loading"] #bootModel{display:none!important}
 @media(orientation:portrait) and (max-height:680px){
  body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{bottom:92px;min-height:126px}
  body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:20px}
- #cozyPendingHero .pending-icon{width:64px;height:64px;border-radius:19px}
 }
 @media(orientation:landscape) and (max-height:530px){
  body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{top:30%;transform:translateY(-35%)}
  body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:22px;line-height:1.22;margin-bottom:8px}
- #cozyPendingHero .pending-icon{width:65px;height:65px;border-radius:20px}
 }
 @media(prefers-reduced-motion:reduce){#liveProgress .download-track i,#liveProgress .download-marker{transition:none}}
 
-/* Refined welcome (detail edition). Keep the model, top guidance and entry
-   actions in separate, predictable regions on every form factor. */
+/* One cohesive title-screen layout: actual home in a generous scene
+   viewport, top operating tips, and a bottom action / preparation dock.
+   No ornamental copy, arbitrary UI cards, or duplicated model data. */
 body.cozyWelcome #stage{
- --safe-top:max(12px,env(safe-area-inset-top));
- --safe-bottom:max(12px,env(safe-area-inset-bottom));
- --hero-left:3vw;--hero-right:37vw;
- --hero-top:calc(var(--safe-top) + 92px);--hero-bottom:64px
+ --safe-top:max(14px,env(safe-area-inset-top));
+ --safe-bottom:max(14px,env(safe-area-inset-bottom));
+ --hero-left:max(4.2vw,env(safe-area-inset-left));
+ --hero-right:max(4.2vw,env(safe-area-inset-right));
+ --hero-top:calc(var(--safe-top) + 98px);
+ --hero-bottom:calc(var(--safe-bottom) + 118px);
+ --frame-radius:20px
 }
-body.cozyWelcome .cozy-brand{top:var(--safe-top);left:max(22px,env(safe-area-inset-left));transform:none}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"]) #stage{background:#f5f0e8!important}
+/* The same physical frame is occupied by the lightweight model cover
+   and the real interactive renderer. Never enlarge the canvas at handoff. */
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"]) #cozyWelcome::before{
+ content:"";position:absolute;inset:var(--hero-top) var(--hero-right) var(--hero-bottom) var(--hero-left);
+ border:1px solid #d8cbbc;border-radius:var(--frame-radius);
+ box-shadow:0 10px 30px #70533c12;pointer-events:none
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyWelcome::before{
+ background:radial-gradient(ellipse at 50% 45%,#f6f2eb 0%,#f0e9df 42%,#e9e1d7 100%)
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"])[data-cover-active="true"] #stage>canvas{
+ border-radius:var(--frame-radius)
+}
+body.cozyWelcome .cozy-brand{
+ top:var(--safe-top);left:var(--hero-left);transform:none;gap:10px
+}
+body.cozyWelcome .cozy-brand img{width:54px;height:54px}
+body.cozyWelcome .cozy-brand b{font-size:28px}
+body.cozyWelcome .cozy-brand span{font-size:10px}
 body.cozyWelcome .cozy-tips{
  top:var(--safe-top);bottom:auto;left:0;right:0;margin-inline:auto;
- width:min(476px,calc(100% - 355px));height:76px;min-height:0;
- box-sizing:border-box;padding:8px 13px;gap:12px;
- background:#f5f1e9;border:1px solid #dfd5c9;border-radius:13px;
- box-shadow:0 2px 12px #70533309
+ width:min(520px,calc(100% - 390px));height:82px;min-height:0;
+ box-sizing:border-box;padding:9px 13px;gap:13px;
+ background:#faf6ef;border:1px solid #e0d6c8;border-radius:13px;
+ box-shadow:0 3px 12px #70533308
 }
 body.cozyWelcome .cozy-tip-visual{
- width:85px;flex-basis:85px;height:55px;border-radius:8px;
- background:#ede7de;border:1px solid #ddd1c2
+ width:98px;flex-basis:98px;height:59px;border-radius:8px;
+ background:#efe9e0;border:1px solid #ded3c5
 }
 body.cozyWelcome .cozy-tip-text{
- display:grid;grid-template-columns:auto minmax(0,1fr);
- align-items:center;gap:4px 9px
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 9px
 }
 body.cozyWelcome .cozy-tip-kicker{
- font-size:11px;letter-spacing:0;white-space:nowrap;color:#927c69;
+ color:#8d7968;font-size:11px;letter-spacing:0;white-space:nowrap;
  border-right:1px solid #d9ccbd;padding-right:9px
 }
 body.cozyWelcome .cozy-tip-kicker i{display:none}
 body.cozyWelcome .cozy-tip-text h2{
- font-size:14px;font-weight:650;line-height:1.3;color:#5f4637;margin:0
+ margin:0;font-size:14px;font-weight:650;line-height:1.3;color:#5f4637
 }
 body.cozyWelcome .cozy-tip-text p{
- grid-column:1/-1;font-size:12px;line-height:1.45;color:#786655
+ grid-column:1/-1;margin:0;font-size:13px;line-height:1.4;color:#786655
 }
+body.cozyWelcome #loadingTips:has(#tipTitle:empty){visibility:hidden}
+/* Frame-filling real model artwork while the actual geometry downloads. */
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{
+ display:flex;position:absolute;inset:var(--hero-top) var(--hero-right) var(--hero-bottom) var(--hero-left);
+ align-items:center;justify-content:center;box-sizing:border-box;padding:clamp(16px,2.1vw,34px);
+ pointer-events:none;overflow:hidden;border-radius:var(--frame-radius)
+}
+#cozyPendingHero picture,#cozyPendingHero img{
+ display:block;width:100%;height:100%;object-fit:contain;max-width:100%
+}
+#cozyPendingHero img{animation:cozyCoverBreathe 4.8s ease-in-out infinite}
+@keyframes cozyCoverBreathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) .cozy-hero-label{display:none}
 body.cozyWelcome .cozy-hero-label{
- bottom:calc(var(--hero-bottom) - 29px);height:25px;gap:7px;
- letter-spacing:0;font-size:13px;color:#766759;
- pointer-events:none
+ bottom:calc(var(--hero-bottom) + 11px);left:0;right:0;width:max-content;max-width:calc(100% - var(--hero-left) - var(--hero-right) - 12px);
+ height:28px;margin-inline:auto;padding:0 10px;gap:6px;letter-spacing:0;
+ background:#fbf7efd9;border:1px solid #d8ccbd90;border-radius:999px;
+ font-size:12px;color:#766759;pointer-events:none
 }
-body.cozyWelcome .cozy-hero-label span{font-size:13px;font-weight:500;color:#766759}
+body.cozyWelcome .cozy-hero-label span{font-size:12px;font-weight:500;color:#766759}
 body.cozyWelcome .cozy-hero-label #coverHint:empty{display:none}
-body.cozyWelcome .cozy-hero-label .cover-orbit-icon{
- display:none;width:19px;height:19px;flex:0 0 19px;color:#92765f
-}
+body.cozyWelcome .cozy-hero-label .cover-orbit-icon{display:none;width:17px;height:17px;flex:0 0 17px;color:#92765f}
 body.cozyWelcome[data-phase="entry"] .cozy-hero-label .cover-orbit-icon{display:block}
 body.cozyWelcome[data-phase="entry"] .cozy-hero-label #coverRoomLabel{display:none}
-body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{
- font-size:13px;font-weight:500;color:#766759
-}
+body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:12px;font-weight:500;color:#766759}
+/* Wide displays: actions share the same horizontal dock beneath the full
+   model. During loading the title and the single progress bar share it. */
 body.cozyWelcome .cozy-enter,
 body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
- left:auto;right:max(5.5vw,env(safe-area-inset-right));top:52%;
- bottom:auto;width:min(30vw,400px);min-height:0;
- transform:translateY(-50%);text-align:left;display:block
+ left:var(--hero-left);right:var(--hero-right);top:auto;
+ bottom:var(--safe-bottom);width:auto;height:calc(var(--hero-bottom) - var(--safe-bottom) - 12px);
+ min-height:0;transform:none;box-sizing:border-box;padding:0 7px;
+ display:grid;grid-template-columns:auto minmax(170px,222px) minmax(126px,148px);gap:clamp(12px,2vw,30px);justify-content:center;align-items:center;text-align:left
 }
 body.cozyWelcome .cozy-enter h1,
 body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{
- font-size:clamp(24px,2.25vw,36px);font-weight:620;line-height:1.3;
- letter-spacing:0;margin:0 0 22px;color:#594336;text-wrap:balance
+ font-size:clamp(24px,2.05vw,33px);font-weight:620;letter-spacing:0;
+ line-height:1.3;margin:0;color:#594336;text-wrap:balance
 }
 body.cozyWelcome #enterHome{
- position:relative;min-height:55px;border-radius:12px;
- background:#8e674e;color:#fffaf2;box-shadow:0 3px 9px #6b493022;
- font-size:17px;font-weight:600;letter-spacing:.035em
+ position:relative;min-height:53px;width:100%;margin:0;border-radius:12px;
+ background:#8c644b;color:#fffaf2;box-shadow:0 3px 9px #6b493022;
+ font-size:17px;font-weight:600;letter-spacing:.025em
 }
 body.cozyWelcome #enterHome:enabled:hover{background:#7f583f}
-body.cozyWelcome #enterHome svg{position:absolute;right:16px;width:20px;height:20px}
+body.cozyWelcome #enterHome svg{position:absolute;right:15px;width:19px;height:19px}
 body.cozyWelcome #cozyTutorialEntry{
- width:100%;min-height:45px;display:flex;align-items:center;justify-content:center;
- gap:7px;margin:10px 0 0;border:1px solid #cdbbab;border-radius:11px;
- background:#f6f1e950;color:#795d48;box-shadow:none;font-size:14px;
+ width:100%;min-height:53px;display:flex;align-items:center;justify-content:center;
+ gap:7px;margin:0;border:1px solid #cebdab;border-radius:12px;
+ background:#f9f5ed;color:#795d48;box-shadow:none;font-size:14px;
  font-weight:550;letter-spacing:0
 }
 body.cozyWelcome #cozyTutorialEntry svg{width:17px;height:17px}
-body.cozyWelcome #cozyTutorialEntry:enabled:hover{background:#f8f3ea;border-color:#ae947d}
+body.cozyWelcome #cozyTutorialEntry:enabled:hover{background:#fffaf1;border-color:#ae947d}
 body.cozyWelcome #cozyTutorialEntry:enabled:active{transform:scale(.985)}
-body.cozyWelcome[data-phase="entry"] :is(#enterHome,#cozyTutorialEntry){
- animation:cozyActionIn .32s ease both
+body.cozyWelcome[data-phase="entry"] :is(#enterHome,#cozyTutorialEntry){animation:cozyActionIn .32s ease both}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+ display:flex;justify-content:center;gap:clamp(20px,3vw,40px)
 }
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:clamp(22px,1.7vw,28px);white-space:nowrap}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #coverProgress{width:min(42vw,480px);margin:0;flex:none}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #liveProgress .download-meta{margin-top:12px;font-size:13px}
+/* First real frame fades into exactly the same frame as the static cover.
+   No progress reset or artificial delay. */
+body.cozyWelcome[data-phase="processing"][data-cover-native="true"] #stage>canvas:not(#bootModel):not(#coverDissolve),
+body.cozyWelcome[data-phase="processing"][data-cover-native="true"] .cozy-hero-label{animation:cozyNativeReveal .38s ease-out both}
+@keyframes cozyNativeReveal{from{opacity:0}to{opacity:1}}
 @media(orientation:portrait){
  body.cozyWelcome #stage{
   --safe-top:max(10px,env(safe-area-inset-top));--safe-bottom:max(10px,env(safe-area-inset-bottom));
-  --hero-left:2vw;--hero-right:2vw;
-  --hero-top:calc(var(--safe-top) + 132px);--hero-bottom:calc(var(--safe-bottom) + 187px)
+  --hero-left:max(12px,env(safe-area-inset-left));--hero-right:max(12px,env(safe-area-inset-right));
+  --hero-top:calc(var(--safe-top) + 132px);--hero-bottom:calc(var(--safe-bottom) + 166px);
+  --frame-radius:16px
  }
  body.cozyWelcome .cozy-brand{left:max(16px,env(safe-area-inset-left));gap:9px}
  body.cozyWelcome .cozy-brand img{width:43px;height:43px}
  body.cozyWelcome .cozy-brand b{font-size:25px}
  body.cozyWelcome .cozy-brand span{font-size:9px}
  body.cozyWelcome .cozy-tips{
-  top:calc(var(--safe-top) + 55px);width:calc(100% - 24px);max-width:476px;
+  top:calc(var(--safe-top) + 55px);width:calc(100% - 24px);max-width:520px;
   height:68px;gap:9px;padding:6px 10px;border-radius:11px
  }
  body.cozyWelcome .cozy-tip-visual{width:74px;flex-basis:74px;height:51px}
@@ -301,65 +340,78 @@ body.cozyWelcome[data-phase="entry"] :is(#enterHome,#cozyTutorialEntry){
  body.cozyWelcome .cozy-tip-kicker{font-size:10px;padding-right:7px}
  body.cozyWelcome .cozy-tip-text h2{font-size:13px}
  body.cozyWelcome .cozy-tip-text p{font-size:12px;line-height:1.4}
- body.cozyWelcome .cozy-hero-label{bottom:calc(var(--hero-bottom) - 24px);height:23px}
- body.cozyWelcome .cozy-hero-label span,
- body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:12px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{padding:10px 8px}
+ body.cozyWelcome .cozy-hero-label{bottom:calc(var(--hero-bottom) + 8px);height:24px;font-size:11px}
+ body.cozyWelcome .cozy-hero-label span,body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:11px}
  body.cozyWelcome .cozy-enter,
  body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
-  left:0;right:0;width:min(350px,calc(100% - 36px));margin-inline:auto;
-  top:auto;bottom:calc(var(--safe-bottom) + 12px);transform:none;min-height:0;text-align:center
+  left:0;right:0;bottom:var(--safe-bottom);width:min(360px,calc(100% - 36px));
+  margin-inline:auto;height:calc(var(--hero-bottom) - var(--safe-bottom) - 9px);
+  display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0;text-align:center
  }
  body.cozyWelcome .cozy-enter h1,
  body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{
-  font-size:24px;line-height:1.25;margin:0 0 14px
+  font-size:24px;line-height:1.25;margin:0 0 3px
  }
  body.cozyWelcome #enterHome{min-height:49px;font-size:16px}
- body.cozyWelcome #cozyTutorialEntry{min-height:43px;margin-top:7px;font-size:13px}
- body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
-  bottom:calc(var(--safe-bottom) + 37px)
- }
+ body.cozyWelcome #cozyTutorialEntry{min-height:41px;font-size:13px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{gap:15px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #coverProgress{width:100%;max-width:340px}
 }
 @media(orientation:portrait) and (max-height:680px){
- body.cozyWelcome #stage{--hero-top:calc(var(--safe-top) + 118px);--hero-bottom:calc(var(--safe-bottom) + 164px)}
+ body.cozyWelcome #stage{
+  --hero-top:calc(var(--safe-top) + 118px);--hero-bottom:calc(var(--safe-bottom) + 144px);
+  --frame-radius:14px
+ }
  body.cozyWelcome .cozy-brand img{width:36px;height:36px}
  body.cozyWelcome .cozy-brand b{font-size:22px}
  body.cozyWelcome .cozy-tips{top:calc(var(--safe-top) + 45px);height:65px}
  body.cozyWelcome .cozy-tip-visual{width:64px;flex-basis:64px;height:46px}
  body.cozyWelcome .cozy-tip-text p{font-size:11.5px}
  body.cozyWelcome .cozy-enter,
- body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{bottom:calc(var(--safe-bottom) + 7px)}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{gap:6px}
  body.cozyWelcome .cozy-enter h1,
- body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:21px;margin-bottom:10px}
- body.cozyWelcome #enterHome{min-height:45px}
- body.cozyWelcome #cozyTutorialEntry{min-height:39px;margin-top:6px}
- body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{bottom:calc(var(--safe-bottom) + 24px)}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:21px;margin:0}
+ body.cozyWelcome #enterHome{min-height:44px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:39px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{gap:14px}
 }
 @media(orientation:landscape) and (max-height:530px){
  body.cozyWelcome #stage{
-  --safe-top:max(7px,env(safe-area-inset-top));--hero-left:2vw;--hero-right:43vw;
-  --hero-top:calc(var(--safe-top) + 72px);--hero-bottom:38px
+  --safe-top:max(7px,env(safe-area-inset-top));--safe-bottom:max(8px,env(safe-area-inset-bottom));
+  --hero-left:max(12px,env(safe-area-inset-left));--hero-right:43vw;
+  --hero-top:calc(var(--safe-top) + 72px);--hero-bottom:calc(var(--safe-bottom) + 8px);--frame-radius:14px
  }
  body.cozyWelcome .cozy-brand{left:max(14px,env(safe-area-inset-left))}
  body.cozyWelcome .cozy-brand img{width:36px;height:36px}
  body.cozyWelcome .cozy-brand b{font-size:21px}
+ body.cozyWelcome .cozy-brand span{font-size:8px}
  body.cozyWelcome .cozy-tips{width:min(410px,calc(100% - 268px));height:62px;padding:5px 9px;gap:9px}
  body.cozyWelcome .cozy-tip-visual{width:62px;flex-basis:62px;height:45px}
  body.cozyWelcome .cozy-tip-text{gap:3px 6px}
  body.cozyWelcome .cozy-tip-kicker{font-size:10px;padding-right:6px}
  body.cozyWelcome .cozy-tip-text h2{font-size:12px}
  body.cozyWelcome .cozy-tip-text p{font-size:11px;line-height:1.35}
+ body.cozyWelcome .cozy-hero-label{left:var(--hero-left);right:var(--hero-right);bottom:calc(var(--hero-bottom) + 7px);height:23px}
+ body.cozyWelcome .cozy-hero-label span,body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:11px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{padding:10px}
  body.cozyWelcome .cozy-enter,
  body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
-  top:57%;right:max(4vw,env(safe-area-inset-right));width:min(36vw,330px);
-  bottom:auto;transform:translateY(-50%);text-align:left
+  left:auto;right:max(4vw,env(safe-area-inset-right));top:var(--hero-top);bottom:var(--hero-bottom);
+  width:min(36vw,330px);height:auto;display:flex;flex-direction:column;justify-content:center;
+  align-items:stretch;gap:9px;text-align:left;padding:0
  }
- body.cozyWelcome .cozy-enter h1,
- body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:clamp(19px,3vw,26px);margin-bottom:13px}
+ body.cozyWelcome .cozy-enter h1,body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{
+  font-size:clamp(19px,3vw,26px);white-space:normal;line-height:1.28;margin:0 0 6px
+ }
  body.cozyWelcome #enterHome{min-height:44px;font-size:15px}
- body.cozyWelcome #cozyTutorialEntry{min-height:39px;margin-top:7px;font-size:13px}
- body.cozyWelcome .cozy-hero-label{bottom:12px;height:20px}
- body.cozyWelcome .cozy-hero-label span,
- body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:12px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:39px;font-size:13px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #coverProgress{width:100%}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #liveProgress .download-meta{font-size:11px}
 }
-/* The existing reduced-motion rule must still win over entry animation. */
-@media(prefers-reduced-motion:reduce){body.cozyWelcome[data-phase="entry"] :is(#enterHome,#cozyTutorialEntry){animation:none!important}}
+@media(prefers-reduced-motion:reduce){
+ #cozyPendingHero img,
+ body.cozyWelcome[data-phase="processing"][data-cover-native="true"] #stage>canvas:not(#bootModel):not(#coverDissolve),
+ body.cozyWelcome[data-phase="processing"][data-cover-native="true"] .cozy-hero-label,
+ body.cozyWelcome[data-phase="entry"] :is(#enterHome,#cozyTutorialEntry){animation:none!important}
+}
