@@ -469,3 +469,69 @@ body:not(.cozyWelcome) #stage #toast:not(:empty){top:54px!important;bottom:auto!
 #tutorialGuide.cozy-guided .tutorialHand.fromAbove svg{transform:rotate(180deg)}
 #tutorialGuide.cozy-guided .tutorialHand.fromAbove span{position:absolute;top:-26px;left:0}
 @media(prefers-reduced-motion:reduce){#tutorialGuide.cozy-guided .tutorialSpotlight{transition:none}}
+
+/* Approved brand opening: editorial typography + lightweight illustrated
+   furniture diorama, only until the real 3D showcase owns the canvas. */
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyWelcome{
+ background:radial-gradient(ellipse at 48% 30%,#fff8eb 0%,#f8eadb 69%,#f0dfcd 100%)
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyWelcome::before,
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #loadingTips{display:none}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{
+ inset:clamp(68px,9vh,100px) 0 clamp(120px,13vh,148px);border:0;border-radius:0;padding:0 4vw;
+ display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;align-items:center;gap:clamp(3px,1.2vh,16px)
+}
+.cozyLaunchCopy{text-align:center;color:#5b3e29;position:relative;z-index:1}
+.cozyLaunchCopy h2{margin:0;font:750 clamp(28px,4.6vw,68px)/1.16 system-ui,sans-serif;letter-spacing:-.045em;text-wrap:balance}
+.cozyLaunchCopy p{margin:clamp(9px,1.7vh,20px) 0 0;font:500 clamp(13px,1.55vw,22px)/1.45 system-ui,sans-serif;letter-spacing:.055em;color:#805f47}
+#cozyPendingHero .cozyLaunchArt{min-width:0;min-height:0;width:min(76vw,1050px);height:100%;max-height:100%;object-fit:contain;animation:cozyLaunchFloat 4.8s ease-in-out infinite;filter:drop-shadow(0 12px 14px #68452c0d)}
+@keyframes cozyLaunchFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) .cozy-enter{
+ left:50%;right:auto;top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(400px,calc(100% - 48px));height:auto;min-height:0;
+ display:flex;flex-direction:column;align-items:center;gap:9px;justify-content:center;text-align:center;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyStartHeading{font-size:clamp(16px,1.7vw,22px);font-weight:600;margin:0;color:#69492f}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #coverProgress{width:100%;max-width:100%;padding:0}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #liveProgress .download-meta{font-size:11px}
+@media(orientation:portrait){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{inset:clamp(84px,12vh,130px) 0 140px;padding:0 5vw;grid-template-rows:auto minmax(0,1fr);align-content:center;gap:15px}
+ .cozyLaunchCopy h2{font-size:clamp(30px,8.1vw,47px)}.cozyLaunchCopy p{font-size:clamp(13px,3.6vw,17px);letter-spacing:0}
+ #cozyPendingHero .cozyLaunchArt{width:100%;max-width:580px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{inset:58px 4vw 76px;grid-template-columns:1fr 1.35fr;grid-template-rows:1fr;gap:12px;padding:0}
+ .cozyLaunchCopy h2{font-size:clamp(25px,4.3vw,40px)}.cozyLaunchCopy p{font-size:13px}
+ #cozyPendingHero .cozyLaunchArt{width:100%;height:100%}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) .cozy-enter{bottom:12px;gap:3px}
+}
+@media(prefers-reduced-motion:reduce){#cozyPendingHero .cozyLaunchArt{animation:none}}
+
+/* Prominent, centered tips above the live model, without covering it. */
+@media(orientation:landscape) and (min-height:531px){
+ body.cozyWelcome #stage{--hero-top:calc(var(--safe-top) + 176px)}
+ body.cozyWelcome .cozy-tips{
+  left:50%;right:auto;transform:translateX(-50%);top:calc(var(--safe-top) + 70px);
+  width:min(900px,calc(100% - 2 * var(--hero-left) - 32px));height:99px;gap:21px;justify-content:center
+ }
+ body.cozyWelcome .cozy-tip-visual{width:158px;flex-basis:158px;height:86px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:clamp(23px,1.7vw,32px)}
+ body.cozyWelcome .cozy-tip-text p{font-size:clamp(16px,1.22vw,21px)}
+}
+@media(orientation:portrait){
+ body.cozyWelcome .cozy-tips{justify-content:center;gap:12px}
+ body.cozyWelcome .cozy-tip-visual{width:103px;flex-basis:103px;height:73px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:20px}
+ body.cozyWelcome .cozy-tip-text p{font-size:14.5px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome .cozy-tips{left:calc(var(--hero-left) + (100% - var(--hero-left) - var(--hero-right))/2);right:auto;transform:translateX(-50%);justify-content:center;width:calc(100% - var(--hero-left) - var(--hero-right) - 18px)}
+ body.cozyWelcome .cozy-tip-text h2{font-size:16px}
+ body.cozyWelcome .cozy-tip-text p{font-size:12px}
+}
+
+/* Center the complete visual-plus-copy group, not just its wide container. */
+body.cozyWelcome #loadingTips .cozy-tip-text{flex:0 1 auto;width:auto;max-width:100%;text-align:left}
+body.cozyWelcome #loadingTips{justify-content:center}
+@media(orientation:landscape) and (min-height:531px){
+ body.cozyWelcome #loadingTips{width:max-content;max-width:calc(100% - var(--hero-left) - var(--hero-right) - 32px)}
+}

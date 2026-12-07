@@ -6,9 +6,10 @@ const phase=v=>document.body.dataset.phase=v
 export async function runCozyWelcome(scene,doc,signal){
  const body=document.body,boot=window.cozyOpeningBoot,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  let cover,choice='film'
+ if(language()==='en'){const h=document.querySelector('.cozyLaunchCopy h2'),p=document.querySelector('.cozyLaunchCopy p');if(h)h.innerHTML='Make home feel<br>like you.';if(p)p.textContent='Every arrangement opens a new possibility.'}
  const controller=new AbortController(),abort=()=>controller.abort()
  signal?.addEventListener('abort',abort,{once:true})
- for(const [id,label] of [['cozyStartHeading','正在布置你的小窩'],['tipTitle',''],['tipCopy','']])if(label)$(id).textContent=t(label)
+ for(const [id,label] of [['cozyStartHeading','正在準備你的小窩'],['tipTitle',''],['tipCopy','']])if(label)$(id).textContent=t(label)
  $('enterHome').querySelector('span').textContent=t('進入小窩')
  const lesson=$('cozyTutorialEntry').querySelector('span')||$('cozyTutorialEntry');lesson.textContent=t('新手教學')
  $('cozyArrival').querySelector('b').textContent=t('歡迎到家');$('cozyArrival').querySelector('span').textContent=t('今天想怎麼布置？')
@@ -36,10 +37,10 @@ export async function runCozyWelcome(scene,doc,signal){
    controller.signal.addEventListener('abort',cancel,{once:true})
   })
   phase('starting')
-  await cover.expand({signal:controller.signal});cover=null
+  const startPose=await cover.expand({signal:controller.signal});cover=null
   if(!controller.signal.aborted){
    phase('flight');$('liveHeadline').textContent=t('正在走進你的小窩')
-   await scene.playCozyEntrance({signal:controller.signal,onProgress(v){
+   await scene.playCozyEntrance({signal:controller.signal,startPose,reduced,onProgress(v){
     body.dataset.buildPhase=v.phase;body.dataset.entryGate=String(v.gate);body.dataset.entryWood=String(v.wood)
    }})
   }

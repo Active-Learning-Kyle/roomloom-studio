@@ -34,7 +34,7 @@ test('built-in lamp models also expose only their real shade for lamp interactio
 test('group drag then actual deletion, restoration and redo are separate required steps',()=>{
  const a={id:PRACTICE_ID,x:1,y:0,z:0,angle:0,size:[.3,.3,.3]},b={id:SECOND_ID,x:2,y:0,z:0,angle:0,size:[.3,.3,.3]}
  const both={items:[a,b]},one={items:[a]},moved={items:[{...a,x:1.1},{...b,x:2.1}]}
- assert.deepEqual(LESSON_STEPS.slice(12,18),['multi','groupMove','delete','undo','redo','add'])
+ assert.deepEqual(LESSON_STEPS.slice(14,20),['multi','groupMove','delete','undo','redo','add'])
  assert.equal(acceptedLessonAction('groupMove','edit',editFacts(both,moved)),true)
  assert.equal(acceptedLessonAction('groupMove','edit',editFacts(both,{items:[{...a,x:1.1},b]})),false)
  assert.equal(acceptedLessonAction('delete','edit',editFacts(both,one)),true)

@@ -8,7 +8,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail11':'18.5'
+const version=detail?'18.5-detail12':'18.5'
 await mkdir(output,{recursive:true})
 let html=await readFile('src/index.html','utf8')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -16,7 +16,7 @@ if(detail){
  welcome=welcome.replace('真實模型載入進度','小窩準備進度').replace('<div class="download-track"><i></i></div>','<div class="download-track"><i></i><span class="download-marker" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7 9 7v9h-6v-6H9v6H3z"/></svg></span></div>')
  // Before the first native frame, a lightweight rendering of the same
  // public sample home and the real progress bar form one hero composition.
- welcome=welcome.replace('<div class="cozy-hero-label">','<div id="cozyPendingHero" aria-hidden="true"><picture><source media="(orientation:portrait)" srcset="welcome-model-tall.webp"><img src="welcome-model-wide.webp" alt="" fetchpriority="high" decoding="async"></picture></div><div class="cozy-hero-label">')
+ welcome=welcome.replace('<div class="cozy-hero-label">','<div id="cozyPendingHero"><div class="cozyLaunchCopy"><h2>把家，<br>住成喜歡的樣子。</h2><p>每一種布置，都是生活的新可能。</p></div><img class="cozyLaunchArt" src="welcome-diorama.webp" alt="" fetchpriority="high" decoding="async"></div><div class="cozy-hero-label">')
  welcome=welcome.replace('    <p class="cozy-overline">WELCOME HOME</p>\n','').replace('aria-label="小窩小貼士"','aria-label="操作提示"').replace('<i></i> 小窩小貼士','操作提示').replace('<span id="coverRoomLabel">客廳</span><i></i><span id="coverHint">你的 3D 小窩</span>','<svg class="cover-orbit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10c1.4-2.7 5-4 9-4s7.6 1.3 9 4M3 10l1-5m-1 5 5 1m13 3c-1.4 2.7-5 4-9 4s-7.6-1.3-9-4m18 0-1 5m1-5-5-1"/></svg><span id="coverRoomLabel">客廳</span><span id="coverHint"></span>').replace('disabled>新手教學</button>','disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4a4 4 0 0 1 4 4v11a4 4 0 0 0-4-4H4zM20 5h-4a4 4 0 0 0-4 4v11a4 4 0 0 1 4-4h4z"/></svg><span>新手教學</span></button>')
 }
 const change=(s,a,b)=>{if(!s.includes(a))throw Error('Preview build anchor missing: '+a.slice(0,110));return s.replace(a,()=>b)}
@@ -32,7 +32,7 @@ await writeFile(output+'/index.html',html)
 if(detail)await writeFile(output+'/welcome.css',(await readFile('src/cozy-preview.css','utf8'))+'\n'+(await readFile('src/cozy-detail-progress.css','utf8')))
 else await copyFile('src/cozy-preview.css',output+'/welcome.css')
 await copyFile('src/preview-brand-a2.png',output+'/brand-a2.png')
-if(detail)for(const image of ['welcome-model-wide.webp','welcome-model-tall.webp'])await copyFile('src/cozy-'+image,output+'/'+image)
+if(detail)await copyFile('src/cozy-welcome-diorama.webp',output+'/welcome-diorama.webp')
 await mkdir(output+'/tips',{recursive:true})
 for(const name of await readdir('src/cozy-tip-assets'))await copyFile('src/cozy-tip-assets/'+name,output+'/tips/'+name)
 function previewApp(s){
@@ -56,8 +56,59 @@ function previewApp(s){
  s=change(s,"if(!pendingSave&&next)window.addEventListener('beforeunload',warnUncommitted)","if(!pendingSave&&next&&!lessonSnapshot)window.addEventListener('beforeunload',warnUncommitted)")
  s=change(s,"if(lessonSnapshot&&list===past)tutorial?.event('undo',true)","if(lessonSnapshot)tutorial?.event(list===past?'undo':'redo',editFacts(before,doc))")
  s=change(s,"if(lessonSnapshot&&selected===id)tutorial?.event('select',id)","if(lessonSnapshot)tutorial?.event('selection',[...selectionIds()])")
- const first=s.indexOf('function guideTarget(step)'),last=s.indexOf('function startLesson()',first)
+ const first=s.indexOf('function visibleGuideTarget(selector)'),last=s.indexOf('function startLesson()',first)
  s=s.slice(0,first)+`let lastPhotoTarget=null,lastPhotoViewport=''
+let guideCache={id:'',time:0,point:null},missingGuide={id:'',since:0,recovered:false}
+function visibleGuideTarget(selector){
+ for(const part of selector.split(','))for(const node of document.querySelectorAll(part)){
+  if(node.closest('[hidden]')||node.disabled)continue
+  const b=node.getBoundingClientRect(),style=getComputedStyle(node)
+  if(style.visibility!=='visible'||style.display==='none')continue
+  const l=Math.max(0,b.left),r=Math.min(innerWidth,b.right),t=Math.max(0,b.top),d=Math.min(innerHeight,b.bottom)
+  if(r-l<5||d-t<5)continue
+  for(const fx of [.5,.25,.75])for(const fy of [.5,.25,.75]){
+   const x=l+(r-l)*fx,y=t+(d-t)*fy,hit=document.elementFromPoint(x,y)
+   if(hit!==node&&!node.contains(hit)&&!(hit?.closest('#tutorialGuide')&&document.elementsFromPoint(x,y).some(o=>o===node||node.contains(o))))continue
+   return fx===.5&&fy===.5?{left:l,right:r,top:t,bottom:d}:{left:x-12,right:x+12,top:y-12,bottom:y+12}
+  }
+ }
+ return null
+}
+function guideCanvas(xFraction=.72,yFraction=.45){
+ const cv=$('#stage>canvas:not([id])'),b=cv?.getBoundingClientRect();if(!b)return null
+ for(const x of [xFraction,.63,.54,.83])for(const y of [yFraction,.56,.34,.66]){
+  const X=b.left+b.width*x,Y=b.top+b.height*y
+  if(document.elementFromPoint(X,Y)===cv||document.elementFromPoint(X,Y)?.closest('#tutorialGuide')&&document.elementsFromPoint(X,Y).includes(cv))return {left:X-24,right:X+24,top:Y-24,bottom:Y+24}
+ }
+ return null
+}
+function guidePoint(id,kind='practice'){
+ const now=performance.now(),key=id+'@'+innerWidth+'x'+innerHeight
+ if(guideCache.id!==key||now-guideCache.time>120){guideCache={id:key,time:now,point:scene?.guideScreen(id)}}
+ const point=guideCache.point,b=$('#stage').getBoundingClientRect()
+ if(!point||point[0]<b.left+8||point[0]>b.right-8||point[1]<b.top+8||point[1]>b.bottom-8){
+  if(missingGuide.id!==key)missingGuide={id:key,since:now,recovered:false}
+  if(!missingGuide.recovered&&now-missingGuide.since>950){
+   missingGuide.recovered=true
+   scene?.tutorialFocus(kind==='practice'?[PRACTICE_ID,SECOND_ID]:id,kind)
+  }
+  return null
+ }
+ missingGuide={id:'',since:0,recovered:false}
+ const [x,y]=point;return {left:x-24,right:x+24,top:y-24,bottom:y+24}
+}
+function deletionHint(){
+ const ids=selectionIds()
+ if(ids.size!==1||!ids.has(SECOND_ID))return [...ids].some(id=>id!==SECOND_ID)?'deleteClear':'delete'
+ if(compactLayout.matches&&!document.body.classList.contains('detailsOpen'))return 'deleteDetails'
+ return 'deleteButton'
+}
+function lessonHint(step){
+ if(step==='delete')return deletionHint()
+ if(['move','rotate','scale'].includes(step)&&!(selectionIds().size===1&&selectionIds().has(PRACTICE_ID)))return 'practiceReselect'
+ return ''
+}
+
 function photoGuideTarget(selector){
  const el=$(selector);if(!el||el.closest('[hidden]'))return null
  const viewport=innerWidth+'x'+innerHeight
@@ -67,19 +118,21 @@ function photoGuideTarget(selector){
 function guideTarget(step,photoPhase){
  const mobile=compactLayout.matches
  if(step==='walk')return visibleGuideTarget('#moveHint')
- if(step==='look'){
-  const b=$('#stage').getBoundingClientRect(),x=b.left+b.width*.74,y=b.top+b.height*.46
-  return {left:x-28,right:x+28,top:y-24,bottom:y+24}
- }
+ if(step==='look')return guideCanvas()
+ if(step==='night'||step==='day')return visibleGuideTarget('#time')
  if(['door','cabinet','light'].includes(step)){
-  const ids=step==='door'?['fixed-14','fixed-17','fixed-15']:step==='cabinet'?['living-bench','bed-cab']:['living-lamp','bed-lamp']
-  if(ids.includes(interactionId))return visibleGuideTarget(mobile?'#quickAction,.sceneAction':'.sceneAction,#quickAction')||guidePoint(interactionId)
-  for(const id of ids){const p=guidePoint(id);if(p)return p}
-  return null
+  const id=step==='door'?'fixed-14':step==='cabinet'?'living-bench':'living-lamp'
+  if(interactionId===id){
+   const action=visibleGuideTarget(mobile?'#quickAction,.sceneAction':'.sceneAction,#quickAction')
+   if(action)return action
+  }
+  return guidePoint(id,step)
  }
  if(step==='orbit')return visibleGuideTarget('#modes [data-mode=orbit]')
- if(step==='stance')return visibleGuideTarget('#crouch')
- if(step==='select'||step==='move')return guidePoint(PRACTICE_ID)
+ if(step==='stance')return mobile?visibleGuideTarget('#crouch'):guideCanvas(.68,.50)
+ if(step==='select')return guidePoint(PRACTICE_ID)
+ if(['move','rotate','scale'].includes(step)&&lessonHint(step)==='practiceReselect'){const other=[...selectionIds()].find(id=>id!==PRACTICE_ID);return guidePoint(other||PRACTICE_ID)}
+ if(step==='move')return guidePoint(PRACTICE_ID)
  if(step==='groupMove'){
   const ids=selectionIds()
   if(!ids.has(PRACTICE_ID))return guidePoint(PRACTICE_ID)
@@ -87,19 +140,21 @@ function guideTarget(step,photoPhase){
   return guidePoint(PRACTICE_ID)||guidePoint(SECOND_ID)
  }
  if(step==='delete'){
-  if(selected!==SECOND_ID||bulk)return guidePoint(SECOND_ID)
-  if(mobile&&!document.body.classList.contains('detailsOpen'))return visibleGuideTarget('#showDetails')
+  const state=deletionHint()
+  if(state==='deleteClear')return guidePoint([...selectionIds()].find(id=>id!==SECOND_ID)||PRACTICE_ID)
+  if(state==='delete')return guidePoint(SECOND_ID)
+  if(state==='deleteDetails')return visibleGuideTarget('#showDetails')
   return photoGuideTarget('#deleteItemButton')
  }
- if(step==='multi')return guidePoint(selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID)
- if(step==='rotate'||step==='scale')return visibleGuideTarget('.sceneHandles [data-action='+step+']')||guidePoint(PRACTICE_ID)
+ if(step==='multi')return guidePoint([...selectionIds()].find(id=>id!==PRACTICE_ID&&id!==SECOND_ID)||(selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID))
+ if(step==='rotate'||step==='scale')return visibleGuideTarget('.sceneHandles [data-action='+step+']')
  if(step==='add'){
   if(D.open){
    const confirm=visibleGuideTarget('#confirmTutorialAdd')
    if(confirm)return confirm
    const plant=$('#dialog [data-catalog-type=plant]')
    if(plant&&!plant.dataset.guideScrolled){plant.dataset.guideScrolled='1';plant.scrollIntoView({block:'nearest',inline:'nearest'})}
-   return visibleGuideTarget('#dialog [data-catalog-type=plant]')||visibleGuideTarget('#dialog .catalog button')
+   return photoGuideTarget('#dialog [data-catalog-type=plant]')
   }
   return visibleGuideTarget(mobile?'#trayAdd,#mobileAdd,#itemsHandle':'#library')
  }
@@ -110,6 +165,7 @@ function guideTarget(step,photoPhase){
   }
   if(photoPhase==='image'){
    if(visibleGuideTarget('#cozyPhotoSnap'))return photoGuideTarget('#cozyPhotoSnap')
+   if($('#cozyPhotoExample')&&!$('#cozyPhotoExample').hidden&&$('#cozyPhotoBuilder')?.dataset.views==='0')return photoGuideTarget('#cozyPhotoExample')
    const current=$('#cozyPhotoBuilder')?.dataset.angle
    const active=$('#cozyPhotoBuilder [data-angle="'+current+'"]')
    const next=$('#cozyPhotoBuilder .photoAngle:not(.loaded)')
@@ -128,16 +184,27 @@ function guideTarget(step,photoPhase){
 `+s.slice(last)
  s=change(s,"training=clone(base)","training=upgradeGeometry(upgradeLights(clone(base)),base)")
  s=change(s,"training.items.push(place)","training.items.push(place)\n const second=createItem('seat','living',{name:'第二把練習椅',size:[.27,.27,.34],color:'#e3d5b8'})\n second.id=SECOND_ID\n const choices=[[.58,0],[-.58,0],[0,.62],[0,-.62]].map(([x,z])=>({...second,x:place.x+x,z:place.z+z,y:place.y}))\n const secondPlace=choices.find(i=>!fits(training,i))||findSpace(training,second,'living')\n if(!secondPlace){say('无法创建练习空间');return}\n training.items.push(secondPlace)")
- s=change(s,'mobile:()=>compactLayout.matches,language,target:guideTarget,','mobile:()=>compactLayout.matches,language,target:guideTarget,groupReady:()=>selectionIds().has(PRACTICE_ID)&&selectionIds().has(SECOND_ID),region:step=>scene?.guideRegion(step==="groupMove"||step==="multi"?[PRACTICE_ID,SECOND_ID]:[PRACTICE_ID]),')
+ s=change(s,'mobile:()=>compactLayout.matches,language,target:guideTarget,','mobile:()=>compactLayout.matches,language,target:guideTarget,groupReady:()=>selectionIds().size===2&&selectionIds().has(PRACTICE_ID)&&selectionIds().has(SECOND_ID),hintState:lessonHint,region:step=>scene?.guideRegion(step==="door"?["fixed-14"]:step==="cabinet"?["living-bench"]:step==="light"?["living-lamp"]: ["groupMove","multi","delete"].includes(step)?[PRACTICE_ID,SECOND_ID]:["select","move","rotate","scale"].includes(step)?[PRACTICE_ID]:[]),')
  const c=s.indexOf(' onStep(step){',s.indexOf('tutorial=createTutorial')),d=s.indexOf(' onFinish:finishLesson',c)
  s=s.slice(0,c)+` onStep(step){
-  guideCache={id:'',time:0,point:null}
+  guideCache={id:'',time:0,point:null};missingGuide={id:'',since:0,recovered:false};lastPhotoTarget=null
   if(D.open)close()
   if(step==='welcome'||step==='walk'||step==='look'&&(room!=='living'||mode!=='inside')){chooseRoom('living');setMode('inside')}
   if(step==='walk'&&!compactLayout.matches)$('#stage>canvas:not([id])')?.focus({preventScroll:true})
-  if(step==='door'){chooseRoom('bed');setMode('orbit');scene.tutorialFocus('fixed-14','door')}
+  if(step==='door'){const door=doc.items.find(i=>i.id==='fixed-14');if(door)door.open=false;chooseRoom('bed');setMode('orbit');scene.tutorialFocus('fixed-14','door')}
   if(step==='cabinet'){chooseRoom('living');setMode('orbit');scene.tutorialFocus('living-bench','cabinet')}
-  if(step==='light'){chooseRoom('living');setMode('inside');scene.tutorialFocus('living-lamp','light')}
+  if(step==='night'){
+   setTimeOfDay(doc,false);chooseRoom('living');setMode('inside');scene.tutorialFocus('living-lamp','light')
+  }
+  if(step==='light'){
+   if(!doc.night)setTimeOfDay(doc,true)
+   const lamp=doc.items.find(i=>i.id==='living-lamp');if(lamp)lamp.on=false
+   clearInteraction();refresh()
+   if(room!=='living'||mode!=='inside'){chooseRoom('living');setMode('inside')}
+   scene.tutorialFocus('living-lamp','light')
+  }
+  if(step==='day'){if(!doc.night)setTimeOfDay(doc,true);clearInteraction();refresh()}
+
   if(step==='orbit'&&mode!=='inside'){chooseRoom('living');setMode('inside')}
   if(step==='select'){chooseRoom('living');setMode('orbit');scene.tutorialFocus([PRACTICE_ID,SECOND_ID],'practice')}
   if(['move','rotate','scale','multi'].includes(step)){
@@ -154,10 +221,10 @@ function guideTarget(step,photoPhase){
     const practice=createItem('seat','living',{name:id===PRACTICE_ID?'练习小椅子':'第二把練習椅',size,color});practice.id=id
     const spot=findSpace(doc,practice,'living');if(spot)change(()=>doc.items.push(spot))
    }
-   setChecked(new Set(step==='groupMove'?[PRACTICE_ID,SECOND_ID]:[SECOND_ID]));refresh()
+   setChecked(new Set(step==='groupMove'?[PRACTICE_ID,SECOND_ID]:[]));refresh()
    document.body.classList.remove('detailsOpen','sheetTall')
    lastPhotoTarget=null
-   if(step==='groupMove')scene.tutorialFocus([PRACTICE_ID,SECOND_ID],'practice')
+   scene.tutorialFocus([PRACTICE_ID,SECOND_ID],'practice')
   }
   // The undo/redo lessons specifically restore/remove the deleted practice stool.
   // Normal forward traversal already has the right history; Back/replay can
@@ -181,7 +248,7 @@ function guideTarget(step,photoPhase){
   document.body.dataset.editorReady='true'
   await playCozyArrival()
   if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa')){
-    window.__cozyLessonQA=()=>({step:tutorial.current(),selection:[...selectionIds()],stools:doc.items.filter(i=>[PRACTICE_ID,SECOND_ID].includes(i.id)).map(i=>({id:i.id,x:i.x,y:i.y,z:i.z,size:i.size})),lamps:doc.items.filter(i=>isLamp(i)).map(i=>({id:i.id,on:i.on})),mode,room})
+    window.__cozyLessonQA=()=>({step:tutorial.current(),selection:[...selectionIds()],stools:doc.items.filter(i=>[PRACTICE_ID,SECOND_ID].includes(i.id)).map(i=>({id:i.id,x:i.x,y:i.y,z:i.z,size:i.size})),lamps:doc.items.filter(i=>isLamp(i)).map(i=>({id:i.id,on:i.on})),night:!!doc.night,door:doc.items.find(i=>i.id==='fixed-14')?.open,mode,room})
   }
   let tutorialState=''
   try{tutorialState=localStorage.getItem(TUTORIAL_KEY)||''}catch{}
@@ -205,7 +272,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   else if(args.path.endsWith('/sample-walls.js')){if(detail){s="import {detailWallObstacles,measuredBedroomFrames} from './home-detail-layout.js'\n"+s;s=change(s,'return frames[room].map','return measuredBedroomFrames(doc,room,frames[room]).map');s=change(s,"size:[X-x,Z-z,Y-y],angle:0,name:'墙体或门框'}))","size:[X-x,Z-z,Y-y],angle:0,name:'墙体或门框'})).concat(detailWallObstacles(doc,room))")}}
   else if(args.path.endsWith('/app.js'))s=previewApp(s)
   else if(args.path.endsWith('/view.js')){
-   s="import { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ease,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_PAUSE_MS,FRONT_COVER_FADE_MS,frontEntryFrame} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
+   s="import { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ease,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_PAUSE_MS,FRONT_COVER_FADE_MS,frontEntryFrame,buildEntranceApproach,entranceApproachFrame} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
    s=change(s,'  let pendingFrame = false','  let previewOwnsFrame=false\n  let pendingFrame = false')
    s=change(s,'    if (pendingFrame) return','    if (pendingFrame||previewOwnsFrame) return')
    s=change(s,'      pendingFrame = false','      pendingFrame = false\n      if(previewOwnsFrame)return')

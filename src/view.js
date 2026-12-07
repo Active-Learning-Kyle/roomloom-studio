@@ -498,17 +498,20 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       // door leaf/front. For the stools, use a higher angle with ample floor.
       let dir=interior.clone()
       if(kind==='door'){
-        if(dim.x<dim.z*.45)dir.set(Math.sign(interior.x)||1,0,.22*(Math.sign(interior.z)||1))
-        else if(dim.z<dim.x*.45)dir.set(.20*(Math.sign(interior.x)||1),0,Math.sign(interior.z)||1)
-        dir.y=.40
+        // View the bedroom from its open front-left corner, with the bed
+        // and window behind the whole swinging leaf (not edge-on).
+        if(items[0].id==='fixed-14')dir.set(-.85,.58,1)
+        else if(dim.x<dim.z*.45)dir.set(Math.sign(interior.x)||1,.45,.22*(Math.sign(interior.z)||1))
+        else dir.set(.32*(Math.sign(interior.x)||1),.45,Math.sign(interior.z)||1)
       }else if(kind==='cabinet'){dir.y=.65;dir.z+=.12}
       else dir.set(-.42,2.30,-.70)
       dir.normalize()
       const startTarget=control.target.clone(),endTarget=center.clone()
       // Keep the target slightly below centre, with room for the coaching card.
       const aspect=Math.max(.35,host.clientWidth/Math.max(1,host.clientHeight))
-      const viewHeight=Math.max(kind==='door'?2.8:kind==='cabinet'?1.35:2.25,dim.y*1.65,Math.max(dim.x,dim.z)*1.65/aspect)
+      const viewHeight=Math.max(kind==='door'?3.45:kind==='cabinet'?1.35:2.25,dim.y*1.65,Math.max(dim.x,dim.z)*1.65/aspect)
       endTarget.y+=kind==='door'?.12:kind==='cabinet'?.10:.07
+      if(kind==='door'&&items[0].id==='fixed-14'){endTarget.x-=aspect<.75?.10:.38;endTarget.z-=aspect<.75?.15:.55}
       const a=new T.Spherical().setFromVector3(ortho.position.clone().sub(startTarget)),b=new T.Spherical().setFromVector3(dir.multiplyScalar(Math.max(4,a.radius)))
       const delta=Math.atan2(Math.sin(b.theta-a.theta),Math.cos(b.theta-a.theta)),zoom=ortho.zoom,endZoom=clamp((ortho.top-ortho.bottom)/viewHeight,.5,5.5)
       draw=k=>{
@@ -1685,7 +1688,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       const r=cv.getBoundingClientRect(),pts=[]
       for(const id of ids){
         const o=nodes.get(id);if(!o?.visible)continue
-        const box=new T.Box3().setFromObject(o)
+        const item=doc?.items.find(i=>i.id===id),box=isLamp(item||{})?lampShadeBounds(o,item)||new T.Box3().setFromObject(o):new T.Box3().setFromObject(o)
         for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
           const p=V(x,y,z).project(cam)
           if(p.z>=-1&&p.z<=1)pts.push([r.left+(1+p.x)*r.width/2,r.top+(1-p.y)*r.height/2])
@@ -1704,7 +1707,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       const check=(x,y)=>{
         const clientX=b.left+(1+x)*b.width/2,clientY=b.top+(1-y)*b.height/2
         if(clientX<b.left+8||clientX>b.right-8||clientY<b.top+8||clientY>b.bottom-8)return null
-        if(document.elementFromPoint(clientX,clientY)!==cv)return null
+        const hitDOM=document.elementFromPoint(clientX,clientY)
+        // Our own coaching bubble may cover a projected point. Allow the
+        // genuine ray hit so the positioning pass can move the bubble away.
+        // Other actual editor controls must still block scene targets.
+        if(hitDOM!==cv&&!(hitDOM?.closest('#tutorialGuide')&&document.elementsFromPoint(clientX,clientY).includes(cv)))return null
         const hit=hitAt({clientX,clientY})
         if(hit.id===id&&hit.panel!=='lamp-miss'&&(!panels.length||panels.some(p=>p.key===hit.panel)))return [clientX,clientY]
         return null

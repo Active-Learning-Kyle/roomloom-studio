@@ -168,3 +168,13 @@ body[data-arrival-phase="fade"]:not(.cozyWelcome) #cozyArrival{animation:cozyArr
 
 /* Guide decorations never capture clicks or touch events. */
 #tutorialGuide .tutorialRing,#tutorialGuide .tutorialHand,#tutorialGuide .tutorialHand *{pointer-events:none!important}
+
+
+/* Keep the actual action and the explicit Continue button readable. */
+#tutorialGuide.cozy-guided .tutorialCard{width:min(330px,calc(100vw - 24px))}
+#tutorialGuide.cozy-guided .tutorialMessage h2{font-size:20px}
+#tutorialGuide.cozy-guided .tutorialMessage p{font-size:14px;line-height:1.5}
+#tutorialGuide.cozy-guided #tutorialNext:not(:disabled){min-height:43px;font-size:13px}
+#tutorialGuide[data-success="true"] #tutorialNext{background:#8e684c;box-shadow:0 2px 6px #54331630}
+@media(pointer:coarse),(max-width:820px){#tutorialGuide.cozy-guided .tutorialCard{width:min(285px,calc(100vw - 24px))}#tutorialGuide.cozy-guided .tutorialMessage p{font-size:13px}}
+@media(orientation:landscape) and (max-height:500px){#tutorialGuide.cozy-guided .tutorialCard{width:min(262px,35vw)}#tutorialGuide.cozy-guided .tutorialMessage p{font-size:12px}#tutorialGuide.cozy-guided #tutorialNext:not(:disabled){min-height:36px;font-size:12px}}

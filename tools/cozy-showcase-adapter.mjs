@@ -14,7 +14,7 @@ export const adapter=`
     const body=document.body,savedGround=ground.material.color.clone(),savedBackground=scene.background,ratio=renderer.getPixelRatio()
     scene.background=new T.Color('#eee9e2');ground.material.color.set('#eee5d5')
     renderer.setPixelRatio(Math.min(ratio,.82))
-    const states=doc.items.filter(i=>nodes.get(i.id)?.visible).map(i=>{const o=nodes.get(i.id);return {i,o,position:o.position.clone(),scale:o.scale.clone(),visible:o.visible}})
+    const states=doc.items.filter(i=>nodes.get(i.id)?.visible).map(i=>{const o=nodes.get(i.id);return {i,o,position:o.position.clone(),scale:o.scale.clone(),rotation:o.rotation.clone(),visible:o.visible}})
     const sequence=showcaseOrder(doc.rooms,initialRoom),completed=[]
     const ordered=Object.fromEntries(doc.rooms.map(({id})=>[id,furnitureOrder(doc,states.filter(s=>s.i.room===id&&!isRoomDoor(s.i)&&!s.i.curtain).map(s=>s.i),id).map(i=>states.find(s=>s.i.id===i.id))]))
     const passive=Object.keys(ordered).filter(id=>!sequence.includes(id))
@@ -34,8 +34,17 @@ export const adapter=`
     renderer.shadowMap.needsUpdate=true
     let lastW=0,lastH=0,resolveReady,wholeDrawn=false,readyPublished=false,frameCount=0,lowQuality=false
     const ready=new Promise(resolve=>{resolveReady=resolve})
+    function placeClosedEntry(){
+      const door=doc.items.find(i=>i.id==='fixed-17'),gate=doc.items.find(i=>i.id==='living-iron-gate')
+      for(const s of states){
+       const host=s.i===door?door:s.i===gate||gate&&s.i.doorMount===gate.id?gate:null
+       if(!host)continue
+       const p=doorPose(host,0,s.i);s.o.position.x=p.x;s.o.position.z=p.z;s.o.rotation.y=p.angle*Math.PI/180
+      }
+    }
+    placeClosedEntry()
     function restoreItems(){
-      for(const s of states){s.o.position.copy(s.position);s.o.scale.copy(s.scale);s.o.visible=s.visible}
+      for(const s of states){s.o.position.copy(s.position);s.o.scale.copy(s.scale);s.o.rotation.copy(s.rotation);s.o.visible=s.visible}
     }
     function settleRoom(id){
       if(settled.has(id))return
@@ -76,7 +85,7 @@ export const adapter=`
       body.dataset.showcaseSeenRooms=[...seenHolds].join(',')
     }
     function activateWhole(w,h){
-      restoreItems();renderer.clippingPlanes=[];cv.style.opacity=''
+      restoreItems();placeClosedEntry();renderer.clippingPlanes=[];cv.style.opacity=''
       renderer.setPixelRatio(Math.min(ratio,1.0));renderer.setSize(w,h,false)
       body.dataset.showcaseState='whole';body.dataset.showcaseMotion='whole';body.dataset.showcaseRoom='whole'
       window.cozyOpeningTips?.setSceneRoom('whole')
@@ -176,36 +185,42 @@ export const adapter=`
       orbitResumeAt=performance.now()-READY_ORBIT_PAUSE_MS;lastOrbitFrame=null;orbitWasMoving=false
     },pose:readPose,async expand({signal}={}){
       stopped=true;cancelAnimationFrame(raf);control.autoRotate=false;control.enabled=false
-      // Freeze exactly the frame the user chose; fade it before resize or
-      // changing the door poses. The next visible scene is the real front.
-      const css=cv.style.cssText
-      const fadeMs=reduced?0:FRONT_COVER_FADE_MS
-      await new Promise(resolve=>{let started=null;const tick=now=>{if(started===null)started=now;const p=signal?.aborted||!fadeMs?1:Math.min(1,(now-started)/fadeMs);cv.style.opacity=String(1-ease(p));if(p<1)requestAnimationFrame(tick);else resolve()};requestAnimationFrame(tick)})
+      const departure=readPose()
+      // Preserve the visibly closed leaves and the chosen free-orbit pose.
+      // The next renderer continues from this camera; no fade to a different shot.
       delete body.dataset.coverActive;delete body.dataset.coverInteractive;delete body.dataset.readyOrbit;delete body.dataset.readyOrbitSpeed
-      cv.style.cssText=css;restoreCover();cv.style.opacity=signal?.aborted?'':'0'
+      restoreCover();placeClosedEntry()
       renderer.setSize(host.clientWidth,host.clientHeight,false);renderSize=null
+      return departure
     },stop(){if(stopped)return;stopped=true;cancelAnimationFrame(raf);control.autoRotate=false;control.enabled=false;restoreCover();previewOwnsFrame=false;size();resolveReady()}}
   }
-  async function playCozyEntrance({signal,onProgress}={}){
+  async function playCozyEntrance({signal,onProgress,startPose,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches}={}){
     if(signal?.aborted){cv.style.opacity='';return}
     await prepareInterior()
     const originalLayers={...layers},destination=doc.rooms.find(r=>r.id==='living')||doc.rooms[0],cfg=ASSEMBLY_TIMING.B
     previewOwnsFrame=true;cancel();control.enabled=false;faces.setEnabled(false);active.clear()
-    mode='inside';cam=eye;focus='';renderer.clippingPlanes=[]
+    mode=startPose&&!reduced?'orbit':'inside';cam=eye;focus='';renderer.clippingPlanes=[]
     Object.assign(layers,{walls:true,ceiling:false,lights:false})
     shellVisible();custom();for(const i of doc.items)refreshItem(i)
     const door=doc.items.find(i=>i.id==='fixed-17'),gate=doc.items.find(i=>i.id==='living-iron-gate')
     const leaves=doc.items.filter(i=>i.id===door?.id||i.id===gate?.id||(gate&&i.doorMount===gate.id)).map(i=>({i,o:nodes.get(i.id)})).filter(s=>s.o)
     const saved=leaves.map(s=>({o:s.o,position:s.o.position.clone(),rotation:s.o.rotation.clone()}))
     const a=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),initial=assemblyPoses(T,doc,a,0)
-    const duration=frontEntryFrame(0).duration
-    let clock=0,last=null,raf=0,shadowAt=-Infinity,poseAspect=a,poseCache=initial
+    const approach=startPose&&!reduced?buildEntranceApproach(doc.rooms,a,startPose,initial):null
+    const lead=approach?.duration||0,duration=lead+frontEntryFrame(0).duration
+    let full=mode==='inside',clock=0,last=null,raf=0,shadowAt=-Infinity,poseAspect=a,poseCache=initial
     const ratio=renderer.getPixelRatio();renderer.setPixelRatio(Math.min(ratio,1.1))
     function draw(){
       const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h
       if(aspect!==poseAspect){poseAspect=aspect;poseCache=assemblyPoses(T,doc,aspect,0)}
       const poses=poseCache
-      const frame=frontEntryFrame(clock),t=frame.time,p=assemblyCamera('B',t,poses)
+      const beforeFront=approach&&clock<lead,flight=beforeFront?entranceApproachFrame(approach,clock):null
+      const frame=frontEntryFrame(Math.max(0,clock-lead)),t=frame.time,p=flight?.pose||assemblyCamera('B',t,poses)
+      // Cutaway remains visible during the aligned bird's-eye shot. Change
+      // to the full shell only after the camera is safely outside the home.
+      if(!full&&(!flight||flight.full)){
+       full=true;mode='inside';shellVisible();custom();renderer.shadowMap.needsUpdate=true
+      }
       // Both leaves are placed CLOSED on the first invisible render, using
       // the real pivots. No visible closing or orbit through the front wall.
       const f=entranceProgress(t)
@@ -214,16 +229,16 @@ export const adapter=`
        if(!host)continue
        const p=doorPose(host,wooden?f.wood:f.gate,s.i);s.o.position.x=p.x;s.o.position.z=p.z;s.o.rotation.y=p.angle*Math.PI/180
       }
-      const stage=assemblyPhase('B',t)
+      const stage=flight?.phase||assemblyPhase('B',t)
       onProgress?.({phase:stage,gate:f.gate,wood:f.wood,elapsed:clock})
       eye.aspect=aspect;eye.fov=p.fov;eye.updateProjectionMatrix();eye.position.set(...p.position);lookAt(...p.target)
       const sz=renderer.getSize(new T.Vector2());if(sz.x!==w||sz.y!==h||renderSize){renderer.setSize(w,h,false);renderSize=null}
       if(performance.now()-shadowAt>180){renderer.shadowMap.needsUpdate=true;shadowAt=performance.now()}
-      renderer.render(scene,eye);cv.style.opacity=frame.opacity>=.999?'':String(frame.opacity)
+      renderer.render(scene,eye);cv.style.opacity=''
       document.body.dataset.entryCamera=JSON.stringify(p)
     }
     try{
-     cv.style.opacity='0';draw();await new Promise(resolve=>{
+     cv.style.opacity='';draw();await new Promise(resolve=>{
       const done=()=>{cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);resolve()}
       const tick=now=>{if(signal?.aborted){done();return}if(last!==null)clock=Math.min(duration,clock+Math.min(.38,Math.max(0,(now-last)/1000)));last=now;draw();if(clock>=duration)done();else raf=requestAnimationFrame(tick)}
       signal?.addEventListener('abort',done,{once:true});raf=requestAnimationFrame(tick)

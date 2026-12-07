@@ -5,17 +5,17 @@ import {LESSON_STEPS,PRACTICE_ID,SECOND_ID,acceptedLessonAction,editFacts,should
 import {previewStorage,PREVIEW_TUTORIAL_KEY,PREVIEW_PLAN_PREFIX,returningUser} from '../src/cozy-storage.js'
 
 test('the independent lesson requires each actual skill rather than a generic Next action',()=>{
- assert.equal(LESSON_STEPS.length,20)
+ assert.equal(LESSON_STEPS.length,22)
  const items=[
   {id:PRACTICE_ID,x:1,y:0,z:1,size:[.35,.35,.45],angle:0},
   {id:SECOND_ID,x:2,y:0,z:1,size:[.27,.27,.34],angle:0},
-  {id:'light',type:'floorLamp',size:[.2,.2,1.2],x:0,y:0,z:0,on:false}
+  {id:'living-lamp',type:'floorLamp',size:[.2,.2,1.2],x:0,y:0,z:0,on:false}
  ]
  const before={items},after=structuredClone(before)
- after.items[0].x+=.12;after.items[0].angle=45;after.items[0].size[0]+=.05;after.items[2].on=true
+ after.items[0].x+=.12;after.items[0].angle=45;after.items[0].size[0]+=.05;after.items[2].on=true;after.night=true
  after.items.push({id:'plant',type:'plant',size:[.2,.2,.2],x:2,y:0,z:2})
  const facts=editFacts(before,after)
- assert.deepEqual(facts.moved,[PRACTICE_ID]);assert.deepEqual(facts.rotated,[PRACTICE_ID]);assert.deepEqual(facts.scaled,[PRACTICE_ID]);assert.deepEqual(facts.lamps,['light'])
+ assert.deepEqual(facts.moved,[PRACTICE_ID]);assert.deepEqual(facts.rotated,[PRACTICE_ID]);assert.deepEqual(facts.scaled,[PRACTICE_ID]);assert.deepEqual(facts.lamps,['living-lamp'])
  for(const step of LESSON_STEPS.slice(1))assert.equal(acceptedLessonAction(step,'ack',true),false,step)
  for(const step of ['move','rotate','scale','light','add'])assert.equal(acceptedLessonAction(step,'edit',facts),true,step)
  assert.equal(acceptedLessonAction('door','edit',facts),false)
@@ -72,7 +72,7 @@ test('photo lesson requires the real opened, decoded, adjusted, rotated and plac
 
 test('the preview guide recovers from accidentally deselecting a practice chair and repositions photo instructions on rotation',()=>{
  const source=readFileSync(new URL('../tools/build-cozy-preview.mjs',import.meta.url),'utf8')
- assert.ok(source.includes('guidePoint(selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID)'))
+ assert.ok(source.includes('selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID'))
  assert.ok(source.includes('viewport!==lastPhotoViewport'))
 })
 
@@ -103,9 +103,9 @@ test('startup groups the existing measured progress and model cover until the fi
  const html=read('docs/cozy-model-preview/index.html'),css=read('src/cozy-detail-progress.css')
  const start=html.indexOf('id="entryScreen"'),brand=html.indexOf('id="cozyPendingHero"'),heading=html.indexOf('id="cozyStartHeading"'),progress=html.indexOf('id="liveProgress"')
  assert.ok(brand<start&&start<heading&&heading<progress)
- assert.match(html.slice(brand,heading),/welcome-model-wide\.webp/)
- assert.match(html.slice(brand,heading),/welcome-model-tall\.webp/)
- for(const name of ['wide','tall'])assert.ok(readFileSync(new URL('../docs/cozy-model-preview/welcome-model-'+name+'.webp',import.meta.url)).length<350_000)
+ assert.match(html.slice(brand,heading),/welcome-diorama\.webp/)
+ assert.match(html.slice(brand,heading),/把家，<br>住成喜歡的樣子。/)
+ assert.ok(readFileSync(new URL('../docs/cozy-model-preview/welcome-diorama.webp',import.meta.url)).length<250_000)
  assert.match(html,/id="cozyStartHeading">正在準備你的小窩/)
  assert.equal([...html.matchAll(/id="liveProgress"/g)].length,1)
  assert.match(css,/\[data-phase="processing"\]:not\(\[data-cover-native="true"\]\)/)
@@ -113,4 +113,26 @@ test('startup groups the existing measured progress and model cover until the fi
  assert.match(css,/inset:var\(--hero-top\) var\(--hero-right\) var\(--hero-bottom\) var\(--hero-left\)/)
  assert.match(css,/@keyframes cozyNativeReveal\{from\{opacity:0\}to\{opacity:1\}\}/)
  assert.doesNotMatch(css,/\.pending-icon/)
+})
+
+test('night, lamp and return to daylight require changes to the actual guided controls',()=>{
+ const lamp={id:'living-lamp',type:'floorLamp',size:[.3,.3,1.4],x:1,y:0,z:1,on:false}
+ const other={...lamp,id:'bed-lamp'}
+ const day={night:false,items:[lamp,other]},night={...day,night:true}
+ const lit={...night,items:[{...lamp,on:true},other]}
+ assert.deepEqual(LESSON_STEPS.slice(6,9),['night','light','day'])
+ assert.equal(acceptedLessonAction('night','edit',editFacts(day,night)),true)
+ assert.equal(acceptedLessonAction('night','edit',editFacts(day,day)),false)
+ assert.equal(acceptedLessonAction('light','edit',editFacts(night,lit)),true)
+ assert.equal(acceptedLessonAction('light','edit',editFacts(night,{...night,items:[lamp,{...other,on:true}]})),false)
+ assert.equal(acceptedLessonAction('light','edit',editFacts(day,{...day,items:[{...lamp,on:true},other]})),false)
+ assert.equal(acceptedLessonAction('day','edit',editFacts(lit,day)),true)
+})
+test('tutorial completion has no timed transition and photo substeps wait for Continue',()=>{
+ const guide=readFileSync(new URL('../src/cozy-tutorial.js',import.meta.url),'utf8')
+ assert.doesNotMatch(guide,/setTimeout\(\(\)=>go\(index\+1\)/)
+ assert.match(guide,/success=true;show\(\);return true/)
+ assert.match(guide,/if\(confirming\)a=\(completed\?done:next\).getBoundingClientRect\(\)/)
+ assert.match(guide,/pendingPhotoIndex=nextPhase/)
+ assert.match(guide,/photoIndex=pendingPhotoIndex;pendingPhotoIndex=null;success=false;show\(\)/)
 })

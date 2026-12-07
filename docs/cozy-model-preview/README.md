@@ -1,12 +1,12 @@
-# 窩居 · Cozy Room — Home Detail Release (18.5-detail11)
+# 窩居 · Cozy Room — Home Detail Release (18.5-detail12)
 
-[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail11)
+[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail12)
 
 This independent public edition builds on the V18.5 welcome experience. The existing stable app and earlier preview remain available with their original storage namespaces. Only generated model geometry, procedural textures, model-rendered welcome covers and previously published brand and UI illustrations are included. Original reference photographs, videos and personal saved plans are not included.
 
 ## Features
 - One synchronized preparation bar spans asset loading, continuous furnishing animation and ready-to-use interior resources. The five room reveals share a continuous home scene; the hallway remains furnished but does not have a separate shot.
-- Once furnished, the whole-home preview gently rotates until the user chooses to enter. Before the first native model frame, a lightweight rendering of the same furnished model, the live preparation indicator and top tips form a full startup composition. The cover and live renderer share a generous framed viewport; the same progress indicator continues in the action dock underneath the model, with tips at the top. The layout adapts to desktop, portrait and short landscape screens. Drag or pinch to control it; automatic rotation resumes after a pause (and respects reduced-motion settings). Both entry routes fade directly to the closed, straight-on entrance, open the sliding gate and wooden door in order, and walk inside. Tutorial practice edits remain separate from saved plans.
+- Once furnished, the whole-home preview gently rotates until the user chooses to enter. Before the first native model frame, a lightweight, generated furniture diorama, the brand slogan and the live preparation indicator form the startup composition. The cover and live renderer share a generous framed viewport; the same progress indicator continues in the action dock underneath the model, with tips at the top. The layout adapts to desktop, portrait and short landscape screens. Drag or pinch to control it; automatic rotation resumes after a pause (and respects reduced-motion settings). Both entry routes align the overhead view with the front entrance, descend outside the house to the closed, straight-on entrance, open the sliding gate and wooden door in order, and walk inside. Tutorial practice edits remain separate from saved plans.
 - Furniture editing, grouped selections, grid and axis snapping, collision checks, lighting, three device layouts, camera movement and local JSON backups remain available.
 - The revised bedroom and wardrobe room have aligned window-side walls. The vanity is correctly oriented and scaled; furnishings preserve their relative positions. Structural measurements not independently confirmed remain approximate.
 - Tap the projector roller to lower or retract the screen, with clearance checks. The small animated hamster remains in its habitat.
@@ -22,7 +22,7 @@ COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
 npm test
 ```
 
-Serve the repository's `docs` folder and open `cozy-model-preview/`. The 139 automated tests include measured shell alignment, unchanged neighboring geometry, vanity clearance, independent cabinet hinges and door sweeps. The published model is for home-layout visualization, not construction surveying.
+Serve the repository's `docs` folder and open `cozy-model-preview/`. The 142 automated tests include measured shell alignment, unchanged neighboring geometry, vanity clearance, independent cabinet hinges and door sweeps. The published model is for home-layout visualization, not construction surveying.
 
 ## Detail 9 · Game lobby and adding furniture
 
@@ -37,3 +37,9 @@ Serve the repository's `docs` folder and open `cozy-model-preview/`. The 139 aut
 - 98 rendered catalog thumbnails, including basic and surveyed home items and the 27 CC0 models. New catalog items use the existing neutral home palette; previously saved items keep their finishes.
 - Detail 10: 136 automated regression tests, including measured lamp geometry, group movement, the deletion/undo/redo sequence and all 98 thumbnail mappings.
 - 24 original wall-art designs and 16 modeled decorative objects can be filtered as Wall art or Decorative art; no outside artwork images are embedded. Interaction bubbles are anchored near the actual mouse or touch point. The hall doorway transom has one continuous translucent glass pane with its original outer frame.
+
+## Detail 12 · Guided tour and brand opening
+
+- Each action leaves the lesson on a readable success state. The highlighted Continue button is the only normal way forward, including every photo substage.
+- Bedroom door is framed from the front-left, the night lesson explicitly switches night mode on, turns on the actual living-room lamp via its shade, and returns to daylight. The delete lesson requires selecting the light-colored practice stool before opening the delete action.
+- The launch illustration is a carefully art-directed interpretation of the existing sample living room (piano, computer, sofa, window air conditioner, walnut console), without tutorial practice stools. It is an optimized transparent WebP, not an old floor-plan screenshot or modified saved home. Once the real model is ready, operation tips are centered and enlarged.

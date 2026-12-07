@@ -131,6 +131,7 @@ export function photoDialog({roomId, rooms, add, preview, dialog, ui, placement=
   root.id='cozyPhotoBuilder';root.dataset.ready='false'
   function refreshSubmit(){submit.disabled=!draft||lesson&&lessonPhase()!=='place'}
   function notify(event){onLesson(event);refreshSubmit()}
+  root.addEventListener('cozyLessonPhase',refreshSubmit)
   function refreshAngles() {
     root.dataset.angle=activeAngle
     root.dataset.views=String(Object.values(views).filter(v=>v.analysis?.grid).length)

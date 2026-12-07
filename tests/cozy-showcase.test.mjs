@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
-import {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWideTurnPose,showcaseWholePose,poseAngles,mixOrbitPose,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ARRIVAL_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS,roomRevealSeconds,wideTurnSeconds,entranceLead,entranceTime,SHOWCASE_ROOMS,SHOWCASE_SHOTS,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_SPEED,READY_ORBIT_PAUSE_MS,READY_ORBIT_RAMP_MS,frontEntryFrame,FRONT_APPEAR_SECONDS,FRONT_HOLD_SECONDS} from '../src/cozy-showcase.js'
+import {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWideTurnPose,showcaseWholePose,poseAngles,mixOrbitPose,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ARRIVAL_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS,roomRevealSeconds,wideTurnSeconds,entranceLead,entranceTime,SHOWCASE_ROOMS,SHOWCASE_SHOTS,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_SPEED,READY_ORBIT_PAUSE_MS,READY_ORBIT_RAMP_MS,frontEntryFrame,FRONT_APPEAR_SECONDS,FRONT_HOLD_SECONDS,buildEntranceApproach,entranceApproachFrame,ENTRY_ALIGN_TILT} from '../src/cozy-showcase.js'
 import {ASSEMBLY_TIMING,entranceProgress,COVER_AREAS,openingWidePose,assemblyPoses,assemblyCamera,assemblyPhase} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
@@ -173,7 +173,7 @@ test('ready overview fits the entire home at every automatic bearing, including 
   visible(p,doc.rooms,aspect)
  }
 })
-test('both entries fade directly to the already closed straight-on doors, then open in sequence before walking',()=>{
+test('both entries keep the real door animation closed until the front pose, then open in sequence before walking',()=>{
  for(const aspect of [.48,.9,1.5,2.2]){
   const poses=assemblyPoses(T,doc,aspect,0),cfg=ASSEMBLY_TIMING.B
   const start=frontEntryFrame(0)
@@ -196,4 +196,22 @@ test('both entries fade directly to the already closed straight-on doors, then o
  const welcome=readFileSync(new URL('../src/cozy-welcome.js',import.meta.url),'utf8')
  assert.ok(welcome.indexOf('await cover.ready')<welcome.indexOf('cover.unlock()'))
  assert.ok(welcome.indexOf('choice=await new Promise')<welcome.indexOf('await cover.expand'))
+})
+
+test('entry turns toward the front-facing overhead view and descends outside the entrance without opening either door',()=>{
+ for(const aspect of [.48,.9,1.5,2.2])for(const az of [-2.5,-1.2,.25,1.7,3]){
+  const poses=assemblyPoses(T,doc,aspect,0),start=showcaseWholePose(doc.rooms,aspect,az)
+  const flight=buildEntranceApproach(doc.rooms,aspect,start,poses)
+  const first=entranceApproachFrame(flight,0);assert.ok(dist(first.pose.position,start.position)<1e-8)
+  const aligned=entranceApproachFrame(flight,flight.turn)
+  assert.equal(aligned.phase,'aligned');assert.ok(Math.abs(poseAngles(aligned.pose).azimuth+Math.PI/2)<1e-10)
+  assert.ok(Math.abs(poseAngles(aligned.pose).tilt-ENTRY_ALIGN_TILT)<1e-10);visible(aligned.pose,doc.rooms,aspect)
+  const end=entranceApproachFrame(flight,flight.duration)
+  assert.ok(dist(end.pose.position,poses.front.position)<1e-8&&end.full)
+  for(let k=0;k<=100;k++){
+   const f=entranceApproachFrame(flight,flight.turn+flight.hold+flight.descent*k/100)
+   assert.ok(f.pose.position[0]<poses.doorX-.5)
+   assert.ok(f.pose.position[1]>=poses.front.position[1]-1e-8)
+  }
+ }
 })
