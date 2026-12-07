@@ -1,6 +1,6 @@
-# 窩居 · Cozy Room — Home Detail Release (18.5-detail12)
+# 窩居 · Cozy Room — Home Detail Release (18.5-detail13)
 
-[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail12)
+[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail13)
 
 This independent public edition builds on the V18.5 welcome experience. The existing stable app and earlier preview remain available with their original storage namespaces. Only generated model geometry, procedural textures, model-rendered welcome covers and previously published brand and UI illustrations are included. Original reference photographs, videos and personal saved plans are not included.
 
@@ -22,7 +22,7 @@ COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
 npm test
 ```
 
-Serve the repository's `docs` folder and open `cozy-model-preview/`. The 142 automated tests include measured shell alignment, unchanged neighboring geometry, vanity clearance, independent cabinet hinges and door sweeps. The published model is for home-layout visualization, not construction surveying.
+Serve the repository's `docs` folder and open `cozy-model-preview/`. The 143 automated tests include measured shell alignment, unchanged neighboring geometry, vanity clearance, independent cabinet hinges and door sweeps. The published model is for home-layout visualization, not construction surveying.
 
 ## Detail 9 · Game lobby and adding furniture
 
@@ -43,3 +43,7 @@ Serve the repository's `docs` folder and open `cozy-model-preview/`. The 142 aut
 - Each action leaves the lesson on a readable success state. The highlighted Continue button is the only normal way forward, including every photo substage.
 - Bedroom door is framed from the front-left, the night lesson explicitly switches night mode on, turns on the actual living-room lamp via its shade, and returns to daylight. The delete lesson requires selecting the light-colored practice stool before opening the delete action.
 - The launch illustration is a carefully art-directed interpretation of the existing sample living room (piano, computer, sofa, window air conditioner, walnut console), without tutorial practice stools. It is an optimized transparent WebP, not an old floor-plan screenshot or modified saved home. Once the real model is ready, operation tips are centered and enlarged.
+
+## Detail 13 · Entrance pacing
+
+The front-aligned overview leads directly into a single continuous, eased exterior camera curve, without an intermediate stop. The doorway is reached sooner, with adaptive render resolution and fewer unnecessary shadow updates. The real gate and wooden door still open in order before walking in.

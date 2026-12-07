@@ -8,7 +8,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail12':'18.5'
+const version=detail?'18.5-detail13':'18.5'
 await mkdir(output,{recursive:true})
 let html=await readFile('src/index.html','utf8')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')

@@ -175,7 +175,7 @@ export function readyOrbitFitRadius(rooms,aspect,pose){
 // already a straight-on, closed entrance. No intermediate angled approach.
 export const FRONT_COVER_FADE_MS=180
 export const FRONT_APPEAR_SECONDS=.26
-export const FRONT_HOLD_SECONDS=.34
+export const FRONT_HOLD_SECONDS=.10
 export function frontEntryFrame(elapsed){
  const cfg=ASSEMBLY_TIMING.B
  const e=Math.max(0,elapsed),t=Math.min(cfg.end,cfg.front+Math.max(0,e-FRONT_HOLD_SECONDS))
@@ -183,22 +183,41 @@ export function frontEntryFrame(elapsed){
 }
 
 // Align the actual whole-house scene with the west entrance at the bottom,
-// pause briefly, then lower the same camera outside that face. No door
-// motion occurs until the front-on view has been reached.
+// then follow one continuous curve outside that face. No stop at the
+// old high exterior waypoint and no door motion before the front pose.
 export const ENTRY_ALIGN_TILT=.48
-export const ENTRY_DESCENT_SECONDS=2.25
-export const ENTRY_ALIGN_HOLD=.38
+export const ENTRY_DESCENT_SECONDS=1.48
+export const ENTRY_ALIGN_HOLD=.08
+function entryQuadratic(a,b,c,u){return a.map((v,k)=>(1-u)*(1-u)*v+2*(1-u)*u*b[k]+u*u*c[k])}
+function entryArc(a,b,c){
+ const lengths=[0],count=96;let last=a,total=0
+ for(let k=1;k<=count;k++){
+  const point=entryQuadratic(a,b,c,k/count)
+  total+=Math.hypot(...point.map((v,j)=>v-last[j]));lengths.push(total);last=point
+ }
+ return lengths.map(x=>x/Math.max(total,1e-8))
+}
+function arcParameter(lengths,fraction){
+ if(fraction<=0||fraction>=1)return clamp(fraction)
+ let lo=0,hi=lengths.length-1
+ while(hi-lo>1){const m=(lo+hi)>>1;if(lengths[m]<fraction)lo=m;else hi=m}
+ return (lo+(fraction-lengths[lo])/Math.max(1e-8,lengths[hi]-lengths[lo]))/(lengths.length-1)
+}
 export function buildEntranceApproach(rooms,aspect,start,poses){
  const aligned=showcaseWholePose(rooms,aspect,-Math.PI/2,ENTRY_ALIGN_TILT)
  const delta=Math.abs(Math.atan2(Math.sin(poseAngles(start).azimuth+Math.PI/2),Math.cos(poseAngles(start).azimuth+Math.PI/2)))
- const turn=.95+Math.min(.85,delta*.28)
- return {start,aligned,high:poses.exteriorHigh,front:poses.front,turn,hold:ENTRY_ALIGN_HOLD,descent:ENTRY_DESCENT_SECONDS,duration:turn+ENTRY_ALIGN_HOLD+ENTRY_DESCENT_SECONDS}
+ const turn=.62+Math.min(.60,delta*.19),descent=ENTRY_DESCENT_SECONDS+(aspect<.75?.12:0)
+ return {start,aligned,high:poses.exteriorHigh,front:poses.front,arc:entryArc(aligned.position,poses.exteriorHigh.position,poses.front.position),turn,hold:ENTRY_ALIGN_HOLD,descent,duration:turn+ENTRY_ALIGN_HOLD+descent}
 }
 export function entranceApproachFrame(plan,time){
  const t=Math.max(0,time),{start,aligned,high,front,turn,hold,descent,duration}=plan
  if(t<turn)return {phase:'align',pose:mixOrbitPose(start,aligned,t/turn),full:false}
  if(t<turn+hold)return {phase:'aligned',pose:aligned,full:false}
- const p=clamp((t-turn-hold)/descent)
- const blend=(a,b,k)=>({position:vec(a.position,b.position,ease(k)),target:vec(a.target,b.target,ease(k)),fov:mix(a.fov,b.fov,ease(k))})
- return p<.66?{phase:'descend',pose:blend(aligned,high,p/.66),full:false}:{phase:'front-descent',pose:blend(high,front,(p-.66)/.34),full:true,done:t>=duration}
+ const p=clamp((t-turn-hold)/descent),progress=ease(p),u=arcParameter(plan.arc,progress)
+ // The former high station is now a Bezier control, not a second shot.
+ // One easing envelope means the camera never brakes midway or accelerates
+ // from rest again. Every control position stays on the exterior side.
+ const pose={position:entryQuadratic(aligned.position,high.position,front.position,u),target:entryQuadratic(aligned.target,high.target,front.target,u),fov:mix(aligned.fov,front.fov,progress)}
+ const full=p>=.76&&pose.position[1]<=3.65
+ return {phase:full?'front-descent':'descend',pose,full,done:t>=duration}
 }

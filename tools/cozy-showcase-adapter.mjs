@@ -208,8 +208,12 @@ export const adapter=`
     const a=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),initial=assemblyPoses(T,doc,a,0)
     const approach=startPose&&!reduced?buildEntranceApproach(doc.rooms,a,startPose,initial):null
     const lead=approach?.duration||0,duration=lead+frontEntryFrame(0).duration
-    let full=mode==='inside',clock=0,last=null,raf=0,shadowAt=-Infinity,poseAspect=a,poseCache=initial
-    const ratio=renderer.getPixelRatio();renderer.setPixelRatio(Math.min(ratio,1.1))
+    let full=mode==='inside',clock=0,last=null,raf=0,shadowAt=-Infinity,poseAspect=a,poseCache=initial,slowFrames=0,lastDoorProgress=-1
+    const ratio=renderer.getPixelRatio()
+    // Moving shots do not need a full retina buffer. Keep frame time down,
+    // and restore the exact editor resolution immediately after arrival.
+    let motionRatio=Math.min(ratio,.86,Math.max(.60,1160/Math.max(host.clientWidth,host.clientHeight)))
+    renderer.setPixelRatio(motionRatio)
     function draw(){
       const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h
       if(aspect!==poseAspect){poseAspect=aspect;poseCache=assemblyPoses(T,doc,aspect,0)}
@@ -233,14 +237,34 @@ export const adapter=`
       onProgress?.({phase:stage,gate:f.gate,wood:f.wood,elapsed:clock})
       eye.aspect=aspect;eye.fov=p.fov;eye.updateProjectionMatrix();eye.position.set(...p.position);lookAt(...p.target)
       const sz=renderer.getSize(new T.Vector2());if(sz.x!==w||sz.y!==h||renderSize){renderer.setSize(w,h,false);renderSize=null}
-      if(performance.now()-shadowAt>180){renderer.shadowMap.needsUpdate=true;shadowAt=performance.now()}
+      // During the fly-down everything is stationary: retain the last
+      // shadow map. Repaint it only at shell handoff or as the leaves move.
+      const doorProgress=f.gate+f.wood,now=performance.now()
+      if(doorProgress!==lastDoorProgress&&(now-shadowAt>210||doorProgress===2)){
+       renderer.shadowMap.needsUpdate=true;shadowAt=now;lastDoorProgress=doorProgress
+      }
       renderer.render(scene,eye);cv.style.opacity=''
       document.body.dataset.entryCamera=JSON.stringify(p)
     }
     try{
      cv.style.opacity='';draw();await new Promise(resolve=>{
       const done=()=>{cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);resolve()}
-      const tick=now=>{if(signal?.aborted){done();return}if(last!==null)clock=Math.min(duration,clock+Math.min(.38,Math.max(0,(now-last)/1000)));last=now;draw();if(clock>=duration)done();else raf=requestAnimationFrame(tick)}
+      const tick=now=>{
+       if(signal?.aborted){done();return}
+       if(last!==null){
+        const dt=Math.max(0,(now-last)/1000)
+        slowFrames=dt>.22?slowFrames+1:Math.max(0,slowFrames-1)
+        if(slowFrames>=2&&motionRatio>.57){motionRatio=Math.max(.56,motionRatio*.83);renderer.setPixelRatio(motionRatio);renderSize=null;slowFrames=0}
+        // Keep pace with elapsed time, rather than artificially slowing the
+        // film on devices that occasionally miss a frame. Guard long tab sleeps.
+        const step=Math.min(.70,dt),next=Math.min(duration,clock+step)
+        // On an especially slow first turn, paint the aligned reference view
+        // and the closed doorway once before moving on.
+        const checkpoint=approach&&[approach.turn,lead].find(t=>clock<t&&next>t)
+        clock=checkpoint||next
+       }
+       last=now;draw();if(clock>=duration)done();else raf=requestAnimationFrame(tick)
+      }
       signal?.addEventListener('abort',done,{once:true});raf=requestAnimationFrame(tick)
      })
     }finally{

@@ -215,3 +215,25 @@ test('entry turns toward the front-facing overhead view and descends outside the
   }
  }
 })
+
+test('the welcome fly-down is shorter, monotonic, and does not brake to a stop between the overhead and front poses',()=>{
+ for(const a of [.48,.9,1.5,2.2])for(const az of [-Math.PI/2,-2.5,.4,1.7]){
+  const poses=assemblyPoses(T,doc,a,0),start=showcaseWholePose(doc.rooms,a,az)
+  const plan=buildEntranceApproach(doc.rooms,a,start,poses)
+  assert.ok(plan.duration<3.0)
+  assert.ok(plan.hold<=.10)
+  assert.ok(frontEntryFrame(0).duration<3.7)
+  const begin=plan.turn+plan.hold,dt=plan.descent/100
+  let last=entranceApproachFrame(plan,begin).pose.position
+  const speed=[]
+  for(let k=1;k<=100;k++){
+   const p=entranceApproachFrame(plan,begin+dt*k).pose.position
+   assert.ok(p[1]<=last[1]+1e-8,'height never rises again')
+   assert.ok(p[0]<poses.doorX-.5,'camera stays outside')
+   speed.push(dist(last,p)/dt);last=p
+  }
+  // The old pair of smoothsteps had near-zero speed at 66% of the descent.
+  assert.ok(Math.min(...speed.slice(15,85))>Math.max(...speed)*.12)
+  assert.ok(dist(last,poses.front.position)<1e-8)
+ }
+})

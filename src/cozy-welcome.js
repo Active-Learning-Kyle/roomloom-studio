@@ -41,7 +41,7 @@ export async function runCozyWelcome(scene,doc,signal){
   if(!controller.signal.aborted){
    phase('flight');$('liveHeadline').textContent=t('正在走進你的小窩')
    await scene.playCozyEntrance({signal:controller.signal,startPose,reduced,onProgress(v){
-    body.dataset.buildPhase=v.phase;body.dataset.entryGate=String(v.gate);body.dataset.entryWood=String(v.wood)
+    body.dataset.buildPhase=v.phase;body.dataset.entryGate=String(v.gate);body.dataset.entryWood=String(v.wood);body.dataset.entryElapsed=String(v.elapsed)
    }})
   }
   phase('done');return choice
