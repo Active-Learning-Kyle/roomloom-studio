@@ -1,0 +1,445 @@
+import * as T from 'three'
+import {BED_MEASURED,closetWallX,bedWallX,bedWallZ,measuredDetailBeams,DETAIL_BEAMS,SCREEN_METRICS,SCREEN_ID,CAGE_ID,RACK_SIZE,CAGE_SIZE,VANITY_SIZE,BOX_SIZE,VANITY_PARTS,VANITY_MIRROR_SIZE,BED_OVERHEAD_SIZE} from './home-detail-layout.js'
+import {createHamsterMotion,BEDDING_Y,HAMSTER_RADIUS} from './hamster-motion.js'
+import {DETAIL_KITCHEN_HINGES,SINK_DOOR_KEYS,SINK_BAY,sinkLeafBounds} from './detail-kitchen-hinges.js'
+import {roomDoor,rotateXZ} from './room-doors.js'
+const V=(...a)=>new T.Vector3(...a)
+const mat=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.7,...extra})
+const white=()=>mat('#e9e6df'),wood=()=>mat('#bd9b75'),metal=()=>mat('#aeb2b3',{metalness:.66,roughness:.28})
+const clear=opacity=>mat('#e5e9e9',{transparent:true,opacity,roughness:.16,metalness:.02,depthWrite:false,side:T.DoubleSide})
+function group(name){const g=new T.Group();g.name=name;return g}
+function mesh(parent,geometry,material,pos,name){const o=new T.Mesh(geometry,material);o.position.set(...pos);if(name)o.name=name;parent.add(o);return o}
+function block(g,m,x,y,z,w,h,d,name){return mesh(g,new T.BoxGeometry(w,h,d),m,[x,y,z],name)}
+function sphere(g,m,x,y,z,rx,ry,rz,name){const o=mesh(g,new T.SphereGeometry(1,20,14),m,[x,y,z],name);o.scale.set(rx,ry,rz);return o}
+function cylinder(g,m,a,b,r,r2=r,segs=24,name){const A=V(...a),B=V(...b),d=B.clone().sub(A),o=mesh(g,new T.CylinderGeometry(r2,r,d.length(),segs),m,A.clone().add(B).multiplyScalar(.5).toArray(),name);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o}
+function ring(g,m,pos,r,tube,axis='z',name){const o=mesh(g,new T.TorusGeometry(r,tube,8,32),m,pos,name);if(axis==='x')o.rotation.y=Math.PI/2;else if(axis==='y')o.rotation.x=Math.PI/2;return o}
+const randomSeed=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+
+export function vanityModel(){
+ const g=group('bed-desk'),m=white()
+ for(const {name,p:[x,z,y,w,d,h]} of VANITY_PARTS)block(g,m,x,y,z,w,h,d,name)
+ // Unobtrusive feet and a small shallow under-top tray, rather than a
+ // whole-length low shelf or a solid pedestal at the open aisle end.
+ for(const z of [-.180,.180])block(g,mat('#a5a49c'),.312,.004,z,.028,.008,.034,'foot')
+ return g
+}
+export function makeupBoxModel(){
+ const g=group('bed-makeup-box'),[w,d,h]=BOX_SIZE,m=mat('#e8decb'),ac=clear(.30),drawer=mat('#d4c6af')
+ block(g,m,0,.009,0,w,.018,d,'cream box base')
+ block(g,m,0,h-.008,0,w,.016,d,'top supporting lamp')
+ for(const s of [-1,1])block(g,m,0,h/2,s*(d/2-.007),w,.114,.014,'box sides')
+ block(g,m,-w/2+.007,h/2,0,.014,.114,d-.028,'back')
+ // Two small drawer fronts face the short open end (+X) toward the aisle.
+ for(let k=0;k<2;k++){
+  const y=.043+k*.057
+  block(g,drawer,-.006,y,0,w-.032,.050,d-.035,'shallow drawer')
+  block(g,k?ac:m,w/2-.010,y,0,.018,.050,d-.026,'drawer face')
+  block(g,mat('#b9a58d'),w/2-.001,y,0,.002,.008,.046,'small pull')
+ }
+ return g
+}
+export function vanityMirrorModel(){
+ const g=group('bed-vanity-mirror'),[w,d,h]=VANITY_MIRROR_SIZE,frame=mat('#e8e3d9'),reflect=mat('#494d4c',{roughness:.24,metalness:.48})
+ // The photo shows a landscape-shaped personal mirror in an ivory frame,
+ // facing the user along the table, not an upright desktop monitor.
+ block(g,frame,0,.008,0,w,.016,d*.72,'small mirror stand')
+ block(g,frame,-.012,.039,0,.018,.062,.034,'stand stem')
+ block(g,frame,.002,.101,0,.025,.128,d,'horizontal mirror frame')
+ block(g,reflect,.016,.101,0,.003,.108,d-.020,'reflective mirror')
+ return g
+}
+export function cosmeticsModel(){
+ const g=group('bed-cosmetics'),base=mat('#ebdfd0')
+ block(g,base,0,.009,0,.21,.018,.19,'low tray')
+ for(const [x,z,r,h,c] of [[-.067,-.041,.024,.119,'#c5a17d'],[-.015,-.049,.019,.138,'#f2e6d5'],[.044,-.037,.022,.105,'#aebcaa'],[.071,.045,.016,.066,'#c2b0be'],[-.05,.039,.015,.071,'#8a9eaf']]){
+  cylinder(g,mat(c),[x,.018,z],[x,h,z],r,r*.96,20)
+  cylinder(g,mat('#e9e6dd'),[x,h,z],[x,h+.019,z],r*.65,r*.65,20)
+ }
+ cylinder(g,mat('#dfc9b6'),[.004,.018,.046],[.004,.074,.046],.027,.027,20)
+ for(let k=0;k<4;k++){const x=(k-1.5)*.011,z=.045+.006*(k%2);cylinder(g,mat('#ad8d72'),[x,.055,z],[x,.142+k*.007,z],.003);sphere(g,mat('#574a3d'),x,.15+k*.006,z,.007,.016,.007)}
+ return g
+}
+export function photoFrameModel(w,h,d,variant=0){
+ const g=group('generic decorative print'),rail=wood(),paper=mat('#f4f0e5'),edge=.009
+ block(g,rail,0,h/2,0,w,h,.014)
+ block(g,paper,0,h/2,.008,w-edge*2,h-edge*2,.002)
+ const palette=variant?['#d6b6a3','#808f86']:['#c8d2c0','#b8a088']
+ block(g,mat(palette[0]),0,h*.54,.010,w-edge*3,h*.63,.001)
+ sphere(g,mat('#f4e2b2'),w*.19,h*.68,.012,w*.11,w*.11,.001)
+ const sh=new T.Shape();sh.moveTo(-w*.36,-h*.16);sh.lineTo(-w*.09,h*.09);sh.lineTo(w*.12,-h*.04);sh.lineTo(w*.26,h*.08);sh.lineTo(w*.36,-h*.16);sh.closePath()
+ mesh(g,new T.ShapeGeometry(sh),mat(palette[1],{side:T.DoubleSide}),[0,h*.42,.013])
+ const leg=block(g,rail,0,h*.22,-d*.22,w*.42,h*.48,.008);leg.rotation.x=.21
+ return g
+}
+export function rackModel(){
+ const g=group('living-rack'),[w,d,h]=RACK_SIZE,m=white(),blue=mat('#8bb2c4'),lid=mat('#e2e4de')
+ for(const x of [-w/2+.011,w/2-.011])for(const z of [-d/2+.011,d/2-.011])block(g,m,x,h/2,z,.017,h,.017,'white steel upright')
+ for(const y of [.129,.563,.824,h]){
+  block(g,m,0,y-.009,0,w,.018,d,'shelf')
+  for(const z of [-d*.44,d*.44])block(g,m,0,y-.021,z,w-.02,.014,.014)
+ }
+ for(const y of [.563,.824])for(const s of [-1,1]){
+  const x=s*.143,hi=y===.563?.22:.175
+  block(g,y===.563?blue:mat('#d9c6ac'),x,y+hi/2,-.008,.267,hi-.012,.33,'storage box')
+  block(g,lid,x,y+hi-.006,-.008,.276,.016,.344,'box lid')
+  block(g,mat('#dce4e7'),x,y+hi*.72,.160,.074,.018,.005,'front handle')
+ }
+ return g
+}
+function wheelModel(g){
+ const purple=mat('#b7a3d7',{roughness:.40}),base=mat('#d9d7db')
+ // Vertical running wheel, open toward the glass front; solid running tread.
+ const x=-.159,z=-.091,y=.127,r=.080
+ block(g,base,x,.043,z,.108,.016,.067,'wheel stand')
+ block(g,base,x,.089,z-.023,.016,.092,.015)
+ cylinder(g,base,[x,y,z-.042],[x,y,z+.003],.012)
+ const w=group('lavender-wheel');w.position.set(x,y,z);g.add(w)
+ const drum=mesh(w,new T.CylinderGeometry(r,r,.055,48,1,true),purple,[0,0,0]);drum.rotation.x=Math.PI/2;drum.material.side=T.DoubleSide
+ const back=mesh(w,new T.CylinderGeometry(r-.003,r-.003,.006,48),mat('#c2b2dc',{roughness:.50}),[0,0,-.030]);back.rotation.x=Math.PI/2
+ ring(w,purple,[0,0,.028],r-.003,.004,'z')
+ for(let k=0;k<10;k++){const a=k*Math.PI/5,rr=r-.003;cylinder(w,mat('#afa0cc'),[rr*Math.cos(a),rr*Math.sin(a),-.025],[rr*Math.cos(a),rr*Math.sin(a),.026],.0016,.0016,8)}
+ sphere(w,base,0,0,-.025,.012,.012,.007)
+}
+function habitatHamster(){
+ const g=group('hamster'),fur=mat('#8a7d70',{roughness:1}),back=mat('#665e56',{roughness:1}),cream=mat('#e5d4bc',{roughness:1}),pink=mat('#b58d88'),eyes=mat('#24211f',{roughness:.22})
+ sphere(g,fur,0,.024,-.008,.022,.022,.032,'hamster body')
+ sphere(g,cream,0,.013,.004,.018,.012,.029)
+ sphere(g,back,0,.034,-.012,.016,.009,.025,'dorsal stripe')
+ sphere(g,fur,0,.030,.020,.019,.018,.019,'head')
+ sphere(g,cream,0,.022,.030,.017,.012,.013,'cheeks')
+ for(const sign of [-1,1]){
+  sphere(g,fur,sign*.014,.045,.014,.007,.010,.004,'ear')
+  sphere(g,pink,sign*.014,.045,.018,.004,.006,.0018)
+  sphere(g,eyes,sign*.016,.036,.028,.0042,.0042,.0032,'eye')
+  for(const [z,n] of [[.020,'front'],[-.022,'rear']]){
+   const paw=sphere(g,cream,sign*.015,.005,z,.007,.005,.009,'paw-'+sign+'-'+n)
+   paw.userData.pawZ=z;paw.userData.phase=sign*(n==='front'?1:-1)
+  }
+ }
+ sphere(g,pink,0,.023,.042,.0045,.004,.0035,'nose')
+ sphere(g,fur,0,.010,-.040,.007,.006,.005)
+ return g
+}
+export function hamsterCageModel(){
+ const g=group(CAGE_ID),[w,d,h]=CAGE_SIZE,m=white(),frame=mat('#d3d6d2'),glass=clear(.15),tube=clear(.24),bedding=mat('#b99560')
+ block(g,clear(.36),0,.010,0,w,.020,d,'clear molded tray bottom')
+ block(g,bedding,0,.027,0,.475,.016,.255,'bedding surface')
+ const rand=randomSeed(706),dummy=new T.Object3D(),shavings=new T.InstancedMesh(new T.BoxGeometry(.012,.003,.005),mat('#d3b37b'),260)
+ shavings.name='wood-shavings';const colors=['#bd985f','#dfc18d','#cda876','#e5c990'].map(c=>new T.Color(c))
+ for(let k=0;k<shavings.count;k++){dummy.position.set((rand()-.5)*.468,.035+rand()*.003,(rand()-.5)*.25);dummy.rotation.set(0,rand()*Math.PI,rand()*.3);dummy.scale.set(.5+rand(),.45+rand()*.7,.65+rand()*.6);dummy.updateMatrix();shavings.setMatrixAt(k,dummy.matrix);shavings.setColorAt(k,colors[k%colors.length])}g.add(shavings)
+ // The clear side panels are independent surfaces. Thin metal uprights,
+ // perforated rear board and lidded white frame match the real enclosure.
+ for(const x of [-.263,.263]){
+  block(g,glass,x,.144,0,.006,.25,.300,'transparent side')
+  for(const z of [-.151,.151])block(g,frame,x,.153,z,.009,.29,.009,'metal corner')
+ }
+ block(g,glass,0,.137,.151,.526,.242,.006,'transparent front')
+ block(g,mat('#efeee9'),0,.155,-.151,.526,.286,.006,'perforated backing')
+ const holes=new T.InstancedMesh(new T.CircleGeometry(.0031,8),mat('#797d79',{side:T.DoubleSide}),13*7)
+ holes.name='backboard holes';for(let j=0,k=0;j<7;j++)for(let i=0;i<13;i++,k++){dummy.position.set(-.232+i*.0387,.064+j*.030,-.147);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();holes.setMatrixAt(k,dummy.matrix)}g.add(holes)
+ for(const y of [.027,.286]){for(const z of [-.151,.151])block(g,frame,0,y,z,.536,.009,.013);for(const x of [-.263,.263])block(g,frame,x,y,0,.012,.009,.306)}
+ for(let k=0;k<14;k++)block(g,m,-.245+k*.0377,.290,0,.003,.005,.294,'lid bar')
+ for(const side of [-1,1])for(let k=0;k<10;k++)block(g,frame,side*.263,.16,-.13+k*.028,.003,.235,.003,'side wire')
+ // Transparent horizontal tunnel and curved side return are outside the
+ // animal's floor navigation area and stay within the cage bounding box.
+ cylinder(g,tube,[-.218,.316,.129],[.218,.316,.129],.028,.028,32,'clear top tunnel')
+ for(const x of [-.215,-.143,-.072,0,.072,.143,.215])ring(g,frame,[x,.316,.129],.028,.003,'x','tunnel coupler')
+ for(const side of [-1,1]){
+  const z=.135,x=side*.227
+  const pts=[V(x,.316,z),V(side*.248,.299,z),V(side*.247,.240,z),V(side*.230,.191,z),V(side*.198,.175,z)]
+  const curve=new T.CatmullRomCurve3(pts)
+  mesh(g,new T.TubeGeometry(curve,24,.025,20,false),tube,[0,0,0],'transparent curved tube')
+  ring(g,frame,[side*.245,.256,z],.025,.003,'y')
+  ring(g,frame,[side*.199,.176,z],.024,.004,'z')
+ }
+ wheelModel(g)
+ // Bowl with actual hollow rim and food, wooden hide, and drinking bottle.
+ const bowl=mat('#eee4d0')
+ cylinder(g,bowl,[.178,.038,.094],[.178,.048,.094],.033,.034)
+ ring(g,bowl,[.178,.052,.094],.032,.004,'y')
+ const foods=mat('#926b40');for(let k=0;k<14;k++)sphere(g,foods,.178+(rand()-.5)*.045,.051,.094+(rand()-.5)*.045,.0035,.0024,.0035)
+ const hide=mat('#ad8356');block(g,hide,.177,.061,-.100,.087,.047,.054,'wooden hide body')
+ const entrance=mesh(g,new T.CircleGeometry(.018,20),mat('#604936',{side:T.DoubleSide}),[.177,.062,-.072],'hide opening')
+ cylinder(g,clear(.4),[-.202,.060,.093],[-.202,.182,.093],.015,.015,20,'water bottle')
+ cylinder(g,mat('#9bbd94'),[-.202,.182,.093],[-.202,.194,.093],.015,.018)
+ cylinder(g,metal(),[-.202,.060,.093],[-.192,.044,.077],.003)
+ const pet=habitatHamster();pet.position.y=BEDDING_Y;g.add(pet)
+ return g
+}
+export function updateHamster(root,dt){
+ const pet=root?.getObjectByName('hamster');if(!pet)return null
+ root.userData.hamsterMotion ||= createHamsterMotion(601)
+ const p=root.userData.hamsterMotion.advance(dt)
+ pet.position.set(p.x,BEDDING_Y+p.bob,p.z);pet.rotation.y=p.heading
+ for(const paw of pet.children.filter(o=>o.name.startsWith('paw-'))){
+  const swing=p.walking?Math.sin(p.stride*2+paw.userData.phase*Math.PI/2):0
+  paw.position.z=paw.userData.pawZ+swing*.003; paw.position.y=.005+Math.max(0,swing)*.003
+ }
+ return p
+}
+export function cornerCabinetModel(){
+ const g=group('kitchen-fan-cabinet'),body=mat('#dbd8d3'),door=mat('#e0ded9'),inside=mat('#bab7c6')
+ const org=[2.2625,1.74,5.219]
+ const B=(m,x,y,z,w,h,d,n,parent=g)=>block(parent,m,x-org[0],y-org[1],z-org[2],w,h,d,n)
+ // Blind corner return: an uninterrupted fascia at the seam. The perpendicular
+ // bay next to the exhaust window has an open carcass, not a solid cube.
+ B(body,2.262,2.015,4.988,.498,.55,.31,'blind corner')
+ B(door,2.255,2.015,5.154,.482,.542,.018,'fixed corner infill')
+ B(inside,2.500,2.015,5.374,.024,.55,.462,'back panel')
+ for(const z of [5.154,5.594])B(body,2.275,2.015,z,.45,.55,.021,'cabinet side')
+ for(const y of [1.752,2.015,2.278])B(inside,2.269,y,5.374,.439,.021,.421,'interior shelf')
+ const pivot=group('hinge-neg-kitchen-fan-cabinet-1');pivot.position.set(2.038-org[0],2.015-org[1],5.166-org[2]);g.add(pivot)
+ block(pivot,door,0,0,.2185,.020,.542,.437,'right-to-left cabinet door')
+ // Fine vertical wood grain with the original palette, no photograph texture.
+ const lines=mat('#d3d1cb')
+ for(let i=0;i<26;i++)block(pivot,lines,-.0103,0,.008+i*.0166,.0004,.532,.0005)
+ block(pivot,metal(),-.010,-.256,.2185,.009,.009,.406,'finger pull')
+ // Generic kitchen goods on the upper and lower shelves.
+ for(const [z,y,r,h,c] of [[5.231,2.031,.029,.115,'#d4b54b'],[5.309,2.031,.019,.138,'#c6b45b'],[5.250,1.764,.028,.092,'#e6dfbf']]){
+  const x=2.35; cylinder(g,mat(c),[x-org[0],y-org[1],z-org[2]],[x-org[0],y-org[1]+h,z-org[2]],r,r*.90)
+  cylinder(g,mat('#e6dfd2'),[x-org[0],y-org[1]+h,z-org[2]],[x-org[0],y-org[1]+h+.012,z-org[2]],r*.55)
+ }
+ sphere(g,mat('#373b3e'),2.320-org[0],1.85-org[1],5.469-org[2],.064,.076,.061,'small kettle')
+ return g
+}
+function paleWoodGrain(){
+ if(typeof document==='undefined')return null
+ const cv=document.createElement('canvas');cv.width=256;cv.height=512;const c=cv.getContext('2d'),rnd=randomSeed(731)
+ c.fillStyle='#d8d6ca';c.fillRect(0,0,256,512)
+ for(let n=0;n<360;n++){
+  const x=rnd()*256,y=rnd()*512,len=50+rnd()*460
+  c.strokeStyle=n%3===0?'rgba(123,119,108,.12)':'rgba(245,241,222,.19)';c.lineWidth=.25+rnd()*1.0
+  c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+1.5,y+len*.3,x-1.4,y+len*.7,x+.5,y+len);c.stroke()
+ }
+ const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
+}
+export function installSinkDoubleDoors(root){
+ if(!root)return
+ root.updateMatrixWorld(true);const org=root.getWorldPosition(V()),old=root.getObjectByName('hinge-pos-fixed-0-1')
+ const neutral=old?.material?.clone()||white(),front=mat('#ffffff',{map:paleWoodGrain(),roughness:.85}),interior=mat('#d5d2c8'),dark=mat('#b7b5ad')
+ for(const name of ['hinge-neg-fixed-0-0','hinge-pos-fixed-0-1','hinge-neg-fixed-0-2','mesh_2_4'])root.getObjectByName(name)?.removeFromParent()
+ const B=(m,x,y,z,w,h,d,name)=>block(root,m,x-org.x,y-org.y,z-org.z,w,h,d,name)
+ // Preserve the original 1.8 m worktop and plumbing. Only the exposed bay
+ // between the cooking-counter return and the washer is the two-door cabinet.
+ // Concealed volumes remain closed, non-operable return panels.
+ for(const [lo,hi] of [[4.842,SINK_BAY.z0-.004],[SINK_BAY.z1+.004,6.618]]){
+  B(neutral,2.285,.350,(lo+hi)/2,.458,.630,hi-lo,'concealed side return')
+  B(front,2.047,.431,(lo+hi)/2,.022,.704,hi-lo,'fixed return face')
+ }
+ const zc=(SINK_BAY.z0+SINK_BAY.z1)/2,zw=SINK_BAY.z1-SINK_BAY.z0
+ B(interior,2.501,.445,zc,.026,.675,zw,'sink cabinet back')
+ B(interior,2.281,.116,zc,.416,.022,zw,'sink cabinet bottom')
+ for(const z of [SINK_BAY.z0-.010,SINK_BAY.z1+.010])B(interior,2.282,.447,z,.419,.676,.020,'sink cabinet side')
+ B(interior,2.281,.797,zc,.416,.022,zw,'top frame under worktop')
+ // A neutral pipe beneath the existing sink, rather than a solid cupboard.
+ cylinder(root,dark,[2.285-org.x,.730-org.y,5.87-org.z],[2.285-org.x,.38-org.y,5.87-org.z],.021,.021,20,'under-sink waste pipe')
+ cylinder(root,dark,[2.285-org.x,.38-org.y,5.87-org.z],[2.488-org.x,.38-org.y,5.87-org.z],.021,.021,20,'under-sink return pipe')
+ for(const key of SINK_DOOR_KEYS){
+  const [x,z,X,Z]=sinkLeafBounds(key),left=key===SINK_DOOR_KEYS[0],pz=left?z:Z
+  const pivot=group(key);pivot.position.set(x-org.x,(SINK_BAY.y0+SINK_BAY.y1)/2-org.y,pz-org.z);root.add(pivot)
+  block(pivot,front,(X-x)/2,0,(z+Z)/2-pz,X-x,SINK_BAY.y1-SINK_BAY.y0,Z-z,left?'left equal door':'right equal door')
+ }
+ root.updateMatrixWorld(true)
+}
+// Original procedural motifs inspired by the owner's colour/shape description;
+// no source photograph pixels or external texture are used.
+export function matPattern(){
+ if(typeof document==='undefined')return null
+ const cv=document.createElement('canvas');cv.width=cv.height=1024;const c=cv.getContext('2d'),rnd=randomSeed(18825)
+ const cream='#d7bf98',pale='#e4d1ab',clay='#a96842',ochre='#cda25a',blue='#596e73',dark='#4b5f63',sand='#aa916d'
+ const N=256
+ c.fillStyle='#c4ad8b';c.fillRect(0,0,1024,1024)
+ const ellipse=(x,y,rx,ry,angle,fill,stroke=dark,lw=2.4)=>{c.beginPath();c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}}
+ const poly=(p,fill,stroke=dark,lw=2.4)=>{c.beginPath();p.forEach(([x,y],k)=>k?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}}
+ function leaf(x,y,len,w,angle,fill){
+  c.save();c.translate(x,y);c.rotate(angle);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-w,-len*.5,0,-len);c.quadraticCurveTo(w,-len*.5,0,0);c.fillStyle=fill;c.fill();c.strokeStyle=dark;c.lineWidth=2.1;c.stroke();c.beginPath();c.moveTo(0,-4);c.lineTo(0,-len*.8);c.strokeStyle=cream;c.lineWidth=1.15;c.stroke();c.restore()
+ }
+ function rosette(colors,n=8){
+  for(let k=0;k<n;k++){const a=k*2*Math.PI/n;c.save();c.rotate(a)
+   ellipse(0,-56,27,45,0,colors[k%colors.length],dark,3.7)
+   ellipse(0,-59,10,27,0,colors[k%colors.length]===blue?'#849294':pale,colors[k%colors.length],2.0)
+   c.strokeStyle=pale;c.lineWidth=1.8;c.beginPath();c.moveTo(0,-31);c.quadraticCurveTo(8,-61,0,-89);c.stroke();c.restore()}
+  ellipse(0,0,33,33,0,clay,dark,3);ellipse(0,0,17,17,0,ochre,dark,2)
+  for(let k=0;k<8;k++){const a=k*Math.PI/4;ellipse(Math.cos(a)*10,Math.sin(a)*10,2.5,2.5,0,dark,null)}
+ }
+ function sunflower(){
+  for(let k=0;k<20;k++){c.save();c.rotate(k*Math.PI/10);ellipse(0,-68,13,37,0,ochre,'#ab8556',2.4);c.restore()}
+  ellipse(0,0,43,43,0,'#c79e53','#967245',3);for(let k=0;k<88;k++){const a=k*2.39996,r=Math.sqrt(k/88)*36;ellipse(r*Math.cos(a),r*Math.sin(a),2,2,0,'#a5804f',null)}
+ }
+ function checker(){const size=31;for(let y=0;y<6;y++)for(let x=0;x<6;x++){c.fillStyle=[clay,pale,blue,cream][(x+y*3)%4];c.fillRect(-93+x*size,-93+y*size,size,size)}}
+ function diamond(){
+  for(const [r,col] of [[99,blue],[84,clay],[68,pale],[42,ochre],[24,cream],[11,clay]])poly([[0,-r],[r,0],[0,r],[-r,0]],col,dark,2.2)
+  for(const sx of [-1,1])for(const sy of [-1,1]){c.save();c.translate(sx*83,sy*83);c.rotate((sx*sy)*Math.PI/4);leaf(0,11,29,17,0,sand);c.restore()}
+ }
+ function palm(){
+  c.save();c.rotate(-Math.PI/4)
+  for(const s of [-1,1]){c.save();c.translate(s*39,s*32);c.rotate(s===1?0:Math.PI)
+   for(let k=0;k<9;k++)leaf(0,15,88-Math.abs(k-4)*6,10,(k-4)*.245,blue)
+   c.strokeStyle=clay;c.lineWidth=5;c.beginPath();c.moveTo(0,20);c.quadraticCurveTo(-7,40,-14,61);c.stroke();c.restore()}
+  c.restore()
+  for(const s of [-1,1]){ellipse(s*76,-s*67,10,7,.7,clay,null);ellipse(s*91,-s*45,6,5,0,ochre,null)}
+ }
+ // A deliberately mixed tile atlas; the quarter-circle clips complete grid
+ // cells naturally. Its straight edges and real placement are unchanged.
+ const motifs=[['diamond','palm','rosette','sun'],['palm','blueflower','checker','sun'],['sun','checker','rosette','palm'],['blueflower','diamond','palm','rosette']]
+ for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+  const a=x*N,b=y*N,type=motifs[y][x];c.save();c.translate(a+128,b+128)
+  c.fillStyle=type==='sun'?blue:cream;c.fillRect(-124,-124,248,248)
+  c.strokeStyle=sand;c.lineWidth=7;c.strokeRect(-119,-119,238,238)
+  c.strokeStyle=pale;c.lineWidth=5;c.strokeRect(-108,-108,216,216)
+  c.strokeStyle=type==='sun'?dark:clay;c.lineWidth=2.5;c.strokeRect(-101,-101,202,202)
+  for(const sx of [-1,1])for(const sy of [-1,1]){c.save();c.translate(sx*106,sy*106);c.rotate(Math.atan2(sy,sx)+Math.PI/2);poly([[0,-8],[6,0],[0,8],[-6,0]],type==='sun'?ochre:blue,null);c.restore()}
+  c.beginPath();c.rect(-99,-99,198,198);c.clip()
+  if(type==='checker')checker();else if(type==='diamond')diamond();else if(type==='palm')palm();else if(type==='sun')sunflower();else rosette(type==='blueflower'?[blue,blue]:[clay,ochre],type==='blueflower'?6:10)
+  c.restore()
+ }
+ // Subtle worn ink and fabric flecks (seeded); the pattern remains legible.
+ for(let i=0;i<18000;i++){const x=rnd()*1024,y=rnd()*1024,r=.4+rnd()*1.6;c.fillStyle=i%3?'rgba(235,220,187,.16)':'rgba(66,66,59,.08)';c.fillRect(x,y,r,r)}
+ const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
+}
+export function quarterMatModel(){
+ const g=group('kitchen-rug'),r=.80,shape=new T.Shape()
+ shape.moveTo(r/2,-r/2);shape.lineTo(-r/2,-r/2)
+ for(let k=1;k<=64;k++){const a=Math.PI+k*Math.PI/128;shape.lineTo(r/2+r*Math.cos(a),-r/2-r*Math.sin(a))}
+ shape.lineTo(r/2,-r/2);shape.closePath()
+ // In local XZ: the mathematical right angle is (+w/2,+d/2),
+ // the arc points out into the aisle. The UVs follow the whole substrate.
+ const geo=new T.ExtrudeGeometry(shape,{depth:.01573,bevelEnabled:false,curveSegments:64})
+ geo.rotateX(-Math.PI/2)
+ const uv=geo.attributes.uv,p=geo.attributes.position
+ for(let k=0;k<uv.count;k++)uv.setXY(k,p.getX(k)/r+.5,.5-p.getZ(k)/r)
+ geo.computeVertexNormals()
+ mesh(g,geo,mat('#ffffff',{map:matPattern(),roughness:.97}),[0,0,0],'quarter circle patterned mat')
+ return g
+}
+export function projectorModel(){
+ const g=group(SCREEN_ID),m=SCREEN_METRICS,silver=mat('#d4d6d3',{metalness:.32,roughness:.45}),cloth=mat('#e8e7e0',{roughness:.95,side:T.DoubleSide})
+ cylinder(g,silver,[-m.width/2+.018,1.304,0],[m.width/2-.018,1.304,0],.031,.031,32,'roller housing')
+ for(const s of [-1,1]){block(g,silver,s*(m.width/2-.012),1.304,0,.024,.072,.072,'end cap');block(g,metal(),s*(m.width/2-.052),1.304,-.027,.035,.072,.016,'wall bracket')}
+ block(g,cloth,0,m.top,.013,m.clothWidth,m.clothHeight,.0025,'screen-fabric')
+ cylinder(g,silver,[-m.clothWidth/2,m.top,.013],[m.clothWidth/2,m.top,.013],.009,.009,20,'screen-weight')
+ setProjectorFraction(g,0)
+ return g
+}
+export function setProjectorFraction(root,fraction){
+ const m=SCREEN_METRICS,f=Math.max(0,Math.min(1,fraction)),cloth=root?.getObjectByName('screen-fabric'),bar=root?.getObjectByName('screen-weight')
+ if(!cloth||!bar)return
+ cloth.visible=f>.005;cloth.scale.y=Math.max(.001,f);cloth.position.y=m.top-m.clothHeight*f/2
+ bar.position.y=m.top-m.clothHeight*f-.009
+ root.userData.screenFraction=f
+}
+function replaceDoorKnobs(source,item){
+ if(!source||!item)return
+ source.updateMatrixWorld(true)
+ const old=[];let rose
+ source.traverse(o=>{if(o.isMesh&&[.78,.83].some(v=>Math.abs(o.material.metalness-v)<.003)){old.push(o);if(Math.abs(o.material.metalness-.83)<.003)rose=o}})
+ if(!rose)return
+ const point=source.worldToLocal(new T.Box3().setFromObject(rose).getCenter(V()))
+ const d=roomDoor(item),len=Math.hypot(...d.vector),[tx,tz]=rotateXZ(d.vector[0]/len,d.vector[1]/len,-item.angle),n=V(-tz,0,tx)
+ for(const o of old)o.removeFromParent()
+ const mm=metal(),dark=mat('#555657',{metalness:.55,roughness:.28})
+ const p=point.toArray(),axis=n.toArray()
+ for(const sign of [-1,1]){
+  const v=axis.map(q=>q*sign),P=t=>p.map((q,k)=>q+v[k]*t),t=d.thick/2
+  cylinder(source,mm,P(t-.001),P(t+.006),.034,.033,40,'spherical-knob rose')
+  cylinder(source,mm,P(t+.006),P(t+.027),.014,.012,32,'spherical-knob neck')
+  const center=P(t+.040),knob=sphere(source,mm,...center,.027,.028,.027,'round silver door knob')
+  knob.quaternion.setFromUnitVectors(V(0,0,1),V(...v))
+  if(sign>0)cylinder(source,dark,P(t+.066),P(t+.068),.006,.006,24,'keyhole face')
+ }
+}
+function scaleExisting(source,scale){
+ const g=group(source.name);source.position.set(0,0,0);source.scale.set(...scale);g.add(source);return g
+}
+// Translate the closed leaf geometry relative to a new physical hinge axis,
+// keeping every closed vertex at its original location.
+export function rehingeDetailLeaf(template,key,spec=DETAIL_KITCHEN_HINGES[key]){
+ const leaf=template?.getObjectByName(key)
+ if(!leaf||!spec)return null
+ leaf.rotation.y=0;template.updateMatrixWorld(true)
+ const bounds=new T.Box3().setFromObject(leaf),world=leaf.getWorldPosition(V())
+ const next=leaf.parent.worldToLocal(V(bounds[spec.x].x,world.y,bounds[spec.z].z))
+ const delta=leaf.position.clone().sub(next)
+ if(leaf.isMesh){leaf.geometry=leaf.geometry.clone();leaf.geometry.translate(delta.x,delta.y,delta.z)}
+ for(const child of leaf.children)child.position.add(delta)
+ leaf.position.copy(next);template.updateMatrixWorld(true)
+ return leaf
+}
+export function installDetailTemplates(templates,base){
+ templates.set('bed-desk',vanityModel());templates.set('bed-makeup-box',makeupBoxModel());templates.set('bed-vanity-mirror',vanityMirrorModel());templates.set('bed-cosmetics',cosmeticsModel())
+ templates.set('living-rack',rackModel());templates.set(CAGE_ID,hamsterCageModel())
+ templates.set('kitchen-rug',quarterMatModel());templates.set('kitchen-fan-cabinet',cornerCabinetModel());templates.set(SCREEN_ID,projectorModel())
+ installSinkDoubleDoors(templates.get('fixed-0'))
+ for(const [key,spec] of Object.entries(DETAIL_KITCHEN_HINGES))rehingeDetailLeaf(templates.get(spec.asset),key,spec)
+ templates.set('bed-frame-a',photoFrameModel(.155,.18,.058,0));templates.set('bed-frame-b',photoFrameModel(.135,.145,.058,1))
+ const overhead=templates.get('fixed-7');if(overhead)templates.set('fixed-7',scaleExisting(overhead,[1,BED_OVERHEAD_SIZE[2]/.3605,1]))
+ for(const id of ['fixed-13','fixed-14','fixed-15','fixed-16','fixed-17'])replaceDoorKnobs(templates.get(id),base?.items?.find(i=>i.asset===id)||{asset:id,angle:id==='fixed-13'?4.3:0})
+}
+// Replace only the identified old upper components. Keep the surveyed shell,
+// transom, other fixtures and the already correct 1.75m stainless rod.
+function eraseBeam(root,region){
+ root.updateMatrixWorld(true);const [lo,hi]=region,eps=.0006
+ root.traverse(m=>{
+  if(!m.isMesh)return
+  const b=new T.Box3().setFromObject(m),box3=new T.Box3(V(...lo.map(x=>x-eps)),V(...hi.map(x=>x+eps)))
+  if(!b.intersectsBox(box3))return
+  const g=m.geometry,idx=g.index,p=g.attributes.position
+  if(!idx||!p)return
+  const ins=new Uint8Array(p.count),v=V()
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);if(box3.containsPoint(v))ins[i]=1}
+  const keep=[];for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);if(!(ins[a]&&ins[b]&&ins[c]))keep.push(a,b,c)}
+  if(keep.length!==idx.count){m.geometry=g.clone();m.geometry.setIndex(keep);m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere()}
+ })
+}
+// The numeric GLBs have separately named bedroom components. Extend only
+// those components; the shared right wall remains on its original X plane,
+// and adjacent rooms retain their entire geometry. No global scale of the home.
+const bedFloorX=x=>-.165+x*(1.8/1.635)
+const closetFloorX=x=>1.735+(x-1.735)*(1.90/1.91)
+const bedFloorZ=z=>-.1+(z+.1)*(3.35/3.02)
+function transformMesh(mesh,map){
+ const geom=mesh.geometry.clone(),p=geom.attributes.position,inv=mesh.matrixWorld.clone().invert(),v=V()
+ for(let k=0;k<p.count;k++){
+  v.fromBufferAttribute(p,k).applyMatrix4(mesh.matrixWorld)
+  v.set(...map(v.x,v.y,v.z)).applyMatrix4(inv);p.setXYZ(k,v.x,v.y,v.z)
+ }
+ p.needsUpdate=true;geom.computeVertexNormals();geom.computeBoundingBox();geom.computeBoundingSphere();mesh.geometry=geom
+}
+export function expandBedroomArchitecture(root,kind){
+ root.updateMatrixWorld(true)
+ const names=kind==='cutFloor'?{floor:[6,7,8,9,10,11,12],closetFloor:[4,5]}:kind==='cutWalls'?{wall:[8,17],window:[18,19,20,21,22],frame:[16],closetWall:[9,10],closetWindow:[11,12,13,14,15],closetFrame:[6]}:{floor:[28,29,30,31,32,33],wall:[14,27],window:[34,35,36,37,38],frame:[16],closetFloor:[20,21],closetWall:[18,19],closetWindow:[22,23,24,25,26],closetFrame:[13]}
+ const prefix=kind==='cutWalls'?'mesh_1_':'mesh_0_'
+ const get=(list,m)=>list?.some(n=>m.name===prefix+n)
+ root.traverse(m=>{
+  if(!m.isMesh)return
+  if(get(names.floor,m))transformMesh(m,(x,y,z)=>[bedFloorX(x),y,bedFloorZ(z)])
+  else if(get(names.closetFloor,m))transformMesh(m,(x,y,z)=>[closetFloorX(x),y,bedFloorZ(z)])
+  else if(get(names.closetWall,m))transformMesh(m,(x,y,z)=>[closetWallX(x),y,bedWallZ(z)])
+  else if(get(names.wall,m))transformMesh(m,(x,y,z)=>[closetWallX(bedWallX(x)),y,bedWallZ(z)])
+  else if(get(names.window,m)||get(names.closetWindow,m))transformMesh(m,(x,y,z)=>[x,y,z-.33])
+  else if(get(names.frame,m))transformMesh(m,(x,y,z)=>x>=.837-1e-5&&x<=1.583+1e-5&&y<=2.030?[x,y,-.10+(z+.118)*(.15/.1255)]:[x,y,z])
+  else if(get(names.closetFrame,m))transformMesh(m,(x,y,z)=>x>=1.788&&x<=2.535&&z>=-.076&&z<=.040&&y<=2.026?[x,y,-.1+(z+.075)*(.15/.114)]:[x,y,z])
+  // reviseWindowUnits emits unnamed mesh primitives for the copied AC.
+  else if(kind!=='cutFloor'&&!m.name){
+   const b=new T.Box3().setFromObject(m)
+   if((b.min.x>.8&&b.max.x<1.64||b.min.x>2.25&&b.max.x<3.15)&&b.min.z> -3.35&&b.max.z< -2.85&&b.min.y>1.45&&b.max.y<2.25)transformMesh(m,(x,y,z)=>[x,y,z-.33])
+  }
+ })
+ // Close the newly extended bed-side wall at the front transom. The original
+ // shared glass, door opening and closet side are not widened or relocated.
+ if(kind==='full'){
+  root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),g=group('measured bedroom front return')
+  block(g,mat('#e7e3da'),-.0665,2.167,-.05,.197,.306,.09,'bedroom transom extension').position.applyMatrix4(inv);root.add(g)
+ }
+ root.updateMatrixWorld(true)
+}
+export function installDetailArchitecture(root){
+ for(const beam of DETAIL_BEAMS)if(beam.replace)eraseBeam(root,beam.replace)
+ expandBedroomArchitecture(root,'full')
+ const g=group('revised ceiling beams'),mm=mat('#e7e3da')
+ const inv=root.matrixWorld.clone().invert()
+ for(const beam of measuredDetailBeams(DETAIL_BEAMS)){const center=beam.min.map((v,k)=>(v+beam.max[k])/2),s=beam.max.map((v,k)=>v-beam.min[k]);const o=block(g,mm,...center,...s,beam.id);o.position.applyMatrix4(inv)}
+ root.add(g)
+ // The surveyed transom already has the correct geometric glass grille.
+ // Do not overlay a second pattern.
+}

@@ -1,0 +1,32 @@
+/* One visual instrument throughout the real download and five-room reveal. */
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #coverProgress{display:block!important;width:100%;margin-top:13px}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{pointer-events:none}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:clamp(23px,2.8vw,37px);font-weight:600;margin-bottom:12px}
+#liveProgress .download-track{height:8px;border-radius:999px;background:#ded1c1;overflow:visible;position:relative;box-shadow:inset 0 1px 2px #77583f16}
+#liveProgress .download-track i{border-radius:999px;background:linear-gradient(90deg,#d0a886,#b78564 65%,#a36a4b);box-shadow:0 1px 3px #8c5e3820;transition:transform .28s ease}
+#liveProgress .download-marker{position:absolute;top:50%;left:clamp(9px,var(--progress-offset,0%),calc(100% - 9px));transform:translate(-50%,-50%);width:21px;height:21px;border-radius:50%;background:#b08465;color:#fff9ee;border:2px solid #fff5e9;box-shadow:0 1px 6px #8a654c38;display:grid;place-items:center;transition:left .28s ease;pointer-events:none}
+.download-marker svg{width:12px;height:12px}
+#liveProgress .download-meta{margin-top:11px;font-size:12px;color:#8b725e;letter-spacing:.02em}
+#livePercent{font-variant-numeric:tabular-nums;color:#966d52;font-weight:650}
+#cozyPendingHero{display:none}
+body.cozyWelcome[data-phase="loading"] #cozyPendingHero{display:flex;position:absolute;top:var(--hero-top);bottom:var(--hero-bottom);left:var(--hero-left);right:var(--hero-right);align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#947760;pointer-events:none}
+#cozyPendingHero .pending-icon{display:grid;place-items:center;width:84px;height:84px;border-radius:25px;background:linear-gradient(150deg,#faf4eb,#e3d5c6);box-shadow:0 12px 33px #b3987b24,inset 0 0 0 1px #fff9ed}
+#cozyPendingHero svg{width:47px;height:47px;stroke:#ba9579}
+#cozyPendingHero span{font-size:12px;letter-spacing:.10em;color:#a48a74}
+body.cozyWelcome[data-phase="loading"] .cozy-hero-label{visibility:hidden}
+body.cozyWelcome[data-phase="loading"] #bootModel{display:none!important}
+@media(orientation:portrait){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 104px);display:flex;flex-direction:column;justify-content:center;min-height:142px;text-align:center}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:24px;margin-bottom:7px}
+}
+@media(orientation:portrait) and (max-height:680px){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{bottom:92px;min-height:126px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:20px}
+ #cozyPendingHero .pending-icon{width:64px;height:64px;border-radius:19px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{top:30%;transform:translateY(-35%)}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:22px;line-height:1.22;margin-bottom:8px}
+ #cozyPendingHero .pending-icon{width:65px;height:65px;border-radius:20px}
+}
+@media(prefers-reduced-motion:reduce){#liveProgress .download-track i,#liveProgress .download-marker{transition:none}}
