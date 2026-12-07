@@ -5,15 +5,15 @@
   <p>在瀏覽器裡布置自己的家、感受日夜生活，讓每一個想法先在 3D 空間中實現。</p>
   <p>A local-first, interactive 3D home design and life simulator for desktop and mobile.</p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22"><strong>立即體驗 / Play now →</strong></a> ·
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23"><strong>立即體驗 / Play now →</strong></a> ·
     <a href="#快速開始">快速開始</a> ·
     <a href="#功能與操作">功能與操作</a> ·
     <a href="#english">English</a> ·
     <a href="CHANGELOG.md">更新日誌</a>
   </p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22"><img src="https://img.shields.io/badge/Cozy_Room-18.5_Detail_22-A87C5C" alt="Cozy Room 18.5 Detail 22"></a>
-    <img src="https://img.shields.io/badge/tests-172%2F172-526D58" alt="172 of 172 release tests passed">
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23"><img src="https://img.shields.io/badge/Cozy_Room-18.5_Detail_23-A87C5C" alt="Cozy Room 18.5 Detail 23"></a>
+    <img src="https://img.shields.io/badge/tests-176%2F176-526D58" alt="176 of 176 release tests passed">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js WebGL">
   </p>
@@ -30,26 +30,26 @@
 - 本地優先，無需註冊帳戶、獨立後端或付費 API。支援本地方案、JSON 備份、分享與完整資源快取後的離線體驗。
 - 這是一個生活與室內布置模擬器，不是施工測繪工具，也不是從零自動識別或繪製任何戶型的建築軟體。
 
-## 最新正式版 · 18.5 Detail 22
+## 最新正式版 · 18.5 Detail 23
 
-**2026-12-07** · [在線正式版](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22) · [發布程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail22) · [完整 CHANGELOG](CHANGELOG.md)
+**2026-12-07** · [在線正式版](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23) · [發布程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail23) · [完整 CHANGELOG](CHANGELOG.md)
 
-Detail 22 統一所有對外品牌與版本資訊；沿用 Detail 21 的音訊、介面修正及 Detail 20 的家居模型、沉浸生活互動、倉鼠觀察與原創背景音樂，保留現有模型、操作及存檔。本次另校正對外名稱、版本與安裝資訊；以下是目前版本的重點：
+Detail 23 延續「窩居 · Cozy Room」的統一品牌，以更安靜的操作介面、自然的生活互動及全新原創配樂為重點。保留既有模型、22 步互動教學、方案格式及存檔。
 
 | 更新 | 說明 |
 | --- | --- |
-| 品牌一致性 | 所有現行介面使用「窩居 · Cozy Room」，英文顯示 Cozy Room；設定顯示實際版本，而非經典版預覽編號。保留原網址與存檔相容識別碼。 |
-| 音樂相容性 | 改用單一原生音訊播放器，在首次有效點擊／觸控中直接啟動。完整下載的音源優先，備用網址及重試途徑仍然可用。 |
-| 音量與播放狀態 | 預設開啟、24%；iPhone/iPad 使用同曲目的原生音量段，不依賴受限的媒體音量 API。顯示播放、載入、靜音、暫停和重試狀態。 |
-| PWA 與離線 | 版本化快取核對、音訊完整下載及 Range/HEAD 回應；從舊版更新時保留既有方案。 |
-| 手機直橫切換 | 立即收起舊座標的手柄和草稿浮層，按新的安全區重新排列；移動手勢開始時立即隱藏附近操作。 |
-| 教學 | 重新播放教學時收起歡迎提示，避免與指引重疊；保留全部 22 步及手動繼續機制。 |
+| 庭院微風 | 原創 84 BPM、45.714 秒無縫循環；最初載入頁即初始化播放器並嘗試播放，瀏覽器限制時首次有效觸碰即啟動。 |
+| 保存工具 | 不再每次編輯都自動跳出保存提示；有未保存修改才顯示暖色小點，點磁碟圖示可展開撤銷、重做、保存與放棄，拖動時收起。 |
+| 導覽與設定 | 手機右上語言及日夜切換；電腦與手機齒輪直接進入設定，集中燈光、房間全貌、歸位、收納箱及全屏。 |
+| 投影幕 | 新方案預設收起、中性灰幕布，保留開關動畫；已保存的開關狀態不覆蓋。 |
+| 附近操作 | 靠近且面向可見物件、短暫停留才提示，移動、轉頭或遠離即收起，保留直接點擊途徑。 |
+| 音樂設定 | 預設開啟、24%；持久化音量和開關、播放狀態、重試；亦可選擇本機合法音檔，僅在本次使用，不上傳。 |
 
-> 發布驗收：Detail 22 的 172/172 自動化測試通過，並以真實 Chromium 測試桌面及手機直橫屏、原生 MP3 解碼與播放進度。**實體 iPhone/Safari 的實際有聲輸出尚待確認**；模擬手機不等於真機測試。完整限制與驗收紀錄見 [修改日誌](CHANGELOG.md)。
+> 發布驗收：176/176 自動化測試通過；桌面、手機直屏及橫屏的操作介面、保存與近距離互動均以真實 Chromium 驗證。**實體 iPhone/Safari 有聲輸出尚待確認**；模擬手機不等於真機測試。見 [修改日誌](CHANGELOG.md)。
 
 ## 快速開始
 
-1. 打開 [窩居正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22)，建議使用支援 WebGL 的瀏覽器。
+1. 打開 [窩居正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23)，建議使用支援 WebGL 的瀏覽器。
 2. 品牌準備頁顯示真實載入狀態；模型可渲染後，以同一套 3D 住宅逐區推近、家具彈入、拉遠轉場，同步推進布置進度。頂部大字圖文 Tips 自動輪換。
 3. 等全部布置完成，大廳的全屋模型會慢慢旋轉；可以拖動環繞、滾輪或雙指縮放，但不能在大廳更改家具。
 4. 選擇 **「進入小窩」** 正常體驗，或 **「新手教學」** 練習真實操作。兩條路線均先轉至大門在下方的正向鳥瞰，自外側下降至門前，鐵柵門及木門依序打開，再走入客廳。
@@ -67,7 +67,7 @@ Detail 22 統一所有對外品牌與版本資訊；沿用 Detail 21 的音訊�
 
 ![電腦：全屋 3D 鳥瞰及編輯面板](assets/screenshots/detail21-overview.webp)
 
-- 電腦視角切換位於頂部；手機空間及物品控制固定安全區頂部，三種視角位於底部，與搖杆、蹲下、跳躍等分開。
+- 電腦視角切換位於頂部；手機空間、物品、語言及日夜控制固定安全區頂部，三種視角位於底部，與搖杆、蹲下、跳躍等分開。右上齒輪直接進入設定，窄屏全屏入口集中於設定。
 - 圖層可控制牆體、半透明天花板、頂燈及中心線；測距工具依序選擇起終點，讀取實際水平距離。
 - 設定 → 介面布局可分別調整電腦、手機直屏、手機橫屏的面板停靠及九宮格浮層位置，預覽、保存或恢復預設。若控件被誤移到難以操作的位置，可用介面恢復入口，電腦快捷鍵為 `Alt+Shift+L`。
 - 視圖選擇與常用操作提示常駐；通知以統一的奶油風樣式在指定位置出現，停留後淡出。
@@ -113,7 +113,7 @@ Detail 22 統一所有對外品牌與版本資訊；沿用 Detail 21 的音訊�
 
 ### 4. 沉浸生活與真實家居互動
 
-靠近可互動物件時自動出現合適操作；離開或開始移動便隱藏。也可以直接點擊物件，開關門及燈的按鈕在鼠標／手指點擊位置附近出現。單擊用於互動，雙擊用於編輯選取。
+在同一房間、靠近並面向實際可見的互動物件，停留約 280 ms 才出現合適操作；轉頭、離開或開始移動便隱藏。也可以直接點擊物件，開關門及燈的按鈕在鼠標／手指點擊位置附近出現。單擊用於互動，雙擊用於編輯選取。
 
 | 物件 | 可用互動 |
 | --- | --- |
@@ -123,7 +123,7 @@ Detail 22 統一所有對外品牌與版本資訊；沿用 Detail 21 的音訊�
 | 電視、電腦、曲面屏 | 開啟白屏、關閉恢復暗屏。 |
 | 電器 | 空調開啟柔和風效、排氣扇旋轉；冰箱開門亮燈、關門熄燈；保留洗衣機等設備。 |
 | 浴室與廚房 | 水龍頭連續水流、馬桶蓋開合、L 形淋浴隔斷兩扇獨立滑門。 |
-| 生活細節 | 窗簾、可收放投影幕、隨門移動的鏡子及各房間的實際家具。 |
+| 生活細節 | 窗簾、預設收起的中性灰可收放投影幕、隨門移動的鏡子及各房間的實際家具。 |
 
 模型迭代校正了臥室、衣帽間、梳妝台、梁及凹位，門上方一整片磨砂半透明玻璃、廚房雙窗與櫃門、四分之一圓復古拼花地毯、奶油純色沙發等。淋浴隔斷滑門保留兩條獨立軌道，開放轉角，路徑參與碰撞檢查。馬桶及其他未測尺寸採照片比例估算，並非施工實測。
 
@@ -142,21 +142,24 @@ Detail 22 統一所有對外品牌與版本資訊；沿用 Detail 21 的音訊�
 
 ### 6. 原創配樂與背景音樂設定
 
-**《Quiet Afternoon｜小窩的午後》** · 原創 72 BPM、40 秒柔和循環。
+**《庭院微風｜Garden Breeze》** · 原創 84 BPM、45.714 秒無縫循環。
+
+
 
 <table>
   <tr>
-    <td width="72%"><img src="assets/screenshots/detail22-music.webp" alt="Detail 22 電腦版音樂設定"><br><strong>電腦 · 音樂設定</strong></td>
-    <td width="28%"><img src="assets/screenshots/detail22-mobile.webp" alt="Detail 22 手機直屏音樂設定"><br><strong>手機直屏 · 音樂設定</strong></td>
+    <td width="72%"><img src="assets/screenshots/detail23-landscape.webp" alt="Detail 23 手機橫屏音樂設定"><br><strong>手機橫屏 · 音樂設定</strong></td>
+    <td width="28%"><img src="assets/screenshots/detail23-mobile.webp" alt="Detail 23 手機直屏音樂設定"><br><strong>手機直屏 · 音樂設定</strong></td>
   </tr>
 </table>
 
-- 預設開啟，音量 24%。第一次有效使用者手勢時直接啟動；若遭瀏覽器阻擋可在設定內「重新播放音樂」。
+- 預設開啟，音量 24%。在最初載入階段即嘗試播放，不必等到 3D 模型或入屋動畫；若瀏覽器阻擋有聲自動播放，第一次有效點擊／觸碰時直接啟動，亦可點「點一下播放音樂」。
 - 音樂開關、音量獨立保存；關閉後刷新或切換房間不會自行恢復。全屋、教學及倉鼠觀察共享同一播放器，不疊播。
 - 電腦為連續音量；iPhone/iPad 使用 0 / 12 / 24 / 50 / 75 / 100% 音量段，同一曲目維持循環進度；裝置實體音量亦可調整。
+- 在設定中可選擇自己的合法本機音檔，本次會話內播放，不上傳、不公開；亦可恢復內置原創曲目。
 - 背景暫停，回到前景依偏好重新播放。狀態以實際媒體時間前進為準；有錯誤或逾時時可重試。完整快取後可以離線播放。
 
-**iPhone 沒有聲音？** 先確認已按「進入小窩」且設定中的音樂已開啟；查看實際播放狀態，調至 75%，點重新播放，再檢查實體音量及 AirPlay／藍牙輸出。無需清除網站資料，詳細說明見 [Detail 21 修改日誌](CHANGELOG.md)。
+**iPhone 沒有聲音？** 先在載入畫面點一下播放音樂，或在設定中確認音樂已開啟；查看實際播放狀態，調至 75%，點重新播放，再檢查實體音量及 AirPlay／藍牙輸出。無需清除網站資料，詳細說明見 [修改日誌](CHANGELOG.md)。
 
 ### 7. 22 步交互新手教學
 
@@ -192,6 +195,7 @@ Detail 22 統一所有對外品牌與版本資訊；沿用 Detail 21 的音訊�
 | JSON 備份 | 設定 → 匯出／匯入 |
 | 跨裝置分享 | 設定 → 方案與分享 → 跨裝置連結，開啟獨立副本 |
 
+- 未保存修改以暖色小點提示，不再每次操作都彈出通知；點磁碟圖示展開保存、放棄、撤銷、重做。拖動時收起工具列，草稿及歷史仍保留。
 - 支援連續草稿及其歷史；日夜、物品狀態和家具編輯可保存。電腦與手機沒有自動雲同步，請以 JSON 或分享連結傳送，分享連結含方案布局資料。
 - 原站址、存檔鍵及既有方案保持相容，更新不自動覆寫個人布局。清除瀏覽器儲存或更換裝置前先匯出備份。
 - 首次在線完整載入及 Service Worker 快取成功後支援離線。瀏覽器儲存空間不足或系統清理快取可能影響離線；無需為更新清除存檔。
@@ -199,7 +203,7 @@ Detail 22 統一所有對外品牌與版本資訊；沿用 Detail 21 的音訊�
 
 ## 測試與相容性
 
-Detail 22 已通過 172 項自動化測試，包含 3 項品牌與資料相容性回歸；實際 Chromium 電腦、手機直屏及橫屏均確認中英文名稱、設定版本及舊方案相容。Detail 21 的完整功能驗收（詳細紀錄見 [CHANGELOG.md](CHANGELOG.md)）：
+Detail 23 已通過 176 項自動化測試；使用實際 Chromium 電腦、手機直屏、橫屏驗證低干擾保存工具、設定與語言、灰色投影幕、互動距離及視線、倉鼠籠觀察等；完整 22 步教學及既有方案恢復亦已回歸。新版音訊在三種佈局均確認載入階段原生播放及實際媒體時間前進；手機直／橫屏驗證跨循環播放、75% 音量與關閉／再次開啟；真實 Service Worker 由 Detail 22 升級 Detail 23 後成功播放新曲並移除舊快取。前版完整功能驗收（詳細紀錄見 [CHANGELOG.md](CHANGELOG.md)）：
 
 - 169/169 自動化測試，包括碰撞、吸附、家具模型、方案遷移、教學、倉鼠及音訊快取。
 - 真實 Chromium 電腦及手機直／橫屏：完整開場、22 步教學、舊版保存方案、手動繼續、視角、格點、拖動、保存及放棄、四角度照片上傳、生活互動、倉鼠觀察及九段雙向管道。
@@ -248,7 +252,8 @@ cozy-room/
 
 | 版本 | 入口及說明 |
 | --- | --- |
-| **Cozy Room 18.5 Detail 22** | [正式在線體驗](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22) · [發布快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail22) |
+| **Cozy Room 18.5 Detail 23** | [正式在線體驗](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23) · [發布快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail23) |
+| Detail 22 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail22)：統一產品品牌與原有資料相容 |
 | Detail 21 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail21)：音訊及手機介面修正 |
 | Detail 20 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail20)：沉浸互動、倉鼠觀察與配樂 |
 | Detail 15 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail15) |
@@ -262,7 +267,7 @@ cozy-room/
 
 歡迎透過 [Issues](https://github.com/Active-Learning-Kyle/roomloom-studio/issues) 回報問題，並提供裝置、瀏覽器、具體操作與版本；亦歡迎 Pull Request。功能修改請先執行測試與對應版本構建。
 
-本項目採用 [MIT License](LICENSE)。渲染使用 [Three.js](https://github.com/mrdoob/three.js)（[授權](docs/Three-LICENSE.txt)）；平面與 3D 交互設計參考 [Blueprint3D](https://github.com/furnishup/blueprint3d)。物品庫包含 [Kenney Furniture Kit](https://kenney.nl/assets/furniture-kit)（CC0；[物品庫授權](docs/cozy-model-preview/catalog-LICENSE.md)）。原創掛畫、程序化紋理及已確認的背景音樂與項目一同發布。
+本項目採用 [MIT License](LICENSE)。渲染使用 [Three.js](https://github.com/mrdoob/three.js)（[授權](docs/Three-LICENSE.txt)）；平面與 3D 交互設計參考 [Blueprint3D](https://github.com/furnishup/blueprint3d)。物品庫包含 [Kenney Furniture Kit](https://kenney.nl/assets/furniture-kit)（CC0；[物品庫授權](docs/cozy-model-preview/catalog-LICENSE.md)）。原創掛畫、程序化紋理及已確認的背景音樂與項目一同發布。[配樂及音源致謝](docs/cozy-model-preview/audio-LICENSE.md)。
 
 ---
 
@@ -270,22 +275,22 @@ cozy-room/
 
 **Cozy Room (窩居)** is an open-source, browser-based 3D home layout editor and cozy life simulator. Arrange furniture, explore a six-space sample home, customize lighting, sit or lie down, and watch a virtual hamster habitat.
 
-**Latest production: [18.5 Detail 22 — Play now](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22)** · [Release source snapshot](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail22) · [Changelog](CHANGELOG.md)
+**Latest production: [18.5 Detail 23 — Play now](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23)** · [Release source snapshot](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail23) · [Changelog](CHANGELOG.md)
 
 - **Welcome lobby:** cream-themed branded loading experience, live sequential furniture placement, enlarged rotating tips and an interactive orbitable whole-home view. Choose Enter Home or Tutorial; both use a continuous camera approach through the entrance gate and door.
 - **Desktop and mobile:** 3D orbit, 2D floor plan and first-person exploration; separate portrait, landscape and desktop layouts. Desktop WASD/arrow keys, left-mouse look, right-click/C crouch, Space jump; mobile floating joystick, touch look, bottom mode tabs and contextual draft controls.
 - **Furniture:** 98 rendered catalog thumbnails, including 27 Kenney CC0 models, 24 original wall artworks and 16 decorative artworks. Unified Add Items flow with floor, wall, ceiling or furniture-surface selection; search and category filters; material-aware recoloring, dimensions, rotation, stretch, multi-select and group drag, storage, duplicate and delete.
 - **Precision:** relative 1/2/5/10 cm or free movement, axis assistance, displacement readouts, 90° rotation snapping, surface support and collision feedback. Optional vibration only where the browser supports it.
-- **Live home:** doors, cabinets, curtains, lamps, day/night, electrical screens, AC, fridge lights, running water, exhaust fans, toilet lid and sliding shower doors. Approach furniture for contextual sitting/lying or device controls; look around while resting, then stand or jump to resume walking.
+- **Live home:** doors, cabinets, curtains, lamps, day/night, electrical screens, AC, fridge lights, running water, exhaust fans, toilet lid and sliding shower doors. Approach and face visible furniture for contextual sitting/lying or device controls; look around while resting, then stand or jump to resume walking.
 - **Hamster habitat:** two adult virtual pets and up to two smaller unlockable babies; independent activity, connected nine-part tube/ramp route and dedicated live observation mode with orbit, zoom and exact return to the room. Game-only behavior, not real pet-care advice.
-- **Music:** original *Quiet Afternoon* (72 BPM), a single 40-second native audio loop, enabled at 24% by default. Persistent volume and mute, playback status and retry, gesture-based playback, iPhone/iPad volume steps and offline media caching. Detail 21 improved native playback and responsive overlay positioning.
+- **Music:** original *Garden Breeze* (84 BPM), a 45.714-second native audio loop, enabled at 24% by default. Playback is attempted during initial loading; when blocked, the first permitted gesture immediately retries. Persistent volume and mute, status and retry, iPhone/iPad volume steps, offline media caching and optional session-local audio files.
 - **Tutorial:** 22 interactive steps, spotlight highlights, contextual gestures and camera framing. Perform each real action and explicitly press Continue. Practice with a copy of the current home, including table/rug group movement, tabletop plant placement/deletion, undo/redo, day/night and photo workflow; original saves are restored on exit.
 - **Photo objects:** front and right-side photos required, back and top optional; crop, remove background, enter dimensions, preview and confirm approximate local geometry. Not precise scanning or a cloud AI reconstruction service.
 - **Local-first:** undo/redo, save/discard, named plans, JSON backup and compressed share links; offline after successful resource caching. No accounts, paid APIs or automatic cloud sync. No original private home photos, videos or user saves are included.
 
 ### Release verification
 
-172/172 automated tests passed for Detail 22 (including the 169 previous tests and three new branding/compatibility tests). Real Chromium desktop and mobile-sized touch/portrait/landscape runs verified the 22-step tutorial, editing, saved-plan migration, photo files, room interactions, live hamster observation, native MP3 decoding/playback and offline updates. Physical iPhone audio output, system interruptions, hardware camera/HEIC, vibration and hardware frame rates remain unverified. See [the full changelog](CHANGELOG.md).
+176/176 automated tests passed for Detail 23. Real Chromium desktop and mobile-sized touch/portrait/landscape runs verified the 22-step tutorial, editing, saved-plan migration, photo files, room interactions, live hamster observation, native MP3 decoding/playback and offline updates. Physical iPhone audio output, system interruptions, hardware camera/HEIC, vibration and hardware frame rates remain unverified. See [the full changelog](CHANGELOG.md).
 
 ### Run locally
 

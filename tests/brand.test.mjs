@@ -10,7 +10,7 @@ test('one approved bilingual product identity and a truthful version label',()=>
  assert.equal(productName('en'),'Cozy Room')
  assert.equal(productTitle('zh'),'窩居 · Cozy Room')
  assert.equal(productTitle('en'),'Cozy Room')
- assert.equal(displayRelease('18.5-detail22'),'V18.5 · Detail 22')
+ assert.equal(displayRelease('18.5-detail23'),'V18.5 · Detail 23')
  assert.equal(displayRelease('1.21.0'),'V1.21.0')
 })
 test('public page metadata and generated release assets use the canonical brand and version',()=>{
@@ -20,11 +20,11 @@ test('public page metadata and generated release assets use the canonical brand 
   assert.match(html,/<title>[^<]*Cozy Room/)
  }
  const home=read('docs/cozy-model-preview/index.html')
- assert.match(home,/name="roomloom-release" content="18\.5-detail22"/)
+ assert.match(home,/name="roomloom-release" content="18\.5-detail23"/)
  assert.match(home,/name="apple-mobile-web-app-title" content="Cozy Room"/)
- assert.match(home,/editor\.js\?v=18\.5-detail22/)
- assert.equal(MUSIC_ASSET_VERSION,'18.5-detail22')
- assert.match(read('docs/cozy-model-preview/sw.js'),/VERSION="18\.5-detail22"/)
+ assert.match(home,/editor\.js\?v=18\.5-detail23/)
+ assert.equal(MUSIC_ASSET_VERSION,'18.5-detail23')
+ assert.match(read('docs/cozy-model-preview/sw.js'),/VERSION="18\.5-detail23"/)
 })
 test('new exported filenames use the public brand while old data formats remain accepted',()=>{
  const app=read('src/app.js')
@@ -33,4 +33,15 @@ test('new exported filenames use the public brand while old data formats remain 
  assert.match(app,/\.cozy-room\.json/)
  assert.match(app,/const prefix = 'roomloom\.v1\.'/)
  assert.match(read('src/cozy-storage.js'),/cozy\.preview\.v1\./)
+})
+
+test('the music bootstrap runs in the loading HTML before the model and editor scripts',()=>{
+ const html=read('docs/cozy-model-preview/index.html')
+ const boot=html.indexOf('<script data-cozy-music-bootstrap>')
+ assert.ok(boot>html.indexOf('id="cozyWelcome"'))
+ assert.ok(boot<html.indexOf('src="boot.js?v=18.5-detail23"'))
+ assert.ok(boot<html.indexOf('src="editor.js?v=18.5-detail23"'))
+ const script=read('src/cozy-music.js')
+ assert.match(script,/if\(window\.cozyMusicRuntime\)/)
+ assert.match(script,/Garden Breeze/);assert.match(script,/garden-breeze-loop/)
 })

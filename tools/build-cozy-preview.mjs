@@ -11,7 +11,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail22':'18.5'
+const version=detail?'18.5-detail23':'18.5'
 await mkdir(output,{recursive:true})
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -31,6 +31,12 @@ html=change(html,'<section id="stage">','<section id="stage">'+welcome)
 html=html.replace(/<link rel="manifest"[^>]*>/g,'').replaceAll('style.css?v=cozy18','../style.css?v=cozy18').replaceAll('icon.svg?v=cozy18','brand-a2.png').replace('type="image/svg+xml"','type="image/png"').replace('name="theme-color" content="#203a32"','name="theme-color" content="#eee9e2"')
 html=change(html,'</head>','<link rel="stylesheet" href="welcome.css?v='+version+'"></head>')
 html=change(html,'<script src="studio.js?v=cozy18" defer></script>','<script src="tips.js?v='+version+'" defer></script><script src="boot.js?v='+version+'" defer></script><script src="editor.js?v='+version+'" defer></script>')
+if(detail){
+ const music=await build({entryPoints:['src/cozy-music-bootstrap.js'],bundle:true,minify:true,format:'iife',write:false,target:'es2020'})
+ const source=music.outputFiles[0].text.replaceAll('</script','<\\/script')
+ const tipsTag='<script src="tips.js?v='+version+'" defer></script>'
+ html=change(html,tipsTag,'<script data-cozy-music-bootstrap>'+source+'</script>'+tipsTag)
+}
 await writeFile(output+'/index.html',html)
 if(detail)await writeFile(output+'/welcome.css',(await readFile('src/cozy-preview.css','utf8'))+'\n'+(await readFile('src/cozy-detail-progress.css','utf8')))
 else await copyFile('src/cozy-preview.css',output+'/welcome.css')
@@ -376,7 +382,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
     s=change(s,"    eye.updateProjectionMatrix()\n    const current = renderer.getSize","    eye.updateProjectionMatrix()\n    if(observation?.phase==='active')observationResize()\n    const current = renderer.getSize")
     s=change(s,"  function walk(side, forward, turn = 0) {\n    if (mode !== 'inside') return","  function walk(side, forward, turn = 0) {\n    if(observation||mode !== 'inside')return")
     s=change(s,"  function stance(action) {\n    if (mode !== 'inside') return","  function stance(action) {\n    if(observation||mode !== 'inside')return")
-    s=change(s,"  function turnBy(dx, dy) {","  function turnBy(dx, dy) {\n    if(observation)return")
+    s=change(s,"  function turnBy(dx, dy) {","  function turnBy(dx, dy) {\n    if(observation)return\n    if(!seated&&Math.hypot(dx,dy)>.25)closeProximityDuringMove()")
     s=change(s,"    if (mode !== 'inside' || e.ctrlKey || document.pointerLockElement === cv) return","    if(observation||mode !== 'inside' || e.ctrlKey || document.pointerLockElement === cv)return")
     for(const k of ['down(e)','move(e)','up(e)','hoverAt(e)'])s=change(s,'  function '+k+' {','  function '+k+' {\n    if(observation)return')
     s=change(s,"  cv.addEventListener('pointercancel', (e) => {","  cv.addEventListener('pointercancel', (e) => {\n    if(observation)return")
@@ -392,7 +398,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
     else {crouched=false;eyeOffset=0;updateCrouch();if(jumpStart===null)jumpStart=now}`)
     s=change(s,"    stopTutorialCamera()\n    // Translate along the heading",`    stopTutorialCamera()
     if(seated){yaw+=turn;look();return}
-    if(Math.hypot(side,forward)>.001)closeProximityDuringMove()
+    if(Math.hypot(side,forward)>.001||Math.abs(turn)>.001)closeProximityDuringMove()
     // Translate along the heading`)
     s=change(s,"      placeRoomLabels()","      placeRoomLabels()\n      refreshProximity()")
     s=change(s,"    guideSupport(id,face='top'){","    showManualComfort,\n    guideSupport(id,face='top'){")
@@ -460,4 +466,4 @@ await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:
 await build({entryPoints:['src/cozy-tips.js'],bundle:true,minify:true,format:'iife',outfile:output+'/tips.js',target:'es2020',plugins:[plugin]})
 await build({entryPoints:['src/app.js'],bundle:true,minify:true,format:'iife',outfile:output+'/editor.js',target:'es2020',legalComments:'inline',plugins:[plugin]})
 
-if(detail){const audio=(await readdir('src/audio')).filter(n=>/^quiet-afternoon-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
+if(detail){const audio=(await readdir('src/audio')).filter(n=>/^garden-breeze-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}

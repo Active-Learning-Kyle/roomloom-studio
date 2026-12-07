@@ -290,7 +290,7 @@ export function quarterMatModel(){
  return g
 }
 export function projectorModel(){
- const g=group(SCREEN_ID),m=SCREEN_METRICS,silver=mat('#d4d6d3',{metalness:.32,roughness:.45}),cloth=mat('#e8e7e0',{roughness:.95,side:T.DoubleSide})
+ const g=group(SCREEN_ID),m=SCREEN_METRICS,silver=mat('#d4d6d3',{metalness:.32,roughness:.45}),cloth=mat('#a9aaa7',{roughness:.95,side:T.DoubleSide})
  cylinder(g,silver,[-m.width/2+.018,1.304,0],[m.width/2-.018,1.304,0],.031,.031,32,'roller housing')
  for(const s of [-1,1]){block(g,silver,s*(m.width/2-.012),1.304,0,.024,.072,.072,'end cap');block(g,metal(),s*(m.width/2-.052),1.304,-.027,.035,.072,.016,'wall bracket')}
  block(g,cloth,0,m.top,.013,m.clothWidth,m.clothHeight,.0025,'screen-fabric')

@@ -1,0 +1,16 @@
+# Garden Breeze · 庭院微風
+
+Original 16-bar Cozy Room composition at 84 BPM, approved for publication by the project owner.
+The music, MIDI-style note score and arrangement were independently created for this project;
+no melody, recording, or asset from another game or song was used.
+
+The executable score and rendering recipe are in [tools/compose-garden-breeze.py](../../tools/compose-garden-breeze.py).
+Audio was rendered with FluidSynth and the **TimGM6mb** instrument soundfont (© 2004 Tim Brechbill,
+2010 David Bolton, licensed under GPL-2; see the [Debian package copyright](https://packages.debian.org/stable/timgm6mb-soundfont)
+and [upstream source](https://github.com/musescore/musescore-old/commit/90c33ef9d87b3f5ff92efd3b07d89eb455fb1fef)).
+The [GPL version 2](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html) terms for the soundfont are
+preserved. The repository contains the rendered music and original composition script, not the
+soundfont file or any private source recordings.
+
+Five gain variants (12/24/50/75/100%) preserve the same score and cycle length;
+each decodes to 2,016,000 stereo PCM samples at 44,100 Hz, exactly 64 beats / 45.714285714 s.

@@ -206,7 +206,8 @@ function updateEditActions() {
   $('#draftBar').hidden=!(selected||bulk||dirty||past.length||future.length)
   for(const id of ['editStatus','draftStatus']) {
     const label=$('#'+id)
-    label.textContent=t(dirty?'未保存的修改':'已保存')
+    const value=t(dirty?'未保存的修改':'已保存')
+    if(label.textContent!==value)label.textContent=value
     label.classList.toggle('dirty',dirty)
   }
   document.body.classList.toggle('hasEditActions',!$('#draftBar').hidden)
@@ -1651,6 +1652,17 @@ function plans() {
     button('导入备份', () => f.click()),
     button('导出备份', download)
   )
+  actions.prepend(
+    button('灯光',()=>{close();lights()}),
+    button('房间全貌',()=>{close();showRoomOverview()}),
+    button(language()==='zh'?'English':'中文',()=>{close();$('#language').click();plans()}),
+    button('收纳箱',()=>{close();storage()}),
+    button('归位',()=>{close();scene.fit(room)}),
+    button('全屏',()=>{close();$('#fullscreen').click()}))
+  const historyUndo=button('撤销',()=>{close();swap(past,future)})
+  const historyRedo=button('重做',()=>{close();swap(future,past)})
+  historyUndo.disabled=!past.length;historyRedo.disabled=!future.length
+  actions.append(historyUndo,historyRedo)
   const intro=input('checkbox')
   intro.id='openingPreference';intro.checked=introPreference()
   intro.onchange=()=>{try{localStorage.setItem(INTRO_KEY,intro.checked?'1':'0')}catch{}}

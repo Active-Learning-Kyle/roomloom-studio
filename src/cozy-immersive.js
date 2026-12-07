@@ -80,23 +80,46 @@ export function comfortPose(i,action,room){
  const stand=[clamp(i.x+fx*distance,bounds[0]+.08,bounds[2]-.08),Math.min(1.58,(room?.height||2.6)-.12),clamp(i.z+fz*distance,bounds[1]+.08,bounds[3]-.08)]
  return {position:p,yaw,pitch,stand,itemId:i.id,action}
 }
-export function proximityTarget(items,room,eye,yaw,previous,pitch=0){
+export function nearLimits(i){
+ const cage=i.asset==='living-hamster-cage',comfort=comfortActions(i).length>0
+ if(cage)return {reach:.90,cone:37,vertical:.50}
+ if(comfort)return {reach:.52,cone:34,vertical:.58}
+ if(i.immersiveDevice==='ac'||i.immersiveDevice==='exhaust')return {reach:.92,cone:30,vertical:.55}
+ if(i.immersiveDevice==='tap')return {reach:.55,cone:32,vertical:.64}
+ if(isLamp(i))return {reach:.65,cone:31,vertical:.82}
+ if(i.asset==='kitchen-fridge')return {reach:.70,cone:32,vertical:.66}
+ return {reach:.72,cone:32,vertical:.55}
+}
+export function proximityTarget(items,room,eye,yaw,previous,pitch=0,{visible=()=>true}={}){
  if(!room)return null
+ const look=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)]
  const list=[]
  for(const i of items){
   if(i.room!==room||i.stored||i.hidden)continue
   const actions=availableNearActions(i);if(!actions.length)continue
+  const [w,d,h]=i.size,old=previous?.id===i.id,lim=nearLimits(i)
   const [dx,dz]=rotate(eye[0]-i.x,eye[2]-i.z,-(i.angle||0))
-  const distance=Math.hypot(Math.max(0,Math.abs(dx)-i.size[0]/2),Math.max(0,Math.abs(dz)-i.size[1]/2))
-  const cage=i.asset==='living-hamster-cage',max=cage?.98:comfortActions(i).length?.72:i.immersiveDevice==='ac'?1.05:.92
-  if(distance>max+(previous?.id===i.id? .12:0))continue
-  const vx=i.x-eye[0],vy=i.y+i.size[2]*.55-eye[1],vz=i.z-eye[2],length=Math.hypot(vx,vy,vz)
-  const facing=length>.05?(vx*Math.sin(yaw)*Math.cos(pitch)+vy*Math.sin(pitch)-vz*Math.cos(yaw)*Math.cos(pitch))/length:1
-  const vertical=Math.max(0,i.y-eye[1],eye[1]-(i.y+i.size[2]))
-  const horizontalFacing=(vx*Math.sin(yaw)-vz*Math.cos(yaw))/Math.max(.01,Math.hypot(vx,vz))
-  const cageFocus=cage&&(distance<.32||distance<.78&&horizontalFacing>.22)?.52:0
-  const score=distance*.75+(1-facing)*.62+vertical*.06-(previous?.id===i.id?0.08:0)-cageFocus
-  list.push({id:i.id,name:i.name,actions,distance,score})
+  const distance=Math.hypot(Math.max(0,Math.abs(dx)-w/2),Math.max(0,Math.abs(dz)-d/2))
+  if(distance>lim.reach+(old?.09:0))continue
+  // For wide furniture, aim at the closest comfortable portion rather than
+  // the object's distant centre. Lamp and device anchors stay at their controls.
+  const cage=i.asset==='living-hamster-cage'
+  // The cage sits below a shelf: its front/side surface is visible while a
+  // ray into its centre from eye height may legitimately hit the shelf.
+  const spread=cage?[[0,.49,.48],[.49,0,.48],[-.49,0,.48],[0,-.49,.48],[0,.49,.78],[.49,0,.78],[-.49,0,.78],[0,-.49,.78],[0,0,.5]]:comfortActions(i).length>0?[[-.26,0],[0,0],[.26,0],[0,-.26],[0,.26]]:[[0,0]]
+  let best=null
+  for(const [xx,zz,height=lim.vertical] of spread){
+   const [ox,oz]=rotate(xx*w,zz*d,i.angle||0)
+   const point=[i.x+ox,i.y+h*height,i.z+oz]
+   const vx=point[0]-eye[0],vy=point[1]-eye[1],vz=point[2]-eye[2],len=Math.hypot(vx,vy,vz)
+   if(len<.05)continue
+   const facing=(vx*look[0]+vy*look[1]+vz*look[2])/len
+   if(facing<Math.cos((lim.cone+(old?8:0))*Math.PI/180))continue
+   if(!visible(i,point))continue
+   const score=distance+(.95-facing)*.85+len*.05-(old?.09:0)
+   if(!best||score<best.score)best={id:i.id,name:i.name,actions,distance,score,point}
+  }
+  if(best)list.push(best)
  }
  return list.sort((a,b)=>a.score-b.score)[0]||null
 }

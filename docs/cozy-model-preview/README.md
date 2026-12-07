@@ -1,6 +1,6 @@
-# 窩居 · Cozy Room — public release (18.5-detail22)
+# 窩居 · Cozy Room — public release (18.5-detail23)
 
-[Open the latest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22)
+[Open the latest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23)
 
 This approved public release builds on the V18.5 welcome experience. The existing stable app and earlier preview remain available with their original storage namespaces. Only generated model geometry, procedural textures, model-rendered welcome covers and previously published brand and UI illustrations, and the approved original loop soundtrack are included. Original reference photographs, videos and personal saved plans are not included.
 
@@ -27,7 +27,7 @@ This approved public release builds on the V18.5 welcome experience. The existin
 
 - Approach the actual cage in immersive view and select Observe hamsters. A collision-tested camera curve lowers to the habitat; an independent full-screen orbit camera lets you inspect the same live mounted mesh by drag, wheel, pinch and zoom/recenter buttons. Exiting restores the exact prior first-person camera, yaw, pitch, stance and movement controls. This read-only view does not alter furniture placement or saved plans.
 - Two traversable terraced levels, color-zoned bedding and a hollow little shelter enrich the habitat without changing its outer size or existing connected acrylic loop. Independently randomized activities, pace, dwell times and safe route reservations avoid synchronized playback. The bounded gray/white virtual family and possible smaller gray/white/rare-gold babies remain cosmetic, session-local game events.
-- The approved original “Quiet Afternoon | 小窩的午後” (72 BPM) plays as a prepared 40.0-second native media loop (Detail 21 replaces the previous Web Audio graph). Music starts enabled at 24% volume after a permitted user gesture; if autoplay is blocked, use the music retry control. Settings hold a persistent independent enable switch and volume. Turning music off survives reloads and mode changes; a single source plays across rooms, tutorials and observation. Background playback suspends and resumes according to the existing preference.
+- In Detail 20/21, the former original “Quiet Afternoon | 小窩的午後” (72 BPM) played as a prepared 40.0-second native media loop (Detail 21 replaces the previous Web Audio graph). Music starts enabled at 24% volume after a permitted user gesture; if autoplay is blocked, use the music retry control. Settings hold a persistent independent enable switch and volume. Turning music off survives reloads and mode changes; a single source plays across rooms, tutorials and observation. Background playback suspends and resumes according to the existing preference.
 - The release's own scoped service worker caches all required models, local UI assets and MP3 after the first successful online load; no change to the public app's service worker or storage namespace. Mobile browser-emulation tests do not certify physical iPhone Safari autoplay, audio interruption or hardware performance.
 
 ## Detail 21 · Native audio compatibility
@@ -39,9 +39,16 @@ This approved public release builds on the V18.5 welcome experience. The existin
 ## Detail 22 · Unified public branding
 - Product name: 窩居 · Cozy Room. English UI: Cozy Room; Chinese UI: 窩居 with Cozy Room wordmark. Current version text is V18.5 · Detail 22. Metadata, fallback chrome, settings and backup filenames use the public identity. Existing plan storage keys, backup format, installed entry URL and media preferences remain unchanged.
 
+## Detail 23 · Garden Breeze and quieter controls
+
+- The approved original “庭院微風 | Garden Breeze” runs at 84 BPM in a 45.714-second gapless native MP3 loop. An inline startup controller tries playback in the initial loading view before the editor or 3D model is ready. When autoplay is blocked, the first permitted gesture immediately retries, with a visible retry button. One shared player; persistent volume and enable switch; original track or optional session-local audio file. See [audio credits](audio-LICENSE.md).
+- The toolbar only expands on request, with a discreet amber indicator for unsaved changes. Dragging hides it without losing drafts. Settings and language are directly accessible at top right; settings include lights, room overview, recenter, storage and fullscreen.
+- New plans default to a retracted projection screen with gray fabric. Saved screen state is retained. Contextual controls require same-room range, a facing cone and an unobstructed view, with a short dwell. Moving away, walking or turning dismisses prompts; direct clicks still work.
+- 176 automated tests passed. Actual Chromium desktop, touch portrait and landscape tested the interface and interactions; the full 22-step lesson was replayed with restoration of an existing plan. Physical iPhone Safari audio output is not yet verified.
+
 ## Release and rollback
 - Public URL, existing furniture-plan keys and legacy editor routes remain unchanged. Music preferences use a separate local key.
-- The previous production snapshot is preserved by Git branch `cozy-room-18.5-detail21`; Detail 20 and Detail 15 rollback branches also remain. Revert the Detail 22 brand release commit to restore Detail 21 without rewriting history.
+- The previous production snapshot is preserved by Git branch `cozy-room-18.5-detail22`; Detail 20 and Detail 15 rollback branches also remain. Revert the Detail 23 release commit to restore Detail 22 without rewriting history.
 - Online entry navigation checks the server instead of pinning an old offline shell. If the server serves another Cozy Room version, the older worker releases its own cache and registration; versioned script URLs do not use a different release's cache. A previously cached version remains usable without a network connection until a fresh online entry.
 - No private originals, QA videos, personal saved plans or source photographs are committed.
 

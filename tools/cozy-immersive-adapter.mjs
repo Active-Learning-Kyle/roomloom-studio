@@ -3,7 +3,8 @@ export const immersiveViewCode=`
   const nearAction=document.createElement('section')
   nearAction.id='nearAction';nearAction.hidden=true;nearAction.setAttribute('aria-label','附近互动')
   nearAction.innerHTML='<small></small><div></div>';host.append(nearAction)
-  let seated=null,nearTarget=null,manualComfortId='',nearSignature='',lastNearMotion=0,nearTimer=0
+  let seated=null,nearTarget=null,manualComfortId='',nearSignature='',lastNearMotion=0,nearTimer=0,nearCandidate='',nearSince=0,nearWake=0
+  const proximityRay=new T.Raycaster(),nearVisibility=new Map()
   function standFromFurniture(){
     if(!seated)return false
     const old=seated;seated=null;standingEye=old.stand[1];crouched=false;eyeOffset=0;jumpStart=null
@@ -37,19 +38,52 @@ export const immersiveViewCode=`
     const position=overlayPosition(bounds,{width:nearAction.offsetWidth,height:nearAction.offsetHeight},{x:r.left+r.width/2,y:r.top+r.height*.67},hard,[],8)
     nearAction.style.left=(position.x-r.left)+'px';nearAction.style.top=(position.y-r.top)+'px'
   }
+  function visibleNearPoint(i,point){
+    const root=nodes.get(i.id);if(!root?.visible)return false
+    const key=[i.id,...point,...eye.position.toArray()].map(v=>typeof v==='number'?v.toFixed(3):v).join(':'),now=performance.now(),prior=nearVisibility.get(key)
+    if(prior&&now-prior.time<180)return prior.result
+    if(nearVisibility.size>64)nearVisibility.clear()
+    const finish=result=>{nearVisibility.set(key,{time:now,result});return result}
+    const dest=V(...point),dir=dest.clone().sub(eye.position),len=dir.length()
+    if(len<.04)return false
+    proximityRay.set(eye.position,dir.normalize());proximityRay.near=.035;proximityRay.far=len+.12
+    const occluders=[fullShell,cutShell,cutWalls,...nodes.values()].filter(o=>o?.visible)
+    for(const hit of proximityRay.intersectObjects(occluders,true)){
+      let obj=hit.object,ancestor=obj,shown=true,owner=null
+      while(ancestor){if(!ancestor.visible){shown=false;break}if(ancestor.userData.item)owner=ancestor.userData.item;ancestor=ancestor.parent}
+      if(!shown)continue
+      if(owner===i.id)return finish(true)
+      const mat=Array.isArray(obj.material)?obj.material[hit.face?.materialIndex||0]:obj.material
+      if(mat?.transparent&&mat.opacity<.18)continue
+      if(hit.distance<len-(i.immersiveDevice?.13:.035))return finish(false)
+    }
+    return finish(true)
+  }
+  function hideNear(){nearAction.hidden=true;nearSignature='';nearTarget=null;nearCandidate='';nearSince=0;clearTimeout(nearWake)}
+  const explicitNearActions=i=>i?.asset===CAGE_ID?[{key:'observe-hamster',label:'觀察倉鼠'}]:comfortActions(i)
   function refreshProximity(){
     if(observation||!doc||mode!=='inside'||document.body.classList.contains('cozyWelcome')||document.body.classList.contains('tutorialActive')||document.querySelector('#dialog[open]')||document.body.classList.contains('detailsOpen')||selection||isBatch?.()||press?.drag||placementCallback){
-      nearAction.hidden=true;nearSignature='';return
+      hideNear();return
     }
-    if(!seated&&(document.querySelector('#joystick.held')||performance.now()-lastNearMotion<220||activeInteraction&&!manualComfortId)){
-      nearAction.hidden=true;nearSignature='';return
+    if(!seated&&(document.querySelector('#joystick.held')||performance.now()-lastNearMotion<260||activeInteraction&&!manualComfortId)){
+      hideNear();return
     }
     const item=manualComfortId&&doc.items.find(i=>i.id===manualComfortId&&!i.stored&&!i.hidden)
     if(seated)nearTarget={id:seated.itemId,name:doc.items.find(i=>i.id===seated.itemId)?.name||'',actions:[{key:'stand',label:'站起'}]}
-    else if(item&&comfortActions(item).length&&item.room===focus&&Math.hypot(eye.position.x-item.x,eye.position.z-item.z)<1.5)
-      nearTarget={id:item.id,name:item.name,actions:comfortActions(item)}
-    else {manualComfortId='';nearTarget=proximityTarget(doc.items,focus,eye.position.toArray(),yaw,nearTarget,pitch)}
-    if(!nearTarget){nearAction.hidden=true;nearSignature='';return}
+    else if(item&&explicitNearActions(item).length&&item.room===focus&&Math.hypot(eye.position.x-item.x,eye.position.z-item.z)<1.5)
+      nearTarget={id:item.id,name:item.name,actions:explicitNearActions(item)}
+    else {
+      manualComfortId=''
+      const candidate=proximityTarget(doc.items,focus,eye.position.toArray(),yaw,nearTarget,pitch,{visible:visibleNearPoint})
+      if(!candidate){hideNear();return}
+      if(!nearTarget||nearTarget.id!==candidate.id){
+        const now=performance.now()
+        if(nearCandidate!==candidate.id){nearCandidate=candidate.id;nearSince=now}
+        if(now-nearSince<280){nearAction.hidden=true;nearSignature='';nearTarget=null;clearTimeout(nearWake);nearWake=setTimeout(()=>{refreshProximity();paint()},Math.max(20,290-(now-nearSince)));return}
+      }
+      nearTarget=candidate
+    }
+    if(!nearTarget){hideNear();return}
     const signature=JSON.stringify([nearTarget.id,nearTarget.actions,document.querySelector('#language')?.textContent])
     nearAction.hidden=false
     if(nearSignature!==signature){
@@ -70,8 +104,8 @@ export const immersiveViewCode=`
   }
   function closeProximityDuringMove(){
     if(activeInteraction){activeInteraction='';interactionAnchor=null;onPick('','dismiss')}
-    lastNearMotion=performance.now();nearTarget=null;manualComfortId='';nearSignature='';nearAction.hidden=true
-    clearTimeout(nearTimer);nearTimer=setTimeout(()=>{refreshProximity();paint()},235)
+    lastNearMotion=performance.now();manualComfortId='';nearVisibility.clear();hideNear()
+    clearTimeout(nearTimer);nearTimer=setTimeout(()=>{refreshProximity();paint()},275)
   }
   // Touching the floating movement target hides proximity actions in the
   // input event itself, not only on the next rendered walking frame.
@@ -83,7 +117,7 @@ export const immersiveViewCode=`
   },true)
   function showManualComfort(id){
     const i=doc?.items.find(o=>o.id===id)
-    if(mode!=='inside'||!comfortActions(i).length)return false
+    if(mode!=='inside'||!explicitNearActions(i).length)return false
     manualComfortId=id;activeInteraction='';interactionAnchor=null;lastNearMotion=0;nearSignature='';refreshProximity();return true
   }
 `

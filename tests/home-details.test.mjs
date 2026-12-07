@@ -53,6 +53,7 @@ test('quarter mat is a 90 degree floor sector with UV and respects the empty cur
 })
 test('projector cloth and bottom stay physically attached to the same fixed roll throughout every fraction',()=>{
  const g=projectorModel(),cloth=g.getObjectByName('screen-fabric'),bar=g.getObjectByName('screen-weight'),id=get(SCREEN_ID)
+ assert.equal(id.open,false);assert.equal(cloth.visible,false);assert.equal(cloth.material.color.getHexString(),'a9aaa7')
  for(let k=0;k<=100;k++){
   const f=k/100;setProjectorFraction(g,f)
   assert.ok(Math.abs(cloth.position.y+cloth.geometry.parameters.height*cloth.scale.y/2-1.267)<.001)

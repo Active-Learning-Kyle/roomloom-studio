@@ -1,3 +1,4 @@
+import {t} from './i18n.js'
 // Shared rectangle placement for the compact edit float and tutorial card.
 // Prefer a completely clear slot; if a crowded small viewport leaves none,
 // protect the interactive controls before the furniture footprint.
@@ -49,11 +50,12 @@ function usableBounds(stage,safe){
  return {left:Math.max(r.left,l+8),right:Math.min(r.right,l+(vv?.width||innerWidth)-8),top:Math.max(r.top,t+8),bottom:Math.min(r.bottom,t+(vv?.height||innerHeight)-8)}
 }
 export function installCompactDraftHud({compact,state,selectionRegion}){
- const stage=document.getElementById('stage'),bar=document.getElementById('draftBar')
+ const stage=document.getElementById('stage'),bar=document.getElementById('draftBar'),toggle=document.getElementById('draftToggle')
  const orientation=()=>matchMedia('(orientation:landscape)').matches?'landscape':'portrait'
  document.body.dataset.cozyHudOrientation=orientation()
  const safe=document.createElement('div');safe.className='cozySafeBounds';safe.setAttribute('aria-hidden','true');stage.append(safe)
- let lastPoint=null,anchor=null,pointerId=null,press=false,lastTime=0,lastKey='',frame=0,hiddenState=null,resizeFrame=0,resizeGeneration=0
+ let lastPoint=null,anchor=null,pointerId=null,press=false,lastTime=0,lastKey='',frame=0,hiddenState=null,resizeFrame=0,resizeGeneration=0,requested=false,lastPending=false
+ toggle.onclick=()=>{requested=!requested;lastKey='';pulse()}
  const setHidden=hidden=>{if(hiddenState===hidden)return;hiddenState=hidden;bar.classList.toggle('cozyFloatHidden',hidden);if(hidden)bar.setAttribute('aria-hidden','true');else bar.removeAttribute('aria-hidden')}
  const onPointer=e=>{
   if(!compact.matches||!stage.contains(e.target)||e.target.closest('#draftBar'))return
@@ -62,7 +64,8 @@ export function installCompactDraftHud({compact,state,selectionRegion}){
  }
  document.addEventListener('pointerdown',e=>{
   onPointer(e)
-  if(compact.matches&&e.target.closest('#stage>canvas,.sceneHandles,.faceArrow,#inspector input,#inspector select')){
+  if(!e.target.closest('#draftBar,#draftToggle')){requested=false;lastKey='';pulse()}
+  if(e.target.closest('#stage>canvas,.sceneHandles,.faceArrow,#inspector input,#inspector select')){
    pointerId=e.pointerId;press=true;pulse()
   }
  },true)
@@ -75,6 +78,7 @@ export function installCompactDraftHud({compact,state,selectionRegion}){
  document.addEventListener('pointercancel',release,true)
  window.addEventListener('blur',()=>{press=false;pointerId=null;pulse()})
  function noteEdit(){
+  requested=false
   if(lastPoint&&performance.now()-lastPoint.time<2500)anchor={x:lastPoint.x,y:lastPoint.y}
   lastKey='';pulse()
  }
@@ -86,11 +90,21 @@ export function installCompactDraftHud({compact,state,selectionRegion}){
   const isCompact=compact.matches
   document.body.classList.toggle('cozyCompactHud',isCompact)
   if(isCompact&&document.body.dataset.cozyHudOrientation!==orientation()&&!document.body.classList.contains('cozyHudRelayout'))relayout()
-  if(!isCompact){setHidden(false);bar.style.removeProperty('--cozy-float-x');bar.style.removeProperty('--cozy-float-y');lastKey='';return}
   const s=state()
-  const lessonHistory=s.lesson&&['undo','redo','save'].includes(s.step)
-  const hide=s.booting||s.dragging||press||s.dialog||s.details||(!s.pending&&!s.history)||s.lesson&&!lessonHistory
+  const lessonHistory=isCompact&&s.lesson&&['undo','redo','save'].includes(s.step)
+  const hasHistory=!!(s.pending||s.history)
+  if(lastPending&&!s.pending)requested=false
+  lastPending=!!s.pending
+  if(!hasHistory||s.booting||s.dialog||s.dragging||press)requested=false
+  const toggleHidden=s.booting||s.dragging||press||s.dialog||s.lesson||!hasHistory
+  if(toggle.hidden!==toggleHidden)toggle.hidden=toggleHidden
+  const dirtyValue=String(!!s.pending);if(toggle.dataset.dirty!==dirtyValue)toggle.dataset.dirty=dirtyValue
+  const label=t(s.pending?'未保存的修改':'编辑记录')
+  if(toggle.title!==label){toggle.title=label;toggle.setAttribute('aria-label',label)}
+  const hide=s.booting||s.dragging||press||s.dialog||s.details||!hasHistory||(!lessonHistory&&!requested)
+  const expanded=String(!hide&&!s.lesson);if(toggle.getAttribute('aria-expanded')!==expanded)toggle.setAttribute('aria-expanded',expanded)
   setHidden(hide)
+  if(!isCompact){bar.style.removeProperty('--cozy-float-x');bar.style.removeProperty('--cozy-float-y');lastKey='';frame=requestAnimationFrame(tick);return}
   if(!hide&&!bar.hidden&&now-lastTime>90){
    lastTime=now
    const r=stage.getBoundingClientRect(),bounds=usableBounds(stage,safe),w=bar.offsetWidth,h=bar.offsetHeight
