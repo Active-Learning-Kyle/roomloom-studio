@@ -1,7 +1,9 @@
+import {makeArtModel} from './art-models.js'
 import * as T from 'three'
 import { foliage } from './plant.js'
 import { twoViewGeometry, visualHullGeometry } from './photo-shape.js'
 export function model(item) {
+  if(item.asset?.startsWith('artwork-')){const art=makeArtModel(item);if(art)return art}
   const g = new T.Group(),
     tone = item.color || '#bb9a77'
   const material = (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.68 })
@@ -122,7 +124,7 @@ export function model(item) {
         }
         break
       case 'plant':
-        g.add(foliage(item.color || '#527847',!!item.asset))
+        g.add(foliage(item.color || '#527847',!!item.asset||item.catalogPalette===true))
         break
       case 'rug':
         box(1, 0.8, 1, 0, 0.4, 0)
@@ -147,20 +149,20 @@ export function model(item) {
       case 'floorLamp':
         tube(0.3, 0.36, 0.05, 0, 0.025, 0, '#787772')
         tube(0.032, 0.032, 0.71, 0, 0.38, 0, '#867d70')
-        tube(0.25, 0.49, 0.3, 0, 0.85, 0)
+        tube(0.25, 0.49, 0.3, 0, 0.85, 0).userData.lampShade=true
         break
       case 'ceilingLamp':
         if (item.fixtureStyle === 'batten') {
           box(1,.54,.98,0,.73,0,'#e1e1dc')
-          box(.97,.48,.88,0,.24,0,'#fffdf1')
+          box(.97,.48,.88,0,.24,0,'#fffdf1').userData.lampShade=true
           break
         }
         tube(0.49, 0.47, 0.82, 0, 0.55, 0)
-        tube(0.445, 0.42, 0.17, 0, 0.09, 0, '#fff0cf')
+        tube(0.445, 0.42, 0.17, 0, 0.09, 0, '#fff0cf').userData.lampShade=true
         break
       case 'wallLamp':
         box(0.58, 0.8, 0.18, 0, 0.46, -0.4, '#827562')
-        ell(0.85, 0.73, 0.65, 0, 0.6, 0.08, tone)
+        ell(0.85, 0.73, 0.65, 0, 0.6, 0.08, tone).userData.lampShade=true
         break
       default:
         ell(0.93, 0.99, 0.91, 0, 0.5, 0, tone)

@@ -1,6 +1,6 @@
-# 窩居 · Cozy Room — Home Detail Release (18.5-detail9)
+# 窩居 · Cozy Room — Home Detail Release (18.5-detail10)
 
-[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail9)
+[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail10)
 
 This independent public edition builds on the V18.5 welcome experience. The existing stable app and earlier preview remain available with their original storage namespaces. Only generated model geometry, procedural textures, model-rendered welcome covers and previously published brand and UI illustrations are included. Original reference photographs, videos and personal saved plans are not included.
 
@@ -30,3 +30,10 @@ Serve the repository's `docs` folder and open `cozy-model-preview/`. The 124 aut
 - Add items combines scene-surface selection, the stock library, 27 CC0 Kenney models (see [catalog credits](catalog-LICENSE.md)), and photo import. The four-angle silhouette builder reconstructs an approximate exterior locally, not exact photogrammetry.
 - Persistent view tabs and controls help, WASD and right-click crouch/sit, explicit group move lesson, material-safe piano recoloring and uniform cream sofa. The current preview uses the same existing browser storage keys.
 - Tests: 128 automated tests; desktop and touch-emulated portrait/landscape browser exercises. Real mobile camera permissions and hardware behavior require on-device validation.
+
+## Detail 10 · Guided focus and furniture catalog
+
+- A twenty-step interactive tutorial with actual shade/door hit regions, eased close-up framing, larger nearby instruction cards, precisely aligned fingers and a pointer-transparent spotlight. Group dragging and deleting, undoing and redoing a practice stool are separate verified actions; practice never modifies the real saved plan.
+- 98 rendered catalog thumbnails, including basic and surveyed home items and the 27 CC0 models. New catalog items use the existing neutral home palette; previously saved items keep their finishes.
+- Detail 10: 136 automated regression tests, including measured lamp geometry, group movement, the deletion/undo/redo sequence and all 98 thumbnail mappings.
+- 24 original wall-art designs and 16 modeled decorative objects can be filtered as Wall art or Decorative art; no outside artwork images are embedded. Interaction bubbles are anchored near the actual mouse or touch point. The hall doorway transom has one continuous translucent glass pane with its original outer frame.

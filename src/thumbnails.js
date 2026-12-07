@@ -1,12 +1,13 @@
 import * as T from 'three'
 
 // Both previews borrow the room renderer without moving its camera or allocating another WebGL context.
-export function studioPreview(renderer, environment, width, height) {
+export function studioPreview(renderer, environment, width, height, {balanced=false}={}) {
   const studio = new T.Scene()
   studio.environment = environment
-  studio.background = new T.Color('#f0efe6')
-  studio.add(new T.HemisphereLight(0xfffaf1, 0xc2b5a3, 1.9))
-  const key = new T.DirectionalLight(0xfff4dc, 2.4)
+  studio.background = new T.Color(balanced?'#e5dfd5':'#f0efe6')
+  studio.environmentIntensity=balanced?.45:1
+  studio.add(new T.HemisphereLight(0xfffaf1, 0xc2b5a3, balanced?.72:1.9))
+  const key = new T.DirectionalLight(0xfff4dc, balanced?1.1:2.4)
   key.position.set(-3, 6, 4)
   studio.add(key)
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.001, 200)

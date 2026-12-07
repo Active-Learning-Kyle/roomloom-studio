@@ -433,6 +433,24 @@ export function expandBedroomArchitecture(root,kind){
  }
  root.updateMatrixWorld(true)
 }
+// The hall/living-room transom above the hall's longitudinal drying rod
+// is one continuous frosted pane. Exact old component bounds were measured
+// from walls.glb. Only the two internal mullions and small old pane are removed.
+export const HALL_TRANSOM={min:[.164,2.027,2.9185],max:[.973,2.305,2.9375],mullions:[
+ [[.423,2.018,2.8995],[.441,2.312,2.9545]],
+ [[.700,2.018,2.8995],[.718,2.312,2.9545]]
+],oldPane:[[.7155,2.027,2.9185],[.9725,2.305,2.9375]]}
+export function replaceHallTransom(root){
+ if(root.getObjectByName('hall-transom-frosted-pane'))return
+ for(const region of [...HALL_TRANSOM.mullions,HALL_TRANSOM.oldPane])eraseBeam(root,region)
+ root.updateMatrixWorld(true)
+ const inv=root.matrixWorld.clone().invert(),g=group('single hall transom')
+ const [lo,hi]=[HALL_TRANSOM.min,HALL_TRANSOM.max],center=lo.map((v,k)=>(v+hi[k])/2),dim=hi.map((v,k)=>v-lo[k])
+ const frosted=new T.MeshStandardMaterial({color:'#d9d7ce',roughness:.88,metalness:0,transparent:true,opacity:.79,depthWrite:false,side:T.DoubleSide})
+ const pane=block(g,frosted,...center,...dim,'hall-transom-frosted-pane')
+ pane.position.applyMatrix4(inv)
+ root.add(g);root.updateMatrixWorld(true)
+}
 export function installDetailArchitecture(root){
  for(const beam of DETAIL_BEAMS)if(beam.replace)eraseBeam(root,beam.replace)
  expandBedroomArchitecture(root,'full')
@@ -440,6 +458,5 @@ export function installDetailArchitecture(root){
  const inv=root.matrixWorld.clone().invert()
  for(const beam of measuredDetailBeams(DETAIL_BEAMS)){const center=beam.min.map((v,k)=>(v+beam.max[k])/2),s=beam.max.map((v,k)=>v-beam.min[k]);const o=block(g,mm,...center,...s,beam.id);o.position.applyMatrix4(inv)}
  root.add(g)
- // The surveyed transom already has the correct geometric glass grille.
- // Do not overlay a second pattern.
+ replaceHallTransom(root)
 }

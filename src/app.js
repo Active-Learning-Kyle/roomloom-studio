@@ -1,5 +1,6 @@
+import {artSpecs} from './art-catalog.js'
 import {placementOptions,placementKey,placementFor,findPlacement} from './placement.js'
-import {downloadedCatalog} from './catalog.js'
+import {downloadedCatalog,catalogEntries} from './catalog.js'
 import { t, language, switchLanguage, localizeChrome } from './i18n.js'
 import { upgradeGeometry } from './sample-update.js'
 import { surfaces, surfacePlane } from './supports.js'
@@ -702,7 +703,7 @@ function colorControls(items) {
   const selectedColor = items.every((i) => i.color === items[0].color) ? items[0].color : null
   function originalColor(i) {
     const original = base.items.find((o) => o.id === (i.asset || i.id))
-    return original ? original.color : i.asset?.startsWith('kenney-') ? undefined : (i.originalColor || TYPES[i.type][2])
+    return original ? original.color : artSpecs[i.asset] ? artSpecs[i.asset].color : i.asset?.startsWith('kenney-') ? (i.catalogPalette?downloadedCatalog.find(e=>e.asset===i.asset)?.color:undefined) : (i.originalColor || TYPES[i.type][2])
   }
   const changed = items.some((i) => i.color !== originalColor(i))
   function commit(value) {
@@ -942,7 +943,7 @@ function inspect() {
   pack.title = t('可以重新放入其他房间')
   box.append(
     div('itemActions', button('复制', () => duplicate(i)), pack),
-    div('deleteAction', button('删除物品', () => remove(i), 'danger'))
+    div('deleteAction', Object.assign(button('删除物品', () => remove(i), 'danger'),{id:'deleteItemButton'}))
   )
 }
 const precisionKey='roomloom.precision.v1'
@@ -1168,13 +1169,9 @@ function library(picked=null) {
   }
   updateSurfaces()
   const grid=div('catalog richCatalog')
-  const catalog=Object.entries(TYPES).filter(([type])=>!['fixture','counter'].includes(type))
-    .map(([type,[name,size,color]])=>({type,name,color,size,style:'基本款'}))
-  for(const {type,name,asset,size,faces,foot} of base.items.filter(i=>category(i)==='电器'))
-    catalog.push({type,name,asset,size,faces,foot,style:'家中款式'})
-  if(scene.catalogAvailable?.())catalog.unshift(...downloadedCatalog)
+  const catalog=catalogEntries(base.items,scene.catalogAvailable?.()===true)
   const choose=select([['','全部分类'],...categories.map(c=>[c,c])],'')
-  const style=select([['','全部样式'],['基本款','基本款'],['家中款式','家中款式'],['Kenney','Kenney · 低多边形']],'')
+  const style=select([['','全部样式'],['基本款','基本款'],['家中款式','家中款式'],['Kenney','Kenney · 低多边形'],['艺术挂画','艺术挂画'],['艺术摆件','艺术摆件']],'')
   const search=input('search','');search.placeholder=t('搜索家具')
   const locationHint=hint(picked?'已选中场景放置面':'选择地面、墙面、天花板或已有家具的台面，再选择物品。')
   function selectedPlacement(){return placementFor(doc,r.value,place.value,point)}
@@ -1186,7 +1183,7 @@ function library(picked=null) {
       const {type,name,color,asset,size,faces,foot}=entry
       const allowed=mounts(type).includes(selectedPlacement().mount)
       const b=button('',()=>{
-        const props={name,size:[...size],...(asset?{asset,faces,foot,color:undefined}:{color})}
+        const props={name,size:[...size],...(asset?{asset,faces,foot,color,...(asset.startsWith('kenney-')?{catalogPalette:true}:{})}:{color,catalogPalette:true})}
         const target=selectedPlacement()
         if(!allowed){say('这种物品不支持这个安装面',false,true);return}
         const create=()=>add(type,r.value,props,target)
@@ -1208,7 +1205,16 @@ function library(picked=null) {
   }
   r.onchange=()=>{picked=null;point=null;updateSurfaces();populate()}
   place.onchange=()=>{point=null;locationHint.textContent=t('已选择放置面');populate()}
-  choose.onchange=style.onchange=search.oninput=populate
+  choose.onchange=search.oninput=populate
+  style.onchange=()=>{
+    if(['艺术挂画','艺术摆件'].includes(style.value))choose.value='装饰与织物'
+    if(style.value==='艺术挂画'&&place.value!=='wall'){
+      place.value='wall';point=null;locationHint.textContent=t('艺术挂画需要墙面。可选择具体墙面再添加。')
+    }else if(style.value==='艺术摆件'&&!['floor','top'].some(m=>place.value.startsWith(m))){
+      place.value='floor';point=null;locationHint.textContent=t('艺术摆件可放在地面或家具台面。')
+    }
+    populate()
+  }
   const pickButton=button('在场景中选择放置面',()=>{
     close();placementPicking=true
     $('#placementCancel').hidden=false
@@ -1689,7 +1695,7 @@ function startLesson(){
  if(lessonSnapshot||!scene)return
  if(drag)dragging('cancel')
  const ctx=checkpoint(),wasPending=pendingSave,original=doc,training=clone(base)
- const practice=createItem('seat','living',{name:'练习小椅子',size:[.35,.35,.45],color:'#c79579'})
+ const practice=createItem('seat','living',{name:'练习小椅子',size:[.35,.35,.45],color:'#b69a75'})
  practice.id=PRACTICE_ID
  const place=findSpace(training,practice,'living')
  if(!place){say('无法创建练习空间');return}

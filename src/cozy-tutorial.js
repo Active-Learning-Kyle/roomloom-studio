@@ -4,7 +4,7 @@ import {isLamp} from './layout.js'
 export const TUTORIAL_KEY='roomloom.tutorial.v1'
 export const PRACTICE_ID='tutorial-practice-seat'
 export const SECOND_ID='tutorial-practice-seat-2'
-export const LESSON_STEPS=['welcome','walk','look','stance','door','cabinet','light','orbit','select','move','rotate','scale','multi','groupMove','add','undo','redo','save','photo']
+export const LESSON_STEPS=['welcome','walk','look','stance','door','cabinet','light','orbit','select','move','rotate','scale','multi','groupMove','delete','undo','redo','add','save','photo']
 export function shouldStartTutorial({force=false}={}){return force}
 export const PHOTO_PHASES=['open','image','configure','preview','place']
 const photoEvents={open:'opened',image:'image',configure:'configured',preview:'previewed',place:'placed'}
@@ -13,7 +13,7 @@ export function advancePhotoPhase(index,event){
  return photoEvents[PHOTO_PHASES[index]]===event?index+1:index
 }
 export function editFacts(before,after){
- const old=new Map(before.items.map(i=>[i.id,i])),moved=[],rotated=[],scaled=[],added=[],doors=[],cabinets=[],lamps=[]
+ const old=new Map(before.items.map(i=>[i.id,i])),moved=[],rotated=[],scaled=[],added=[],doors=[],cabinets=[],lamps=[],deleted=before.items.filter(i=>!after.items.some(o=>o.id===i.id)).map(i=>i.id)
  for(const i of after.items){
   const p=old.get(i.id)
   if(!p){if(!i.stored)added.push(i.id);continue}
@@ -24,12 +24,15 @@ export function editFacts(before,after){
   if(JSON.stringify(i.doorStates)!==JSON.stringify(p.doorStates))cabinets.push(i.id)
   if(isLamp(i)&&i.on!==p.on)lamps.push(i.id)
  }
- return {moved,rotated,scaled,added,doors,cabinets,lamps}
+ return {moved,rotated,scaled,added,doors,cabinets,lamps,deleted}
 }
 export function acceptedLessonAction(step,event,value){
  if(step==='walk'||step==='look')return event===step&&Number(value)>0
  if(step==='stance')return event==='stance'&&value==='crouch'
  if(step==='groupMove')return event==='edit'&&value.moved.includes(PRACTICE_ID)&&value.moved.includes(SECOND_ID)
+ if(step==='delete')return event==='edit'&&value.deleted?.includes(SECOND_ID)
+ if(step==='undo')return event==='undo'&&value?.added?.includes(SECOND_ID)
+ if(step==='redo')return event==='redo'&&value?.deleted?.includes(SECOND_ID)
  if(step==='orbit')return event==='mode'&&value==='orbit'
  if(step==='select')return event==='selection'&&value.includes(PRACTICE_ID)
  if(step==='multi')return event==='selection'&&value.includes(PRACTICE_ID)&&value.includes(SECOND_ID)
@@ -42,7 +45,7 @@ export function acceptedLessonAction(step,event,value){
  if(step==='add')return event==='edit'&&value.added.length>0
  if(step==='photo')return event==='photo'&&value==='placed'
  if(step==='welcome')return event==='ack'
- return step===event&&['undo','redo','save'].includes(step)
+ return step===event&&step==='save'
 }
 const copy={
  welcome:{zh:['歡迎來到你的小窩','跟著小手完成幾個操作。這裡是練習空間，所有改動都不會影響你的正式方案。'],en:['Welcome to your little home','Follow the little hand and try each action. This practice never edits your real plan.']},
@@ -51,17 +54,19 @@ const copy={
  stance:{zh:['蹲下或坐下','按鼠標右鍵降低視角，再按一次站起。','點「蹲下/坐下」降低視角。'],en:['Crouch or sit','Right-click to lower your view. Right-click again to stand.','Tap Crouch / sit to lower your view.']},
  door:{zh:['開門或關門','單擊小手指向的門，再點出現的開關按鈕。'],en:['Open or close a door','Click the highlighted door, then its open/close action.']},
  cabinet:{zh:['試試櫃門','單擊收納凳的櫃門，再點開關提示。每扇櫃門都有自己的狀態。'],en:['Try a cabinet door','Click the highlighted storage bench, then its door action.']},
- light:{zh:['把小窩點亮','單擊落地燈燈罩附近，再點「開燈」或「關燈」。'],en:['Light up your nook','Click near the lamp shade, then its light switch.']},
+ light:{zh:['把小窩點亮','單擊白色燈罩（不是燈杆），再點「開燈」或「關燈」。'],en:['Light up your nook','Click the white lamp shade (not the pole), then its light switch.']},
  orbit:{zh:['換個角度','點擊 3D 鳥瞰，從上方看整個房間。','點擊頂部「3D 鳥瞰」，從上方看房間。'],en:['Change your perspective','Click 3D overview.','Tap 3D overview at the top.']},
- select:{zh:['選中練習椅','快速雙擊小手指向的粉棕色椅子。','快速輕點粉棕色椅子兩次。'],en:['Select the practice chair','Double-click the highlighted terracotta chair.','Double-tap the highlighted terracotta chair.']},
+ select:{zh:['選中練習椅','快速雙擊小手指向的暖木色椅子。','快速輕點暖木色椅子兩次。'],en:['Select the practice chair','Double-click the highlighted warm-wood stool.','Double-tap the highlighted warm-wood stool.']},
  move:{zh:['給椅子換個位置','按住已選中的椅子，拖到旁邊一點空地。'],en:['Move the chair','Drag the selected chair a little toward an empty spot.']},
  rotate:{zh:['換個朝向','拖動小椅子旁的圓形旋轉把手。'],en:['Rotate the chair','Drag the circular rotate handle beside the chair.']},
  scale:{zh:['試試大小','拖動斜向箭頭縮放把手，讓椅子稍微變大或變小。'],en:['Resize the chair','Drag the diagonal scale handle to make the chair a bit larger or smaller.']},
  multi:{zh:['兩件家具一起選','依照提示雙擊尚未選中的練習椅，直到兩把椅子都選中。','依照提示雙擊尚未選中的練習椅，直到兩把椅子都選中。'],en:['Select two pieces at once','Double-click the highlighted unselected practice chair until both are selected.','Double-tap the highlighted unselected practice chair until both are selected.']},
- groupMove:{zh:['一起移動家具','兩把椅子都已選中。拖動其中任意一把，兩把椅子會一起移動。'],en:['Move them together','Both chairs are selected. Drag either chair to move them together.']},
+ groupMove:{zh:['一起移動兩張凳子','按住小手指向的任意一張凳子並拖動，看到兩張一起移動才算完成。'],en:['Move both stools together','Drag either highlighted stool. Both must actually move together to complete this step.']},
+ groupReselect:{zh:['重新選中兩張凳子','雙擊小手指向的未選中凳子，恢復多選後，再一起拖動。'],en:['Select both stools again','Double-click the unselected stool, then drag them together.']},
+ delete:{zh:['刪除一張練習凳子','選中淺色的練習凳，跟著小手在屬性中點「刪除物品」。只會刪除練習物品。','點下方「屬性」，再跟著小手點「刪除物品」。只會刪除練習凳。'],en:['Delete one practice stool','Select the lighter practice stool, then choose Delete item in its properties.','Open Properties, then tap Delete item. Only the practice stool is removed.']},
  add:{zh:['添一盆小綠植','打開「添加物品」，選擇地面和植物，再確認加入。','打開物品欄，點「添加物品」，選擇地面、植物並確認加入。'],en:['Add a little plant','Open Add items, choose a floor surface and plant, then confirm.','Open the items tray, choose Add items, select a plant and confirm.']},
- undo:{zh:['不滿意？撤銷就好','點擊撤銷，或按 Ctrl+Z，回到上一步。','點擊撤銷，回到上一步。'],en:['Undo an edit','Click Undo or press Ctrl+Z.','Tap Undo to return to the previous edit.']},
- redo:{zh:['想改回來？','點擊重做，或按 Ctrl+Y，恢復上一步。','點擊重做，把剛才的修改恢復。'],en:['Redo the edit','Click Redo or press Ctrl+Y.','Tap Redo to restore that edit.']},
+ undo:{zh:['不滿意？撤銷就好','點擊撤銷（或 Ctrl+Z），把剛才刪除的凳子復原。','點擊撤銷，讓剛才刪除的凳子回來。'],en:['Undo an edit','Click Undo or press Ctrl+Z to restore the deleted stool.','Tap Undo to restore the deleted stool.']},
+ redo:{zh:['想改回來？','點擊重做（或 Ctrl+Y），再次刪除剛才復原的凳子。','點擊重做，再次刪除剛才復原的凳子。'],en:['Redo the edit','Click Redo or press Ctrl+Y to delete it again.','Tap Redo to delete the restored stool again.']},
  save:{zh:['記得保存','點擊保存這次練習，接着試試照片添加。'],en:['Save your work','Save the practice edits, then try adding from a photo.']}
 }
 const photoCopy={
@@ -73,17 +78,17 @@ const photoCopy={
 }
 const gestures={walk:'drag',look:'drag',select:'double',multi:'double',move:'drag',groupMove:'drag',rotate:'drag',scale:'drag'}
 const handSvg='<svg viewBox="0 0 70 76" aria-hidden="true"><path d="M24 43V12c0-9 12-9 12 0v24-9c0-8 10-8 10 0v11-7c0-7 10-7 10 0v13-7c0-7 9-6 9 1v17c0 13-7 18-13 20H32L11 50c-6-7 1-15 8-9l5 4Z" fill="#fffdf6" stroke="#825d45" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 16V8M15 10l-6-5M45 9l6-5" stroke="#d09d76" stroke-width="2.7" stroke-linecap="round"/></svg>'
-export function createTutorial({mobile,language,target,onStep,onFinish}){
+export function createTutorial({mobile,language,target,onStep,onFinish,groupReady=()=>true,region=()=>null}){
  const root=document.createElement('div');root.id='tutorialGuide';root.className='cozy-guided';root.hidden=true
- root.innerHTML='<div class="tutorialRing" hidden></div><div class="tutorialHand" aria-hidden="true" hidden>'+handSvg+'<span></span></div><section class="tutorialCard" role="region" aria-label="新手教學"><div class="tutorialHead"><span class="tutorialBadge">✦</span><span id="tutorialProgress"></span><button id="tutorialSkip" type="button">跳過</button></div><div class="tutorialDots"></div><div class="tutorialMessage" aria-live="polite"><h2></h2><p></p></div><div id="tutorialKeys" hidden aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>↑ ↓ ← →</span></div><footer class="tutorialNav"><button id="tutorialPrev" type="button">上一步</button><button id="tutorialNext" type="button">下一步</button></footer><button id="tutorialDone" type="button" hidden>開始布置</button></section>'
+ root.innerHTML='<div class="tutorialSpotlight" hidden aria-hidden="true"></div><div class="tutorialRing" hidden></div><div class="tutorialHand" aria-hidden="true" hidden>'+handSvg+'<span></span></div><section class="tutorialCard" role="region" aria-label="新手教學"><div class="tutorialHead"><span class="tutorialBadge">✦</span><span id="tutorialProgress"></span><button id="tutorialSkip" type="button">跳過</button></div><div class="tutorialDots"></div><div class="tutorialMessage" aria-live="polite"><h2></h2><p></p></div><div id="tutorialKeys" hidden aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>↑ ↓ ← →</span></div><footer class="tutorialNav"><button id="tutorialPrev" type="button">上一步</button><button id="tutorialNext" type="button">下一步</button></footer><button id="tutorialDone" type="button" hidden>開始布置</button></section>'
  document.body.append(root)
- const $=s=>root.querySelector(s),card=$('.tutorialCard'),ring=$('.tutorialRing'),hand=$('.tutorialHand'),keys=$('#tutorialKeys'),skip=$('#tutorialSkip'),prev=$('#tutorialPrev'),next=$('#tutorialNext'),done=$('#tutorialDone')
+ const $=s=>root.querySelector(s),card=$('.tutorialCard'),spotlight=$('.tutorialSpotlight'),ring=$('.tutorialRing'),hand=$('.tutorialHand'),keys=$('#tutorialKeys'),skip=$('#tutorialSkip'),prev=$('#tutorialPrev'),next=$('#tutorialNext'),done=$('#tutorialDone')
  const dots=$('.tutorialDots');for(const _ of LESSON_STEPS)dots.append(document.createElement('i'))
- let index=-1,amount=0,success=false,completed=false,frame=0,timer=0,lastLang='',lastMobile='',transitioning=false,photoIndex=0
+ let index=-1,amount=0,success=false,completed=false,frame=0,timer=0,lastLang='',lastMobile='',lastGroupReady=true,transitioning=false,photoIndex=0
  const lang=()=>language()==='en'?'en':'zh',words=(zh,en)=>lang()==='zh'?zh:en,step=()=>LESSON_STEPS[index]
  function show(){
-  lastLang=lang();lastMobile=mobile()
-  const welcome=step()==='welcome',photo=step()==='photo',gesture=photo&&PHOTO_PHASES[photoIndex]==='preview'?'drag':step()==='walk'&&!mobile()?'hold':gestures[step()]||'tap'
+  lastLang=lang();lastMobile=mobile();lastGroupReady=groupReady()
+  const welcome=step()==='welcome',photo=step()==='photo',gesture=photo&&PHOTO_PHASES[photoIndex]==='preview'?'drag':step()==='walk'&&!mobile()?'hold':step()==='groupMove'&&!lastGroupReady?'double':gestures[step()]||'tap'
   root.dataset.step=completed?'complete':step()||'';root.dataset.gesture=completed||success||welcome?'none':gesture;root.dataset.success=String(success);if(photo&&!completed)root.dataset.photoPhase=PHOTO_PHASES[Math.min(photoIndex,4)];else delete root.dataset.photoPhase
   $('#tutorialProgress').textContent=completed?words('練習完成','Practice complete'):words('新手教學 ','Lesson ')+Math.max(1,index+1)+' / '+LESSON_STEPS.length+(photo?' · '+Math.min(photoIndex+1,5)+'/5':'')
   skip.textContent=words('跳過教學','Skip');skip.hidden=completed
@@ -96,36 +101,60 @@ export function createTutorial({mobile,language,target,onStep,onFinish}){
   let h,p
   if(completed){h=words('你已經會布置小窩啦！','You’re ready to arrange!');p=words('練習已完成，正式方案不受影響。想再練習，可以在設定中重新播放。','Practice complete. Your real plan stays unchanged. Replay the lesson anytime in Settings.')}
   else if(success){h=words('做得好！','Nicely done!');p=words('又掌握了一個小技能。','You’ve learned another skill.')}
-  else{const c=(photo?photoCopy[PHOTO_PHASES[Math.min(photoIndex,4)]]:copy[step()])[lang()];h=c[0];p=mobile()?(c[2]||c[1]):c[1]}
+  else{const c=(photo?photoCopy[PHOTO_PHASES[Math.min(photoIndex,4)]]:copy[step()==='groupMove'&&!lastGroupReady?'groupReselect':step()])[lang()];h=c[0];p=mobile()?(c[2]||c[1]):c[1]}
   $('.tutorialMessage h2').textContent=h;$('.tutorialMessage p').textContent=p
   for(let k=0;k<dots.children.length;k++)dots.children[k].className=completed||k<index||k===index&&success?'done':k===index?'current':''
   hand.querySelector('span').textContent=gesture==='hold'?words('按住','Hold'):gesture==='double'?words('連點兩次','Double tap'):gesture==='drag'?words('拖動','Drag'):words('點這裡','Tap here')
  }
  function position(){
   if(index<0)return
-  if(lastLang!==lang()||lastMobile!==mobile())show()
+  if(lastLang!==lang()||lastMobile!==mobile()||lastGroupReady!==groupReady())show()
   const dialog=document.querySelector('#dialog[open]'),host=dialog||document.body
   if(root.parentElement!==host)host.append(root)
   root.classList.toggle('inDialog',!!dialog)
   const W=innerWidth,H=innerHeight,m=12,w=card.offsetWidth,h=card.offsetHeight
   let a=!completed&&!success&&step()!=='welcome'&&!(step()==='walk'&&!mobile())?target(step(),PHOTO_PHASES[photoIndex]):null
   const clamp=(v,max)=>Math.max(m,Math.min(Math.max(m,max-m),v))
-  const candidates=dialog?[
-   [(W-w)/2,dialog.getBoundingClientRect().top-h-9],[(W-w)/2,dialog.getBoundingClientRect().bottom+9],
+  // Prefer the nearest available space next to the exact hit point.
+  // The card can never cover the ring or the real button being taught.
+  const gap=22,cx=a?(a.left+a.right)/2:W/2,cy=a?(a.top+a.bottom)/2:H/2
+  const nearby=a?[
+   [cx-w/2,a.top-h-gap],[a.right+gap,cy-h/2],[a.left-w-gap,cy-h/2],[cx-w/2,a.bottom+gap+65]
+  ]:[]
+  const fallback=dialog?[
+   [(W-w)/2,dialog.getBoundingClientRect().top-h-10],[(W-w)/2,dialog.getBoundingClientRect().bottom+10],
    [W-w-m,10],[m,10],[W-w-m,H-h-m],[m,H-h-m]
-  ]:mobile()&&W<H?[[(W-w)/2,70],[(W-w)/2,H-h-124],[m,H-h-m]]:[[W-w-20,70],[m,70],[W-w-20,H-h-m],[m,H-h-m]]
-  const options=candidates.map(([x,y])=>({x:clamp(x,W-w),y:clamp(y,H-h)}))
+  ]:[[(W-w)/2,Math.max(12,document.querySelector('#stageModes')?.getBoundingClientRect().bottom+8||12)],[W-w-m,70],[m,70],[W-w-m,H-h-m],[m,H-h-m]]
+  const options=[...nearby,...fallback].map(([x,y])=>({x:clamp(x,W-w),y:clamp(y,H-h)}))
   const overlap=(p,r)=>p.x<r.right+15&&p.x+w>r.left-15&&p.y<r.bottom+15&&p.y+h>r.top-15
-  let spot=step()==='welcome'||completed?{x:clamp((W-w)/2,W-w),y:clamp((H-h)/2,H-h)}:options.find(p=>!a||!overlap(p,a))||options[0]
+  const distance=p=>Math.hypot(p.x+w/2-cx,p.y+h/2-cy)
+  const expanded=step()==='groupMove'||step()==='multi'||['move','rotate','scale'].includes(step())?region(step()):null
+  const avoidCost=p=>expanded&&overlap(p,expanded)?Math.min(
+   Math.max(0,Math.min(p.x+w,expanded.right)-Math.max(p.x,expanded.left))*
+   Math.max(0,Math.min(p.y+h,expanded.bottom)-Math.max(p.y,expanded.top))/Math.max(1,w*h),1)*180:0
+  const clear=options.filter(p=>!a||!overlap(p,a)).sort((p,q)=>distance(p)+avoidCost(p)-distance(q)-avoidCost(q))
+  let spot=step()==='welcome'||completed?{x:clamp((W-w)/2,W-w),y:clamp((H-h)/2,H-h)}:clear[0]||options[0]
   card.style.left=spot.x+'px';card.style.top=spot.y+'px'
   if(step()==='walk'&&!mobile()&&!completed&&!success)a=keys.querySelector('kbd')?.getBoundingClientRect()
-  if(!a||completed||success){ring.hidden=hand.hidden=true;delete root.dataset.targetX;delete root.dataset.targetY}
+  if(!a||completed||success){spotlight.hidden=ring.hidden=hand.hidden=true;delete root.dataset.targetX;delete root.dataset.targetY}
   else{
    const x=(a.left+a.right)/2,y=(a.top+a.bottom)/2
-   ring.hidden=hand.hidden=false
+   spotlight.hidden=ring.hidden=hand.hidden=false
+   // Spotlight is informational only. Include the real furniture footprint for
+   // group/movement steps so users can see the effect of their own drag.
+   const wide=root.dataset.gesture==='drag'&&['look','walk'].includes(step())?55:8
+   const bright={left:Math.max(0,Math.min(a.left,expanded?.left??a.left)-wide),top:Math.max(0,Math.min(a.top,expanded?.top??a.top)-wide),right:Math.min(W,Math.max(a.right,expanded?.right??a.right)+wide),bottom:Math.min(H,Math.max(a.bottom,expanded?.bottom??a.bottom)+wide)}
+   spotlight.style.cssText='left:'+bright.left+'px;top:'+bright.top+'px;width:'+Math.max(1,bright.right-bright.left)+'px;height:'+Math.max(1,bright.bottom-bright.top)+'px'
+   // Keyboard movement should leave the scene visible while it is being driven.
+   if(step()==='walk'&&!mobile())spotlight.hidden=true
    ring.style.cssText='left:'+(a.left-5)+'px;top:'+(a.top-5)+'px;width:'+(a.right-a.left+10)+'px;height:'+(a.bottom-a.top+10)+'px'
-   hand.style.left=Math.max(0,Math.min(W-61,x-17))+'px';hand.style.top=Math.max(0,Math.min(H-78,y+4))+'px'
-   hand.classList.toggle('gestureDrag',(gestures[step()]==='drag'&&(step()!=='walk'||mobile()))||(step()==='photo'&&PHOTO_PHASES[photoIndex]==='preview'))
+   const icon=hand.querySelector('svg'),iw=icon.clientWidth||56,ih=icon.clientHeight||61
+   // The SVG's extended fingertip is at (30, 5) in its 70×76 viewBox.
+   // Keep it directly on the ring centre, including buttons near screen edges.
+   const above=y>H-90
+   hand.classList.toggle('fromAbove',above)
+   hand.style.left=(x-iw*(above?1-30/70:30/70))+'px';hand.style.top=(y-ih*(above?1-5/76:5/76))+'px'
+   hand.classList.toggle('gestureDrag',(root.dataset.gesture==='drag')||(step()==='photo'&&PHOTO_PHASES[photoIndex]==='preview'))
    root.dataset.targetX=String(Math.round(x));root.dataset.targetY=String(Math.round(y))
   }
   frame=requestAnimationFrame(position)
@@ -134,7 +163,7 @@ export function createTutorial({mobile,language,target,onStep,onFinish}){
   clearTimeout(timer);amount=0;success=false;photoIndex=0;index=Math.max(0,Math.min(LESSON_STEPS.length,to))
   // Never leave the prior step's hotspot visible or actionable while
   // the camera or a real dialog is changing on a slower phone.
-  ring.hidden=hand.hidden=true;delete root.dataset.targetX;delete root.dataset.targetY
+  spotlight.hidden=ring.hidden=hand.hidden=true;delete root.dataset.targetX;delete root.dataset.targetY
   if(index>=LESSON_STEPS.length){completed=true;show();return}
   completed=false;transitioning=true;try{onStep(step())}finally{transitioning=false}show()
  }
@@ -144,7 +173,7 @@ export function createTutorial({mobile,language,target,onStep,onFinish}){
    if(type!=='photo')return false
    const nextPhase=advancePhotoPhase(photoIndex,value)
    if(nextPhase===photoIndex)return false
-   photoIndex=nextPhase;ring.hidden=hand.hidden=true;delete root.dataset.targetX;delete root.dataset.targetY
+   photoIndex=nextPhase;spotlight.hidden=ring.hidden=hand.hidden=true;delete root.dataset.targetX;delete root.dataset.targetY
    if(photoIndex<PHOTO_PHASES.length){show();return true}
   }else if(!acceptedLessonAction(step(),type,value))return false
   if(step()==='walk'||step()==='look'){amount+=Number(value);if(amount<(step()==='walk'?.22:.12))return false}

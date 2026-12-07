@@ -57,6 +57,8 @@ export const detailEffectCode=`
     window.__cozyDetailQA={
       view(pos,target){eye.position.set(...pos);lookAt(...target);cam=eye;paint()},
       screenPoint(id,part){const root=nodes.get(id),o=part?root?.getObjectByName(part):root;if(!o)return null;const point=new T.Box3().setFromObject(o).getCenter(new T.Vector3()).project(cam),r=cv.getBoundingClientRect();return [r.left+(point.x+1)*r.width/2,r.top+(1-point.y)*r.height/2]},
+      lampHit(x,y){const h=hitAt({clientX:x,clientY:y});return {id:h.id,panel:h.panel}},
+      lampShadeRect(id){const item=doc?.items.find(i=>i.id===id),b=item&&projectLampShade(item),r=cv.getBoundingClientRect();return b?{left:r.left+(1+b.minX)*r.width/2,right:r.left+(1+b.maxX)*r.width/2,top:r.top+(1-b.maxY)*r.height/2,bottom:r.top+(1-b.minY)*r.height/2}:null},
       audit(){
         const screen=nodes.get(SCREEN_ID),cupboard=nodes.get('kitchen-fan-cabinet'),pet=nodes.get(CAGE_ID)?.getObjectByName('hamster')
         const bag={}

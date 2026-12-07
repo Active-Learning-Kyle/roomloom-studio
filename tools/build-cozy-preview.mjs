@@ -8,7 +8,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail9':'18.5'
+const version=detail?'18.5-detail10':'18.5'
 await mkdir(output,{recursive:true})
 let html=await readFile('src/index.html','utf8')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -54,7 +54,7 @@ function previewApp(s){
  s=change(s,"async function asset(name) {","async function asset(name) {\n  if(window.cozyOpeningBoot&&['home.json','home.glb','walls.glb'].includes(name))return window.cozyOpeningBoot.asset(name)")
  s=change(s,"window.addEventListener('keydown', (e) => {","window.addEventListener('keydown', (e) => {\n  if(booting)return")
  s=change(s,"if(!pendingSave&&next)window.addEventListener('beforeunload',warnUncommitted)","if(!pendingSave&&next&&!lessonSnapshot)window.addEventListener('beforeunload',warnUncommitted)")
- s=change(s,"if(lessonSnapshot&&list===past)tutorial?.event('undo',true)","if(lessonSnapshot)tutorial?.event(list===past?'undo':'redo',true)")
+ s=change(s,"if(lessonSnapshot&&list===past)tutorial?.event('undo',true)","if(lessonSnapshot)tutorial?.event(list===past?'undo':'redo',editFacts(before,doc))")
  s=change(s,"if(lessonSnapshot&&selected===id)tutorial?.event('select',id)","if(lessonSnapshot)tutorial?.event('selection',[...selectionIds()])")
  const first=s.indexOf('function guideTarget(step)'),last=s.indexOf('function startLesson()',first)
  s=s.slice(0,first)+`let lastPhotoTarget=null,lastPhotoViewport=''
@@ -79,7 +79,18 @@ function guideTarget(step,photoPhase){
  }
  if(step==='orbit')return visibleGuideTarget('#modes [data-mode=orbit]')
  if(step==='stance')return visibleGuideTarget('#crouch')
- if(step==='select'||step==='move'||step==='groupMove')return guidePoint(PRACTICE_ID)
+ if(step==='select'||step==='move')return guidePoint(PRACTICE_ID)
+ if(step==='groupMove'){
+  const ids=selectionIds()
+  if(!ids.has(PRACTICE_ID))return guidePoint(PRACTICE_ID)
+  if(!ids.has(SECOND_ID))return guidePoint(SECOND_ID)
+  return guidePoint(PRACTICE_ID)||guidePoint(SECOND_ID)
+ }
+ if(step==='delete'){
+  if(selected!==SECOND_ID||bulk)return guidePoint(SECOND_ID)
+  if(mobile&&!document.body.classList.contains('detailsOpen'))return visibleGuideTarget('#showDetails')
+  return photoGuideTarget('#deleteItemButton')
+ }
  if(step==='multi')return guidePoint(selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID)
  if(step==='rotate'||step==='scale')return visibleGuideTarget('.sceneHandles [data-action='+step+']')||guidePoint(PRACTICE_ID)
  if(step==='add'){
@@ -116,26 +127,45 @@ function guideTarget(step,photoPhase){
 }
 `+s.slice(last)
  s=change(s,"training=clone(base)","training=upgradeGeometry(upgradeLights(clone(base)),base)")
- s=change(s,"training.items.push(place)","training.items.push(place)\n const second=createItem('seat','living',{name:'第二把練習椅',size:[.27,.27,.34],color:'#d9b58f'})\n second.id=SECOND_ID\n const choices=[[.58,0],[-.58,0],[0,.62],[0,-.62]].map(([x,z])=>({...second,x:place.x+x,z:place.z+z,y:place.y}))\n const secondPlace=choices.find(i=>!fits(training,i))||findSpace(training,second,'living')\n if(!secondPlace){say('无法创建练习空间');return}\n training.items.push(secondPlace)")
+ s=change(s,"training.items.push(place)","training.items.push(place)\n const second=createItem('seat','living',{name:'第二把練習椅',size:[.27,.27,.34],color:'#e3d5b8'})\n second.id=SECOND_ID\n const choices=[[.58,0],[-.58,0],[0,.62],[0,-.62]].map(([x,z])=>({...second,x:place.x+x,z:place.z+z,y:place.y}))\n const secondPlace=choices.find(i=>!fits(training,i))||findSpace(training,second,'living')\n if(!secondPlace){say('无法创建练习空间');return}\n training.items.push(secondPlace)")
+ s=change(s,'mobile:()=>compactLayout.matches,language,target:guideTarget,','mobile:()=>compactLayout.matches,language,target:guideTarget,groupReady:()=>selectionIds().has(PRACTICE_ID)&&selectionIds().has(SECOND_ID),region:step=>scene?.guideRegion(step==="groupMove"||step==="multi"?[PRACTICE_ID,SECOND_ID]:[PRACTICE_ID]),')
  const c=s.indexOf(' onStep(step){',s.indexOf('tutorial=createTutorial')),d=s.indexOf(' onFinish:finishLesson',c)
  s=s.slice(0,c)+` onStep(step){
   guideCache={id:'',time:0,point:null}
   if(D.open)close()
   if(step==='welcome'||step==='walk'||step==='look'&&(room!=='living'||mode!=='inside')){chooseRoom('living');setMode('inside')}
   if(step==='walk'&&!compactLayout.matches)$('#stage>canvas:not([id])')?.focus({preventScroll:true})
-  if(step==='door'){chooseRoom('bed');setMode('orbit')}
-  if(step==='cabinet'){chooseRoom('living');setMode('orbit')}
-  if(step==='light'){chooseRoom('living');setMode('inside')}
+  if(step==='door'){chooseRoom('bed');setMode('orbit');scene.tutorialFocus('fixed-14','door')}
+  if(step==='cabinet'){chooseRoom('living');setMode('orbit');scene.tutorialFocus('living-bench','cabinet')}
+  if(step==='light'){chooseRoom('living');setMode('inside');scene.tutorialFocus('living-lamp','light')}
   if(step==='orbit'&&mode!=='inside'){chooseRoom('living');setMode('inside')}
-  if(step==='select'){chooseRoom('living');setMode('orbit')}
+  if(step==='select'){chooseRoom('living');setMode('orbit');scene.tutorialFocus([PRACTICE_ID,SECOND_ID],'practice')}
   if(['move','rotate','scale','multi'].includes(step)){
    if(room!=='living'||mode!=='orbit'){chooseRoom('living');setMode('orbit')}
    if(selectionIds().size!==1||!selectionIds().has(PRACTICE_ID)){setChecked(new Set([PRACTICE_ID]));refresh()}
+   if(step==='multi')scene.tutorialFocus([PRACTICE_ID,SECOND_ID],'practice')
   }
-  if(step==='groupMove'){setChecked(new Set([PRACTICE_ID,SECOND_ID]));refresh()}
-  if(step==='redo'&&!future.length&&past.length)swap(past,future)
+  if(step==='groupMove'||step==='delete'){
+   if(room!=='living'||mode!=='orbit'){chooseRoom('living');setMode('orbit')}
+   // Re-entering a lesson after deletion restores missing training stools,
+   // never anything in the real plan.
+   for(const [id,size,color] of [[PRACTICE_ID,[.35,.35,.45],'#b69a75'],[SECOND_ID,[.27,.27,.34],'#e3d5b8']]){
+    if(doc.items.some(i=>i.id===id))continue
+    const practice=createItem('seat','living',{name:id===PRACTICE_ID?'练习小椅子':'第二把練習椅',size,color});practice.id=id
+    const spot=findSpace(doc,practice,'living');if(spot)change(()=>doc.items.push(spot))
+   }
+   setChecked(new Set(step==='groupMove'?[PRACTICE_ID,SECOND_ID]:[SECOND_ID]));refresh()
+   document.body.classList.remove('detailsOpen','sheetTall')
+   lastPhotoTarget=null
+   if(step==='groupMove')scene.tutorialFocus([PRACTICE_ID,SECOND_ID],'practice')
+  }
+  // The undo/redo lessons specifically restore/remove the deleted practice stool.
+  // Normal forward traversal already has the right history; Back/replay can
+  // repair only the disposable training state when an intervening edit changed it.
+  if(step==='undo'&&doc.items.some(i=>i.id===SECOND_ID))remove(doc.items.find(i=>i.id===SECOND_ID))
+  if(step==='redo'&&!doc.items.some(i=>i.id===SECOND_ID)&&past.at(-1)?.items.some(i=>i.id===SECOND_ID))swap(past,future)
   if(step==='photo'){lastPhotoTarget=null;chooseRoom('living');setMode('orbit')}
-  if(step==='save'&&!pendingSave)change(()=>{const i=doc.items.find(o=>o.id===PRACTICE_ID);if(i)i.color=i.color==='#c79579'?'#bd8d73':'#c79579'})
+  if(step==='save'&&!pendingSave)change(()=>{const i=doc.items.find(o=>o.id===PRACTICE_ID);if(i)i.color=i.color==='#b69a75'?'#c5ac87':'#b69a75'})
  },
 `+s.slice(d)
  const start=s.indexOf('  const entry = new URLSearchParams(location.search)',s.indexOf('async function start()')),end=s.indexOf('\n}\nstart().catch',start)
@@ -150,6 +180,9 @@ function guideTarget(step,photoPhase){
   localizeChrome();updateTimeButton(night)
   document.body.dataset.editorReady='true'
   await playCozyArrival()
+  if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa')){
+    window.__cozyLessonQA=()=>({step:tutorial.current(),selection:[...selectionIds()],stools:doc.items.filter(i=>[PRACTICE_ID,SECOND_ID].includes(i.id)).map(i=>({id:i.id,x:i.x,y:i.y,z:i.z,size:i.size})),lamps:doc.items.filter(i=>isLamp(i)).map(i=>({id:i.id,on:i.on})),mode,room})
+  }
   let tutorialState=''
   try{tutorialState=localStorage.getItem(TUTORIAL_KEY)||''}catch{}
   const force=choice==='tutorial'||new URLSearchParams(location.search).get('tutorial')==='1'

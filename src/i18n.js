@@ -1,6 +1,8 @@
 import {catalogEnglish} from './catalog.js'
 const english = {
   ...catalogEnglish,
+  '艺术挂画需要墙面。可选择具体墙面再添加。':'Wall art needs a wall. Pick a specific wall before placing it.',
+  '艺术摆件可放在地面或家具台面。':'Decorative art can go on the floor or furniture surfaces.',
   '窩居':'Cozy Room','我的温馨小家':'My cozy home','蹲下/坐下':'Crouch / sit','操作指南':'Controls & help',
   '已选中多件物品 · 拖动任意一件一起移动':'Multiple selected · drag any item to move together',
   'WASD 移动 · 鼠标环视 · 右键蹲下/坐下':'WASD move · mouse look · right-click crouch/sit',

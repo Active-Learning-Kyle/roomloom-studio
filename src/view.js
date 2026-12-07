@@ -1,5 +1,7 @@
+import {markLampShade,lampShadeBounds,lampShadeHit} from './lamp-shade.js'
 import {raySupports} from './placement.js'
-import {downloadedCatalog} from './catalog.js'
+import {downloadedCatalog,catalogEntries,catalogKey,applyCatalogTint} from './catalog.js'
+import {CATALOG_THUMB_KEYS,CATALOG_THUMB_COLS} from './catalog-thumbs-map.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -85,7 +87,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     focus = '',
     selection = '',
     selectedDoor = '',
-    activeInteraction='',activeInteractionPanel='',
+    activeInteraction='',activeInteractionPanel='',interactionAnchor=null,
     mark,
     night = false,
     measure = false,
@@ -170,6 +172,15 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     actionButton.hidden = !action || !object?.visible || measure || faces.enabled
     if (actionButton.hidden) return
     const panel=activeInteractionPanel&&object.getObjectByName(activeInteractionPanel)
+    if(interactionAnchor?.id===activeInteraction){
+      actionButton.textContent=t(action.label)
+      const w=host.clientWidth,h=host.clientHeight,half=Math.max(42,actionButton.offsetWidth/2+8)
+      const x=interactionAnchor.x*w,y=interactionAnchor.y*h,bh=actionButton.offsetHeight||36
+      actionButton.style.left=clamp(x,half,Math.max(half,w-half))+'px'
+      const top=interactionAnchor.touch?y-bh-17:y+13
+      actionButton.style.top=clamp(top<6?y+15:top,6,Math.max(6,h-bh-8))+'px'
+      return
+    }
     const center = (isLamp(item)?lampPoint(item):new T.Box3().setFromObject(panel||object).getCenter(V())).project(cam)
     if (center.z < -1 || center.z > 1 || Math.abs(center.x)>1 || Math.abs(center.y)>1) {
       actionButton.hidden = true
@@ -350,6 +361,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     paint()
   }
   function fit(room = focus, detail = '') {
+    stopTutorialCamera()
     resetStance()
     faces.setEnabled(false)
     clearRejected()
@@ -451,8 +463,78 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     eye.rotation.x = pitch
     paint()
   }
+  let tutorialCameraFrame=0,tutorialCameraMoving=false
+  function stopTutorialCamera(){
+    cancelAnimationFrame(tutorialCameraFrame);tutorialCameraFrame=0;tutorialCameraMoving=false
+  }
+  function tutorialFocus(ids,kind='practice'){
+    stopTutorialCamera()
+    const items=(Array.isArray(ids)?ids:[ids]).map(id=>doc?.items.find(i=>i.id===id)).filter(i=>i&&nodes.get(i.id)?.visible)
+    if(!items.length||mode==='plan')return
+    const box=new T.Box3()
+    for(const i of items){
+      const obj=nodes.get(i.id)
+      box.union(isLamp(i)?lampShadeBounds(obj,i)||new T.Box3().setFromObject(obj):new T.Box3().setFromObject(obj))
+    }
+    if(box.isEmpty())return
+    const center=box.getCenter(V()),dim=box.getSize(V()),r=doc.rooms.find(r=>r.id===items[0].room)
+    if(!r)return
+    const [l,n,R,S]=r.bounds,interior=V((l+R)/2-center.x,0,(n+S)/2-center.z)
+    if(interior.lengthSq()<.015)interior.set(-1,0,-1)
+    interior.normalize()
+    const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:640,start=performance.now()
+    let draw
+    if(mode==='inside'){
+      // Aim the view at the actual shade. Stand inside the same room rather
+      // than advancing through a wall or peering from behind the lamp.
+      const target=center.clone(),end=center.clone().addScaledVector(interior,1.4)
+      end.x=clamp(end.x,l+.20,R-.20);end.z=clamp(end.z,n+.20,S-.20);end.y=clamp(center.y+.03,.90,1.60)
+      const from=eye.position.clone(),a=eye.quaternion.clone(),temp=eye.clone()
+      temp.position.copy(end);temp.lookAt(target);const to=temp.quaternion.clone()
+      draw=k=>{eye.position.lerpVectors(from,end,k);eye.quaternion.slerpQuaternions(a,to,k);eye.updateMatrixWorld(true)}
+      standingEye=end.y
+    }else{
+      // A low three-quarter angle from the room's open side shows the actual
+      // door leaf/front. For the stools, use a higher angle with ample floor.
+      let dir=interior.clone()
+      if(kind==='door'){
+        if(dim.x<dim.z*.45)dir.set(Math.sign(interior.x)||1,0,.22*(Math.sign(interior.z)||1))
+        else if(dim.z<dim.x*.45)dir.set(.20*(Math.sign(interior.x)||1),0,Math.sign(interior.z)||1)
+        dir.y=.40
+      }else if(kind==='cabinet'){dir.y=.65;dir.z+=.12}
+      else dir.set(-.42,2.30,-.70)
+      dir.normalize()
+      const startTarget=control.target.clone(),endTarget=center.clone()
+      // Keep the target slightly below centre, with room for the coaching card.
+      const aspect=Math.max(.35,host.clientWidth/Math.max(1,host.clientHeight))
+      const viewHeight=Math.max(kind==='door'?2.8:kind==='cabinet'?1.35:2.25,dim.y*1.65,Math.max(dim.x,dim.z)*1.65/aspect)
+      endTarget.y+=kind==='door'?.12:kind==='cabinet'?.10:.07
+      const a=new T.Spherical().setFromVector3(ortho.position.clone().sub(startTarget)),b=new T.Spherical().setFromVector3(dir.multiplyScalar(Math.max(4,a.radius)))
+      const delta=Math.atan2(Math.sin(b.theta-a.theta),Math.cos(b.theta-a.theta)),zoom=ortho.zoom,endZoom=clamp((ortho.top-ortho.bottom)/viewHeight,.5,5.5)
+      draw=k=>{
+        control.target.lerpVectors(startTarget,endTarget,k)
+        ortho.position.copy(control.target).add(V().setFromSpherical(new T.Spherical(a.radius+(b.radius-a.radius)*k,a.phi+(b.phi-a.phi)*k,a.theta+delta*k)))
+        ortho.zoom=zoom+(endZoom-zoom)*k;ortho.updateProjectionMatrix();control.update();ortho.updateMatrixWorld(true)
+      }
+    }
+    tutorialCameraMoving=true
+    function tick(now){
+      const t=ms?Math.min(1,(now-start)/ms):1,k=t*t*(3-2*t)
+      draw(k);paint()
+      if(t<1)tutorialCameraFrame=requestAnimationFrame(tick)
+      else{
+        tutorialCameraFrame=0;tutorialCameraMoving=false
+        if(mode==='inside'){
+          // Match the walking controller to the animated view.
+          const v=eye.getWorldDirection(V());yaw=Math.atan2(v.x,-v.z);pitch=Math.asin(clamp(v.y,-1,1));look()
+        }
+      }
+    }
+    tutorialCameraFrame=requestAnimationFrame(tick)
+  }
   function walk(side, forward, turn = 0) {
     if (mode !== 'inside') return
+    stopTutorialCamera()
     // Translate along the heading halfway through this frame when walking and turning together.
     const heading = yaw + turn / 2
     yaw += turn
@@ -754,7 +836,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if(!slideFrame)slideFrame=requestAnimationFrame(animateSlides)
   }
   function refreshItem(i) {
-    const signature = JSON.stringify([i.asset || i.type, i.color, i.profile, i.sideProfile, i.photoMasks, i.photoShape, i.topThickness, i.fixtureStyle])
+    const signature = JSON.stringify([i.asset || i.type, i.color, i.catalogPalette, i.profile, i.sideProfile, i.photoMasks, i.photoShape, i.topThickness, i.fixtureStyle])
     let o = nodes.get(i.id)
     if (o && cache.get(i.id) !== signature) {
       dispose(o)
@@ -792,7 +874,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
                 caseMaterial.color.set(i.color);m.geometry=g
                 m.userData.shared=false;m.userData.pianoFinish=true
               }
-            }else if(i.color&&(!i.asset?.startsWith('kenney-')||m.material.name.startsWith('finish-')))m.material.color.set(i.color)
+            }else if(i.asset?.startsWith('kenney-'))applyCatalogTint(m,i.color,i.catalogPalette===true)
+            else if(i.color)m.material.color.set(i.color)
             if (['living-tv-screen','living-monitor','closet-monitor'].includes(i.asset)) {
               m.geometry.computeBoundingBox()
               const bounds = m.geometry.boundingBox
@@ -804,6 +887,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
         })
         softDetails(o,i.asset,i.color)
       } else o = model(i)
+      if(isLamp(i))markLampShade(o,i)
       prep(o)
       o.userData.item = i.id
       dynamic.add(o)
@@ -1117,7 +1201,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
           a=a.parent
         }
         return {
-          id:a?.userData.item, hinge,
+          id:a?.userData.item, hinge, mesh:hit.object,
           distance: hit.distance,
           p: hit.point,
           up:
@@ -1209,8 +1293,18 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     control.enabled = mode !== 'inside'
   }
   function lampPoint(i){
-    const y=i.mount==='ceiling'?i.y+i.size[2]*.5:i.y+(lifts.get(i.id)||0)+i.size[2]*.84
-    return V(i.x,y,i.z)
+    return lampShadeBounds(nodes.get(i.id),i)?.getCenter(V())||V(i.x,i.y+i.size[2]/2,i.z)
+  }
+  function projectLampShade(i){
+    const box=lampShadeBounds(nodes.get(i.id),i)
+    if(!box)return null
+    const pts=[]
+    for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+      const p=V(x,y,z).project(cam)
+      if(p.z>=-1&&p.z<=1)pts.push(p)
+    }
+    if(!pts.length)return null
+    return {minX:Math.min(...pts.map(p=>p.x)),maxX:Math.max(...pts.map(p=>p.x)),minY:Math.min(...pts.map(p=>p.y)),maxY:Math.max(...pts.map(p=>p.y))}
   }
   function hitAt(cursor) {
     const hit = objects(cursor)[0]
@@ -1219,7 +1313,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const id = hit && (!wall || hit.distance <= wall.distance + .015) ? hit.id : null
     const face = faces.enabled && !measure && !isBatch?.() ? faces.pick(cursor, nearest) : null
     const item=doc.items.find(i=>i.id===id)
-    const panel=isLamp(item||{})&&hit&&item.type!=='ceilingLamp'&&hit.p.y<lampPoint(item).y-item.size[2]*.24?'lamp-miss':cabinetPanels(item).find(p=>p.key===hit?.hinge)?.key
+    const panel=isLamp(item||{})&&hit&&!lampShadeHit(nodes.get(id),item,hit.mesh,hit.p)?'lamp-miss':cabinetPanels(item).find(p=>p.key===hit?.hinge)?.key
     return {id,face,panel}
   }
   function hoverAt(e) {
@@ -1259,6 +1353,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }
   cv.addEventListener('pointerleave', stopHover)
   function down(e) {
+    stopTutorialCamera()
     stopHover()
     if(e.button===2&&mode==='inside'){e.preventDefault();e.stopImmediatePropagation();cv.focus({preventScroll:true});walkControls?.stance?.('crouch');return}
     if (e.button !== 0) return
@@ -1424,7 +1519,11 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   let lastTap=null
   function sceneTap(id,panel,e){
     const result=tapIntent(lastTap,id,panel,e.clientX,e.clientY,e.timeStamp);lastTap=result.next
-    if(panel==='lamp-miss'&&result.intent==='interact'){onPick('','dismiss');return}
+    if(panel==='lamp-miss'&&result.intent==='interact'){interactionAnchor=null;onPick('','dismiss');return}
+    if(result.intent==='interact'){
+      const b=cv.getBoundingClientRect()
+      interactionAnchor={id,x:clamp((e.clientX-b.left)/b.width,0,1),y:clamp((e.clientY-b.top)/b.height,0,1),touch:e.pointerType==='touch'}
+    }else interactionAnchor=null
     onPick(id,result.intent,panel==='lamp-miss'?undefined:panel)
   }
   function finishFloating(e,tap=false){
@@ -1474,6 +1573,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     else if (!press.moved) {lastTap=null;faces.setEnabled(false);onPick('','dismiss')}
     cancel(false)
   }
+  cv.addEventListener('wheel',stopTutorialCamera,{passive:true})
   cv.addEventListener('pointerdown', down, true)
   cv.addEventListener('pointermove', move, true)
   cv.addEventListener('pointerup', up, true)
@@ -1491,6 +1591,32 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     host.classList.toggle('mouseLook', document.pointerLockElement === cv)
     if(document.pointerLockElement===cv)faces.setEnabled(false)
   })
+  if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa')){
+    window.__cozyCatalogPreview=(only=null)=>{
+      const studio=studioPreview(renderer,envMap.texture,180,132,{balanced:true}),result=[]
+      try{
+        for(const entry of catalogEntries([...originals.values()],catalogReady)){
+          if(only&&!only.includes(catalogKey(entry)))continue
+          const source=templates.get(entry.asset),i={...entry,angle:0,catalogPalette:true}
+          let obj
+          if(source&&i.type!=='plant'){
+            obj=source.clone(true)
+            obj.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone()
+              if(i.asset?.startsWith('kenney-'))applyCatalogTint(m,i.color,true)
+              else if(i.color)m.material.color.set(i.color)
+              if(!i.asset?.startsWith('kenney-'))sampleFinish(m,i.asset,i.color)
+            })
+            softDetails(obj,i.asset,i.color)
+          }else obj=model(i)
+          const [w,d,h]=originals.get(i.asset)?.size||[1,1,1]
+          obj.position.set(0,0,0);obj.rotation.set(0,0,0);obj.scale.set(i.size[0]/w,i.size[2]/h,i.size[1]/d);obj.visible=true
+          studio.draw(obj,['kitchen-washer','kitchen-fridge'].includes(i.asset)?Math.PI-.55:-.65,.38)
+          result.push({key:catalogKey(entry),image:studio.canvas.toDataURL('image/png')})
+        }
+      }finally{studio.dispose()}
+      return result
+    }
+  }
   const thumbnail = thumbnailRenderer(renderer, envMap.texture)
   new ResizeObserver(size).observe(host)
   controls()
@@ -1498,11 +1624,13 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   return {
     sync,
     catalogAvailable(){return catalogReady},
-    catalogThumbnail(asset){
-      const names=downloadedCatalog.map(e=>e.asset).sort(),k=names.indexOf(asset)
-      if(k<0||!catalogReady)return null
+    catalogThumbnail(asset,type){
+      const k=CATALOG_THUMB_KEYS.indexOf(catalogKey({asset,type})),cols=CATALOG_THUMB_COLS,rows=Math.ceil(CATALOG_THUMB_KEYS.length/cols)
+      if(k<0)return null
       const thumb=document.createElement('span');thumb.className='catalogThumb'
-      thumb.style.backgroundPosition=(k%6)*20+'% '+Math.floor(k/6)*25+'%';return thumb
+      thumb.setAttribute('aria-hidden','true');thumb.style.backgroundSize=cols*100+'% '+rows*100+'%'
+      thumb.style.backgroundPosition=(k%cols)*100/Math.max(1,cols-1)+'% '+Math.floor(k/cols)*100/Math.max(1,rows-1)+'%'
+      return thumb
     },
     pickPlacement(done){clearPlacement();faces.setEnabled(false);placementCallback=done;cv.style.cursor='crosshair'},
     cancelPlacement(){const done=placementCallback;clearPlacement();done?.(null)},
@@ -1521,7 +1649,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     highlight,
     highlightGroup,
     reject, clearRejected, precisionGuide, clearPrecisionGuide, precisionReadout, rotationGuide,
-    setInteraction(id,panel){activeInteraction=id;activeInteractionPanel=panel;paint()},
+    setInteraction(id,panel){if(!id||interactionAnchor?.id!==id)interactionAnchor=null;activeInteraction=id;activeInteractionPanel=panel;paint()},
     exitStretch() { if(!faces.enabled)return false;faces.setEnabled(false);return true },
     rotatePlan() { if(mode==='plan'){planTurn=!planTurn;fit(focus)} },
     setLayers(options) {
@@ -1550,24 +1678,51 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       }
       paint()
     },
+    tutorialFocus,
+    guideRegion(ids){
+      if(tutorialCameraMoving)return null
+      cam.updateMatrixWorld(true)
+      const r=cv.getBoundingClientRect(),pts=[]
+      for(const id of ids){
+        const o=nodes.get(id);if(!o?.visible)continue
+        const box=new T.Box3().setFromObject(o)
+        for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+          const p=V(x,y,z).project(cam)
+          if(p.z>=-1&&p.z<=1)pts.push([r.left+(1+p.x)*r.width/2,r.top+(1-p.y)*r.height/2])
+        }
+      }
+      if(!pts.length)return null
+      return {left:Math.max(r.left,Math.min(...pts.map(p=>p[0]))-14),right:Math.min(r.right,Math.max(...pts.map(p=>p[0]))+14),top:Math.max(r.top,Math.min(...pts.map(p=>p[1]))-14),bottom:Math.min(r.bottom,Math.max(...pts.map(p=>p[1]))+14)}
+    },
     guideScreen(id) {
       const object=nodes.get(id),item=doc?.items.find(i=>i.id===id)
-      if(!object?.visible||!item)return null
-      cam.updateMatrixWorld()
-      const b=cv.getBoundingClientRect(),bounds=projectedBox(item)
-      if(!bounds)return null
-      const center=(isLamp(item)?lampPoint(item):new T.Box3().setFromObject(object).getCenter(V())).project(cam)
+      if(tutorialCameraMoving||!object?.visible||!item)return null
+      cam.updateMatrixWorld(true)
+      object.updateWorldMatrix(true,true)
+      const b=cv.getBoundingClientRect(),panels=cabinetPanels(item)
+      const parts=isLamp(item)?[lampShadeBounds(object,item)]:panels.length?panels.map(p=>object.getObjectByName(p.key)).filter(Boolean).map(o=>new T.Box3().setFromObject(o)):[new T.Box3().setFromObject(object)]
       const check=(x,y)=>{
         const clientX=b.left+(1+x)*b.width/2,clientY=b.top+(1-y)*b.height/2
-        if(clientX<b.left+6||clientX>b.right-6||clientY<b.top+6||clientY>b.bottom-6)return null
-        const hit=hitAt({clientX,clientY});if(hit.id===id&&hit.panel!=='lamp-miss')return [clientX,clientY]
+        if(clientX<b.left+8||clientX>b.right-8||clientY<b.top+8||clientY>b.bottom-8)return null
+        if(document.elementFromPoint(clientX,clientY)!==cv)return null
+        const hit=hitAt({clientX,clientY})
+        if(hit.id===id&&hit.panel!=='lamp-miss'&&(!panels.length||panels.some(p=>p.key===hit.panel)))return [clientX,clientY]
         return null
       }
-      const first=check(center.x,center.y)
-      if(first)return first
-      for(const fx of [.5,.27,.73,.13,.87])for(const fy of [.65,.34,.8,.2]){
-        const p=check(bounds.minX+(bounds.maxX-bounds.minX)*fx,bounds.minY+(bounds.maxY-bounds.minY)*fy)
-        if(p)return p
+      for(const box of parts){
+        if(!box||box.isEmpty())continue
+        const center=box.getCenter(V()).project(cam),first=check(center.x,center.y)
+        if(first)return first
+        const pts=[]
+        for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+          const p=V(x,y,z).project(cam);if(p.z>=-1&&p.z<=1)pts.push(p)
+        }
+        if(!pts.length)continue
+        const bounds={minX:Math.min(...pts.map(p=>p.x)),maxX:Math.max(...pts.map(p=>p.x)),minY:Math.min(...pts.map(p=>p.y)),maxY:Math.max(...pts.map(p=>p.y))}
+        for(const fx of [.5,.27,.73,.13,.87])for(const fy of [.5,.65,.34,.8,.2]){
+          const p=check(bounds.minX+(bounds.maxX-bounds.minX)*fx,bounds.minY+(bounds.maxY-bounds.minY)*fy)
+          if(p)return p
+        }
       }
       return null
     },

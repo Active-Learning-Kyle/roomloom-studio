@@ -5,7 +5,7 @@ import {LESSON_STEPS,PRACTICE_ID,SECOND_ID,acceptedLessonAction,editFacts,should
 import {previewStorage,PREVIEW_TUTORIAL_KEY,PREVIEW_PLAN_PREFIX,returningUser} from '../src/cozy-storage.js'
 
 test('the independent lesson requires each actual skill rather than a generic Next action',()=>{
- assert.equal(LESSON_STEPS.length,19)
+ assert.equal(LESSON_STEPS.length,20)
  const items=[
   {id:PRACTICE_ID,x:1,y:0,z:1,size:[.35,.35,.45],angle:0},
   {id:SECOND_ID,x:2,y:0,z:1,size:[.27,.27,.34],angle:0},
