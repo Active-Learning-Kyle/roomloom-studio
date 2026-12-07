@@ -38,7 +38,7 @@ This approved public release builds on the V18.5 welcome experience. The existin
 
 ## Release and rollback
 - Public URL, existing furniture-plan keys and legacy editor routes remain unchanged. Music preferences use a separate local key.
-- The previous production snapshot is preserved by Git branch `cozy-room-18.5-detail20`; the earlier Detail 15 rollback branch also remains. A normal revert of the single Detail 20 release commit restores that snapshot without rewriting history.
+- The previous production snapshot is preserved by Git branch `cozy-room-18.5-detail20`; the earlier Detail 15 rollback branch also remains. A normal revert of the single Detail 21 application release commit restores that snapshot without rewriting history.
 - Online entry navigation checks the server instead of pinning an old offline shell. If the server serves another Cozy Room version, the older worker releases its own cache and registration; versioned script URLs do not use a different release's cache. A previously cached version remains usable without a network connection until a fresh online entry.
 - No private originals, QA videos, personal saved plans or source photographs are committed.
 
@@ -58,7 +58,7 @@ Serve the repository's `docs` folder and open `cozy-model-preview/`. The automat
 
 - The selected C lobby uses a unified cream frame, larger borderless tips and a responsive action dock.
 - Add items combines scene-surface selection, the stock library, 27 CC0 Kenney models (see [catalog credits](catalog-LICENSE.md)), and photo import. The four-angle silhouette builder reconstructs an approximate exterior locally, not exact photogrammetry.
-- Persistent view tabs and controls help, WASD and right-click crouch/sit, explicit group move lesson, material-safe piano recoloring and uniform cream sofa. The current preview uses the same existing browser storage keys.
+- Persistent view tabs and controls help, WASD and right-click crouch (sitting/lying uses furniture interactions in the current release), explicit group move lesson, material-safe piano recoloring and uniform cream sofa. The current preview uses the same existing browser storage keys.
 - Tests: 128 automated tests; desktop and touch-emulated portrait/landscape browser exercises. Real mobile camera permissions and hardware behavior require on-device validation.
 
 ## Detail 10 · Guided focus and furniture catalog

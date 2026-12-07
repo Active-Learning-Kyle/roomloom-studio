@@ -1,331 +1,213 @@
 <div align="center">
-  <img src="docs/icon.svg" width="76" alt="Roomloom Studio 标志" />
-  <h1>Roomloom Studio</h1>
-  <p><strong>在浏览器中重新布置家，提前感受每一种生活方案。</strong></p>
-  <p>A local-first, interactive 3D home layout studio for desktop and mobile.</p>
+  <img src="docs/cozy-model-preview/brand-a2.png" width="94" alt="窩居 Cozy Room 品牌標誌">
+  <h1>窩居 · Cozy Room</h1>
+  <p><strong>把家，住成喜歡的樣子。</strong></p>
+  <p>在瀏覽器裡布置自己的家、感受日夜生活，讓每一個想法先在 3D 空間中實現。</p>
+  <p>A local-first, interactive 3D home design and life simulator for desktop and mobile.</p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21"><strong>窩居 · Cozy Room 最新体验</strong></a> ·
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/">旧版 Roomloom Studio</a> ·
-    <a href="#快速开始">快速开始</a> ·
-    <a href="#使用指南">使用指南</a> ·
-    <a href="#本地运行与开发">本地运行</a> ·
-    <a href="#english">English</a>
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21"><strong>立即體驗 / Play now →</strong></a> ·
+    <a href="#快速開始">快速開始</a> ·
+    <a href="#功能與操作">功能與操作</a> ·
+    <a href="#english">English</a> ·
+    <a href="CHANGELOG.md">更新日誌</a>
   </p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21"><img src="https://img.shields.io/badge/Cozy_Room-online-C7A98C" alt="Cozy Room 在线体验"></a>
-    <img src="https://img.shields.io/badge/version-1.21.0-2E493D" alt="v1.21.0">
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
-    <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21"><img src="https://img.shields.io/badge/Cozy_Room-18.5_Detail_21-A87C5C" alt="Cozy Room 18.5 Detail 21"></a>
+    <img src="https://img.shields.io/badge/tests-169%2F169-526D58" alt="169 of 169 release tests passed">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT"></a>
+    <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js WebGL">
   </p>
 </div>
 
-![Roomloom Studio v1.16.0 全屋 3D 鸟瞰](assets/screenshots/whole-home.png)
+![窩居 Detail 21：奶油風遊戲大廳與完整 3D 住宅](assets/screenshots/detail21-lobby.webp)
 
-## 项目简介
+## 關於窩居
 
-Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模拟与家具编辑器**。项目起源于对一套真实小户型住宅的数字化复原，把空间、家具、灯光及可交互的生活物件放进同一个可自由探索的虚拟家。
+**窩居（Cozy Room）** 起源於 Roomloom Studio，是一個開源、以家居布置與沉浸式生活體驗為核心的 3D 網頁應用。不用安裝專業建模軟體，就能重新擺放家具、配色、檢查尺寸、在房間裡走動，亦能開關燈、坐在沙發上或觀察小倉鼠。
 
-它想解决一个实际问题：**买新家具、换配色或重新布置之前，怎样先看看结果？** 不安装专业建模软件，也不必反复搬动真实家具。打开网页，便可比较不同摆法、检查尺寸、走进房间、开关灯并保存方案。
+- 內置一套由真實小戶型住宅建模的可編輯示例：客廳、臥室、衣帽間、走廊、廚房、衛生間。
+- 電腦、手機直屏與橫屏皆有專屬介面；繁體品牌、中文介面及 English。
+- 本地優先，無需註冊帳戶、獨立後端或付費 API。支援本地方案、JSON 備份、分享與完整資源快取後的離線體驗。
+- 這是一個生活與室內布置模擬器，不是施工測繪工具，也不是從零自動識別或繪製任何戶型的建築軟體。
 
-- **内置六个空间的可编辑示例住宅**：客厅、卧室、衣帽间、走廊、厨房和卫生间。
-- **电脑和手机皆可使用**，支持简体中文及 English。
-- **本地优先**：无需账户、付费 API 或独立后端；支持浏览器本地保存、JSON 备份、跨设备分享和离线使用。
+## 最新正式版 · 18.5 Detail 21
 
-当前版本从已有示例住宅开始，重点是家具布置和室内体验，而不是自动识别户型图、从零绘制建筑图或施工测绘。
+**2026-12-07** · [在線正式版](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21) · [發布程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/49ffb17b7042cadd99e971940adb7cdacd5b9f83) · [完整 CHANGELOG](CHANGELOG.md)
 
-## 窩居 · Cozy Room — 正式发布
+Detail 21 保留 Detail 20 的家居模型、沉浸生活互動、倉鼠觀察與原創背景音樂，集中修復音訊相容性、離線快取及介面：
 
-**[当前公开入口（18.5-detail21）](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21)**
-
-以下说明包含 Detail 16–21 的已发布改进：
-
-- 奶油风品牌与连续真实 3D 布置动画；资源加载及家具落位完成后停留在缓慢自动旋转的完整全屋鸟瞰，出现「進入小窩」「新手教學」两个入口。可随时拖动或双指缩放，停止操作后缓慢恢复旋转。初始资源准备采用「把家，住成喜歡的樣子。」的奶油风品牌页、基于原客厅布置重新设计的轻量 3D 风插画（不含练习凳）及真实进度；首个真实模型画面出现后，顶部居中放大操作提示，底部入口与进度栏统一布局，并为手机直屏和横屏适配。
-- 点击任一入口，先转至大门在下方的正向鸟瞰，再从房屋外侧平滑下降到正对已关闭的家门，先打开铁栅门再打开木门并走入；新手教学循序引导实际操作，包括拍照/上传物品、尺寸设置及近似模型生成。照片仅在浏览器内处理，单张图片并非精确扫描。
-- 卧室与衣帽间比例校正、梳妆台旋转及摆放；可收放投影幕、仓鼠笼动画、真实柜门铰链及双开的水槽下柜、水槽上方加宽为左右两扇的铝框窗（按实拍估算比例，保留排气扇）、四分之一圆复古拼花地垫。
-- 保留三种编辑界面、漫游、家具多选、精准拖动、撤销/重做/保存以及交互操作。
-- C 游戏大厅：无外框的大号操作提示与统一底部入口；电脑版视角保留在顶部；手机端的客厅／物品和右侧控制固定于安全区顶部，三种视角独立固定于底部，移动、蹲下／坐下、跳跃及测距等控件位于其上方；操作提示可展开指南。拖动或调整时隐藏保存浮层，松手后就近避开其他控件、家具和教学提示显示撤销／重做／保存／放弃修改。
-- 添加物品统一入口：先选地面、墙面、天花板或家具台面（可直接在场景点选），再按类别、样式和搜索选择；加入 27 款 [Kenney Furniture Kit（CC0）](https://kenney.nl/assets/furniture-kit) 的低多边形模型，保留各自材质与可变色主体。钢琴琴键及金属细节不随琴身改色。
-- 物品库全部 98 款均采用实际模型渲染的缩略图；新添加的家具默认匹配现有奶油白、浅木色与中性色，既有存档不受影响。另加入 24 幅原创挂画、16 款陶瓷与雕塑等艺术摆件。
-- 门、柜门与灯光的交互按钮出现在实际鼠标/触控点击点附近；走廊门上方修正为一整块磨砂半透明玻璃，保留外木框。
-- 欢迎到家与普通场景提示统一使用较大的奶油风通知卡，停留后淡出；保留设备独立的通知位置设置。
-- 22 步交互教学（照片流程含独立确认）：从当前真实方案复制所有房间和家具（含已调整的地毯位置、尺寸及材质），增加独立练习物品；退出教学完整恢复原方案与修改历史。点击真实灯罩/门板的正确位置，镜头自动推近或拉远；在目标附近放大引导卡与手指，轻微灰黑遮罩只亮出实际操作区域；用低矮圆润的奶油风茶几（直径 66 cm、高 32 cm）作为放置面添加植物，双击多选圆桌和编织地毯共同拖动（桌上植物随动），只删除桌上植物，再撤销恢复和重做删除；每步完成后高亮「完成动作·继续」，必须亲自点击才前进。实际练习夜间切换、灯罩开灯、切回日间。
-- 照片添加支持正面、右侧、背面和顶面，使用本地轮廓相交重建近似体积与可见孔洞（非精确摄影测量；需纯色背景、合适裁剪，正面与右侧至少各一张）。无需 API 密钥，不上传原图。
-- 修正物理 WASD 按键、右键蹲下/坐下、选中多件物品的共同拖动提示与实际教学；新物品定位并选中，台面吸附按真实承托平面求交。桌面/手机竖屏/横屏保留响应式布局。
-
-此正式版本沿用原窩居体验入口，旧版链接、存储标识和已有浏览器方案不变。可利用设置中的 JSON 备份功能导入或导出方案；新示例布局不会自动覆盖旧方案。公开程序只包含模型数值、程序化纹理、生成的界面素材及已确认的原创循环配乐，不包含原始实拍照片、视频或个人存档。模型用于布置体验，不是施工测绘数据。
-
-[版本说明与构建方法](docs/cozy-model-preview/README.md) · [旧版体验](https://active-learning-kyle.github.io/roomloom-studio/latest/) · [旧开场预览](https://active-learning-kyle.github.io/roomloom-studio/cozy-preview/?v=18.5)
-
-## 正式更新 · 18.5-detail20
-
-- 室內體驗靠近床、沙發、椅子或馬桶可顯示當前可用的坐／躺／開關操作。移動時隱藏；仍可點擊互動。坐躺時以實際家具高度確定視點，可環視，站起或跳躍回到行走狀態；一般右鍵只切換蹲下。
-- 電視、電腦屏幕開啟為白色、關閉回復原暗色；空調、水龍頭、廚房排氣扇有獨立開關和可運行的視覺效果，冰箱開門亮燈。馬桶蓋以實際模型的鉸鏈旋轉，保留靠淋浴一側的邊線；另一側減少約 7.7 cm 的間隙，47 cm 為照片比例估算，不代表實測尺寸。
-- 手機與桌面沿用 detail16 防重疊佈局及原方案複製教學。已採用確認的 A 自然圓潤造型。初始只有灰色爸爸與白色媽媽；虛擬活動時間累積後，可逐步出現最多兩隻身形約為成年 57% 的小寶寶（白、灰黑或隱藏金黃），空間不足時延後，沒有無限繁衍或第二代。這是遊戲內的外觀解鎖事件，不是現實餵養或繁殖機制。四肢連續網格、生活動畫及安全追逐保留。
-- 原本不連通的裝飾管已重建成一條真正中空、連續、兩端開口的透明管道，內部有連續踏面及兩端斜坡。七段管道加兩段斜坡共九段，兩端由籠內地面連接；可從任一端爬入、沿共同幾何路線穿越上方、下降及回到墊料，避開其他虛擬寵物後可沿地面繞回。保留單一通行預約與碰撞間距。籠內少量用品位置為通行留空，外部籠尺寸、位置、家居布局和存檔鍵不變。虛擬家庭及動畫狀態只在目前遊戲工作階段內存在，不寫入原方案。每個身體姿態約 7,800–8,200 三角形，採預生成網格及動態渲染間隔，遠離視野時暫停。私密照片不包含在構建內。
-- 靠近籠子可選「觀察倉鼠」，鏡頭沿避障路徑降低至籠前，進入專用全屏觀察視圖。可拖動環繞、滾輪或雙指縮放、按鈕縮放和歸位；展示的是當前場景中持續活動的同一個實際籠模型，不更動家具位置。返回後還原入場前的相機、朝向和室內控制。
-- 籠內新增分區墊料、兩級連續承托平台和有開口的遮蔽區，保留可通行的閉環管路。虛擬倉鼠獨立隨機選擇探索、休息、跑輪、進食飲水與等待時長；小寶寶可進入較小的藏身處。遊戲場景不代表現實飼養或繁殖建議。
-- 配樂採用已確認的原創《Quiet Afternoon｜小窩的午後》（72 BPM），40 秒的無縫循環。預設開啟、音量 24%，在第一次進入的使用者手勢中啟動；若瀏覽器阻擋，提供播放按鈕。設定中可隨時關閉及更改音量，獨立記憶音樂偏好，切換空間、教學或觀察時不疊播。背景暫停、回前景按原偏好恢復。首次成功完成離線資源快取後可離線載入模型與音樂。
-- 164 項自動化測試通過（含線上更新及回滾的離線快取測試）；電腦及模擬手機直／橫屏已完成觀察模式、完整 22 步教學和配樂設定的互動驗收。實體 iPhone Safari 音訊中斷仍需實機確認。正式入口及既有存檔鍵保持不變。上一個正式版本保留於 Git 回滾分支 [cozy-room-18.5-detail15](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail15)，可回滾。
-
-## Detail 21 · iPhone 音訊相容性修復
-
-- 《Quiet Afternoon｜小窩的午後》使用單一原生 HTML 音訊播放器，首次點擊／觸控進入時同步請求播放，支援播放中斷及明確重試；不再依賴可能在 iOS 無聲的 Web Audio 輸出。完整音訊先下載到穩定的本地 Blob，避開串流在 Service Worker 接管時的讀取失敗，並保留直接 URL 重試途徑。
-- 背景音樂預設開啟、24%。電腦支援連續音量；iPhone／iPad 採用已核對音量的同一首曲目分段資源（0、12、24、50、75、100%），因此不依賴 iOS 不可靠的網頁音量屬性。也可使用裝置媒體音量鍵。原音樂偏好及方案存檔不清除。
-- 顯示實際播放時間進展、載入、暫停、靜音與失敗／重試；設定內一直有重新播放入口。切換房間及教學不疊播，背景暫停並按原偏好恢復。
-- 更新離線快取版本，支援音訊 206 Range、HEAD 及完整檔案，避免把分段資料寫成完整快取。重開教學時收起尚未消失的歡迎提示；轉屏期間隱藏舊座標浮層，移動手勢開始立即收起附近操作提示。
-- [完整修改日誌與實機驗收方式](CHANGELOG.md)。保留 [Detail 20 回滾分支](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail20)。
-
-## 旧版稳定入口 · v1.21.0
-
-- **互动新手教学**：首次正常打开时，在开场结束后进入十步实际操作练习；电脑键鼠与手机触屏采用各自的操作说明及实时指向。完成行走、环视、交互、鸟瞰、双击选中、拖动、旋转/缩放、添加家具、撤销、保存的真实动作后，自动确认并进入下一步。可以随时跳过，或在「设置 → 重新播放新手教学」中再次练习。[直接体验教学](https://active-learning-kyle.github.io/roomloom-studio/latest/?tutorial=1&intro=0)。教学使用独立样板，所有练习改动均不写入正式方案；已有方案的用户不会被强制要求首次教学。
-- **小家日记开场预览**：[独立预览](https://active-learning-kyle.github.io/roomloom-studio/opening-c/) —— 奶油色背景、实际房间轮廓逐个出现、家具小图案依次弹出，再开门飞入住宅。进度对应资源加载里程碑。此预览与现有正式开场独立，供设计确认。
-
-- **选中物品后自由行走**：手机浮动摇杆直径扩大为原来的两倍（172–216 CSS px）。按住移动提示也可以直接唤起摇杆；单选、多选及打开属性面板时继续行走，跨房间保持选择。拖动已选物品或移动手柄接近画面边缘时，镜头轻缓转动，松手即停止；减少动态效果设置下不自动转动。碰撞检查、独立拖动和自然步速不变。
-
-- **开场镜头与品牌加载页**：每次正常打开时先显示 Roomloom 加载页，然后用实际 3D 镜头从全屋鸟瞰平滑下降至客厅的第一人称视角；动画约 3.2 秒，加载完成后开始。支持跳过、Esc、设置中关闭开场以及系统减少动态效果。明确指定 2D 平面或 3D 鸟瞰的链接直接进入该视角。
-- **实际界面预览**：[电脑、手机竖屏、手机横屏与新开场截图](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html)。编辑界面保持 v1.19.0 的三套布局。
-
-| 品牌加载页 | 全屋鸟瞰开场 |
+| 更新 | 說明 |
 | --- | --- |
-| ![Roomloom 加载页](docs/ui-preview/loading.jpg) | ![真实开场镜头](docs/ui-preview/opening-overview.jpg) |
+| 音樂相容性 | 改用單一原生音訊播放器，在首次有效點擊／觸控中直接啟動。完整下載的音源優先，備用網址及重試途徑仍然可用。 |
+| 音量與播放狀態 | 預設開啟、24%；iPhone/iPad 使用同曲目的原生音量段，不依賴受限的媒體音量 API。顯示播放、載入、靜音、暫停和重試狀態。 |
+| PWA 與離線 | 版本化快取核對、音訊完整下載及 Range/HEAD 回應；從舊版更新時保留既有方案。 |
+| 手機直橫切換 | 立即收起舊座標的手柄和草稿浮層，按新的安全區重新排列；移動手勢開始時立即隱藏附近操作。 |
+| 教學 | 重新播放教學時收起歡迎提示，避免與指引重疊；保留全部 22 步及手動繼續機制。 |
 
-- **单击互动、双击编辑与累积多选**：单击场景物品仅提供相应动作；双击加入或移除编辑选择。双击显示器、键盘和鼠标后可整组拖动，支持碰撞检查、撤销和保存。原键鼠组合已拆成独立网格。
-- **直角旋转吸附**：每 90° 自动锁定，继续转动越过释放阈值后恢复自由旋转；到达直角用视觉环提示，无需弹出度数。支持设备可轻震。
-- **三套界面布局**：电脑、手机竖屏和手机横屏分别保存位置，横屏默认侧停靠属性面板。
-- **模型精修**：小风扇有圆形防护网、五片叶片与底座；两个房间的窗机使用客厅窗机相同几何与尺寸，位于窗户右上侧，窗帘在空调处避让；默认绿植统一尺寸与叶片模板。核对固定洗手台、淋浴、厨房水槽与独立电器的编辑权限。
+> 發布驗收：169/169 自動化測試通過，並以真實 Chromium 測試桌面及手機直橫屏、原生 MP3 解碼與播放進度。**實體 iPhone/Safari 的實際有聲輸出尚待確認**；模擬手機不等於真機測試。完整限制與驗收紀錄見 [修改日誌](CHANGELOG.md)。
 
-| 卧室窗机与小风扇 | 衣帽间窗机与窗帘 |
-| --- | --- |
-| ![卧室窗户右上侧的统一窗机与梳妆台小风扇](assets/screenshots/bed-window.png) | ![衣帽间窗户右上侧的同款窗机与避让窗帘](assets/screenshots/closet-window.png) |
+## 快速開始
 
-- **L 形双滑门淋浴隔断**：左侧门沿洗手台侧轨道滑动约 47.2 cm，右侧门沿马桶侧轨道滑动约 39.3 cm，两扇门独立开合，全部拉开时没有固定转角立柱挡住入口。门扇滑动路径与实际位置参与碰撞检查；现有淋浴地台、隔断外轮廓和其他家具保持原位。
+1. 打開 [窩居正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21)，建議使用支援 WebGL 的瀏覽器。
+2. 品牌準備頁顯示真實載入狀態；模型可渲染後，以同一套 3D 住宅逐區推近、家具彈入、拉遠轉場，同步推進布置進度。頂部大字圖文 Tips 自動輪換。
+3. 等全部布置完成，大廳的全屋模型會慢慢旋轉；可以拖動環繞、滾輪或雙指縮放，但不能在大廳更改家具。
+4. 選擇 **「進入小窩」** 正常體驗，或 **「新手教學」** 練習真實操作。兩條路線均先轉至大門在下方的正向鳥瞰，自外側下降至門前，鐵柵門及木門依序打開，再走入客廳。
+5. 進入室內後可切換視角、探索或布置。若不熟悉操作，可在設定重播教學。使用「保存」保留修改。
 
-- **界面布局**：设置中可分别为电脑和手机选择面板位置。浮层支持九宫格，桌面侧栏支持左右停靠，手机属性面板支持上、中、下停靠；可预览、保存、取消、单项恢复或重置当前设备。
+已保存的方案不會因更新示例布局或進入教學而被覆蓋。首次使用建議完成教學；新方案的預設名稱為「我的溫馨小家」。
 
-- **精准拖动**：默认 2 cm 网格；可切换 1 / 2 / 5 / 10 cm 或自由移动，支持智能直线辅助与指定轴锁定。
-- **位移反馈**：按轴显示自拖动起点实际移动的格数与厘米数。移动到新网格时有视觉步进提示；支持标准震动 API 的触屏设备可请求短促轻震，碰撞拒绝时不触发。
-- **浮动摇杆**：手机室内体验中，左下移动区域的首次触点即为摇杆中心，松手隐藏；右手可同时环视。
-- **挂件和交互模型**：墙面、门板挂件可沿安装面上下左右移动；长镜默认居中，随门开关而移动。厨房柜门、卫生间、客厅家具及光照等已多轮调整。
-- **统一草稿**：连续编辑时可撤销、重做或放弃，最后统一保存。现有方案升级时尽量保留用户自定义的布局和状态。
+## 功能與操作
 
-## 核心功能
+### 1. 三種視圖與跨裝置介面
 
-| 功能 | 说明 |
-| --- | --- |
-| 3D 鸟瞰 / 2D 平面 / 室内体验 | 查看全屋或单个房间；测距、旋转平面、显示或隐藏墙体、天花板及顶灯位置。 |
-| 家具与装饰编辑 | 添加、选中后拖动、独立旋转与缩放、单面拉伸、输入尺寸与坐标、换色、复制、隐藏、收纳和删除。 |
-| 精准摆放 | 可调细网格、移动轴锁、格数及厘米读数、视觉步进及可选触屏轻震。 |
-| 安装与碰撞 | 门板或墙面挂件、桌面与搁板吸附、吸顶灯、地毯层级、承托物品跟随移动；检查墙面、门框、家具重叠与边界。 |
-| 分类与批量操作 | 按房间、类别查找，通过清单勾选多件物品，批量平移、显隐、换色及删除。 |
-| 自由漫游 | 自然步速、第一人称环视、跳跃、蹲下和全屏；手机浮动摇杆，电脑键鼠操作。 |
-| 可交互生活物件 | 独立灯具、房门、铁门、窗帘、电视与显示器、镜柜、柜门、冰箱、洗衣机前门和抽屉等。 |
-| 日夜光照 | 白天自然光，切换夜间默认熄灯，独立开关、暖光与白光，考虑房间墙体的光线遮挡。 |
-| 照片转物品 | 拍照或选图、裁剪、去背景、正侧背轮廓融合、结构模板、实物尺寸与可编辑 3D 预览。 |
-| 方案管理 | 浏览器本地保存、撤销 / 重做、重命名、副本、JSON 备份、跨设备链接和离线使用。 |
-
-## 快速开始
-
-1. 在现代浏览器打开 **[Roomloom Studio 最新版](https://active-learning-kyle.github.io/roomloom-studio/latest/)**。
-2. 加载后自动播放鸟瞰到室内的开场动画；可点跳过，或在设置中关闭。然后从左侧空间列表选择房间（手机点击左上角房间名）。在 **3D 鸟瞰、2D 平面、室内体验** 中选择需要的视角。
-3. 双击场景家具，或在物品清单中点选条目，进入编辑选择；连续双击其他物品可累积多选，拖动任意一个选中的物品移动整组。单击场景物品仅提供交互提示，不进入编辑。
-4. 按需要调整吸附步长、移动轴、尺寸、角度和颜色；遇到不合法的位置，编辑器会提示并保留最后合法状态。
-5. 一批修改完成后点击 **保存**。如要比较多个布置，进入「设置 → 方案与分享」另存为副本。
-
-## 使用指南
-
-### 1. 查看空间与室内漫游
-
-<table>
-  <tr>
-    <td width="50%"><img src="assets/screenshots/floor-plan.png" alt="全屋 2D 平面视图"><br><strong>2D 平面</strong> · 检查家具间距与动线</td>
-    <td width="50%"><img src="assets/screenshots/walkthrough.png" alt="客厅第一人称室内体验"><br><strong>室内体验</strong> · 观察家具、灯光与空间比例</td>
-  </tr>
-</table>
-
-电脑使用顶部的视角按钮；手机打开左上空间菜单即可切换视角，室内体验时也可通过房间全貌按钮返回鸟瞰。
-
-| 操作 | 电脑 | 手机 |
+| 3D 鳥瞰 | 2D 平面 | 室內體驗 |
 | --- | --- | --- |
-| 3D 鸟瞰 | 拖动空白区域环绕，滚轮缩放 | 拖动空白区域、双指缩放 |
-| 2D 平面 | 拖动空白区域平移，滚轮缩放 | 手势平移、双指缩放 |
-| 前后左右行走 | `W A S D` 或方向键 | 按住左下移动区域，随首次触点出现浮动摇杆 |
-| 转向 / 抬头 / 低头 | 拖动画面空白处；`Q / E` 转向；点「鼠标环视」后移动鼠标 | 右侧空白区域手指滑动，可与左手摇杆同时使用 |
-| 跳跃 | `Space` | 右下「跳跃」 |
-| 蹲下 / 站起 | `C` | 右下「蹲下」 |
-| 退出鼠标环视 | `Esc` | — |
-| 全屏 / 退出全屏 | 右上双箭头按钮 | 右上双箭头按钮 |
+| 旋轉及縮放房間、查看家具與層次 | 檢查平面布局、間距及動線 | 第一人稱漫遊、環視及生活互動 |
 
-在鸟瞰的「图层」中，可隐藏墙体、显示半透明天花板或顶灯与中心线。使用测距工具时，依次点击平面上的起点与终点，读取水平距离。**室内体验的相机允许穿过墙和物体；家具编辑的碰撞检查仍然有效。**
+![電腦：全屋 3D 鳥瞰及編輯面板](assets/screenshots/detail21-overview.webp)
 
-### 自定义界面布局
+- 電腦視角切換位於頂部；手機空間及物品控制固定安全區頂部，三種視角位於底部，與搖杆、蹲下、跳躍等分開。
+- 圖層可控制牆體、半透明天花板、頂燈及中心線；測距工具依序選擇起終點，讀取實際水平距離。
+- 設定 → 介面布局可分別調整電腦、手機直屏、手機橫屏的面板停靠及九宮格浮層位置，預覽、保存或恢復預設。若控件被誤移到難以操作的位置，可用介面恢復入口，電腦快捷鍵為 `Alt+Shift+L`。
+- 視圖選擇與常用操作提示常駐；通知以統一的奶油風樣式在指定位置出現，停留後淡出。
 
-![电脑端界面布局设置](assets/screenshots/layout-desktop.png)
+| 動作 | 電腦 | 手機 |
+| --- | --- | --- |
+| 環繞／縮放 | 3D 中拖動空白處、滾輪 | 拖動、雙指縮放 |
+| 平移平面 | 2D 中拖動空白處 | 手勢平移 |
+| 前後左右行走 | `W A S D` 或方向鍵 | 左下觸點喚起浮動搖杆 |
+| 環視 | 左鍵拖動畫面空白處，`Q / E` 轉向；亦可啟用鼠標環視 | 右側滑動畫面，可與搖杆同時操作 |
+| 蹲下／站起 | 鼠標右鍵或 `C` | 蹲下按鈕 |
+| 跳躍／自坐躺起身 | `Space` | 跳躍按鈕 |
+| 退出鼠標環視 | `Esc` | — |
+| 全屏 | 全屏按鈕（視瀏覽器支援） | 同左 |
 
-打开「设置 → 界面布局」，选择「电脑」「手机竖屏」或「手机横屏」，再选左侧面板名称和右侧位置。电脑侧栏、属性区、编辑工具栏可左右停靠；手机顶部导航可上中下停靠，竖屏属性采用底部/上中下停靠，横屏属性采用左右侧停靠。物品快捷条、跳跃/蹲下、精准移动、通知、位移反馈、交互按钮、悬停提示等浮层可选择九宫格位置。提示默认为跟随物品或原始位置。
+室內漫遊的相機允許穿過牆與物件，並不等同建築碰撞或安全仿真；家具編輯仍有碰撞檢查。
 
-![手机端界面布局设置](assets/screenshots/layout-mobile.png)
+### 2. 家具庫與自訂物件
 
-![手机横屏侧边属性面板与独立工具栏](assets/screenshots/landscape-properties.png)
+![統一添加物品：分類、樣式、實際模型縮略圖](assets/screenshots/detail21-catalog.webp)
 
-修改会在当前设备实时预览，点击「保存布局」将偏好保存在当前浏览器；取消不会保存。每个面板可单独恢复自动位置，也可恢复当前设备默认布局。电脑、手机竖屏及横屏的配置独立，布局偏好不修改家具方案、不会进入方案历史。若自定义面板重叠，设置会提示风险；屏幕底部的小布局图标仍可打开调整界面，电脑也支持 Alt+Shift+L。浮动摇杆仍从左侧移动区域的实际触点出现，不受提示文字位置影响。
+- **98 款物品的實際模型縮略圖**，包含原有家具、27 款 Kenney CC0 家具、24 幅原創掛畫和 16 款陶瓷／雕塑等藝術擺件；依放置面篩選時只顯示適合的物品。
+- 「添加物品」整合現成家具及照片生成，不再分成兩個重複入口。支援分類、搜尋及不同樣式。
+- 先選地面、牆面、天花板或家具台面，亦可直接點選場景中的實際承托面，再選物件及確認放置；新物件加入後自動定位和選取。
+- 預設配色與原家居一致：奶油白、淺木色、暖中性色。可自訂適合改色的材質，例如改琴身而保留琴鍵與金屬細節；既有物件顏色不被新預設覆蓋。
+- 可編輯長、寬、高、位置、旋轉、整體縮放、鎖定比例及單面拉伸；也能複製、隱藏、收納至收納箱、跨房間移動或刪除。
 
-### 2. 添加、移动和编辑家具
+### 3. 精準擺放、吸附與多選
 
-![选中电视柜后显示编辑手柄、精准移动入口与属性](assets/screenshots/furniture-edit.png)
+| 功能 | 行為 |
+| --- | --- |
+| 累積多選 | 雙擊物件加入／解除選取，或勾選清單；拖動已選物件可整組移動，支援批量位移、換色、顯隱與刪除。 |
+| 安裝與承托 | 植物、台燈、擺件吸附至桌面等有效水平面；地毯可位於家具下方，桌上物品隨桌移動。 |
+| 掛件 | 掛畫、擱板、壁燈及鏡子沿安裝面移動；門掛鏡隨門開合，可取下再放置。吸頂燈可對齊房間中心。 |
+| 檢查 | 根據牆、門框、物件與安裝面檢查移動、旋轉、縮放及保存；越界或碰撞時提示，拖動保留最近合法位置。 |
+| 格點 | 預設 2 cm，另可選 1 / 5 / 10 cm 或自由移動；以當次拖動起點為基準，顯示實際格數及厘米。 |
+| 軸向 | 智能直線、指定 X/Z 軸及牆面水平／垂直方向；亦可關閉輔助。 |
+| 旋轉 | 每 90° 直角吸附及視覺提示，越過釋放閾值後恢復自由旋轉。 |
 
-1. 从当前房间的「＋ 添加物品」选择家具、地毯、挂画、植物、灯具或其他物件；手机也可打开「物品」抽屉中的添加入口。
-2. 双击（手机快速轻点两次）将物品加入编辑选择，再双击同一件取消选择。选中后直接拖动模型移动；累计多选时拖动任意已选物，组内相对位置保持不变。地毯与墙面挂件还提供专用移动手柄。
-3. 独立手柄负责 **旋转、整体缩放、单面拉伸**。直角旋转在 90° 倍数处吸附，继续拖过释放阈值脱离；旋转和移动是不同操作。
-4. 在属性面板中输入长宽高（cm）、房内 X / Z（cm）及旋转角度，选择或自定义颜色；墙面挂件改用「底边离地 cm」控制高度。启用锁定比例可联动三个尺寸。
-5. 用眼睛图标隐藏物品，或使用「复制」「移入收纳箱」「删除物品」。隐藏保留位置；收纳可跨房间重新放置。
-6. 连续编辑后点击「保存」统一提交。
+支援標準震動 API 的觸屏瀏覽器可選步進輕震（18 ms、間隔至少 60 ms）及直角輕震（22 ms）。碰撞、自由移動或停在原格不產生重複步進震動。iPhone Safari 不支援標準 Vibration API，數字與視覺回饋仍保留；不保證實體裝置有震感。
 
-**累积选择与直角吸附：**
+手機調整時會收起草稿浮層，鬆手後在操作附近顯示撤銷、重做、保存、放棄修改，避開物件、教學指引、邊界及主要控件。轉屏時保留選取與未存修改，重新計算位置。
 
-![显示器、键盘和鼠标独立选择后整组移动](assets/screenshots/group-edit.png)
+### 4. 沉浸生活與真實家居互動
 
-![旋转手柄的直角吸附提示](assets/screenshots/rotation-snap.png)
+靠近可互動物件時自動出現合適操作；離開或開始移動便隱藏。也可以直接點擊物件，開關門及燈的按鈕在鼠標／手指點擊位置附近出現。單擊用於互動，雙擊用於編輯選取。
 
-**整体缩放与单面拉伸：**
+| 物件 | 可用互動 |
+| --- | --- |
+| 床、沙發、椅子、馬桶 | 床可躺下；客廳及衣帽間沙發可坐／躺；椅子、凳子和馬桶可坐。以家具高度形成視點，可自由環視，站起或跳躍退出。 |
+| 燈具 | 點燈罩／燈泡附近開關，日夜模式、獨立燈具及燈光預設。 |
+| 門、櫃門及收納 | 實際門板與鉸鏈動畫，鐵柵門、木門、廚房及水槽雙門、鏡櫃、抽屜等。 |
+| 電視、電腦、曲面屏 | 開啟白屏、關閉恢復暗屏。 |
+| 電器 | 空調開啟柔和風效、排氣扇旋轉；冰箱開門亮燈、關門熄燈；保留洗衣機等設備。 |
+| 浴室與廚房 | 水龍頭連續水流、馬桶蓋開合、L 形淋浴隔斷兩扇獨立滑門。 |
+| 生活細節 | 窗簾、可收放投影幕、隨門移動的鏡子及各房間的實際家具。 |
 
-- 整体缩放按比例修改三个尺寸。
-- 单面拉伸：点选中物品旁的拉伸按钮，选择包围盒的一个面，再拖动垂直于该面的箭头。只修改这个方向，另一端保持原位；受安装面或碰撞限制的方向不会无限拉伸。再次点按钮或按 `Esc` 退出。
-- 改变尺寸、角度及位置后仍需满足边界和碰撞规则。
+模型迭代校正了臥室、衣帽間、梳妝台、梁及凹位，門上方一整片磨砂半透明玻璃、廚房雙窗與櫃門、四分之一圓復古拼花地毯、奶油純色沙發等。淋浴隔斷滑門保留兩條獨立軌道，開放轉角，路徑參與碰撞檢查。馬桶及其他未測尺寸採照片比例估算，並非施工實測。
 
-![2D 平面中的独立单面拉伸模式](assets/screenshots/face-stretch.png)
+### 5. 倉鼠觀察模式
 
-### 3. 精准移动 · 网格、轴向与轻震
+![窩居中的實際 3D 倉鼠籠觀察模式](assets/screenshots/detail21-hamster.webp)
+
+靠近籠子點「觀察倉鼠」，鏡頭平滑靠近並降低，進入專用觀察視角；可以拖動環繞、滾輪／雙指或按鈕縮放、歸位，退出還原原本的室內相機、朝向及控制。
+
+- 圓潤連續網格的灰色爸爸、白色媽媽；遊戲活動累積後可能解鎖最多兩隻小寶寶（白、灰黑或少見金黃），體型約成年 57%。沒有無限繁衍或第二代。
+- 倉鼠具有獨立活動和隨機停留行為：探索、食物、飲水、跑輪、休息及安全玩耍。
+- 多層平台、不同墊料、躲藏區；透明中空管道七段與兩端斜坡共九段，兩端開口連接地面，能雙向穿管並返回籠內。
+- 觀察的是場景中同一個持續活動的籠子，非播放錄像；不更改家具。採預生成連續網格及按可見性更新動畫，虛擬家庭只存在當次工作階段。
+
+此為虛擬寵物遊戲機制，並非現實倉鼠混養、繁殖或飼養指引。
+
+### 6. 原創配樂與背景音樂設定
+
+**《Quiet Afternoon｜小窩的午後》** · 原創 72 BPM、40 秒柔和循環。
 
 <table>
   <tr>
-    <td width="64%"><img src="assets/screenshots/precision-desktop.png" alt="电脑端网格吸附和横轴位移读数"><br><strong>电脑</strong> · 临时网格、轴锁和位移反馈</td>
-    <td width="30%"><img src="assets/screenshots/precision-mobile.png" alt="手机端门板挂件的格数和厘米位移读数"><br><strong>手机</strong> · 墙面上下移动，显示 +3 格 / +6 cm</td>
+    <td width="72%"><img src="assets/screenshots/detail21-music.webp" alt="Detail 21 電腦版音樂設定"><br><strong>電腦 · 音樂設定</strong></td>
+    <td width="28%"><img src="assets/screenshots/detail21-mobile.webp" alt="Detail 21 手機直屏音樂設定"><br><strong>手機直屏 · 音樂設定</strong></td>
   </tr>
 </table>
 
-选中可移动物品后，场景左上会出现 **「吸附 2 cm」** 按钮。打开它即可调整：
+- 預設開啟，音量 24%。第一次有效使用者手勢時直接啟動；若遭瀏覽器阻擋可在設定內「重新播放音樂」。
+- 音樂開關、音量獨立保存；關閉後刷新或切換房間不會自行恢復。全屋、教學及倉鼠觀察共享同一播放器，不疊播。
+- 電腦為連續音量；iPhone/iPad 使用 0 / 12 / 24 / 50 / 75 / 100% 音量段，同一曲目維持循環進度；裝置實體音量亦可調整。
+- 背景暫停，回到前景依偏好重新播放。狀態以實際媒體時間前進為準；有錯誤或逾時時可重試。完整快取後可以離線播放。
 
-| 设置 | 效果 |
+**iPhone 沒有聲音？** 先確認已按「進入小窩」且設定中的音樂已開啟；查看實際播放狀態，調至 75%，點重新播放，再檢查實體音量及 AirPlay／藍牙輸出。無需清除網站資料，詳細說明見 [Detail 21 修改日誌](CHANGELOG.md)。
+
+### 7. 22 步交互新手教學
+
+![最新窩居：22 步新手教學與聚光指引](assets/screenshots/detail21-tutorial.webp)
+
+完整遊戲式指引會自動調整鏡頭，灰色聚光遮罩只保留目標區域；手指、鼠標左／右鍵、操作提示及確認按鈕指向實際控件。
+
+**教學順序：** 1 歡迎 → 2 走動 → 3 環視 → 4 蹲下／站起 → 5 房門 → 6 櫃門 → 7 夜間 → 8 開燈 → 9 日間 → 10 鳥瞰 → 11 選取 → 12 移動 → 13 旋轉 → 14 縮放 → 15 添加 → 16 多選 → 17 整組拖動 → 18 刪除 → 19 撤銷 → 20 重做 → 21 保存 → 22 照片物件。
+
+- 練習走動、環視、蹲下／站起、開關門與櫃門、夜間模式開燈及切回日間。
+- 使用 66 cm 直徑、32 cm 高的低圓茶几與真實方案中的地毯練習選取、精準移動、旋轉、縮放及多選共同拖動。
+- 添加植物至茶几平面，移動茶几時植物隨動；引導單獨選中並刪除植物，撤銷／重做，保存以及照片添加流程。
+- **每完成一個真實動作，使用者須親自點「完成動作・繼續」才進入下一步。** 可返回上一步、跳過，或從設定重開。
+- 教學由目前完整方案建立獨立練習副本，包含使用者已調整的地毯與家具；完成或退出後恢復原方案及歷史，不將練習物件寫入正式存檔。
+
+### 8. 從照片建立近似 3D 模型
+
+1. 打開「添加物品」，選擇放置面，再選從照片建立物品。
+2. 拍照或上傳正面、右側、背面、頂面；至少需要正面及右側，其他方向可以改善可見輪廓。拒絕相機權限時可改用本地檔案。
+3. 裁剪、調整背景容差／去背景，可由圖片取色；輸入實際寬、深、高（cm）、名稱、類別或結構模板。
+4. 以本地輪廓相交及幾何模板生成可編輯近似模型；旋轉預覽、確認後放入所選空間，亦可放入收納箱。
+
+圖片在瀏覽器內處理，無需付費 API，不會將原始圖上傳至伺服器。這不是雲端 AI 的精確掃描或攝影測量；複雜曲面、材質、不可見結構及細小差異只能近似。建議使用乾淨背景、正交角度和已知尺寸。JPEG/PNG 可用；實體 iPhone 相機選擇器及 HEIC 仍待真機驗收。
+
+### 9. 方案、歷史、隱私與離線
+
+| 功能 | 方式 |
 | --- | --- |
-| 网格步长 | 1 / 2（默认）/ 5 / 10 cm；自由移动时不做网格量化。 |
-| 智能吸附 | 接近水平或垂直轴向的拖动自动保持直线，明显的斜向拖动仍可自由移动。 |
-| 横向（X） | 锁定到水平移动轴；墙面挂件对应安装面的横向。 |
-| 纵向 / 上下 | 地面对应 Z 轴；墙挂或门挂件对应安装面的竖直向。 |
-| 关闭直线辅助 | 允许在两个方向移动，仍可保留选定的网格步长。 |
-| 步进轻震 | 支持的触屏浏览器可开启/关闭短促震动请求；视觉读数不受开关影响。 |
+| 撤銷／重做 | ↶ / ↷，`Ctrl/Cmd+Z`、`Ctrl+Y` 或 `Ctrl/Cmd+Shift+Z` |
+| 保存 | 保存按鈕，`Ctrl/Cmd+S` |
+| 放棄修改 | 恢復上次保存的方案 |
+| 改名、新方案及副本 | 方案名稱或設定 → 方案與分享 |
+| JSON 備份 | 設定 → 匯出／匯入 |
+| 跨裝置分享 | 設定 → 方案與分享 → 跨裝置連結，開啟獨立副本 |
 
-网格以**本次拖动的起点**为基准，不会突然把原有家具吸到无关的全局网格。拖动时显示临时网格和轴线，浮层按两轴显示 **相对起点的净位移**，例如 `X +3 格 / +6 cm`、`Z 0 格 / 0 cm`；遇到安装边界而只移动不足一格时，读数可显示小数。自由移动显示实际厘米数。
+- 支援連續草稿及其歷史；日夜、物品狀態和家具編輯可保存。電腦與手機沒有自動雲同步，請以 JSON 或分享連結傳送，分享連結含方案布局資料。
+- 原站址、存檔鍵及既有方案保持相容，更新不自動覆寫個人布局。清除瀏覽器儲存或更換裝置前先匯出備份。
+- 首次在線完整載入及 Service Worker 快取成功後支援離線。瀏覽器儲存空間不足或系統清理快取可能影響離線；無需為更新清除存檔。
+- 公開版只含建模數值、公開／原創模型、程序化紋理、生成的介面素材及獲准配樂；不含原始住宅實拍照片、影片或個人存檔。README 新圖為實際程式示例場景截圖。
 
-**震动与兼容性**：对于有标准 `navigator.vibrate()` 的触屏浏览器，每次进入新的合法网格位置可请求一次 18 ms 脉冲，脉冲至少间隔 60 ms；快速跨多格时合并请求，不排队、不连续震动。停在原格、无效碰撞、自由移动的网格步进、关闭开关或鼠标拖动均不请求震动。旋转到新直角时另请求一次 22 ms 轻震；持续锁定不重复触发。
+## 測試與相容性
 
-iPhone Safari 不支持标准 Vibration API；添加到主屏幕的 Web App 也不能保证实体震动。Roomloom 会显示兼容提示，并保留数字和视觉步进反馈。即使 API 存在，实际硬件、系统设置、浏览器权限仍可能影响震动。已在移动 Chromium 的模拟 API 与无 API 回退环境测试请求逻辑，**不声称已在真实 iPhone 或 Android 马达上验证**。参见 [Can I use · Vibration API](https://caniuse.com/vibration) 与 [MDN · Navigator.vibrate](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate)。
+Detail 21 發布前驗收（詳細紀錄見 [CHANGELOG.md](CHANGELOG.md)）：
 
-### 4. 安装面、碰撞与批量整理
+- 169/169 自動化測試，包括碰撞、吸附、家具模型、方案遷移、教學、倉鼠及音訊快取。
+- 真實 Chromium 電腦及手機直／橫屏：完整開場、22 步教學、舊版保存方案、手動繼續、視角、格點、拖動、保存及放棄、四角度照片上傳、生活互動、倉鼠觀察及九段雙向管道。
+- 原生 MP3 實際解碼、媒體時間前進、循環、音量、靜音、重試、快取從 Detail 20 更新與離線播放；正式站 30 個發布資源核對及五個 MP3 的 HTTP Range 驗證。
+- 測試使用手機尺寸、觸控與 iPhone UA 模擬，**未在實體 iPhone 上驗證音訊輸出、相機／HEIC、系統音訊中斷、震動或實際幀率**。模型與布置動畫耗時視網路和裝置性能而異。
 
-<div align="center">
-  <img src="assets/screenshots/collision-mobile.png" alt="电视柜触墙时保留最后一次合法位置的位移读数" width="32%">
-</div>
+## 本地運行與開發
 
-- 地毯允许放在家具下方，并按厚度承托相应物品；植物、摆件、台灯可吸附到可用的水平面，也可在「放置面」选择桌面或搁板。
-- 挂画、墙搁板、壁灯及可挂镜子沿墙面移动；门上长镜和门饰可沿门板上下左右移动，仍随门开关。镜子可以取下并改挂墙面，或收纳到其他房间。
-- 吸顶灯使用天花板安装面，支持对齐房间中心。
-- 对家具的移动、旋转、缩放及保存进行边界和碰撞检查：碰到实际门框、墙体、其他物品或越界时出现红色提示。拖动读数停在最后合法位置，不产生新的步进轻震。
-- 勾选物品清单右侧的方框可逐件或分类多选。批量平移使用输入的位移数值；还可批量显隐、换色及删除。跨房间移动时，可将家具放入收纳箱，再加入目标房间。
-
-布局是用于家居参考的近似空间，并不是建筑安全、门扇扫掠或真实施工的精确工程仿真。
-
-### 5. 手机触屏与草稿操作
-
-<div align="center">
-  <img src="assets/screenshots/mobile-walk.png" alt="手机第一人称浮动摇杆" width="29%">
-  <img src="assets/screenshots/mobile-items.png" alt="手机物品抽屉" width="29%">
-  <img src="assets/screenshots/mobile-properties.png" alt="手机属性底部面板" width="29%">
-</div>
-<p align="center"><sub>浮动摇杆 · 物品抽屉 · 可展开或收起的属性面板</sub></p>
-
-- 轻触左上「物品」或下拉按钮打开物品抽屉，点击缩图选择，亦可进入分类清单勾选。
-- 室内体验：左下按住移动区域，以手指落点为中心出现摇杆。手指偏离中心控制方向和速度；松手即停止并隐藏摇杆。右侧手指环视，已选可编辑物品的直接拖动及独立手柄仍用于编辑。
-- 点选物品后，快捷条提供相应交互、隐藏、属性与取消选择。点击「属性」打开底部面板，拖动顶部把手或点「展开全部」查看更多设置。
-- 收起属性时，**顶部快捷条**仍可撤销、重做和保存；展开属性时，保存与历史操作在属性面板底部。
-- 右上双箭头切换全屏，右下跳跃与蹲下按钮仅用于漫游。
-
-### 6. 灯光、柜门和生活交互
-
-<table>
-  <tr>
-    <td width="50%"><img src="assets/screenshots/night-lighting.png" alt="夜间室内体验，客厅顶灯开启"><br><strong>夜间灯光</strong> · 独立开关与光色</td>
-    <td width="50%"><img src="assets/screenshots/cabinet-doors.png" alt="冰箱旁三扇等宽独立吊柜门"><br><strong>独立柜门</strong> · 厨房三扇柜门可单独操作</td>
-  </tr>
-</table>
-
-单击可互动的场景物品（不进入编辑），点击场景操作提示、手机快捷条或属性里的按钮，例如开灯/关灯、拉开窗帘、打开电视或开合柜门。电脑悬停时也会显示相应提示。
-
-切换日间/夜间时灯具重置为熄灭；夜间按需要点亮各空间主灯、落地灯和台灯，白光与暖光可分别选择。独立灯光面板中有「白光主灯」「只留暖光小灯」两个组合。示例顶灯位置与空间中心对齐，并考虑实体墙对光线的遮挡。
-
-真实的铰链及滑轨模型可开合，包括卧室、衣帽间、走廊、卫生间、入户木门、入户铁门、浴室镜柜、厨房吊柜、冰箱门、洗衣机前门、抽屉、收纳凳与淋浴区两扇相互垂直的玻璃滑门。房门及淋浴滑门开合若被家具阻挡会提示；示例厨房靠冰箱的浅灰吊柜当前为三扇等宽门。
-
-**淋浴双滑门：** 选择卫生间的「铝框玻璃隔断」，在属性中点击「打开左侧淋浴门」或「打开右侧淋浴门」；两门分别沿相邻两面轨道平移，不会转动。也可以直接点选活动门扇，再使用其交互按钮；同时打开便形成转角入口。门扇宽度由现有隔断比例估算，非施工测量值。关门时若有物品占据移动路径，系统会阻止并提示。
-
-| 双门关闭 | 双门打开 |
-| --- | --- |
-| ![两扇淋浴玻璃门关闭](assets/screenshots/shower-closed.png) | ![两扇玻璃门各沿轨道打开，转角无固定立柱](assets/screenshots/shower-open.png) |
-
-<img src="assets/screenshots/shower-mobile-open.png" width="285" alt="手机版室内体验：两扇门打开后的转角入口" />
-
-
-### 7. 从照片创建自己的家具
-
-![从虚构商品轮廓创建尺寸可调的家具，左图与右侧三维预览](assets/screenshots/photo-model.png)
-
-1. 点击「照片物品」或「添加物品 → 从照片添加物品」。
-2. 上传或拍摄正面图片，可补充侧面、背面以改善轮廓。
-3. 使用裁剪、去背景、背景容差分离物体；点击图片可取色。
-4. 选择合适的物品类型、轮廓模型或结构模板（圆形单柱桌、开放搁架、无靠背凳等），填写 **左右宽、前后深、总高（cm）**，设置名称与颜色。
-5. 拖动 3D 预览观察，再选择房间并「放进房间」。如果暂无合适空间，可以先放入收纳箱。
-
-> 这是本地的几何近似和结构模板，不是云端 AI 三维扫描或摄影测量。复杂曲面、材质纹理和不可见结构只能近似，不能替代商品的实测尺寸。本页截图使用程序绘制的虚构示例轮廓，不包含私人实拍照片。
-
-### 8. 保存、撤销和跨设备分享
-
-<div align="center">
-  <img src="assets/screenshots/mobile-edit.png" width="32%" alt="手机编辑后显示未保存修改，撤销、重做与保存">
-</div>
-<p align="center"><sub>一组连续编辑草稿，随时回退，最后统一保存。</sub></p>
-
-| 功能 | 使用方式 |
-| --- | --- |
-| 撤销 | 点击 ↶，或 `Ctrl+Z`（macOS: `Cmd+Z`） |
-| 重做 | 点击 ↷，或 `Ctrl+Y` / `Ctrl+Shift+Z`（macOS: `Cmd+Shift+Z`） |
-| 保存 | 点击「保存」，或 `Ctrl+S`（macOS: `Cmd+S`） |
-| 放弃修改 | 恢复到最近一次保存的方案 |
-| 重命名 | 双击方案名称；手机双击空间菜单中的方案名 |
-| 新方案与副本 | 「设置 → 方案与分享」中的「从原始示例新建」或「另存为副本」 |
-| 导出 / 导入 | 「设置」中导出和导入 JSON 备份 |
-| 跨设备链接 | 「设置 → 方案与分享 → 跨设备链接」，在另一设备中打开独立副本 |
-
-日夜、物品状态和家具编辑均可纳入草稿。保存数据位于当前浏览器，电脑与手机**不会自动同步**。跨设备链接含当前布局的压缩副本，收到链接的人可以查看其中的布局；只分享给你愿意提供布局的人。较大的方案可用 JSON 文件传递。清除浏览器存储或切换设备前建议先导出备份。
-
-## 常见问题
-
-- **仍看到旧版本？** 使用顶部 [在线体验](https://active-learning-kyle.github.io/roomloom-studio/latest/) 地址并刷新，在「设置」中核对版本。
-- **画面不能加载？** 确认浏览器支持 WebGL 2 和硬件加速，建议采用较新的 Chrome、Edge 或 Safari。
-- **iPhone 无震动？** 这是浏览器 API 限制，不是模型或网格故障；位移读数、视觉步进和保存仍可使用。
-- **家具不能放在某处？** 检查红色碰撞提示、边界、承托面、相邻家具及当前尺寸。可调整为 1 cm 或自由移动以微调合法位置。
-- **无法拍照？** 浏览器需要相机权限，通常要求 HTTPS 或 localhost；也可直接选择已有图片。
-- **布局不见了？** 方案属于当前浏览器与站点的本地存储。检查是否换了设备、浏览器、无痕模式或清除了数据；可导入此前导出的 JSON 备份。
-
-## 隐私与离线使用
-
-- 不需要账户、付费 API 或照片上传服务器。图像处理、近似建模和布局编辑在浏览器本地完成。
-- 浏览器方案及导出文件保存布局、模型参数、颜色、位置和交互状态等，不包含原始上传照片。
-- 支持 Service Worker 的浏览器在首次成功加载并完整缓存后，可离线运行。也可构建为一个独立 HTML 文件。
-- 本公开仓库包含经授权发布的示例数字模型、材料参数与编辑器界面截图。本文截图为 **v1.16.0–v1.21.0 实际程序渲染与操作**，照片建模演示使用自行绘制的虚构图形。仓库不公开家庭原始实拍照片、视频或标注参考图。
-
-## 本地运行与开发
-
-### 直接运行已有构建
-
-如果只想在本机体验，不需要重新打包。克隆仓库后启动静态 HTTP 服务（需要 Python 3）：
+已有 GitHub 構建可直接使用，不必重新打包：
 
 ```bash
 git clone https://github.com/Active-Learning-Kyle/roomloom-studio.git
@@ -333,104 +215,95 @@ cd roomloom-studio
 python -m http.server 8000 --directory docs
 ```
 
-打开 [http://localhost:8000/](http://localhost:8000/) 即可使用。
-
-### 修改代码与重新构建
-
-建议 Node.js 22 或更新版本：
+打開 [http://localhost:8000/cozy-model-preview/](http://localhost:8000/cozy-model-preview/) 體驗最新窩居。修改及重新構建建議 Node.js 22+：
 
 ```bash
 npm ci
 npm test
-npm run build
+COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
 python -m http.server 8000 --directory docs
 ```
 
-生成可以双击打开的离线 HTML 单文件：
-
-```bash
-node tools/build.mjs roomloom-offline.html
-```
-
-GitHub Pages 从 `main` 分支的 `/docs` 发布；`/latest/` 是稳定的最新版入口。项目采用原生 JavaScript、Three.js、WebGL、Pointer Events、Service Worker 与 esbuild，无需独立后端。
-
-### 测试与兼容性
-
-`npm test` 运行 Node.js 自动化测试；v1.21.0 的 76 项测试通过，覆盖摆放、碰撞、支持面、层级、灯光、独立门扇、方案迁移、照片模型、浮动摇杆、精准步进、位移读数以及可选震动逻辑、界面布局偏好、双滑门、直角吸附、累积多选、键鼠网格、风扇及窗机修订，开场镜头与直接进入策略，拖动边缘的比例转向，以及首次教学判定和动作识别。发布前还运行了电脑/移动 Chromium 的实际交互测试，并模拟无震动 API 的手机环境。模拟请求不等于实体震动马达测试；浏览器、系统与设备兼容性仍需实机验证。
-
-### 目录结构
+使用原生 JavaScript、Three.js、WebGL、Pointer Events、Service Worker 及 esbuild，場景內部單位為米（Y 軸垂直），介面顯示厘米。GitHub Pages 從 `main` 分支的 `docs/` 發布。Cozy Room 的入口為 `/cozy-model-preview/`；舊版入口 `/latest/` 不代表最新窩居。
 
 ```text
 roomloom-studio/
-├── src/                   # 编辑器、场景、家具、灯光、触屏与照片建模
-│   ├── precision.js       # 网格吸附、轴向辅助和偏好
-│   ├── step-feedback.js   # 合法步进读数与可选震动请求
-│   └── wall-move.js       # 门板和墙面挂件的安装面移动
-├── docs/                  # 静态网页、GLB、JSON 与离线缓存
-│   └── latest/            # 最新版入口
-├── tools/                 # 资源处理与构建脚本
-├── tests/                 # 模型、摆放、交互与方案迁移测试
-├── assets/screenshots/    # README 的实际操作截图
-├── README.md
-└── LICENSE
+├── src/                   # 場景、模型、編輯器、操作、照片與精準擺放
+├── tools/
+│   ├── build-cozy-preview.mjs   # 窩居構建
+│   └── build.mjs                # 舊版 Roomloom 構建
+├── docs/
+│   ├── cozy-model-preview/      # 現行正式版、資源及離線快取
+│   └── latest/                  # 舊版穩定入口
+├── tests/                       # 自動化回歸測試
+├── assets/screenshots/          # README 實際界面截圖
+├── CHANGELOG.md
+└── README.md
 ```
 
-场景以米为内部单位（Y 轴竖直），界面以厘米显示。可以修改 `docs/home.json` 和对应场景资产，或继续开发自己的示例住宅。淋浴隔断的两扇门由 `src/shower-layout.js` 的数值几何和 `src/shower-model.js` 的 Three.js 网格生成，在运行时替换基础 GLB 中原始单门隔断模板；渲染与碰撞共用同一组尺寸。键鼠拆分与窗机复制使用原始公开 GLB 的数值网格，在 `src/stock-mesh-revisions.js` 运行时生成；`src/desk-fan.js` 重建小风扇。几何整理脚本位于 `tools/`，需要 NumPy，部分后处理还需 SciPy 和相应源模型；使用和构建现有编辑器不需要源模型。
+開發詳情見 [Cozy Room 構建及版本說明](docs/cozy-model-preview/README.md)。幾何整理工具在 `tools/`，部分需要 NumPy、SciPy 和源模型；使用已公開構建不需要原始模型檔案。
 
-## 贡献与许可
+## 版本與歷史
 
-欢迎通过 [Issues](https://github.com/Active-Learning-Kyle/roomloom-studio/issues) 反馈功能、浏览器适配与操作体验，也欢迎 Pull Request。提交功能修改前请运行 `npm test` 与 `npm run build`。
+| 版本 | 入口及說明 |
+| --- | --- |
+| **Cozy Room 18.5 Detail 21** | [正式在線體驗](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21) · [發布快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/49ffb17b7042cadd99e971940adb7cdacd5b9f83) |
+| Detail 20 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail20)：沉浸互動、倉鼠觀察與配樂 |
+| Detail 15 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail15) |
+| Roomloom Studio v1.21.0 | [舊版穩定入口](https://active-learning-kyle.github.io/roomloom-studio/latest/) · [舊版十步教學](https://active-learning-kyle.github.io/roomloom-studio/latest/?tutorial=1&intro=0) |
+| 開場設計歷史 | [Cozy Room 舊版開場](https://active-learning-kyle.github.io/roomloom-studio/cozy-preview/?v=18.5) · [小家日記](https://active-learning-kyle.github.io/roomloom-studio/opening-c/) · [舊版介面預覽](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html) |
 
-本项目和内置示例采用 [MIT License](LICENSE)。3D 渲染使用 [Three.js](https://github.com/mrdoob/three.js)（[许可](docs/Three-LICENSE.txt)）；户型编辑交互参考 [Blueprint3D](https://github.com/furnishup/blueprint3d) 的平面和 3D 视图设计。
+回滾程式碼分支並非不同的公開運行網址。舊版仍可用 `npm run build` 重建，或用 `node tools/build.mjs roomloom-offline.html` 生成舊版單檔 HTML；最新 Cozy Room 不是單一 HTML。完整版本變動見 [CHANGELOG](CHANGELOG.md) 與 [技術說明](docs/cozy-model-preview/README.md)。
+
+<details>
+<summary>舊版操作及模型截圖（歷史參考，非 Detail 21 介面）</summary>
+
+| 平面 | 室內漫遊 | 家具編輯 |
+| --- | --- | --- |
+| ![舊版平面](assets/screenshots/floor-plan.png) | ![舊版室內](assets/screenshots/walkthrough.png) | ![舊版家具編輯](assets/screenshots/furniture-edit.png) |
+| ![多選](assets/screenshots/group-edit.png) | ![精準移動](assets/screenshots/precision-desktop.png) | ![單面拉伸](assets/screenshots/face-stretch.png) |
+| ![浴室滑門](assets/screenshots/shower-open.png) | ![櫃門](assets/screenshots/cabinet-doors.png) | ![燈光](assets/screenshots/night-lighting.png) |
+
+</details>
+
+## 貢獻與授權
+
+歡迎透過 [Issues](https://github.com/Active-Learning-Kyle/roomloom-studio/issues) 回報問題，並提供裝置、瀏覽器、具體操作與版本；亦歡迎 Pull Request。功能修改請先執行測試與對應版本構建。
+
+本項目採用 [MIT License](LICENSE)。渲染使用 [Three.js](https://github.com/mrdoob/three.js)（[授權](docs/Three-LICENSE.txt)）；平面與 3D 交互設計參考 [Blueprint3D](https://github.com/furnishup/blueprint3d)。物品庫包含 [Kenney Furniture Kit](https://kenney.nl/assets/furniture-kit)（CC0；[物品庫授權](docs/cozy-model-preview/catalog-LICENSE.md)）。原創掛畫、程序化紋理及已確認的背景音樂與項目一同發布。
 
 ---
 
 ## English
 
-**Cozy Room** is the newest publicly accessible edition of Roomloom Studio. [Open the newest edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21). Its independently saved sample plan features the new welcome experience with a gently revolving interactive overview and a direct front-door transition, 22-step hands-on tutorial, refined room layout, interactive cabinets and appliances, furniture-specific sitting and lying poses, the live hamster habitat observation mode, and the approved looping soundtrack “Quiet Afternoon.” Existing saved plans are retained; soundtrack preferences are independent. Reference photographs, videos and personal saved plans are not included. The older stable edition remains available and the previous Cozy Room release is preserved by branch `cozy-room-18.5-detail20`, with the Detail 15 branch also retained.
+**Cozy Room (窩居)** is the current, open-source evolution of Roomloom Studio: a browser-based 3D home layout editor and cozy life simulator. Arrange furniture, explore a six-space sample home, customize lighting, sit or lie down, and watch a virtual hamster habitat.
 
-**Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
+**Latest production: [18.5 Detail 21 — Play now](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21)** · [Release source snapshot](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/49ffb17b7042cadd99e971940adb7cdacd5b9f83) · [Changelog](CHANGELOG.md)
 
-**[Try the v1.21.0 live demo](https://active-learning-kyle.github.io/roomloom-studio/latest/)** — select English in the interface.
+- **Welcome lobby:** cream-themed branded loading experience, live sequential furniture placement, enlarged rotating tips and an interactive orbitable whole-home view. Choose Enter Home or Tutorial; both use a continuous camera approach through the entrance gate and door.
+- **Desktop and mobile:** 3D orbit, 2D floor plan and first-person exploration; separate portrait, landscape and desktop layouts. Desktop WASD/arrow keys, left-mouse look, right-click/C crouch, Space jump; mobile floating joystick, touch look, bottom mode tabs and contextual draft controls.
+- **Furniture:** 98 rendered catalog thumbnails, including 27 Kenney CC0 models, 24 original wall artworks and 16 decorative artworks. Unified Add Items flow with floor, wall, ceiling or furniture-surface selection; search and category filters; material-aware recoloring, dimensions, rotation, stretch, multi-select and group drag, storage, duplicate and delete.
+- **Precision:** relative 1/2/5/10 cm or free movement, axis assistance, displacement readouts, 90° rotation snapping, surface support and collision feedback. Optional vibration only where the browser supports it.
+- **Live home:** doors, cabinets, curtains, lamps, day/night, electrical screens, AC, fridge lights, running water, exhaust fans, toilet lid and sliding shower doors. Approach furniture for contextual sitting/lying or device controls; look around while resting, then stand or jump to resume walking.
+- **Hamster habitat:** two adult virtual pets and up to two smaller unlockable babies; independent activity, connected nine-part tube/ramp route and dedicated live observation mode with orbit, zoom and exact return to the room. Game-only behavior, not real pet-care advice.
+- **Music:** original *Quiet Afternoon* (72 BPM), a single 40-second native audio loop, enabled at 24% by default. Persistent volume and mute, playback status and retry, gesture-based playback, iPhone/iPad volume steps and offline media caching. Detail 21 improves native playback and responsive overlay positioning.
+- **Tutorial:** 22 interactive steps, spotlight highlights, contextual gestures and camera framing. Perform each real action and explicitly press Continue. Practice with a copy of the current home, including table/rug group movement, tabletop plant placement/deletion, undo/redo, day/night and photo workflow; original saves are restored on exit.
+- **Photo objects:** front and right-side photos required, back and top optional; crop, remove background, enter dimensions, preview and confirm approximate local geometry. Not precise scanning or a cloud AI reconstruction service.
+- **Local-first:** undo/redo, save/discard, named plans, JSON backup and compressed share links; offline after successful resource caching. No accounts, paid APIs or automatic cloud sync. No original private home photos, videos or user saves are included.
 
-First-time visitors get a ten-step, action-verified walkthrough with a pointing hand and distinct desktop/touch directions. Skip anytime or replay through Settings. Practice edits occur in a disposable sample and never replace your saved plan. [Try the tutorial directly](https://active-learning-kyle.github.io/roomloom-studio/latest/?tutorial=1&intro=0). A separate [Little Home opening design preview](https://active-learning-kyle.github.io/roomloom-studio/opening-c/) shows animated room and furniture illustrations during loading.
+### Release verification
 
-On normal visits, a branded loading screen leads into a real-time, approximately 3.2-second camera flight from the overview to the first-person living-room view. Skip with the on-screen button or Escape, disable the intro in Settings, or use `?intro=0`. Reduced-motion preferences and explicit plan/overview links bypass the flight. [View the three actual UI layouts and opening screenshots.](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html)
+169/169 automated tests passed for Detail 21. Real Chromium desktop and mobile-sized touch/portrait/landscape runs verified the 22-step tutorial, editing, saved-plan migration, photo files, room interactions, live hamster observation, native MP3 decoding/playback and offline updates. Physical iPhone audio output, system interruptions, hardware camera/HEIC, vibration and hardware frame rates remain unverified. See [the full changelog](CHANGELOG.md).
 
-### Explore and edit
+### Run locally
 
-| Feature | How to use |
-| --- | --- |
-| Views | Switch between 3D overview, 2D floor plan and first-person walkthrough; measure horizontal distances, rotate the plan and show/hide architectural layers. |
-| Select and move | Click/tap once to reveal an interaction; double-click/tap to add or remove an item from edit selection. Double-click multiple objects, then drag any selected object to move the group. Rugs and mounted items have a dedicated move grip. Use separate rotate, scale and face-stretch handles; a face stretch changes one side/dimension rather than scaling the entire object. |
-| Properties | Edit dimensions and room-relative coordinates in centimetres, rotation, colour and proportional locking. Wall or door fittings move along their mounting plane; set height above the floor, detach the hallway mirror and rehang it, or store an item to place it in another room. |
-| Placement | Attach small objects to suitable tabletops and shelves, rugs under furniture and lamps to the ceiling. Mounted door decorations follow their door. Collisions, wall/door-frame intersections and room/ceiling boundaries reject invalid edits; the last legal position is retained. |
-| Bulk editing | Filter by room/category, tick multiple items, translate by entered offsets, hide/show, recolour or delete them. |
-| Walkthrough | WASD or arrow keys move, Q/E turn, drag an empty area or use mouse-look, Space jumps and C toggles crouch. On touch devices, the lower-left movement area creates a **floating joystick at the first touch point**; let go to stop and hide it. The stick is twice its previous diameter (172–216 CSS px); the movement hint is also a direct touch control, and remains accessible with properties open. A second finger on the right looks around. Furniture selection persists while walking between rooms; dragging an object or its move handle near the screen edge gently turns the camera until release. Double-tap to select editable objects and drag the selection. Full screen, jump and crouch are also available. Furniture collision rules do not restrict the walkthrough camera. |
-| Interact | Operate individual room/entry doors, the sliding iron gate, cabinet doors, drawers, mirror cabinet, two independent perpendicular shower sliders, fridge, washer, curtains, TV and monitors. Day/night switching resets lights to off; toggle each lamp and select warm or white light independently. |
+```bash
+git clone https://github.com/Active-Learning-Kyle/roomloom-studio.git
+cd roomloom-studio
+npm ci
+npm test
+COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
+python -m http.server 8000 --directory docs
+```
 
-### Precision feedback
-
-Select an editable object and open the **Snap 2 cm** chip. Choose 1, 2, 5 or 10 cm, or Free move; use Smart lock, Horizontal (X), Depth/Height or Off for axis assistance. Snapping is **relative to the drag origin**, not an unrelated global grid. During a drag, temporary guides and the two-axis readout show actual signed net displacement (cells and cm, or cm alone in free move); vertical fittings use across/height. Blocked placements show the last valid readout and no new haptic pulse.
-
-**Optional step vibration:** touch pointers on browsers exposing the standard Vibration API can request a short 18 ms pulse at a newly accepted grid cell, with a minimum 60 ms interval. Rapid events are coalesced rather than queued. Rejected or repeated cells, grid-free motion, mouse editing and the disabled setting do not request vibration. Accepted right-angle rotation detents request one 22 ms pulse and hold until the release threshold; no numeric overlay is shown.
-
-**iPhone compatibility:** Safari on iOS does not support the standard [Vibration API](https://caniuse.com/vibration); a home-screen web app does not guarantee hardware haptics either. Numerical and visual step feedback remain available. The request logic and absent-API fallback were tested in mobile Chromium/simulated environments, not on physical iPhone or Android vibration motors. See [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate).
-
-### Add from photos, save and share
-
-Choose or capture front photos (side/back are optional), crop, remove background, choose a silhouette or furniture template and enter real dimensions. Preview and place the result. This is browser-side geometric approximation, **not** cloud AI scanning.
-
-In the bathroom, select the glass enclosure and open either the left or right shower door independently. These slide along perpendicular tracks, away from the corner toward the sink and toilet respectively. Both open to form a real corner entrance with no permanent upright post. Dimensions are estimated from the existing enclosure; a blocked slide is rejected. The sample uses a numeric Three.js template for this fixture, replacing the original single-leaf mesh at runtime, while preserving the surveyed tray and outer envelope.
-
-Use **Settings → Interface layout** to customize each control group or panel. Desktop sidebars and the editing rail can dock on either side; mobile navigation can move vertically; portrait properties use a sheet and landscape properties dock to a side; floating tools, interaction buttons, hints, movement feedback, warnings and stance controls can use nine screen anchors. Desktop, phone portrait and phone landscape preferences are independent and saved in this browser, separate from furniture history. Preview, save, cancel or reset individually; reset the device profile to restore defaults. The recovery icon or Alt+Shift+L reopens the layout editor.
-
-Keep editing in one draft, undo/redo with the buttons or Ctrl/Cmd+Z (redo with Ctrl+Y or Ctrl/Cmd+Shift+Z), and save with the Save button or Ctrl/Cmd+S; Discard restores the last saved plan. On mobile, the history/save bar is above the scene when details are collapsed and at the bottom of the property sheet when opened. Double-click/tap the plan name to rename, create copies in Settings → Plans & sharing, export/import JSON or share a compressed layout link. Devices do not automatically synchronize.
-
-### Development and privacy
-
-The commands in [Local development](#本地运行与开发) run the existing build or rebuild it with Node.js 22+, `npm ci`, `npm test` and `npm run build`. Use `python -m http.server 8000 --directory docs` to serve locally. The 76 automated tests passed for v1.21.0, including double sliders, rotation detents, cumulative selection, independent input-device mesh extraction, fixed facilities, window AC geometry, and cinematic camera endpoints, entry preferences, proportional edge turning and first-run tutorial action recognition. The project is [MIT-licensed](LICENSE) and uses Three.js, WebGL, Pointer Events and esbuild. No account, API key, image-upload server or dedicated backend is required. Plans are stored locally in the browser; links/exports contain layout data, so share them deliberately. The public demo consists of approximate numerical geometry and actual interface captures, not raw private home photos or videos. The supplied photo example is a self-drawn fictional object. Offline use is available after a successful cache or as a built single-file HTML.
-
-<div align="center">
-  <strong>Roomloom Studio</strong> · Make your space feel like home.
-</div>
+Open [localhost:8000/cozy-model-preview/](http://localhost:8000/cozy-model-preview/). See the [technical release and build notes](docs/cozy-model-preview/README.md). The older [Roomloom Studio v1.21.0](https://active-learning-kyle.github.io/roomloom-studio/latest/) remains available separately. Code is MIT-licensed; see [catalog licenses](docs/cozy-model-preview/catalog-LICENSE.md) for third-party model credits.
