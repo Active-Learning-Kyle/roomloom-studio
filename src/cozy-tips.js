@@ -1,3 +1,4 @@
+import {language} from './i18n.js'
 import {OPENING_TIPS,coverTipOrder,COVER_ROOM_NAMES,tipForDevice} from './opening-tips.js'
 const $=id=>document.getElementById(id)
 // These compact control diagrams use the real editor's labels, controls and
@@ -15,10 +16,19 @@ const body=document.body,touch=matchMedia('(pointer:coarse)').matches||navigator
 const refined=document.documentElement.dataset.welcomeLayout==='refined'
 // Short, functional text for the refined start screen. Keep the earlier
 // preview's wording intact when building that independent edition.
+const enCopy={
+ lighting:['Light switches','Click near the bulb or shade to switch it on or off.'],
+ group:['Move items together','Double-click several objects, then drag any selected object.'],
+ walk:['Walk around','WASD moves; drag to look, right-click to crouch or sit.','Left joystick moves; swipe on the right to look.'],
+ precision:['Precise movement','Choose 1, 2, 5 or 10 cm grid steps.'],
+ interact:['Open and close','Click doors, cabinet fronts or curtains to interact.'],
+ views:['Switch views','3D overview, 2D plan or walk inside.'],
+ save:['Save and undo','Undo, redo, and save your layout to this browser.']
+}
 const refinedCopy={
- lighting:['開關燈光','點選燈具，即可開關或切換白光、暖光。'],
- group:['一起移動家具','雙擊選中多件家具，再一起拖曳即可。'],
- walk:['在室內走動','WASD 移動，拖曳滑鼠環視。','左側搖桿移動，右側滑動環視。'],
+ lighting:['開關燈光','點選燈罩或燈泡附近，即可開關。'],
+ group:['一起移動家具','雙擊選中多件家具，拖曳任意一件一起移動。'],
+ walk:['在室內走動','WASD 移動，拖曳滑鼠環視；右鍵蹲下／坐下。','左側搖桿移動，右側滑動環視。'],
  precision:['精準移動','家具可按 1、2、5 或 10 cm 步長移動。'],
  interact:['開關門窗','點選門、櫃門或窗簾，即可開關。'],
  views:['切換視角','可切換 3D 鳥瞰、2D 平面或室內體驗。'],
@@ -30,11 +40,11 @@ let index=0,timer,active=true,sceneRoom=order[0].room
 function setSceneRoom(room){
  sceneRoom=room
  $('coverRoomLabel').textContent=room==='whole'?'全屋':COVER_ROOM_NAMES[room]||'小窩'
- $('coverHint').textContent=refined?(room==='whole'?(touch?'滑動旋轉，雙指縮放':'拖曳旋轉，滾輪縮放'):''):(room==='whole'?(touch?'拖動旋轉 · 雙指縮放':'拖動旋轉 · 滾輪縮放'):'你的 3D 小窩')
+ $('coverHint').textContent=refined?(room==='whole'?(language()==='en'?(touch?'Swipe to rotate · Pinch to zoom':'Drag to rotate · Scroll to zoom'):(touch?'滑動旋轉，雙指縮放':'拖曳旋轉，滾輪縮放')):''):(room==='whole'?(touch?'拖動旋轉 · 雙指縮放':'拖動旋轉 · 滾輪縮放'):'你的 3D 小窩')
 }
 function show(){
  const tip=tipForDevice(order[index],touch)
- const copy=refined&&refinedCopy[tip.id]
+ const copy=refined&&(language()==='en'?enCopy:refinedCopy)[tip.id]
  if(copy){tip.title=copy[0];tip.copy=touch&&copy[2]?copy[2]:copy[1]}
  $('tipTitle').textContent=tip.title;$('tipCopy').textContent=tip.copy;setSceneRoom(sceneRoom)
  $('cozyTipVisual').innerHTML=visual(tip.id,touch)

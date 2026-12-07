@@ -111,5 +111,15 @@ export function silhouette(cv) {
   const fraction = start < 0 ? 0 : (rows[end - 1][0] - rows[start][0] + 1) / (bot - top + 1)
   const topThickness = start >= 0 && start < rows.length * .12 && fraction >= .025 && fraction <= .19
     ? +fraction.toFixed(3) : .075
-  return { profile, color, topThickness }
+  // 32x32 silhouette, including holes between legs; only this binary grid persists.
+  let grid=''
+  for(let j=0;j<32;j++)for(let block=0;block<8;block++){
+    let bits=0
+    for(let k=0;k<4;k++){
+      const x=Math.min(hi,Math.round(lo+(block*4+k+.5)*(hi-lo+1)/32)), y=Math.min(bot,Math.round(top+(j+.5)*(bot-top+1)/32))
+      if(mask[y*w+x])bits|=1<<k
+    }
+    grid+=bits.toString(16)
+  }
+  return { profile, color, topThickness, grid }
 }

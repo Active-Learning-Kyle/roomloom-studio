@@ -37,3 +37,34 @@ export function twoViewGeometry(front,side) {
   geometry.setAttribute('position',new T.Float32BufferAttribute(p,3));geometry.setIndex(indices);geometry.computeVertexNormals()
   return geometry
 }
+
+// Orthographic visual hull: a cell survives only if each supplied silhouette
+// contains its projection. Coordinates: front looks towards -Z, right toward -X,
+// back is horizontally mirrored; top image's top is the rear of the object.
+export function visualHullGeometry(masks) {
+  const N=32, occupied=new Uint8Array(N*N*N)
+  const bit=(m,u,v)=>!m||!!(parseInt(m[v*8+(u>>2)],16)&(1<<(u%4)))
+  const at=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<N&&y<N&&z<N&&occupied[x+N*(z+N*y)]
+  let count=0
+  for(let y=0;y<N;y++)for(let z=0;z<N;z++)for(let x=0;x<N;x++)
+    if(bit(masks.front,x,N-1-y)&&bit(masks.side,N-1-z,N-1-y)&&bit(masks.back,N-1-x,N-1-y)&&bit(masks.top,x,z)){occupied[x+N*(z+N*y)]=1;count++}
+  if(!count)throw Error('Inconsistent silhouettes')
+  const points=[],indices=[]
+  const faces=[
+    [[-1,0,0],[[0,0,0],[0,0,1],[0,1,1],[0,1,0]]],
+    [[1,0,0],[[1,0,1],[1,0,0],[1,1,0],[1,1,1]]],
+    [[0,-1,0],[[0,0,1],[0,0,0],[1,0,0],[1,0,1]]],
+    [[0,1,0],[[0,1,0],[0,1,1],[1,1,1],[1,1,0]]],
+    [[0,0,-1],[[1,0,0],[0,0,0],[0,1,0],[1,1,0]]],
+    [[0,0,1],[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]]]
+  for(let y=0;y<N;y++)for(let z=0;z<N;z++)for(let x=0;x<N;x++)if(at(x,y,z)){
+    for(const [[dx,dy,dz],corners] of faces)if(!at(x+dx,y+dy,z+dz)){
+      const i=points.length/3
+      for(const [a,b,c] of corners)points.push((x+a)/N-.5,(y+b)/N,(z+c)/N-.5)
+      indices.push(i,i+1,i+2,i,i+2,i+3)
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingBox()
+  return g
+}

@@ -7,6 +7,11 @@ const keyActions = {
   KeyW: 'forward', KeyS: 'back', KeyA: 'left', KeyD: 'right', KeyQ: 'turnLeft', KeyE: 'turnRight',
 }
 
+export function walkingKey(e) {
+  if(keyActions[e.code] || ['Space','KeyC'].includes(e.code)) return e.code
+  const k=String(e.key||'').toLowerCase()
+  return /^[wasdqec]$/.test(k)?'Key'+k.toUpperCase():k===' '?'Space':Object.keys(keyActions).find(v=>v.toLowerCase()===k)
+}
 export function stickAxes(x, y) {
   const length = Math.hypot(x, y)
   if (length <= 0.09) return [0, 0]
@@ -140,6 +145,7 @@ export function bindWalkControls(pad, enabled, walk, stance) {
   // The persistent movement target is independent of object hit testing and
   // remains reachable even when a selected object fills the left view.
   stop.activeTouch=()=>finger!==null
+  stop.stance=action=>{if(enabled())stance(action)}
   moveHint.addEventListener('pointerdown',e=>{
     if(document.activeElement?.matches('input,textarea,select,[contenteditable="true"]'))document.activeElement.blur()
     if(stop.startTouch(e,moveHint)){e.preventDefault();e.stopPropagation()}
@@ -156,18 +162,19 @@ export function bindWalkControls(pad, enabled, walk, stance) {
     button.onclick = e => { if (e.detail === 0 && enabled()) stance(id) }
   }
   window.addEventListener('keydown', (e) => {
-    if (['Space','KeyC'].includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey &&
-        !e.defaultPrevented && enabled() && !(e.code === 'Space' && e.target.closest?.('button,summary,a'))) {
+    const code=walkingKey(e)
+    if (['Space','KeyC'].includes(code) && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        !e.defaultPrevented && enabled() && !(code === 'Space' && e.target.closest?.('button,summary,a'))) {
       e.preventDefault()
-      if (!e.repeat) stance(e.code === 'Space' ? 'jump' : 'crouch')
+      if (!e.repeat) stance(code === 'Space' ? 'jump' : 'crouch')
       return
     }
-    const action = keyActions[e.code]
+    const action = keyActions[code]
     if (!action || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !enabled()) return
     e.preventDefault()
-    if (!e.repeat) update(e.code, action)
-  })
-  window.addEventListener('keyup', (e) => update(e.code))
+    if (!e.repeat) update(code, action)
+  },true)
+  window.addEventListener('keyup', (e) => update(walkingKey(e)),true)
   window.addEventListener('blur', stop)
   window.addEventListener('pagehide', stop)
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop() })

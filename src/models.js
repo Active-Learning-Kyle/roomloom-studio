@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { foliage } from './plant.js'
-import { twoViewGeometry } from './photo-shape.js'
+import { twoViewGeometry, visualHullGeometry } from './photo-shape.js'
 export function model(item) {
   const g = new T.Group(),
     tone = item.color || '#bb9a77'
@@ -31,6 +31,8 @@ export function model(item) {
     for(const x of [-.42,.42])box(.08,.045,.96,x,.9775,0,'#acb1ac')
     for(const z of [-.43,.43])box(.86,.045,.08,0,.9775,z,'#acb1ac')
     box(.78,.012,.78,0,.065,0,'#616862')
+  } else if(item.photoShape==='hull'&&item.photoMasks?.front&&item.photoMasks?.side){
+    solid(visualHullGeometry(item.photoMasks),tone,0,0,0)
   } else if (item.photoShape === 'multi' && item.profile?.length>=4 && item.sideProfile?.length>=4) {
     solid(twoViewGeometry(item.profile,item.sideProfile),tone,0,0,0)
   } else if(item.photoShape==='roundTable'){

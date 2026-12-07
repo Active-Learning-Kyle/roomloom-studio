@@ -129,7 +129,7 @@ export function walkHud(actions) {
     bar.querySelector('b').textContent=interactionItem?(count?actions.selectedText(count)+' · ':'')+t(interactionItem.name):count>1?actions.selectedText(count):selected?t(selected.name):''
     if (!open) return
     tray.querySelector('h2').textContent = t(room) + ' · ' + t('物品')
-    const signature = JSON.stringify(items.map(i => [i.id, t(i.name), i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.doorStates, i.hidden]).concat(selectionKey))
+    const signature = JSON.stringify(items.map(i => [i.id, t(i.name), i.color, i.size, i.profile, i.sideProfile, i.photoMasks, i.photoShape, i.topThickness, i.open, i.doorStates, i.hidden]).concat(selectionKey))
     if (lastCards === signature) return
     lastCards = signature
     const scroll = cards.scrollLeft
@@ -143,7 +143,7 @@ export function walkHud(actions) {
       img.alt = ''
       img.draggable = false
       img.dataset.id = i.id
-      img.dataset.key = JSON.stringify([i.asset || i.type, i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.doorStates])
+      img.dataset.key = JSON.stringify([i.asset || i.type, i.color, i.size, i.profile, i.sideProfile, i.photoMasks, i.photoShape, i.topThickness, i.open, i.doorStates])
       const url = cache.get(img.dataset.key)
       if (url) img.src = url
       const label = document.createElement('span')

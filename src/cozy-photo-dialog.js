@@ -3,7 +3,7 @@ import { TYPES } from './layout.js'
 import { model } from './models.js'
 import { readPicture, silhouette, removeBackground } from './images.js'
 
-const profiles = { outline: '正面轮廓', round: '花瓶 / 旋转体', box: '盒状物品' }
+const profiles = { outline: '多视角外形（推荐）', round: '花瓶 / 旋转体', box: '盒状物品' }
 const variants = { roundTable:['圆形单柱桌','table'], openShelf:['开放式三层搁架','cabinet'], stool:['无靠背凳','seat'] }
 function profileRow(profile,y) {
   const h=profile.length/2, left=profile.slice(0,h),right=profile.slice(h).reverse()
@@ -27,6 +27,10 @@ function mergeProfiles(front,back) {
 export function photoItem(kind, analysis, size, color, name) {
   const type = variants[kind]?.[1] || (Object.hasOwn(profiles, kind) ? 'small' : kind)
   const props = { size, color, name }
+  if(kind==='outline'&&analysis.masks?.front&&analysis.masks?.side){
+    props.photoShape='hull';props.photoMasks=analysis.masks
+    return {type,...props}
+  }
   if (kind === 'round' || kind === 'outline') {
     props.profile=mergeProfiles(analysis.profile,analysis.backProfile)
     if (analysis.sideProfile?.length) {
@@ -58,25 +62,26 @@ export function photoItem(kind, analysis, size, color, name) {
   return {type, ...props}
 }
 
-export function photoDialog({roomId, rooms, add, preview, dialog, ui, lesson=false, onLesson=()=>{},lessonPhase=()=>''}) {
+export function photoDialog({roomId, rooms, add, preview, dialog, ui, placement=null, lesson=false, onLesson=()=>{},lessonPhase=()=>''}) {
   const {el, div, select, input, label, hint, button, modal} = ui
   const file = input('file'), camera = input('file')
   for (const f of [file, camera]) { f.accept = 'image/*'; f.hidden = true }
   camera.setAttribute('capture','environment');file.id='cozyPhotoFile';camera.id='cozyPhotoCameraFile'
   const options = Object.entries(TYPES).filter(([key]) =>
     !['fixture','counter','small'].includes(key)).map(([key,[label]]) => [key,label])
-  const kind = select([...options,...Object.entries(variants).map(([key,[name]])=>[key,name]),...Object.entries(profiles)], lesson?'box':'table');kind.id='cozyPhotoKind'
+  const kind = select([...options,...Object.entries(variants).map(([key,[name]])=>[key,name]),...Object.entries(profiles)], 'outline');kind.id='cozyPhotoKind'
   const room = select(rooms.map(r=>[r.id,r.name]), roomId)
+  if(placement)room.disabled=true
   const name = input('text',''), color = input('color','#ab9378')
   name.maxLength = 64
-  const dims = (lesson?[.22,.18,.28]:TYPES.table[1]).map((v,k) => {
+  const dims = (lesson?[.22,.18,.28]:TYPES.small[1]).map((v,k) => {
     const n = input('number', +(v*100).toFixed(1))
     n.id='cozyPhotoSize'+k;n.min = .1; n.max = 2000; n.step = 'any'; n.inputMode = 'decimal'
     return n
   })
-  const views = {front:{},side:{},back:{}}
+  const views = {front:{},side:{},back:{},top:{}}
   let activeAngle='front'
-  const angles = Object.entries({front:'正面',side:'侧面',back:'背面'}).map(([key,name])=>{
+  const angles = Object.entries({front:'正面',side:'右侧面',back:'背面',top:'顶面'}).map(([key,name])=>{
     const b=button(name,()=>switchAngle(key),'photoAngle')
     b.dataset.angle=key
     return b
@@ -106,12 +111,12 @@ export function photoDialog({roomId, rooms, add, preview, dialog, ui, lesson=fal
   const viewer = div('photoStudio');viewer.id='cozyPhotoViewer'
   const stage = div('photoComparison', original, viewer)
   stage.hidden = true
-  const help = hint('点照片取色，拖动模型查看侧面和背面。')
+  const help = hint('点照片取色，拖动模型查看各角度。')
   help.hidden = true
   const submit = button('放进房间',beginReview,'primary');submit.id='cozyPhotoPlace'
   submit.disabled = true
   const zone = div('photoUpload',angleRow,div('row',choose,capture,example), file,camera,status)
-  const fields = div('photoFields', div('positionFields',label('物品类型',kind),label('加入房间',room)),
+  const fields = div('photoFields',...(placement?[hint('将在已选择的放置面添加物品。')]:[]), div('positionFields',label('物品类型',kind),label('加入房间',room)),
     div('cols', ...dims.map((n,k)=>label(['左右宽 cm','前后深 cm','总高 cm'][k],n))),
     div('photoName',label('物品名称', name),swatch))
   const reviewText=hint('確認將物品放入目前房間？')
@@ -120,15 +125,17 @@ export function photoDialog({roomId, rooms, add, preview, dialog, ui, lesson=fal
   const review=div('cozyPhotoReview',reviewText,div('row',reviewCancel,reviewConfirm));review.hidden=true
   const footer = div('photoConfirm',div('row',submit),review)
   const root = div('photoBuilder',zone,cameraPanel,stage,cropTools,help,fields,
-    hint('照片只在本機處理，不會上傳。相機未授權時可直接選取本機圖片。'),hint('單張照片只能估算外形、顏色和尺寸，不是精準的 3D 掃描；側面和背面照片為可選補充。'),footer)
+    hint('照片只在本機處理，不會上傳。相機未授權時可直接選取本機圖片。'),hint('建議正面、右側、背面及頂面各拍一張，保持物品水平、背景單純。頂面照片的上方朝向物品背面。多視角輪廓可重建外形與可見孔洞，不能還原看不到的內部或精細材質。'),footer)
   modal('从照片添加物品',root)
   let cv, fullPhoto, analysis, studio, mesh, raf = 0, revision = 0, draft, placed=false, cleaned=false, previewTurn=0
   root.id='cozyPhotoBuilder';root.dataset.ready='false'
   function refreshSubmit(){submit.disabled=!draft||lesson&&lessonPhase()!=='place'}
   function notify(event){onLesson(event);refreshSubmit()}
   function refreshAngles() {
+    root.dataset.angle=activeAngle
+    root.dataset.views=String(Object.values(views).filter(v=>v.analysis?.grid).length)
     for (const b of angles) {
-      const key=b.dataset.angle, loaded=!!views[key].cv
+      const key=b.dataset.angle, loaded=!!views[key].analysis?.grid
       b.setAttribute('aria-pressed',String(key===activeAngle))
       b.classList.toggle('loaded',loaded)
     }
@@ -222,25 +229,25 @@ export function photoDialog({roomId, rooms, add, preview, dialog, ui, lesson=fal
     releaseMesh(); draft = null; submit.disabled = true;root.dataset.ready='false';cancelReview()
     const front=views.front.analysis
     if (!views.front.cv) {
-      status.textContent=t('请先添加正面照片；侧面和背面可选。')
+      status.textContent=t('请先添加正面照片，再添加右侧、背面和顶面。')
       return
     }
     const needsOutline = ['round','outline'].includes(kind.value)
     const size = dims.map(n=>n.valueAsNumber/100)
-    const message = needsOutline && !front?.profile ? '未取得清晰轮廓，请换纯色背景正面照或选择结构模板。'
+    const message = kind.value==='outline'&&!views.side.analysis?.grid?'请补充右侧面照片以生成空间外形。':needsOutline && !front?.profile ? '未取得清晰轮廓，请换纯色背景正面照或选择结构模板。'
       : !size.every(v => Number.isFinite(v) && v >= .001 && v <= 20) ? '请输入 0.1 至 2000 厘米的尺寸。' : ''
-    const side=views.side.analysis,back=views.back.analysis
+    const side=views.side.analysis,back=views.back.analysis,top=views.top.analysis
     status.textContent = t(message || (needsOutline
-      ? side?.profile ? '已融合正面和侧面轮廓。' : '预览使用照片的正面轮廓。'
+      ? side?.grid ? (language()==='en'?'Reconstructed from '+[front,side,back,top].filter(v=>v?.grid).length+' view silhouettes.':'已融合 '+[front,side,back,top].filter(v=>v?.grid).length+' 个方向的轮廓，重建近似外形。') : '请补充右侧面照片以生成空间外形。'
       : '预览使用所选结构和照片取色。'))
     if(activeAngle!=='front'&&cv&&!analysis?.profile) status.textContent+= ' '+t('当前角度轮廓不够清晰。')
-    viewer.hidden = !!message
+    viewer.hidden = !!message;root.dataset.views=String([front,side,back,top].filter(v=>v?.grid).length)
     if (message) return
-    const combined={...front,sideProfile:side?.profile,backProfile:back?.profile}
+    const combined={...front,sideProfile:side?.profile,backProfile:back?.profile,masks:Object.fromEntries(Object.entries(views).filter(([k,v])=>v.analysis?.grid).map(([k,v])=>[k,v.analysis.grid]))}
     if (front?.topThickness&&side?.topThickness)combined.topThickness=(front.topThickness+side.topThickness)/2
     draft = photoItem(kind.value, combined, size, color.value, name.value.trim() || t('照片物品'))
     if (!studio) bindStudio()
-    mesh = model(draft)
+    try{mesh = model(draft)}catch(error){draft=null;status.textContent=t('各角度轮廓不一致，请检查方向和裁切。');return}
     mesh.scale.set(size[0],size[2],size[1])
     root.dataset.ready='true';refreshSubmit()
     draw()
@@ -287,7 +294,7 @@ export function photoDialog({roomId, rooms, add, preview, dialog, ui, lesson=fal
     fullPhoto=frame
     views[activeAngle]={full:frame}
     if (!manualName && activeAngle==='front') name.value=t('照片物品')
-    showSource(frame,activeAngle==='front');if(activeAngle==='front')notify('image')
+    showSource(frame,activeAngle==='front');if(Object.values(views).every(v=>v.analysis?.grid))notify('image')
   }
   function setCrop(active) {
     cropping=active; cropStart=null; cropMark?.remove()
@@ -360,7 +367,7 @@ export function photoDialog({roomId, rooms, add, preview, dialog, ui, lesson=fal
       fullPhoto=decoded
       views[activeAngle]={full:decoded}
       if (!manualName && activeAngle==='front') name.value=chosen.name.replace(/\.[^.]+$/,'').slice(0,64)
-      showSource(decoded,activeAngle==='front');if(activeAngle==='front')notify('image')
+      showSource(decoded,activeAngle==='front');if(Object.values(views).every(v=>v.analysis?.grid))notify('image')
     } catch (error) {
       if (ticket!==revision) return
       if (cv) {help.hidden=false;cropTools.hidden=false}
@@ -370,12 +377,23 @@ export function photoDialog({roomId, rooms, add, preview, dialog, ui, lesson=fal
   }
   function useExample(){
     // A neutral, locally drawn practice image; explicitly not a private or real photograph.
-    const sample=document.createElement('canvas');sample.width=360;sample.height=300
-    const c=sample.getContext('2d');c.fillStyle='#f2efea';c.fillRect(0,0,360,300)
-    c.fillStyle='#ae8768';c.fillRect(106,86,148,155)
-    c.fillStyle='#d1b39b';c.beginPath();c.moveTo(106,86);c.lineTo(143,56);c.lineTo(284,56);c.lineTo(254,86);c.closePath();c.fill()
-    c.fillStyle='#97745a';c.beginPath();c.moveTo(254,86);c.lineTo(284,56);c.lineTo(284,208);c.lineTo(254,241);c.closePath();c.fill()
-    sample.toBlob(b=>{if(b)decode(new File([b],'示範收納盒.png',{type:'image/png'}))},'image/png')
+    const make=(angle)=>{
+      const sample=document.createElement('canvas');sample.width=360;sample.height=300
+      const c=sample.getContext('2d');c.fillStyle='#f2efea';c.fillRect(0,0,360,300)
+      c.fillStyle='#ae8768'
+      if(angle==='front'||angle==='back'){
+        c.fillRect(90,95,180,30);c.fillRect(93,125,22,132);c.fillRect(245,125,22,132)
+      }else if(angle==='side'){
+        c.fillRect(115,95,130,30);c.fillRect(118,125,19,132);c.fillRect(223,125,19,132)
+      }else c.fillRect(90,90,180,130)
+      return sample
+    }
+    for(const angle of ['front','side','back','top']){
+      const frame=make(angle);views[angle]={full:frame,cv:frame,analysis:silhouette(frame)}
+    }
+    activeAngle='front';fullPhoto=views.front.full
+    name.value=t('示範收納盒');showSource(fullPhoto);notify('image')
+
   }
   for (const f of [file,camera]) f.onchange = ()=>{decode(f.files[0]); f.value=''}
   zone.ondragover = e=>e.preventDefault()

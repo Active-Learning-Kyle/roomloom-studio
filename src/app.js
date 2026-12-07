@@ -1,3 +1,5 @@
+import {placementOptions,placementKey,placementFor,findPlacement} from './placement.js'
+import {downloadedCatalog} from './catalog.js'
 import { t, language, switchLanguage, localizeChrome } from './i18n.js'
 import { upgradeGeometry } from './sample-update.js'
 import { surfaces, surfacePlane } from './supports.js'
@@ -412,7 +414,11 @@ function refresh() {
     scene.lighting(night)
     updateTimeButton(night)
   }
+  if(!doc.named&&doc.name==='我的第一套方案')doc.name='我的温馨小家'
   $('#projectName').textContent = doc.named ? doc.name : t(doc.name)
+  const help=$('#operationHint b'),multi=selectionIds().size>1
+  help.textContent=t(multi?'已选中多件物品 · 拖动任意一件一起移动':mode==='inside'?(compactLayout.matches?'左手移动 · 右手环视 · 双击编辑':'WASD 移动 · 鼠标环视 · 右键蹲下/坐下'):'双击选择 · 拖动移动 · 单击互动')
+  $('#operationHint').classList.toggle('groupSelected',multi)
   updateEditActions()
   renderPrecision()
   $('#crumb').textContent =
@@ -696,7 +702,7 @@ function colorControls(items) {
   const selectedColor = items.every((i) => i.color === items[0].color) ? items[0].color : null
   function originalColor(i) {
     const original = base.items.find((o) => o.id === (i.asset || i.id))
-    return original ? original.color : (i.originalColor || TYPES[i.type][2])
+    return original ? original.color : i.asset?.startsWith('kenney-') ? undefined : (i.originalColor || TYPES[i.type][2])
   }
   const changed = items.some((i) => i.color !== originalColor(i))
   function commit(value) {
@@ -777,7 +783,7 @@ function inspect() {
     )
   )
   if (!compactLayout.matches) {
-    const key = JSON.stringify([current, i.id, i.asset || i.type, i.color, i.size, i.profile, i.sideProfile, i.photoShape, i.topThickness, i.open, i.doorStates, i.on, i.powered])
+    const key = JSON.stringify([current, i.id, i.asset || i.type, i.color, i.size, i.profile, i.sideProfile, i.photoMasks, i.photoShape, i.topThickness, i.open, i.doorStates, i.on, i.powered])
     if (lastPreview.key !== key) lastPreview = { key, url: scene.preview(i.id) }
     if (lastPreview.url) {
       const image = el('img')
@@ -1014,7 +1020,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
   if(phase==='move'||phase==='wall'||phase==='group'){
     const dx=phase==='wall'?x:x-src.x,dz=phase==='wall'?z:z-src.z
     // When transferring to a different support, permit diagonal alignment to it.
-    const config=phase==='move'&&target&&target.id!==src.parent&&drag.precision.axis==='auto'?{...drag.precision,axis:'off'}:drag.precision
+    const config=phase==='move'&&(target?.id||null)!==(src.parent||null)&&drag.precision.axis==='auto'?{...drag.precision,axis:'off'}:drag.precision
     assist=precisionMotion(dx,dz,config,drag.axis)
     drag.axis=assist.axis
     x=phase==='wall'?assist.dx:src.x+assist.dx
@@ -1032,7 +1038,7 @@ function dragging(phase, id, x, z, targetId, faceId) {
     o = { ...src, size: src.size.map((v) => v * x) }
     if (o.mount === 'ceiling') o.y = getRoom(o.room).height - o.size[2]
   } else if(phase==='wall') o=slideWall(drag.before,src,x,z)
-  else if (phase !== 'face') o = attach({ ...src }, getRoom(src.room), x, z, m, target, src.y, faceId)
+  else if (phase !== 'face') o = attach({ ...src,room:target?.room||src.room }, getRoom(target?.room||src.room), x, z, m, target, src.y, faceId)
   if(phase==='wall'&&!o)return
   const report=(accepted,blocked)=>{
     if(!assist||!accepted)return
@@ -1076,31 +1082,20 @@ function dragging(phase, id, x, z, targetId, faceId) {
   if (target && m === 'top')
     say(t('放到') + t(target.name) + ' · ' + tLabel(target, surfacePlane(target, faceId)))
 }
-function add(type, roomId, props = {}) {
+function add(type, roomId, props = {}, placement=null) {
   const i = createItem(type, roomId, props)
-  let pos = findSpace(doc, i, roomId)
-  if (!pos && mounts(type).includes('top'))
-    for (const t of doc.items.filter((o) => o.room === roomId && !o.stored && surface(o))) {
-      pos = findSpace(doc, i, roomId, t)
-      if (pos) break
+  let pos = placement?findPlacement(doc,i,placement):findSpace(doc,i,roomId)
+  if(!placement&&!pos&&mounts(type).includes('top'))
+    for(const target of doc.items.filter(o=>o.room===roomId&&!o.stored&&!o.hidden&&surface(o))){
+      pos=findSpace(doc,i,roomId,target);if(pos)break
     }
-  if (pos) {
-    change(() => {
-      doc.items.push(pos)
-      bulk = null
-      selected = i.id
-    })
-    close()
-    if (mode !== 'inside' || room !== roomId) scene.fit(roomId)
-    room = roomId
-    refresh()
-    say('已加入' + getRoom(roomId).name)
-  } else {
-    i.stored = true
-    change(() => doc.items.push(i))
-    close()
-    say('房间没有足够空间，物品已放入收纳箱，可调小后加入')
-  }
+  if (!pos) {say('所选放置面空间不足，或不适合这种物品。请换一个位置。',true,true);return false}
+  change(()=>{doc.items.push(pos);bulk=null;selected=i.id;room=roomId})
+  close()
+  scene.revealItem(i.id)
+  refresh()
+  say('已加入'+getRoom(roomId).name)
+  return true
 }
 function storage() {
   const d = div('')
@@ -1158,54 +1153,89 @@ function storage() {
   }
   modal('收纳箱', d)
 }
-function library() {
-  const r = select(
-      doc.rooms.map((r) => [r.id, r.name]),
-      room || doc.rooms[0].id
-    ),
-    grid = div('catalog')
-  const catalog = Object.entries(TYPES)
-    .filter(([type]) => !['fixture', 'counter'].includes(type))
-    .map(([type, [name, , color]]) => ({ type, name, color }))
-  for (const { type, name, asset, size, faces, foot } of base.items.filter(
-    (i) => category(i) === '电器'
-  )) {
-    catalog.push({ type, name, asset, size, faces, foot })
+let placementPicking=false
+function library(picked=null) {
+  if(!picked?.mount)picked=null
+  const r=select(doc.rooms.map(r=>[r.id,r.name]),picked?.room||room||doc.rooms[0].id)
+  const place=select([], '')
+  place.id='catalogSurface'
+  let point=picked?.point||null
+  function updateSurfaces(){
+    const key=picked&&picked.room===r.value?placementKey(picked):'floor'
+    place.replaceChildren(...placementOptions(doc,r.value).map(([v,name])=>{const o=el('option',name);o.value=v;return o}))
+    place.value=key
+    if(!place.value)place.value='floor'
   }
-  const choose = select([['', '全部分类'], ...categories.map((c) => [c, c])], '')
-  function populate() {
+  updateSurfaces()
+  const grid=div('catalog richCatalog')
+  const catalog=Object.entries(TYPES).filter(([type])=>!['fixture','counter'].includes(type))
+    .map(([type,[name,size,color]])=>({type,name,color,size,style:'基本款'}))
+  for(const {type,name,asset,size,faces,foot} of base.items.filter(i=>category(i)==='电器'))
+    catalog.push({type,name,asset,size,faces,foot,style:'家中款式'})
+  if(scene.catalogAvailable?.())catalog.unshift(...downloadedCatalog)
+  const choose=select([['','全部分类'],...categories.map(c=>[c,c])],'')
+  const style=select([['','全部样式'],['基本款','基本款'],['家中款式','家中款式'],['Kenney','Kenney · 低多边形']],'')
+  const search=input('search','');search.placeholder=t('搜索家具')
+  const locationHint=hint(picked?'已选中场景放置面':'选择地面、墙面、天花板或已有家具的台面，再选择物品。')
+  function selectedPlacement(){return placementFor(doc,r.value,place.value,point)}
+  function populate(){
     grid.replaceChildren()
-    for (const entry of catalog) {
-      if (choose.value && category(entry) !== choose.value) continue
-      const { type, name, color, asset, size, faces, foot } = entry
-      const b = button('', () =>
-        add(
-          type,
-          r.value,
-          asset ? { name, asset, size: [...size], faces, foot, color: undefined } : {}
-        )
-      )
-      const s = el('i')
-      s.className = 'swatch'
-      s.style.background = color || TYPES[type][2]
-      b.append(s, t(name))
+    for(const entry of catalog){
+      if(choose.value&&category(entry)!==choose.value||style.value&&entry.style!==style.value)continue
+      if(search.value&&!((t(entry.name)+' '+entry.name+' '+(entry.asset||'')).toLowerCase().includes(search.value.toLowerCase())))continue
+      const {type,name,color,asset,size,faces,foot}=entry
+      const allowed=mounts(type).includes(selectedPlacement().mount)
+      const b=button('',()=>{
+        const props={name,size:[...size],...(asset?{asset,faces,foot,color:undefined}:{color})}
+        const target=selectedPlacement()
+        if(!allowed){say('这种物品不支持这个安装面',false,true);return}
+        const create=()=>add(type,r.value,props,target)
+        const confirm=button('确认加入',create,'primary');confirm.id='confirmTutorialAdd'
+        const cancel=button('取消',()=>library(target));cancel.id='cancelTutorialAdd'
+        const summary=hint(t(name)+' · '+place.selectedOptions[0].textContent+' · '+t(getRoom(r.value).name))
+        const pic=scene.catalogThumbnail?.(asset,type,color)
+        modal('确认添加物品',...(pic?[pic]:[]),summary,div('row',cancel,confirm))
+      })
+      const thumb=scene.catalogThumbnail?.(asset,type,color)
+      if(thumb)b.append(thumb)
+      else{const sw=el('i');sw.className='swatch';sw.style.background=color||TYPES[type][2];b.append(sw)}
+      const caption=el('b',name);b.append(caption,el('small',entry.style))
       b.dataset.catalogType=type
-      grid.append(b)
+      b.classList.toggle('incompatible',!allowed)
+      if(allowed)grid.append(b)
     }
+    if(!grid.children.length)grid.append(hint('当前放置面没有匹配的物品。请切换分类或放置面。'))
   }
-  choose.onchange = populate
+  r.onchange=()=>{picked=null;point=null;updateSurfaces();populate()}
+  place.onchange=()=>{point=null;locationHint.textContent=t('已选择放置面');populate()}
+  choose.onchange=style.onchange=search.oninput=populate
+  const pickButton=button('在场景中选择放置面',()=>{
+    close();placementPicking=true
+    $('#placementCancel').hidden=false
+    say('点击地面、墙面、天花板或家具台面（Esc 取消）',true)
+    scene.pickPlacement(p=>{
+      placementPicking=false;$('#placementCancel').hidden=true
+      if(!p){say('已取消选择放置面');library();return}
+      say('已选择放置面');library(p)
+    })
+  })
+  pickButton.id='pickPlacement'
+  const photoButton=button('拍照 / 上传照片',()=>photo(r.value,selectedPlacement()),'primary')
   populate()
-  modal(
-    '添加物品',
-    div('positionFields', label('加入房间', r), label('物品分类', choose)),
-    div('row photoEntry', button('从照片添加物品', () => photo(r.value), 'primary')),
-    grid
-  )
+  modal('添加物品',div('positionFields',label('加入房间',r),label('放置面',place)),div('row',pickButton),locationHint,
+    div('row photoEntry',photoButton),div('positionFields',label('物品分类',choose),label('样式',style)),search,grid)
 }
-function photo(roomId) {
-  photoDialog({ roomId, rooms: doc.rooms, add, preview: scene.photoPreview, dialog: D,
+function photo(roomId,placement=null) {
+  const addPhoto=(type,r,props)=>add(type,r,props,placement&&placement.room===r?placement:null)
+  photoDialog({ roomId, rooms: doc.rooms, add: addPhoto, preview: scene.photoPreview, dialog: D, placement,
     ui: { el, div, select, input, label, hint, button, modal } })
 }
+$('#placementCancel').onclick=()=>scene.cancelPlacement()
+$('#operationHint').onclick=()=>modal('操作指南',
+  hint('双击家具进行选择；连续双击不同家具可多选，再拖动任意已选物品一起移动。'),
+  hint('单击门、柜门或灯罩附近可互动。室内使用 WASD 或方向键移动，拖动空白区域环视，右键蹲下/坐下。'),
+  hint('添加物品时先选择放置面，再挑选现成款式，或拍摄正面、右侧、背面和顶面生成近似外形。'),
+  button('重新播放新手教学',()=>{close();startLesson()},'primary'))
 function lights() {
   const d = div('')
   for (const i of doc.items.filter((i) => isLamp(i) && !i.stored && !i.hidden)) {
@@ -1253,6 +1283,7 @@ function lights() {
   modal('独立灯光', presets, d)
 }
 function setMode(m, detail = '') {
+  if(placementPicking){scene.cancelPlacement();return}
   stopWalking()
   shell.closeRooms()
   document.body.classList.toggle('walking', m === 'inside')
@@ -1286,7 +1317,7 @@ const stopWalking = bindWalkControls(
   () => !booting && scene && mode === 'inside' && !D.open && !$('#browser').classList.contains('open') &&
     !hud.busy() && !$('#precisionControl').open && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
   (side, forward, turn) => {scene.walk(side, forward, turn);if(lessonSnapshot){tutorial?.event('walk',Math.hypot(side,forward));tutorial?.event('look',Math.abs(turn))}},
-  action => scene.stance(action)
+  action => {scene.stance(action);if(lessonSnapshot)tutorial?.event('stance',action)}
 )
 // Keep a guaranteed walking target outside the property sheet, including a
 // custom panel dock or a resized portrait sheet. Selection itself never stops walking.
@@ -1404,6 +1435,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (e.key === 'Escape') {
+    if(placementPicking){scene.cancelPlacement();return}
     if(scene?.exitStretch())return
     bulk = null
     stopWalking()
@@ -1414,7 +1446,7 @@ window.addEventListener('keydown', (e) => {
   }
 })
 
-$('#newHome').onclick = () => photo(room || doc.rooms[0].id)
+$('#newHome').onclick = library
 const titleButton = $('#projectName'),
   nameField = $('#planRename')
 function renamePlan() {

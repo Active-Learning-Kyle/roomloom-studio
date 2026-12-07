@@ -129,6 +129,7 @@ function printFinish(mesh) {
 }
 export function sampleFinish(mesh,asset,tint) {
   const c=mesh.material.color, m=mesh.material
+  if(asset==='living-sofa'){c.set(tint||'#e8e2d6');m.vertexColors=false;m.map=null}
   if(asset==='bed-posters'||(asset==='bed-board'&&mesh.geometry.getAttribute('position').count===120&&c.r>c.g&&c.r<.65)){
     if(!tint) printFinish(mesh)
     return
@@ -177,7 +178,7 @@ export function softDetails(group,asset,tint) {
     const quilt=new T.Mesh(geo,mat);quilt.position.z=.20;group.add(quilt)
     materialTexture(quilt,'cloth',.07,.07,.00035)
   }else if(asset==='living-sofa'){
-    const a=cushion(group,.24,.18,.10,-.36,.43,.105,tint||'#d9d4ca');a.rotation.z=-.13
-    const b=cushion(group,.23,.17,.10,.35,.43,.11,tint||'#eee4d5');b.rotation.z=.15
+    const a=cushion(group,.24,.18,.10,-.36,.43,.105,tint||'#e8e2d6');a.rotation.z=-.13
+    const b=cushion(group,.23,.17,.10,.35,.43,.11,tint||'#e8e2d6');b.rotation.z=.15
   }
 }

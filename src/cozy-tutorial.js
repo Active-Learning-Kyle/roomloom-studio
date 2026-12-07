@@ -4,7 +4,7 @@ import {isLamp} from './layout.js'
 export const TUTORIAL_KEY='roomloom.tutorial.v1'
 export const PRACTICE_ID='tutorial-practice-seat'
 export const SECOND_ID='tutorial-practice-seat-2'
-export const LESSON_STEPS=['welcome','walk','look','door','cabinet','light','orbit','select','move','rotate','scale','multi','add','undo','redo','save','photo']
+export const LESSON_STEPS=['welcome','walk','look','stance','door','cabinet','light','orbit','select','move','rotate','scale','multi','groupMove','add','undo','redo','save','photo']
 export function shouldStartTutorial({force=false}={}){return force}
 export const PHOTO_PHASES=['open','image','configure','preview','place']
 const photoEvents={open:'opened',image:'image',configure:'configured',preview:'previewed',place:'placed'}
@@ -28,6 +28,8 @@ export function editFacts(before,after){
 }
 export function acceptedLessonAction(step,event,value){
  if(step==='walk'||step==='look')return event===step&&Number(value)>0
+ if(step==='stance')return event==='stance'&&value==='crouch'
+ if(step==='groupMove')return event==='edit'&&value.moved.includes(PRACTICE_ID)&&value.moved.includes(SECOND_ID)
  if(step==='orbit')return event==='mode'&&value==='orbit'
  if(step==='select')return event==='selection'&&value.includes(PRACTICE_ID)
  if(step==='multi')return event==='selection'&&value.includes(PRACTICE_ID)&&value.includes(SECOND_ID)
@@ -46,28 +48,30 @@ const copy={
  welcome:{zh:['歡迎來到你的小窩','跟著小手完成幾個操作。這裡是練習空間，所有改動都不會影響你的正式方案。'],en:['Welcome to your little home','Follow the little hand and try each action. This practice never edits your real plan.']},
  walk:{zh:['先走兩步吧！','按住 W / A / S / D 或方向鍵，走一小段。','按住左側移動區，拖動搖桿走一小段。'],en:['Take a few steps','Hold W / A / S / D or an arrow key.','Hold the left movement area and drag the joystick.']},
  look:{zh:['看看四周','拖動畫面空白處，轉動視角。','在右側空白畫面滑動手指。'],en:['Look around','Drag an empty part of the scene to look around.','Swipe the empty area on the right.']},
+ stance:{zh:['蹲下或坐下','按鼠標右鍵降低視角，再按一次站起。','點「蹲下/坐下」降低視角。'],en:['Crouch or sit','Right-click to lower your view. Right-click again to stand.','Tap Crouch / sit to lower your view.']},
  door:{zh:['開門或關門','單擊小手指向的門，再點出現的開關按鈕。'],en:['Open or close a door','Click the highlighted door, then its open/close action.']},
  cabinet:{zh:['試試櫃門','單擊收納凳的櫃門，再點開關提示。每扇櫃門都有自己的狀態。'],en:['Try a cabinet door','Click the highlighted storage bench, then its door action.']},
- light:{zh:['把小窩點亮','單擊落地燈，再點「開燈」或「關燈」。'],en:['Light up your nook','Click the floor lamp, then its light switch.']},
- orbit:{zh:['換個角度','點擊 3D 鳥瞰，從上方看整個房間。','點擊立方體「房間全貌」，從上方看房間。'],en:['Change your perspective','Click 3D overview.','Tap the room overview cube.']},
+ light:{zh:['把小窩點亮','單擊落地燈燈罩附近，再點「開燈」或「關燈」。'],en:['Light up your nook','Click near the lamp shade, then its light switch.']},
+ orbit:{zh:['換個角度','點擊 3D 鳥瞰，從上方看整個房間。','點擊頂部「3D 鳥瞰」，從上方看房間。'],en:['Change your perspective','Click 3D overview.','Tap 3D overview at the top.']},
  select:{zh:['選中練習椅','快速雙擊小手指向的粉棕色椅子。','快速輕點粉棕色椅子兩次。'],en:['Select the practice chair','Double-click the highlighted terracotta chair.','Double-tap the highlighted terracotta chair.']},
  move:{zh:['給椅子換個位置','按住已選中的椅子，拖到旁邊一點空地。'],en:['Move the chair','Drag the selected chair a little toward an empty spot.']},
  rotate:{zh:['換個朝向','拖動小椅子旁的圓形旋轉把手。'],en:['Rotate the chair','Drag the circular rotate handle beside the chair.']},
  scale:{zh:['試試大小','拖動斜向箭頭縮放把手，讓椅子稍微變大或變小。'],en:['Resize the chair','Drag the diagonal scale handle to make the chair a bit larger or smaller.']},
  multi:{zh:['兩件家具一起選','依照提示雙擊尚未選中的練習椅，直到兩把椅子都選中。','依照提示雙擊尚未選中的練習椅，直到兩把椅子都選中。'],en:['Select two pieces at once','Double-click the highlighted unselected practice chair until both are selected.','Double-tap the highlighted unselected practice chair until both are selected.']},
- add:{zh:['添一盆小綠植','打開「添加物品」，選擇植物，然後確認加入。','打開物品欄，點「添加物品」，選植物並確認加入。'],en:['Add a little plant','Open Add items, choose a plant, then confirm.','Open the items tray, choose Add items, select a plant and confirm.']},
+ groupMove:{zh:['一起移動家具','兩把椅子都已選中。拖動其中任意一把，兩把椅子會一起移動。'],en:['Move them together','Both chairs are selected. Drag either chair to move them together.']},
+ add:{zh:['添一盆小綠植','打開「添加物品」，選擇地面和植物，再確認加入。','打開物品欄，點「添加物品」，選擇地面、植物並確認加入。'],en:['Add a little plant','Open Add items, choose a floor surface and plant, then confirm.','Open the items tray, choose Add items, select a plant and confirm.']},
  undo:{zh:['不滿意？撤銷就好','點擊撤銷，或按 Ctrl+Z，回到上一步。','點擊撤銷，回到上一步。'],en:['Undo an edit','Click Undo or press Ctrl+Z.','Tap Undo to return to the previous edit.']},
  redo:{zh:['想改回來？','點擊重做，或按 Ctrl+Y，恢復上一步。','點擊重做，把剛才的修改恢復。'],en:['Redo the edit','Click Redo or press Ctrl+Y.','Tap Redo to restore that edit.']},
  save:{zh:['記得保存','點擊保存這次練習，接着試試照片添加。'],en:['Save your work','Save the practice edits, then try adding from a photo.']}
 }
 const photoCopy={
- open:{zh:['拍照也能添加物品','打開「從照片添加物品」，試試把一件新物品放進小窩。'],en:['Add from a photo','Open Add from photo to try bringing a new object into your home.']},
- image:{zh:['選擇一張物品圖片','拍照、選擇本機圖片，或使用示範圖。拒絕相機權限也能選圖。'],en:['Choose an object picture','Take a photo, choose a local image, or use the example. Camera permission is optional.']},
+ open:{zh:['拍照也能添加物品','打開「添加物品」，再選「從照片添加物品」，試試把一件新物品放進小窩。'],en:['Add from a photo','Open Add items, then Take or upload photos.']},
+ image:{zh:['選擇物品照片','拍照或上傳正面、右側、背面和頂面。練習可用示範圖，相機非必須。'],en:['Choose an object picture','Upload front, right, back and top views, or use the practice example. Camera permission is optional.']},
  configure:{zh:['調整外形與尺寸','修改類型、長寬高，或裁切照片。至少試一次調整。'],en:['Adjust shape and dimensions','Change the category or dimensions, or crop the image. Try one real adjustment.']},
- preview:{zh:['看看近似 3D 模型','拖動模型查看側面。單張照片只提供近似外形，不是精準掃描。'],en:['Inspect the approximate 3D model','Drag the preview to see its side. A single image is an approximation, not an exact scan.']},
+ preview:{zh:['看看近似 3D 模型','拖動模型查看側面。單張照片只提供近似外形，不是精準掃描。'],en:['Inspect the approximate 3D model','Drag the preview to inspect all sides. The silhouette reconstruction is approximate, not an exact scan.']},
  place:{zh:['將模型放進小窩','點「放進房間」，確認加入。取消可以回去調整。'],en:['Place it in your room','Choose Place in room, then confirm. Cancel to make more adjustments.']}
 }
-const gestures={walk:'drag',look:'drag',select:'double',multi:'double',move:'drag',rotate:'drag',scale:'drag'}
+const gestures={walk:'drag',look:'drag',select:'double',multi:'double',move:'drag',groupMove:'drag',rotate:'drag',scale:'drag'}
 const handSvg='<svg viewBox="0 0 70 76" aria-hidden="true"><path d="M24 43V12c0-9 12-9 12 0v24-9c0-8 10-8 10 0v11-7c0-7 10-7 10 0v13-7c0-7 9-6 9 1v17c0 13-7 18-13 20H32L11 50c-6-7 1-15 8-9l5 4Z" fill="#fffdf6" stroke="#825d45" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 16V8M15 10l-6-5M45 9l6-5" stroke="#d09d76" stroke-width="2.7" stroke-linecap="round"/></svg>'
 export function createTutorial({mobile,language,target,onStep,onFinish}){
  const root=document.createElement('div');root.id='tutorialGuide';root.className='cozy-guided';root.hidden=true

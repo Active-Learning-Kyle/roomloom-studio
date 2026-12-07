@@ -49,7 +49,7 @@ export function editorShell({ stop, update, lights }) {
   get('closeRooms').onclick = () => { closeRooms(); get('walkRoom').focus() }
   function arrange() {
     const compact = compactLayout.matches
-    get(compact ? 'compactModes' : 'headerModes').append(modes)
+    get(compact ? 'stageModes' : 'headerModes').append(modes)
     get(compact ? 'compactTools' : 'headerTools').append(get('time'), get('fullscreen'))
     if (compact) get('compactTools').prepend(get('roomOverview'))
     else get('toolbar').insertBefore(get('roomOverview'),get('resetView'))

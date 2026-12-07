@@ -1,3 +1,4 @@
+import {t,language} from './i18n.js'
 import {clearCoverDissolve} from './cover-dissolve.js'
 import {ARRIVAL_APPEAR_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS} from './cozy-showcase.js'
 const $=id=>document.getElementById(id)
@@ -7,20 +8,24 @@ export async function runCozyWelcome(scene,doc,signal){
  let cover,choice='film'
  const controller=new AbortController(),abort=()=>controller.abort()
  signal?.addEventListener('abort',abort,{once:true})
+ for(const [id,label] of [['cozyStartHeading','正在布置你的小窩'],['tipTitle',''],['tipCopy','']])if(label)$(id).textContent=t(label)
+ $('enterHome').querySelector('span').textContent=t('進入小窩')
+ const lesson=$('cozyTutorialEntry').querySelector('span')||$('cozyTutorialEntry');lesson.textContent=t('新手教學')
+ $('cozyArrival').querySelector('b').textContent=t('歡迎到家');$('cozyArrival').querySelector('span').textContent=t('今天想怎麼布置？')
  $('cozyRetry').onclick=()=>location.reload()
  try{
   await scene.prepareAssemblyEntry()
   boot?.ready()
   const initial=boot?.coverState?.()||{}
   body.dataset.coverPreparing='true'
-  body.dataset.showcaseProcessingAt=String(performance.now());phase('processing');$('cozyStartHeading').textContent='正在布置你的小窩'
+  body.dataset.showcaseProcessingAt=String(performance.now());phase('processing');$('cozyStartHeading').textContent=t('正在布置你的小窩')
   cover=await scene.startAssemblyCover({initialPose:initial.pose,initialRoom:initial.room,reduced})
   body.dataset.coverNative='true';delete body.dataset.coverPreparing
   boot?.stop(true);boot?.takeSkip()
   // Real downloading has finished. This is the actual room construction
   // sequence, not an invented loading percentage; no entry before it ends.
   await cover.ready
-  body.dataset.showcaseReadyAt=String(performance.now());phase('entry');cover.unlock();$('cozyStartHeading').textContent='今天想怎麼布置？'
+  body.dataset.showcaseReadyAt=String(performance.now());phase('entry');cover.unlock();$('cozyStartHeading').textContent=t('今天想怎麼布置？')
   for(const id of ['enterHome','cozyTutorialEntry'])$(id).disabled=false
   choice=await new Promise(resolve=>{
    const buttons={enterHome:'film',cozyTutorialEntry:'tutorial'}
@@ -33,7 +38,7 @@ export async function runCozyWelcome(scene,doc,signal){
   phase('starting')
   await cover.expand({signal:controller.signal});cover=null
   if(!controller.signal.aborted){
-   phase('flight');$('liveHeadline').textContent='正在走進你的小窩'
+   phase('flight');$('liveHeadline').textContent=t('正在走進你的小窩')
    await scene.playCozyEntrance({signal:controller.signal,onProgress(v){
     body.dataset.buildPhase=v.phase;body.dataset.entryGate=String(v.gate);body.dataset.entryWood=String(v.wood)
    }})

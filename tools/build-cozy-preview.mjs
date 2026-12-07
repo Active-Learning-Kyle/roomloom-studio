@@ -8,7 +8,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail8':'18.5'
+const version=detail?'18.5-detail9':'18.5'
 await mkdir(output,{recursive:true})
 let html=await readFile('src/index.html','utf8')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -48,9 +48,7 @@ function previewApp(s){
  s="import {previewStorage as localStorage,returningUser} from './cozy-storage.js'\nimport {runCozyWelcome,playCozyArrival} from './cozy-welcome.js'\n"+s
  s=change(s,"TUTORIAL_KEY,PRACTICE_ID } from './tutorial.js'","TUTORIAL_KEY,PRACTICE_ID,SECOND_ID } from './cozy-tutorial.js'")
  s=change(s,"from './photo-dialog.js'","from './cozy-photo-dialog.js'")
- s=change(s,"photoDialog({ roomId, rooms: doc.rooms, add, preview: scene.photoPreview, dialog: D,","photoDialog({ roomId, rooms: doc.rooms, add, preview: scene.photoPreview, dialog: D, lesson:!!lessonSnapshot&&tutorial?.current()==='photo',lessonPhase:()=>tutorial?.photoPhase(),onLesson:event=>tutorial?.event('photo',event),")
- s=change(s,"say('已加入' + getRoom(roomId).name)\n  } else {\n    i.stored = true","say('已加入' + getRoom(roomId).name)\n    return true\n  } else {\n    if(lessonSnapshot&&tutorial?.current()==='photo'){say('目前空間不足，請調小尺寸後重試',false,true);return false}\n    i.stored = true")
- s=change(s,"say('房间没有足够空间，物品已放入收纳箱，可调小后加入')\n  }","say('房间没有足够空间，物品已放入收纳箱，可调小后加入')\n    return false\n  }")
+ s=change(s,"photoDialog({ roomId, rooms: doc.rooms, add: addPhoto, preview: scene.photoPreview, dialog: D,","photoDialog({ roomId, rooms: doc.rooms, add: addPhoto, preview: scene.photoPreview, dialog: D, lesson:!!lessonSnapshot&&tutorial?.current()==='photo',lessonPhase:()=>tutorial?.photoPhase(),onLesson:event=>tutorial?.event('photo',event),")
  s=change(s,"button('重新播放新手教学',()=>{close();startLesson()}),","button('重新播放新手教学',()=>{close();startLesson()}),\n    button('返回開始頁',()=>{close();if(lessonSnapshot)tutorial.end(true);leaveDraft(()=>location.reload())}),")
  s=change(s,"const assetUrl = (name) => new URL(name + '?v=' + buildId, document.baseURI)","const assetUrl = (name) => new URL('../'+name + '?v=' + buildId, document.baseURI)")
  s=change(s,"async function asset(name) {","async function asset(name) {\n  if(window.cozyOpeningBoot&&['home.json','home.glb','walls.glb'].includes(name))return window.cozyOpeningBoot.asset(name)")
@@ -58,18 +56,6 @@ function previewApp(s){
  s=change(s,"if(!pendingSave&&next)window.addEventListener('beforeunload',warnUncommitted)","if(!pendingSave&&next&&!lessonSnapshot)window.addEventListener('beforeunload',warnUncommitted)")
  s=change(s,"if(lessonSnapshot&&list===past)tutorial?.event('undo',true)","if(lessonSnapshot)tutorial?.event(list===past?'undo':'redo',true)")
  s=change(s,"if(lessonSnapshot&&selected===id)tutorial?.event('select',id)","if(lessonSnapshot)tutorial?.event('selection',[...selectionIds()])")
- // Real confirmation in the existing add-item dialog. Cancel returns to catalog.
- const a=s.indexOf("      const b = button('', () =>\n        add("),b=s.indexOf("      const s = el('i')",a)
- if(a<0||b<0)throw Error('catalog anchor not found')
- s=s.slice(0,a)+`      const b = button('', () => {
-        const create=()=>add(type,r.value,asset ? { name, asset, size: [...size], faces, foot, color: undefined } : {})
-        if(lessonSnapshot&&tutorial?.current()==='add'){
-          const confirm=button('確認加入',create,'primary');confirm.id='confirmTutorialAdd'
-          const cancel=button('取消',library);cancel.id='cancelTutorialAdd'
-          modal('確認添加物品',hint('將「'+t(name)+'」加入 '+t(getRoom(r.value).name)+'？'),div('row',cancel,confirm))
-        }else create()
-      })
-`+s.slice(b)
  const first=s.indexOf('function guideTarget(step)'),last=s.indexOf('function startLesson()',first)
  s=s.slice(0,first)+`let lastPhotoTarget=null,lastPhotoViewport=''
 function photoGuideTarget(selector){
@@ -91,8 +77,9 @@ function guideTarget(step,photoPhase){
   for(const id of ids){const p=guidePoint(id);if(p)return p}
   return null
  }
- if(step==='orbit')return visibleGuideTarget(mobile?'#roomOverview':'#modes [data-mode=orbit]')
- if(step==='select'||step==='move')return guidePoint(PRACTICE_ID)
+ if(step==='orbit')return visibleGuideTarget('#modes [data-mode=orbit]')
+ if(step==='stance')return visibleGuideTarget('#crouch')
+ if(step==='select'||step==='move'||step==='groupMove')return guidePoint(PRACTICE_ID)
  if(step==='multi')return guidePoint(selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID)
  if(step==='rotate'||step==='scale')return visibleGuideTarget('.sceneHandles [data-action='+step+']')||guidePoint(PRACTICE_ID)
  if(step==='add'){
@@ -108,9 +95,16 @@ function guideTarget(step,photoPhase){
  if(step==='photo'){
   if(photoPhase==='open'){
    if(D.open)return visibleGuideTarget('#dialog .photoEntry button')
-   return visibleGuideTarget(mobile?'#trayAdd,#mobileAdd,#itemsHandle':'#newHome,#library')
+   return visibleGuideTarget(mobile?'#trayAdd,#mobileAdd,#itemsHandle':'#library')
   }
-  if(photoPhase==='image')return photoGuideTarget(visibleGuideTarget('#cozyPhotoSnap')?'#cozyPhotoSnap':'#cozyPhotoChoose')
+  if(photoPhase==='image'){
+   if(visibleGuideTarget('#cozyPhotoSnap'))return photoGuideTarget('#cozyPhotoSnap')
+   const current=$('#cozyPhotoBuilder')?.dataset.angle
+   const active=$('#cozyPhotoBuilder [data-angle="'+current+'"]')
+   const next=$('#cozyPhotoBuilder .photoAngle:not(.loaded)')
+   if(active?.classList.contains('loaded')&&next)return photoGuideTarget('[data-angle="'+next.dataset.angle+'"]')
+   return photoGuideTarget('#cozyPhotoChoose')
+  }
   if(photoPhase==='configure')return photoGuideTarget($('#cozyPhotoSource')?.classList.contains('cropping')?'#cozyPhotoSource canvas':'#cozyPhotoSize0')
   if(photoPhase==='preview')return photoGuideTarget('#cozyPhotoViewer canvas')
   if(photoPhase==='place')return photoGuideTarget($('#cozyPhotoConfirm')&&!$('#cozyPhotoConfirm').closest('[hidden]')?'#cozyPhotoConfirm':'#cozyPhotoPlace')
@@ -138,6 +132,7 @@ function guideTarget(step,photoPhase){
    if(room!=='living'||mode!=='orbit'){chooseRoom('living');setMode('orbit')}
    if(selectionIds().size!==1||!selectionIds().has(PRACTICE_ID)){setChecked(new Set([PRACTICE_ID]));refresh()}
   }
+  if(step==='groupMove'){setChecked(new Set([PRACTICE_ID,SECOND_ID]));refresh()}
   if(step==='redo'&&!future.length&&past.length)swap(past,future)
   if(step==='photo'){lastPhotoTarget=null;chooseRoom('living');setMode('orbit')}
   if(step==='save'&&!pendingSave)change(()=>{const i=doc.items.find(o=>o.id===PRACTICE_ID);if(i)i.color=i.color==='#c79579'?'#bd8d73':'#c79579'})

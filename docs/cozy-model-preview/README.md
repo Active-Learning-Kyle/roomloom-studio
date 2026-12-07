@@ -1,6 +1,6 @@
-# 窩居 · Cozy Room — Home Detail Release (18.5-detail8)
+# 窩居 · Cozy Room — Home Detail Release (18.5-detail9)
 
-[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail8)
+[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail9)
 
 This independent public edition builds on the V18.5 welcome experience. The existing stable app and earlier preview remain available with their original storage namespaces. Only generated model geometry, procedural textures, model-rendered welcome covers and previously published brand and UI illustrations are included. Original reference photographs, videos and personal saved plans are not included.
 
@@ -23,3 +23,10 @@ npm test
 ```
 
 Serve the repository's `docs` folder and open `cozy-model-preview/`. The 124 automated tests include measured shell alignment, unchanged neighboring geometry, vanity clearance, independent cabinet hinges and door sweeps. The published model is for home-layout visualization, not construction surveying.
+
+## Detail 9 · Game lobby and adding furniture
+
+- The selected C lobby uses a unified cream frame, larger borderless tips and a responsive action dock.
+- Add items combines scene-surface selection, the stock library, 27 CC0 Kenney models (see [catalog credits](catalog-LICENSE.md)), and photo import. The four-angle silhouette builder reconstructs an approximate exterior locally, not exact photogrammetry.
+- Persistent view tabs and controls help, WASD and right-click crouch/sit, explicit group move lesson, material-safe piano recoloring and uniform cream sofa. The current preview uses the same existing browser storage keys.
+- Tests: 128 automated tests; desktop and touch-emulated portrait/landscape browser exercises. Real mobile camera permissions and hardware behavior require on-device validation.

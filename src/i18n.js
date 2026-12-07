@@ -1,4 +1,32 @@
+import {catalogEnglish} from './catalog.js'
 const english = {
+  ...catalogEnglish,
+  '窩居':'Cozy Room','我的温馨小家':'My cozy home','蹲下/坐下':'Crouch / sit','操作指南':'Controls & help',
+  '已选中多件物品 · 拖动任意一件一起移动':'Multiple selected · drag any item to move together',
+  'WASD 移动 · 鼠标环视 · 右键蹲下/坐下':'WASD move · mouse look · right-click crouch/sit',
+  '左手移动 · 右手环视 · 双击编辑':'Left move · right look · double-tap edit',
+  '双击选择 · 拖动移动 · 单击互动':'Double-click select · drag move · click interact',
+  '在场景中选择放置面':'Pick a surface in the scene',
+  '选择地面、墙面、天花板或已有家具的台面，再选择物品。':'Choose a floor, wall, ceiling or furniture surface, then choose an item.',
+  '已选中场景放置面':'Scene surface selected','已选择放置面':'Surface selected','已取消选择放置面':'Surface selection cancelled',
+  '点击地面、墙面、天花板或家具台面（Esc 取消）':'Click a floor, wall, ceiling or furniture surface (Esc to cancel)',
+  '所选放置面空间不足，或不适合这种物品。请换一个位置。':'This surface has no suitable space. Choose another position.',
+  '全部样式':'All styles','基本款':'Basic','家中款式':'Home models','Kenney · 低多边形':'Kenney · Low polygon',
+  '样式':'Style','搜索家具':'Search furniture','确认加入':'Confirm placement','确认添加物品':'Confirm item',
+  '当前放置面没有匹配的物品。请切换分类或放置面。':'No matching item for this surface. Change category or surface.',
+  '拍照 / 上传照片':'Take or upload photos','多视角外形（推荐）':'Multi-view shape (recommended)','右侧面':'Right side','顶面':'Top',
+  '请先添加正面照片，再添加右侧、背面和顶面。':'Add a front photo, then right, back and top.',
+  '请补充右侧面照片以生成空间外形。':'Add the right-side photo to build a volumetric shape.',
+  '各角度轮廓不一致，请检查方向和裁切。':'Silhouettes do not align. Check orientation and cropping.',
+  '取消选择放置面':'Cancel surface selection','将在已选择的放置面添加物品。':'The item will be placed on the selected surface.',
+  '建議正面、右側、背面及頂面各拍一張，保持物品水平、背景單純。頂面照片的上方朝向物品背面。多視角輪廓可重建外形與可見孔洞，不能還原看不到的內部或精細材質。':'Take front, right, back and top photos against a plain background. The top of the top-view image should face the rear. Silhouettes reconstruct the outside and visible openings, not hidden interiors or fine materials.',
+  '双击家具进行选择；连续双击不同家具可多选，再拖动任意已选物品一起移动。':'Double-click furniture to select. Double-click different items to multi-select, then drag any selected one.',
+  '单击门、柜门或灯罩附近可互动。室内使用 WASD 或方向键移动，拖动空白区域环视，右键蹲下/坐下。':'Click door panels or near lampshades to interact. Walk indoors with WASD or arrows, drag to look, and right-click to crouch/sit.',
+  '添加物品时先选择放置面，再挑选现成款式，或拍摄正面、右侧、背面和顶面生成近似外形。':'Select a placement surface, then choose a model or take front, right, back and top photos for an approximate shape.',
+  '準備進入你的溫馨小窩':'Preparing your cozy home','正在布置你的小窩':'Arranging your home','正在走進你的小窩':'Entering your home',
+  '今天想怎麼布置？':'How will you arrange your home today?','進入小窩':'Enter home','新手教學':'Tutorial',
+  '歡迎到家':'Welcome home','操作提示':'Controls tip',
+
   '重新播放新手教学':'Replay tutorial','练习已完成，正式方案不变':'Practice saved; your real plan is unchanged','欢迎开始布置自己的家！':'Make your home your own!','练习小椅子':'Practice chair','无法创建练习空间':'Could not create the practice space',
   '走进你的家':'Step into your home','在虚拟空间里，预见真实生活。':'Imagine real life in your virtual space.',
   '正在打开空间模型…':'Opening your home…','正在布置家具与材质…':'Preparing furniture and materials…','正在准备室内光影…':'Preparing interior lighting…',
@@ -523,7 +551,13 @@ export function t(value) {
 const originals = new WeakMap()
 export function localizeChrome() {
   document.documentElement.lang = locale === 'en' ? 'en' : 'zh-Hans'
-  document.title = 'Roomloom · ' + t('家居布局工作室')
+  if(document.querySelector('#cozyWelcome')){
+    const brand=locale==='en'?'Cozy Room':'窩居'
+    const e=document.querySelector('header .brand');if(e){for(const n of [...e.childNodes])if(n.nodeType===3)n.remove();e.append(brand)}
+    for(const n of document.querySelectorAll('.cozy-brand b,.cozy-film-brand b'))n.textContent=brand
+    for(const n of document.querySelectorAll('.cozy-brand span,.cozy-film-brand small'))n.hidden=locale==='en'
+    document.title=brand+' · '+t('家居布局工作室')
+  }else document.title = 'Roomloom · ' + t('家居布局工作室')
   for (const e of document.querySelectorAll(
     'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button, #walk button,#moveHint,#precisionControl h3,#precisionControl label span,#precisionControl option,#precisionControl p,#trayList,#walkOptions,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
   )) {

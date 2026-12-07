@@ -2,6 +2,7 @@ import { isLamp, family, fits } from './layout.js'
 export const categories = ['座卧', '桌台', '收纳', '灯具', '电器', '装饰与织物']
 export function category(i) {
   if (isLamp(i)) return '灯具'
+  if(/^kenney-(computer|television|kitchenfridge|washer)/.test(i.asset||''))return '电器'
   if (
     [
       'kitchen-hob',
