@@ -201,3 +201,165 @@ body.cozyWelcome[data-phase="loading"] #bootModel{display:none!important}
  #cozyPendingHero .pending-icon{width:65px;height:65px;border-radius:20px}
 }
 @media(prefers-reduced-motion:reduce){#liveProgress .download-track i,#liveProgress .download-marker{transition:none}}
+
+/* Refined welcome (detail edition). Keep the model, top guidance and entry
+   actions in separate, predictable regions on every form factor. */
+body.cozyWelcome #stage{
+ --safe-top:max(12px,env(safe-area-inset-top));
+ --safe-bottom:max(12px,env(safe-area-inset-bottom));
+ --hero-left:3vw;--hero-right:37vw;
+ --hero-top:calc(var(--safe-top) + 92px);--hero-bottom:64px
+}
+body.cozyWelcome .cozy-brand{top:var(--safe-top);left:max(22px,env(safe-area-inset-left));transform:none}
+body.cozyWelcome .cozy-tips{
+ top:var(--safe-top);bottom:auto;left:0;right:0;margin-inline:auto;
+ width:min(476px,calc(100% - 355px));height:76px;min-height:0;
+ box-sizing:border-box;padding:8px 13px;gap:12px;
+ background:#f5f1e9;border:1px solid #dfd5c9;border-radius:13px;
+ box-shadow:0 2px 12px #70533309
+}
+body.cozyWelcome .cozy-tip-visual{
+ width:85px;flex-basis:85px;height:55px;border-radius:8px;
+ background:#ede7de;border:1px solid #ddd1c2
+}
+body.cozyWelcome .cozy-tip-text{
+ display:grid;grid-template-columns:auto minmax(0,1fr);
+ align-items:center;gap:4px 9px
+}
+body.cozyWelcome .cozy-tip-kicker{
+ font-size:11px;letter-spacing:0;white-space:nowrap;color:#927c69;
+ border-right:1px solid #d9ccbd;padding-right:9px
+}
+body.cozyWelcome .cozy-tip-kicker i{display:none}
+body.cozyWelcome .cozy-tip-text h2{
+ font-size:14px;font-weight:650;line-height:1.3;color:#5f4637;margin:0
+}
+body.cozyWelcome .cozy-tip-text p{
+ grid-column:1/-1;font-size:12px;line-height:1.45;color:#786655
+}
+body.cozyWelcome .cozy-hero-label{
+ bottom:calc(var(--hero-bottom) - 29px);height:25px;gap:7px;
+ letter-spacing:0;font-size:13px;color:#766759;
+ pointer-events:none
+}
+body.cozyWelcome .cozy-hero-label span{font-size:13px;font-weight:500;color:#766759}
+body.cozyWelcome .cozy-hero-label #coverHint:empty{display:none}
+body.cozyWelcome .cozy-hero-label .cover-orbit-icon{
+ display:none;width:19px;height:19px;flex:0 0 19px;color:#92765f
+}
+body.cozyWelcome[data-phase="entry"] .cozy-hero-label .cover-orbit-icon{display:block}
+body.cozyWelcome[data-phase="entry"] .cozy-hero-label #coverRoomLabel{display:none}
+body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{
+ font-size:13px;font-weight:500;color:#766759
+}
+body.cozyWelcome .cozy-enter,
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+ left:auto;right:max(5.5vw,env(safe-area-inset-right));top:52%;
+ bottom:auto;width:min(30vw,400px);min-height:0;
+ transform:translateY(-50%);text-align:left;display:block
+}
+body.cozyWelcome .cozy-enter h1,
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{
+ font-size:clamp(24px,2.25vw,36px);font-weight:620;line-height:1.3;
+ letter-spacing:0;margin:0 0 22px;color:#594336;text-wrap:balance
+}
+body.cozyWelcome #enterHome{
+ position:relative;min-height:55px;border-radius:12px;
+ background:#8e674e;color:#fffaf2;box-shadow:0 3px 9px #6b493022;
+ font-size:17px;font-weight:600;letter-spacing:.035em
+}
+body.cozyWelcome #enterHome:enabled:hover{background:#7f583f}
+body.cozyWelcome #enterHome svg{position:absolute;right:16px;width:20px;height:20px}
+body.cozyWelcome #cozyTutorialEntry{
+ width:100%;min-height:45px;display:flex;align-items:center;justify-content:center;
+ gap:7px;margin:10px 0 0;border:1px solid #cdbbab;border-radius:11px;
+ background:#f6f1e950;color:#795d48;box-shadow:none;font-size:14px;
+ font-weight:550;letter-spacing:0
+}
+body.cozyWelcome #cozyTutorialEntry svg{width:17px;height:17px}
+body.cozyWelcome #cozyTutorialEntry:enabled:hover{background:#f8f3ea;border-color:#ae947d}
+body.cozyWelcome #cozyTutorialEntry:enabled:active{transform:scale(.985)}
+body.cozyWelcome[data-phase="entry"] :is(#enterHome,#cozyTutorialEntry){
+ animation:cozyActionIn .32s ease both
+}
+@media(orientation:portrait){
+ body.cozyWelcome #stage{
+  --safe-top:max(10px,env(safe-area-inset-top));--safe-bottom:max(10px,env(safe-area-inset-bottom));
+  --hero-left:2vw;--hero-right:2vw;
+  --hero-top:calc(var(--safe-top) + 132px);--hero-bottom:calc(var(--safe-bottom) + 187px)
+ }
+ body.cozyWelcome .cozy-brand{left:max(16px,env(safe-area-inset-left));gap:9px}
+ body.cozyWelcome .cozy-brand img{width:43px;height:43px}
+ body.cozyWelcome .cozy-brand b{font-size:25px}
+ body.cozyWelcome .cozy-brand span{font-size:9px}
+ body.cozyWelcome .cozy-tips{
+  top:calc(var(--safe-top) + 55px);width:calc(100% - 24px);max-width:476px;
+  height:68px;gap:9px;padding:6px 10px;border-radius:11px
+ }
+ body.cozyWelcome .cozy-tip-visual{width:74px;flex-basis:74px;height:51px}
+ body.cozyWelcome .cozy-tip-text{gap:3px 7px}
+ body.cozyWelcome .cozy-tip-kicker{font-size:10px;padding-right:7px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:13px}
+ body.cozyWelcome .cozy-tip-text p{font-size:12px;line-height:1.4}
+ body.cozyWelcome .cozy-hero-label{bottom:calc(var(--hero-bottom) - 24px);height:23px}
+ body.cozyWelcome .cozy-hero-label span,
+ body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:12px}
+ body.cozyWelcome .cozy-enter,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+  left:0;right:0;width:min(350px,calc(100% - 36px));margin-inline:auto;
+  top:auto;bottom:calc(var(--safe-bottom) + 12px);transform:none;min-height:0;text-align:center
+ }
+ body.cozyWelcome .cozy-enter h1,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{
+  font-size:24px;line-height:1.25;margin:0 0 14px
+ }
+ body.cozyWelcome #enterHome{min-height:49px;font-size:16px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:43px;margin-top:7px;font-size:13px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+  bottom:calc(var(--safe-bottom) + 37px)
+ }
+}
+@media(orientation:portrait) and (max-height:680px){
+ body.cozyWelcome #stage{--hero-top:calc(var(--safe-top) + 118px);--hero-bottom:calc(var(--safe-bottom) + 164px)}
+ body.cozyWelcome .cozy-brand img{width:36px;height:36px}
+ body.cozyWelcome .cozy-brand b{font-size:22px}
+ body.cozyWelcome .cozy-tips{top:calc(var(--safe-top) + 45px);height:65px}
+ body.cozyWelcome .cozy-tip-visual{width:64px;flex-basis:64px;height:46px}
+ body.cozyWelcome .cozy-tip-text p{font-size:11.5px}
+ body.cozyWelcome .cozy-enter,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{bottom:calc(var(--safe-bottom) + 7px)}
+ body.cozyWelcome .cozy-enter h1,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:21px;margin-bottom:10px}
+ body.cozyWelcome #enterHome{min-height:45px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:39px;margin-top:6px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{bottom:calc(var(--safe-bottom) + 24px)}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome #stage{
+  --safe-top:max(7px,env(safe-area-inset-top));--hero-left:2vw;--hero-right:43vw;
+  --hero-top:calc(var(--safe-top) + 72px);--hero-bottom:38px
+ }
+ body.cozyWelcome .cozy-brand{left:max(14px,env(safe-area-inset-left))}
+ body.cozyWelcome .cozy-brand img{width:36px;height:36px}
+ body.cozyWelcome .cozy-brand b{font-size:21px}
+ body.cozyWelcome .cozy-tips{width:min(410px,calc(100% - 268px));height:62px;padding:5px 9px;gap:9px}
+ body.cozyWelcome .cozy-tip-visual{width:62px;flex-basis:62px;height:45px}
+ body.cozyWelcome .cozy-tip-text{gap:3px 6px}
+ body.cozyWelcome .cozy-tip-kicker{font-size:10px;padding-right:6px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:12px}
+ body.cozyWelcome .cozy-tip-text p{font-size:11px;line-height:1.35}
+ body.cozyWelcome .cozy-enter,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+  top:57%;right:max(4vw,env(safe-area-inset-right));width:min(36vw,330px);
+  bottom:auto;transform:translateY(-50%);text-align:left
+ }
+ body.cozyWelcome .cozy-enter h1,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:clamp(19px,3vw,26px);margin-bottom:13px}
+ body.cozyWelcome #enterHome{min-height:44px;font-size:15px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:39px;margin-top:7px;font-size:13px}
+ body.cozyWelcome .cozy-hero-label{bottom:12px;height:20px}
+ body.cozyWelcome .cozy-hero-label span,
+ body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:12px}
+}
+/* The existing reduced-motion rule must still win over entry animation. */
+@media(prefers-reduced-motion:reduce){body.cozyWelcome[data-phase="entry"] :is(#enterHome,#cozyTutorialEntry){animation:none!important}}

@@ -12,16 +12,34 @@ function visual(id,touch){
 }
 // The first paint module and real renderer both consult this exact live room.
 const body=document.body,touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
+const refined=document.documentElement.dataset.welcomeLayout==='refined'
+// Short, functional text for the refined start screen. Keep the earlier
+// preview's wording intact when building that independent edition.
+const refinedCopy={
+ lighting:['開關燈光','點選燈具，即可開關或切換白光、暖光。'],
+ group:['一起移動家具','雙擊選中多件家具，再一起拖曳即可。'],
+ walk:['在室內走動','WASD 移動，拖曳滑鼠環視。','左側搖桿移動，右側滑動環視。'],
+ precision:['精準移動','家具可按 1、2、5 或 10 cm 步長移動。'],
+ interact:['開關門窗','點選門、櫃門或窗簾，即可開關。'],
+ views:['切換視角','可切換 3D 鳥瞰、2D 平面或室內體驗。'],
+ save:['儲存與復原','可撤銷、重做，也可將方案儲存到瀏覽器。']
+}
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
 const order=coverTipOrder(OPENING_TIPS)
 let index=0,timer,active=true,sceneRoom=order[0].room
-function setSceneRoom(room){sceneRoom=room; $('coverRoomLabel').textContent=room==='whole'?'全屋':COVER_ROOM_NAMES[room]||'小窩';$('coverHint').textContent=room==='whole'?(touch?'拖動旋轉 · 雙指縮放':'拖動旋轉 · 滾輪縮放'):'你的 3D 小窩'}
+function setSceneRoom(room){
+ sceneRoom=room
+ $('coverRoomLabel').textContent=room==='whole'?'全屋':COVER_ROOM_NAMES[room]||'小窩'
+ $('coverHint').textContent=refined?(room==='whole'?(touch?'滑動旋轉，雙指縮放':'拖曳旋轉，滾輪縮放'):''):(room==='whole'?(touch?'拖動旋轉 · 雙指縮放':'拖動旋轉 · 滾輪縮放'):'你的 3D 小窩')
+}
 function show(){
  const tip=tipForDevice(order[index],touch)
+ const copy=refined&&refinedCopy[tip.id]
+ if(copy){tip.title=copy[0];tip.copy=touch&&copy[2]?copy[2]:copy[1]}
  $('tipTitle').textContent=tip.title;$('tipCopy').textContent=tip.copy;setSceneRoom(sceneRoom)
  $('cozyTipVisual').innerHTML=visual(tip.id,touch)
  $('loadingTips').dataset.tip=tip.id;$('loadingTips').dataset.room=tip.room
- if(!reduced)$('loadingTips').animate([{opacity:.35,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:430,easing:'ease-out'})
+ if(!reduced)$('loadingTips').animate(refined?[{opacity:.55},{opacity:1}]:[{opacity:.35,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:430,easing:'ease-out'})
  timer=setTimeout(()=>{if(!active)return;index=(index+1)%order.length;show()},4600)
 }
 const observer=new MutationObserver(()=>{
