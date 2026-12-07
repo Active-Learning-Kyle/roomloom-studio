@@ -4,13 +4,16 @@ import {build} from 'esbuild'
 import {buildPreviewShell} from './preview-shell.mjs'
 import {adapter} from './cozy-showcase-adapter.mjs'
 import {detailEffectCode} from './cozy-detail-adapter.mjs'
+import {immersiveViewCode} from './cozy-immersive-adapter.mjs'
+import {hamsterObservationCode} from './cozy-hamster-observation-adapter.mjs'
+import {privateOfflineWorker} from './cozy-detail-offline.mjs'
 import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail15':'18.5'
+const version=detail?'18.5-detail20':'18.5'
 await mkdir(output,{recursive:true})
-let html=await readFile('src/index.html','utf8')
+let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
 if(detail){
  welcome=welcome.replace('真實模型載入進度','小窩準備進度').replace('<div class="download-track"><i></i></div>','<div class="download-track"><i></i><span class="download-marker" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7 9 7v9h-6v-6H9v6H3z"/></svg></span></div>')
@@ -45,7 +48,7 @@ function previewApp(s){
    s=change(s,anchor,"action==='doorStates'?showerPanelBlocked(doc,i,"+key+"):isProjector(i)&&!i.open?fits(doc,{...i,open:true,solids:projectorSolids({...i,open:true})}):''")
   }
  }
- s="import {previewStorage as localStorage,returningUser} from './cozy-storage.js'\nimport {runCozyWelcome,playCozyArrival} from './cozy-welcome.js'\nimport {showCozyNotice,clearCozyNotice} from './cozy-notice.js'\n"+s
+ s="import {previewStorage as localStorage,returningUser} from './cozy-storage.js'\nimport {runCozyWelcome,playCozyArrival} from './cozy-welcome.js'\nimport {showCozyNotice,clearCozyNotice} from './cozy-notice.js'\nimport {installCompactDraftHud} from './cozy-hud-layout.js'\nimport {addImmersiveFixtures} from './cozy-immersive.js'\n"+s
  // Form validation stays in its own dialog; spontaneous scene notices use
  // the same surface as the arrival message, including the user's panel anchor.
  s=change(s,"  const d = D.open ? $('#dialogStatus') || el('p') : $('#toast')",
@@ -53,10 +56,11 @@ function previewApp(s){
    // The tutorial's own completion panel already explains a successful step.
    if(lessonSnapshot&&!error&&!persistent&&$('#tutorialGuide')?.dataset.success==='true'){clearCozyNotice();return}
    if(lessonSnapshot&&tutorial?.current()==='add'&&!error){clearCozyNotice();return}
+   if(lessonSnapshot&&tutorial?.current()==='groupMove'&&drag&&error){clearCozyNotice();return}
    showCozyNotice(t(s),{persistent,error});return
   }
   const d = $('#dialogStatus') || el('p')`)
- s=change(s,"TUTORIAL_KEY,PRACTICE_ID } from './tutorial.js'","TUTORIAL_KEY,PRACTICE_ID,SECOND_ID,PLANT_ID,practiceTable,placePracticeTable,practicePlant } from './cozy-tutorial.js'")
+ s=change(s,"TUTORIAL_KEY,PRACTICE_ID } from './tutorial.js'","TUTORIAL_KEY,PRACTICE_ID,SECOND_ID,PLANT_ID,practiceTable,placePracticeTable,practicePlant,createLessonLayout,practiceGroupMove,ensurePracticeGroupMove } from './cozy-tutorial.js'")
  s=change(s,"from './photo-dialog.js'","from './cozy-photo-dialog.js'")
  s=change(s,"photoDialog({ roomId, rooms: doc.rooms, add: addPhoto, preview: scene.photoPreview, dialog: D,","photoDialog({ roomId, rooms: doc.rooms, add: addPhoto, preview: scene.photoPreview, dialog: D, lesson:!!lessonSnapshot&&tutorial?.current()==='photo',lessonPhase:()=>tutorial?.photoPhase(),onLesson:event=>tutorial?.event('photo',event),")
  s=change(s,"button('重新播放新手教学',()=>{close();startLesson()}),","button('重新播放新手教学',()=>{close();startLesson()}),\n    button('返回開始頁',()=>{close();if(lessonSnapshot)tutorial.end(true);leaveDraft(()=>location.reload())}),")
@@ -68,6 +72,8 @@ function previewApp(s){
  s=change(s,"if(lessonSnapshot&&selected===id)tutorial?.event('select',id)","if(lessonSnapshot)tutorial?.event('selection',[...selectionIds()])")
  const first=s.indexOf('function visibleGuideTarget(selector)'),last=s.indexOf('function startLesson()',first)
  s=s.slice(0,first)+`let lastPhotoTarget=null,lastPhotoViewport=''
+let practiceRouteCache={doc:null,move:null,time:0}
+function suggestedPracticeMove(){const now=performance.now();if(practiceRouteCache.doc!==doc&&now-practiceRouteCache.time>200&&!drag)practiceRouteCache={doc,move:practiceGroupMove(doc),time:now};return practiceRouteCache.move}
 let guideCache={id:'',time:0,point:null},missingGuide={id:'',since:0,recovered:false}
 function visibleGuideTarget(selector){
  for(const part of selector.split(','))for(const node of document.querySelectorAll(part)){
@@ -205,7 +211,7 @@ function guideTarget(step,photoPhase){
  return null
 }
 `+s.slice(last)
- s=change(s,"training=clone(base)","training=upgradeGeometry(upgradeLights(clone(base)),base)")
+ s=change(s,"training=clone(base)","training=createLessonLayout(doc,base)||upgradeGeometry(upgradeLights(clone(base)),base)\n if(!doc.rooms.some(r=>r.id==='living')||!doc.rooms.some(r=>r.id==='bed'))say('当前方案缺少教学所需房间，将使用示例方案练习')")
  s=change(s,"const practice=createItem('seat','living',{name:'练习小椅子',size:[.35,.35,.45],color:'#b69a75'})","const practice=practiceTable()")
  s=change(s,"const place=findSpace(training,practice,'living')","const place=placePracticeTable(training,practice)")
  s=change(s,"function add(type, roomId, props = {}, placement=null) {\n  const i = createItem(type, roomId, props)",`function add(type, roomId, props = {}, placement=null) {
@@ -218,9 +224,33 @@ function guideTarget(step,photoPhase){
   refresh()
   if(lessonSnapshot&&tutorial?.current()==='add'&&i.id===PLANT_ID)scene.tutorialFocus([PRACTICE_ID,PLANT_ID],'practice')
   say('已加入'+getRoom(roomId).name)`)
- s=change(s,'mobile:()=>compactLayout.matches,language,target:guideTarget,','mobile:()=>compactLayout.matches,language,target:guideTarget,groupReady:()=>selectionIds().size===2&&selectionIds().has(PRACTICE_ID)&&selectionIds().has(SECOND_ID),hintState:lessonHint,region:step=>scene?.guideRegion(step==="door"?["fixed-14"]:step==="cabinet"?["living-bench"]:step==="light"?["living-lamp"]: (step==="delete"||step==="add"&&!D.open)?[PRACTICE_ID,PLANT_ID]:["groupMove","multi"].includes(step)?[PRACTICE_ID,SECOND_ID,PLANT_ID]:["select","move","rotate","scale"].includes(step)||step==="add"&&!D.open?[PRACTICE_ID]:[]),')
+ s=change(s,"  $('#draftBar').hidden=!(selected||bulk||dirty||past.length||future.length)","  $('#draftBar').hidden=compactLayout.matches?!(dirty||past.length||future.length):!(selected||bulk||dirty||past.length||future.length)")
+ s=change(s,"  markDraft(before,context)\n  refresh()","  markDraft(before,context)\n  compactDraftHud.noteEdit()\n  refresh()")
+ // The history path shares the same last-interaction anchor, with no new
+ // mutations or storage rules.
+ s=change(s,"  markDraft(before,context)\n  refresh()\n  if(lessonSnapshot)","  markDraft(before,context)\n  compactDraftHud.noteEdit()\n  refresh()\n  if(lessonSnapshot)")
+ s=change(s,"const layoutSettings=uiLayout(compactLayout,{open:modal,close,stop:stopWalking})",`const layoutSettings=uiLayout(compactLayout,{open:modal,close,stop:stopWalking})
+ const compactDraftHud=installCompactDraftHud({compact:compactLayout,state:()=>({booting,dragging:!!drag,dialog:D.open,details:document.body.classList.contains('detailsOpen'),pending:!!pendingSave,history:!!(past.length||future.length),lesson:!!lessonSnapshot,step:tutorial?.current()}),selectionRegion:()=>scene?.guideRegion([...selectionIds()])})`)
+ s=change(s,"() => !booting && scene && mode === 'inside' && !D.open", "() => !document.body.classList.contains('cozyHabitatFocus') && !booting && scene && mode === 'inside' && !D.open")
+ s=change(s,'// Keep a guaranteed walking target outside the property sheet','document.addEventListener(\'cozy:observation\',stopWalking)\n// Keep a guaranteed walking target outside the property sheet')
+ s=change(s,"  upgradeGeometry(upgradeLights(doc), base)","  upgradeGeometry(upgradeLights(doc), base)\n  addImmersiveFixtures(doc)")
+ s=change(s,"  doc = upgradeGeometry(upgradeLights(clone(d)), base)","  doc = addImmersiveFixtures(upgradeGeometry(upgradeLights(clone(d)), base))")
+ s=s.replace('右键蹲下/坐下','右键蹲下')
+ s=change(s,"(i) => (!i.fixed || interaction(i)) && !i.stored && (!room || i.room === room)","(i) => !i.immersiveDevice && (!i.fixed || interaction(i)) && !i.stored && (!room || i.room === room)")
+ s=change(s,"  if(intent==='interact'){","  if(intent==='interact'){\n    if(scene.showManualComfort?.(id))return")
+ s=change(s,"  if(phase==='wall'&&!o)return",`  if(phase==='wall'&&!o)return
+  // A floor rug retains its surveyed elevation; a zero-step drag must not
+  // create a different history entry merely by reattaching to the floor.
+  if(o&&phase==='move'&&src.type==='rug'&&src.mount==='floor'&&o.mount==='floor'){
+   o.y=src.y
+   if(Math.abs(o.x-src.x)<1e-7)o.x=src.x
+   if(Math.abs(o.z-src.z)<1e-7)o.z=src.z
+  }`)
+ s=change(s,"let x=18,y=Math.max(62,b.height-h-38)","let x=18,y=Math.max(100,b.height-h-98)")
+ s=change(s,'mobile:()=>compactLayout.matches,language,target:guideTarget,','mobile:()=>compactLayout.matches,language,target:guideTarget,groupReady:()=>selectionIds().size===2&&selectionIds().has(PRACTICE_ID)&&selectionIds().has(SECOND_ID),hintState:lessonHint,groupDirection:()=>{const move=suggestedPracticeMove();return move&&scene?.projectPracticeDelta(PRACTICE_ID,move.dx,move.dz)},region:step=>scene?.guideRegion(step==="door"?["fixed-14"]:step==="cabinet"?["living-bench"]:step==="light"?["living-lamp"]: (step==="delete"||step==="add"&&!D.open)?[PRACTICE_ID,PLANT_ID]:["groupMove","multi"].includes(step)?[PRACTICE_ID,SECOND_ID,PLANT_ID]:["select","move","rotate","scale"].includes(step)||step==="add"&&!D.open?[PRACTICE_ID]:[]),')
  const c=s.indexOf(' onStep(step){',s.indexOf('tutorial=createTutorial')),d=s.indexOf(' onFinish:finishLesson',c)
  s=s.slice(0,c)+` onStep(step){
+  practiceRouteCache={doc:null,move:null,time:0}
   guideCache={id:'',time:0,point:null};missingGuide={id:'',since:0,recovered:false};lastPhotoTarget=null
   if(D.open)close()
   if(step==='welcome'||step==='walk'||step==='look'&&(room!=='living'||mode!=='inside')){chooseRoom('living');setMode('inside')}
@@ -254,7 +284,10 @@ function guideTarget(step,photoPhase){
     if(spot)change(()=>doc.items.push(spot))
    }
    if(['move','rotate','scale'].includes(step))setChecked(new Set([PRACTICE_ID]))
-   else if(step==='groupMove')setChecked(new Set([PRACTICE_ID,SECOND_ID]))
+   else if(step==='groupMove'){
+    const safe=ensurePracticeGroupMove(doc);if(safe)change(()=>{for(const part of safe)Object.assign(doc.items.find(i=>i.id===part.id),part)})
+    setChecked(new Set([PRACTICE_ID,SECOND_ID]))
+   }
    else setChecked(new Set())
    refresh()
    if(!['move','rotate','scale'].includes(step)){
@@ -282,7 +315,9 @@ function guideTarget(step,photoPhase){
   document.body.dataset.editorReady='true'
   await playCozyArrival()
   if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa')){
-    window.__cozyLessonQA=()=>({step:tutorial.current(),selection:[...selectionIds()],practice:doc.items.filter(i=>[PRACTICE_ID,SECOND_ID,PLANT_ID].includes(i.id)).map(i=>({id:i.id,x:i.x,y:i.y,z:i.z,size:i.size,parent:i.parent,mount:i.mount,surfaceId:i.surfaceId,name:i.name})),lamps:doc.items.filter(i=>isLamp(i)).map(i=>({id:i.id,on:i.on})),night:!!doc.night,door:doc.items.find(i=>i.id==='fixed-14')?.open,mode,room})
+    window.__cozyEditTargetQA=id=>scene.guideScreen(id)
+    window.__cozyGroupRouteQA=()=>{const move=practiceGroupMove(doc);return move&&scene.projectPracticeDelta(PRACTICE_ID,move.dx,move.dz)}
+    window.__cozyLessonQA=()=>({layout:JSON.parse(JSON.stringify(doc)),editing:!!drag,pending:!!pendingSave,step:tutorial.current(),selection:[...selectionIds()],practice:doc.items.filter(i=>[PRACTICE_ID,SECOND_ID,PLANT_ID].includes(i.id)).map(i=>({id:i.id,x:i.x,y:i.y,z:i.z,size:i.size,parent:i.parent,mount:i.mount,surfaceId:i.surfaceId,name:i.name})),lamps:doc.items.filter(i=>isLamp(i)).map(i=>({id:i.id,on:i.on})),night:!!doc.night,door:doc.items.find(i=>i.id==='fixed-14')?.open,mode,room})
   }
   let tutorialState=''
   try{tutorialState=localStorage.getItem(TUTORIAL_KEY)||''}catch{}
@@ -290,6 +325,12 @@ function guideTarget(step,photoPhase){
   if(shouldStartTutorial({force}))startLesson()
   // The independent preview intentionally never registers a service worker.
 `+s.slice(end)
+ if(detail){
+  s="import {installCozyMusic} from './cozy-music.js'\n"+s
+  s=change(s,"function plans() {","const cozyMusic=installCozyMusic(t)\nfunction plans() {")
+  s=change(s,"modal('设置', actions, introSetting, f, more, hint(","modal('设置', actions, introSetting, cozyMusic.settingsPanel(), f, more, hint(")
+  s=change(s,"  switchLanguage()\n  localizeChrome()","  switchLanguage()\n  cozyMusic.refresh()\n  localizeChrome()")
+ }
  return s
 }
 const plugin={name:'cozy-isolated-preview',setup(b){
@@ -302,7 +343,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   else if(args.path.endsWith('/cozy-storage.js')){if(detail)s=s.replaceAll('cozy.preview.','cozy.detailPreview5.')}
   else if(args.path.endsWith('/cabinet-doors.js')){if(detail)s=change(s,"'fixed-0': numbered('fixed-0',[['neg',0],['pos',1],['neg',2]]),","'fixed-0': [panel('hinge-neg-fixed-0-left','左侧下柜门'),panel('hinge-pos-fixed-0-right','右侧下柜门')],")}
   else if(args.path.endsWith('/layout.js')){if(detail){s="import {sinkDoorBlocked,SINK_DOOR_KEYS} from './detail-kitchen-hinges.js'\nimport {isProjector,projectorSolids,quarterRugOverlap} from './home-detail-layout.js'\n"+s;s=change(s,"if(!isShower(item)||!SHOWER_KEYS.includes(key))return ''","if(SINK_DOOR_KEYS.includes(key))return sinkDoorBlocked(doc,item,key)\n  if(!isShower(item)||!SHOWER_KEYS.includes(key))return ''");s=change(s,'pieces=isShower(i)?showerSolids(i):i.solids','pieces=isShower(i)?showerSolids(i):isProjector(i)?projectorSolids(i):i.solids');s=change(s,'rug.room === i.room && overlap(i, rug)','rug.room === i.room && (rug.quarterRug?quarterRugOverlap(i,rug):overlap(i, rug))')}}
-  else if(args.path.endsWith('/interactions.js')){if(detail){s="import {isProjector,projectorAction} from './home-detail-layout.js'\n"+s;s=change(s,'  if (isLamp(i))','  if(isProjector(i))return {key:\'open\',label:projectorAction(i)}\n  if (isLamp(i))')}}
+  else if(args.path.endsWith('/interactions.js')){if(detail){s="import {deviceInteraction} from './cozy-immersive.js'\nimport {isProjector,projectorAction} from './home-detail-layout.js'\n"+s;s=change(s,'  if (!i) return null','  if (!i) return null\n  const device=deviceInteraction(i);if(device)return device');s=change(s,'  if (isLamp(i))','  if(isProjector(i))return {key:\'open\',label:projectorAction(i)}\n  if (isLamp(i))')}}
   else if(args.path.endsWith('/sample-walls.js')){if(detail){s="import {detailWallObstacles,measuredBedroomFrames} from './home-detail-layout.js'\n"+s;s=change(s,'return frames[room].map','return measuredBedroomFrames(doc,room,frames[room]).map');s=change(s,"size:[X-x,Z-z,Y-y],angle:0,name:'墙体或门框'}))","size:[X-x,Z-z,Y-y],angle:0,name:'墙体或门框'})).concat(detailWallObstacles(doc,room))")}}
   else if(args.path.endsWith('/app.js'))s=previewApp(s)
   else if(args.path.endsWith('/view.js')){
@@ -324,11 +365,59 @@ const plugin={name:'cozy-isolated-preview',setup(b){
     s=change(s,'} else part.rotation.y=panelYaw(part.name,open)','} else if(isCorrectedKitchenHinge(part.name))refreshDetailKitchenHinge(part,open)\n        else part.rotation.y=panelYaw(part.name,open)')
     s=change(s,"    if (i.cabinetDoors ||", "    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)\n    if (i.cabinetDoors ||")
    }
+   if(detail){
+    s="import {fitSceneHandles,fitSceneAction} from './cozy-hud-layout.js'\n"+s
+    s="import {comfortActions,comfortPose,proximityTarget} from './cozy-immersive.js'\nimport {deviceProxyModel,installToiletLid,updateDeviceState,animateDevice} from './cozy-device-effects.js'\nimport {overlayPosition,hudObstacles} from './cozy-hud-layout.js'\n"+s
+    s="import {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\n"+s
+    s=change(s,"  let cam = ortho,","  let observation=null\n  let cam = ortho,")
+    s=change(s,"  function look() {",immersiveViewCode+"\n"+hamsterObservationCode+"\n  function look() {")
+    s=change(s,"      renderer.render(scene, cam)\n      placeHandles()","      if(!renderHabitatObservation())renderer.render(scene, cam)\n      placeHandles()")
+    s=change(s,"    eye.updateProjectionMatrix()\n    const current = renderer.getSize","    eye.updateProjectionMatrix()\n    if(observation?.phase==='active')observationResize()\n    const current = renderer.getSize")
+    s=change(s,"  function walk(side, forward, turn = 0) {\n    if (mode !== 'inside') return","  function walk(side, forward, turn = 0) {\n    if(observation||mode !== 'inside')return")
+    s=change(s,"  function stance(action) {\n    if (mode !== 'inside') return","  function stance(action) {\n    if(observation||mode !== 'inside')return")
+    s=change(s,"  function turnBy(dx, dy) {","  function turnBy(dx, dy) {\n    if(observation)return")
+    s=change(s,"    if (mode !== 'inside' || e.ctrlKey || document.pointerLockElement === cv) return","    if(observation||mode !== 'inside' || e.ctrlKey || document.pointerLockElement === cv)return")
+    for(const k of ['down(e)','move(e)','up(e)','hoverAt(e)'])s=change(s,'  function '+k+' {','  function '+k+' {\n    if(observation)return')
+    s=change(s,"  cv.addEventListener('pointercancel', (e) => {","  cv.addEventListener('pointercancel', (e) => {\n    if(observation)return")
+    s=change(s,"  cv.addEventListener('lostpointercapture', e => {","  cv.addEventListener('lostpointercapture', e => {\n    if(observation)return")
+    s=change(s,"[...nodes.values()].filter((o) => o.visible)","[...nodes.values()].filter(o=>o.visible&&!(document.body.classList.contains('tutorialActive')&&doc?.items.find(i=>i.id===o.userData.item)?.immersiveDevice))")
+    s=change(s,"      prep(o)\n      o.userData.item = i.id","      prep(o)\n      if(i.immersiveDevice)o.traverse(m=>{m.castShadow=false})\n      o.userData.item = i.id")
+    s=change(s,'    obj.traverse((o) => {\n      if (o.isMesh) {','    obj.traverse((o) => {\n      if(o.name===\'subtle terrace plank seams\')o.raycast=()=>{}\n      if (o.isMesh) {')
+    s=s.replaceAll('else if(i.color)m.material.color.set(i.color)','else if(i.color&&!m.userData.hamsterAnatomy)m.material.color.set(i.color)')
+    s=change(s,"    b.textContent = t(crouched ? '站起' : '蹲下/坐下')","    b.textContent = t(seated||crouched ? '站起' : '蹲下')")
+    s=change(s,"    crouched = false\n    jumpStart = null","    seated=null;nearTarget=null;manualComfortId='';nearSignature='';nearAction.hidden=true\n    crouched = false\n    jumpStart = null")
+    s=change(s,"    if (action === 'crouch') { crouched = !crouched; updateCrouch() }\n    else if (jumpStart === null) jumpStart = now",`    if(seated){standFromFurniture();if(action==='crouch')return}
+    if (action === 'crouch') { crouched = !crouched; updateCrouch() }
+    else {crouched=false;eyeOffset=0;updateCrouch();if(jumpStart===null)jumpStart=now}`)
+    s=change(s,"    stopTutorialCamera()\n    // Translate along the heading",`    stopTutorialCamera()
+    if(seated){yaw+=turn;look();return}
+    if(Math.hypot(side,forward)>.001)closeProximityDuringMove()
+    // Translate along the heading`)
+    s=change(s,"      placeRoomLabels()","      placeRoomLabels()\n      refreshProximity()")
+    s=change(s,"    guideSupport(id,face='top'){","    showManualComfort,\n    guideSupport(id,face='top'){")
+    s=change(s,"  installDetailTemplates(templates)","  installDetailTemplates(templates)\n  installToiletLid(templates.get('fixed-5'))")
+    s=change(s,"      if(i.curtain&&['bed-curtain','closet-curtain'].includes(i.asset)){o=roomCurtainModel(i)}","      if(i.immersiveDevice)o=deviceProxyModel(i)\n      else if(i.curtain&&['bed-curtain','closet-curtain'].includes(i.asset)){o=roomCurtainModel(i)}")
+    s=change(s,"    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)","    if(i.immersiveDevice&&mode!=='inside')o.visible=false\n    updateDeviceState(o,i)\n    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)")
+    s=change(s,"m.userData.screen = i.asset==='living-tv-screen' ?","m.userData.screen = i.asset==='closet-monitor' ? m.name==='mesh_36_1' : i.asset==='living-tv-screen' ?")
+    s=change(s,"          m.material.emissive.set(i.powered ? '#6794b5' : '#000000')\n          m.material.emissiveIntensity = i.powered ? 1.2 : 0",`          m.userData.screenOffColor ??= m.material.color.getHex()
+          m.material.color.set(i.powered?'#ffffff':m.userData.screenOffColor)
+          m.material.emissive.set(i.powered ? '#ffffff' : '#000000')
+          m.material.emissiveIntensity = i.powered ? .5 : 0`)
+    s=change(s,"    guideSupport(id,face='top'){",`    projectPracticeDelta(id,dx,dz){
+      const i=doc?.items.find(o=>o.id===id);if(!i)return null
+      cam.updateMatrixWorld(true)
+      const a=V(i.x,i.y,i.z).project(cam),b=V(i.x+dx,i.y,i.z+dz).project(cam),r=cv.getBoundingClientRect()
+      return [(b.x-a.x)*r.width/2,(a.y-b.y)*r.height/2]
+    },
+    guideSupport(id,face='top'){`)
+    s=change(s,"    let minY=60,maxEnd=h-85","    if(compact&&fitSceneHandles(host,visible,bounds,step))return\n    let minY=60,maxEnd=h-85")
+    s=change(s,"      placeAction()\n      placeRoomLabels()","      placeAction()\n      if(!actionButton.hidden)fitSceneAction(host,actionButton)\n      placeRoomLabels()")
+   }
    for(const name of ['down(e)','move(e)','up(e)','hoverAt(e)'])s=change(s,'  function '+name+' {','  function '+name+" {\n    if(document.body.classList.contains('cozyWelcome'))return")
   }else if(args.path.endsWith('/opening-tips.js'))s=s.replace("if(typeof document!=='undefined')mountOpeningTips()","")
   else {
    if(args.path.endsWith('/i18n.js'))s=change(s,'const english = {',`const english = {
-    '返回開始頁':'Return to welcome',
+    '背景音樂':'Background music','音量':'Volume','關閉背景音樂':'Turn music off','開啟背景音樂':'Turn music on','點一下播放音樂':'Tap to play music','音樂已關閉':'Music off','播放中':'Playing','等待點擊播放':'Tap to play','準備播放':'Preparing music','觀察倉鼠':'Observe hamsters','倉鼠觀察':'Hamster habitat','返回小窩':'Return home','位小住客':'little residents','拖動旋轉 · 雙指或滾輪縮放':'Drag to orbit · pinch or scroll to zoom','正在靠近小小世界…':'Moving closer…','回到小窩中…':'Returning home…','返回開始頁':'Return to welcome','躺下':'Lie down','坐下':'Sit','空调':'Air conditioner','打开空调':'Turn on AC','关闭空调':'Turn off AC','打开水龙头':'Turn on tap','关闭水龙头':'Turn off tap','排气扇':'Exhaust fan','打开排气扇':'Turn on exhaust fan','关闭排气扇':'Turn off exhaust fan','打开马桶盖':'Open toilet lid','关上马桶盖':'Close toilet lid','厨房水龙头':'Kitchen tap','洗手盆水龙头':'Bathroom tap','WASD 移动 · 鼠标环视 · 右键蹲下':'WASD move · mouse look · right-click crouch',
     ${detail?"'卷轴式投影幕':'Roll-down projector screen','放下投影幕':'Lower screen','收起投影幕':'Retract screen','透明仓鼠笼与小仓鼠':'Hamster habitat','白色层架与蓝色收纳盒':'White shelf and blue boxes','墙边化妆收纳盒':'Cosmetics organiser','梳妆台化妆用品':'Vanity cosmetics','装饰相框':'Decorative frame','四分之一圆花砖纹地垫':'Quarter-circle patterned mat',":''}'使用示範圖':'Use example image','確認放入':'Confirm placement',
     '確認將物品放入目前房間？':'Place the item in the current room?',
     '照片只在本機處理，不會上傳。相機未授權時可直接選取本機圖片。':'Photos stay on this device. If camera access is denied, choose a local image instead.',
@@ -369,3 +458,5 @@ await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:
 }}]})
 await build({entryPoints:['src/cozy-tips.js'],bundle:true,minify:true,format:'iife',outfile:output+'/tips.js',target:'es2020',plugins:[plugin]})
 await build({entryPoints:['src/app.js'],bundle:true,minify:true,format:'iife',outfile:output+'/editor.js',target:'es2020',legalComments:'inline',plugins:[plugin]})
+
+if(detail){await copyFile('src/audio/quiet-afternoon-loop.mp3',output+'/quiet-afternoon-loop.mp3');const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp','quiet-afternoon-loop.mp3','../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}

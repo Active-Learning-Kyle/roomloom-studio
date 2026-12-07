@@ -1,23 +1,26 @@
 // A conservative, local floor-navigation envelope. The hamster (including
 // ears, paws and its turning circle) never enters obstacles or the wall.
-export const HAMSTER_RADIUS=.047
+export const HAMSTER_RADIUS=.045
 export const BEDDING_Y=.035
-export const HABITAT={x:[-.226,.226],z:[-.124,.124]}
+export const HABITAT={x:[-.226,.226],z:[-.129,.129]}
+export const HABITAT_STATIONS={wheel:{x:-.159,z:-.101,y:.055},food:{x:.075,z:-.111},drink:{x:-.045,z:-.077},bottle:{x:-.055,z:-.108}}
+import {TUBE_OBSTACLES} from './hamster-tube-route.js'
 export const HABITAT_OBSTACLES=[
- {name:'wheel stand',x:[-.240,-.078],z:[-.124,-.059]},
- {name:'food bowl',x:[.144,.213],z:[.060,.128]},
- {name:'wood hide',x:[.135,.222],z:[-.124,-.062]},
- {name:'water bottle base',x:[-.216,-.187],z:[.073,.112]}
+ {name:'wheel stand',x:[-.240,-.078],z:[-.137,-.0675]},
+ {name:'food bowl',x:[.038,.112],z:[-.145,-.074]},
+ {name:'wood hide',x:[.133,.222],z:[-.129,-.070]},
+ {name:'water bottle base',x:[-.075,-.025],z:[-.127,-.075]},...TUBE_OBSTACLES
 ]
-const margin=HAMSTER_RADIUS+.003
-export function safeHamsterPoint(x,z){
+export function safeHamsterPoint(x,z,radius=HAMSTER_RADIUS){
+ const margin=radius+.003
  return x>=HABITAT.x[0]+margin&&x<=HABITAT.x[1]-margin&&z>=HABITAT.z[0]+margin&&z<=HABITAT.z[1]-margin&&
   HABITAT_OBSTACLES.every(o=>x<=o.x[0]-margin||x>=o.x[1]+margin||z<=o.z[0]-margin||z>=o.z[1]+margin)
 }
 // Exact segment/expanded-rectangle intersection, rather than sampling,
 // so a grazing trajectory cannot slip through an obstacle corner.
-export function safeHamsterPath(a,b){
- if(!safeHamsterPoint(...a)||!safeHamsterPoint(...b))return false
+export function safeHamsterPath(a,b,radius=HAMSTER_RADIUS){
+ const margin=radius+.003
+ if(!safeHamsterPoint(...a,radius)||!safeHamsterPoint(...b,radius))return false
  for(const o of HABITAT_OBSTACLES){
   let enter=0,leave=1
   for(const [k,key] of [[0,'x'],[1,'z']]){

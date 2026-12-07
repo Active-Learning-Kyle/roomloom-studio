@@ -67,13 +67,13 @@ test('corner cabinet has a real left-hinged free edge and opens towards the aisl
  pivot.rotation.y=-Math.PI*.43;g.updateMatrixWorld(true);const open=pivot.localToWorld(v.clone())
  assert.ok(open.x<closed.x-.40&&open.z<closed.z)
 })
-test('hamster model has cage geometry with framing, clear tubes, wheel and a conservative animal radius',()=>{
- const g=hamsterCageModel(),pet=g.getObjectByName('hamster')
- assert.ok(g.getObjectByName('lavender-wheel'));assert.ok(g.getObjectByName('clear top tunnel'));assert.ok(g.getObjectByName('wood-shavings'))
+test('two adult sculpted hamsters and the actual connected tunnel fit the existing cage',()=>{
+ const g=hamsterCageModel(),pets=['gray','white'].map(coat=>g.getObjectByName('hamster-'+coat))
+ assert.ok(g.getObjectByName('lavender-wheel'));assert.ok(g.getObjectByName('open-bore acrylic tube'));assert.equal(g.getObjectByName('hamster-gold'),undefined);assert.ok(g.getObjectByName('wood-shavings'))
  const b=bounds(g),v=b.getSize(new T.Vector3());assert.ok(v.x<=CAGE_SIZE[0]+.005&&v.y<=CAGE_SIZE[2]+.005&&v.z<=CAGE_SIZE[1]+.005)
- const p=bounds(pet);assert.ok(p.max.z<=HAMSTER_RADIUS&&p.min.z>=-HAMSTER_RADIUS)
+ for(const p of pets){assert.ok(p);assert.ok(p.getObjectByName('continuous-sculpted-fur-body').geometry.index.count>10000)}
  const d=g.getObjectByName('transparent front');assert.ok(d.material.transparent)
- for(let n=0;n<600;n++){const s=updateHamster(g,.065);assert.ok(safeHamsterPoint(s.x,s.z))}
+ for(let n=0;n<600;n++){const s=updateHamster(g,.065);for(const a of s.agents){assert.ok(a.wheelPhase||a.tube||safeHamsterPoint(a.x,a.z,a.radius));assert.ok(Number.isFinite(a.y))}}
 })
 test('virtual hamster alternates walking and rest, changes directions, never teleports or leaves its safe floor area',()=>{
  for(const seed of [1,2,3,601,999]){

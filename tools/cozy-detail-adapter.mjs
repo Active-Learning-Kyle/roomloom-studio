@@ -2,7 +2,7 @@
 // use their original model sources, including their saved state keys.
 export const detailEffectCode=`
   const detailScreenAnimations=new Map(),detailKitchenAnimations=new Map()
-  let detailAnimationFrame=0,detailLast=null,detailPetLast=0
+  let detailAnimationFrame=0,detailLast=null,detailPetLast=0,detailDeviceLast=0,detailTickLast=0,detailFrameSpan=16
   function refreshDetailScreen(root,item){
     const target=Number(!!item.open)
     if(root.userData.detailScreenTarget===undefined){root.userData.detailScreenTarget=target;setProjectorFraction(root,target);return}
@@ -20,6 +20,7 @@ export const detailEffectCode=`
   }
   function detailTick(now){
     detailAnimationFrame=0
+    if(detailTickLast)detailFrameSpan=detailFrameSpan*.75+Math.min(300,now-detailTickLast)*.25;detailTickLast=now
     let needsFrame=false
     for(const [root,a] of detailScreenAnimations){
       if(!root.parent){detailScreenAnimations.delete(root);continue}
@@ -36,17 +37,24 @@ export const detailEffectCode=`
       if(q===1)detailKitchenAnimations.delete(part)
     }
     const cage=nodes.get(CAGE_ID)
-    if(!previewOwnsFrame&&doc&&cage?.visible&&!document.hidden&&mode!=='plan'){
+    if(!previewOwnsFrame&&doc&&cage?.visible&&!cage.userData.qaPetPaused&&!document.hidden&&mode!=='plan'){
       const center=cage.getWorldPosition(new T.Vector3());center.y+=.175*cage.scale.y;const cameraPos=cam.getWorldPosition(new T.Vector3());cam.updateMatrixWorld(true)
       const p=center.clone().project(cam),distance=center.distanceTo(cameraPos)
       // In full-house views the pet is too small to see. Do not require
       // continuous full-scene rendering for an off-screen or distant pet.
-      if(distance<3.6&&p.z<1&&p.z>-1&&Math.abs(p.x)<1.13&&Math.abs(p.y)<1.13&&now-detailPetLast>=65){
-        const dt=detailLast==null?.065:Math.min(.5,(now-detailLast)/1000),steps=Math.max(1,Math.ceil(dt/.085))
+      if(distance<3.6&&p.z<1&&p.z>-1&&Math.abs(p.x)<1.13&&Math.abs(p.y)<1.13&&now-detailPetLast>=Math.max(distance<1.35?48:92,Math.min(240,detailFrameSpan*1.35))){
+        const dt=detailLast==null?.065:Math.min(.5,(now-detailLast)/1000),steps=Math.max(1,Math.ceil(dt/.075))
         let motion;for(let k=0;k<steps;k++)motion=updateHamster(cage,dt/steps)
+        for(const pet of cage.children.filter(o=>o.userData.newborn)){prep(pet);delete pet.userData.newborn;renderer.shadowMap.needsUpdate=true}
         cage.userData.petClock=motion?.clock;needsFrame=true;detailLast=now;detailPetLast=now
       }else if(now-detailLast>500)detailLast=null
     }else detailLast=null
+    if(!previewOwnsFrame&&doc&&mode==='inside'&&!document.hidden&&now-detailDeviceLast>48){
+      detailDeviceLast=now
+      for(const i of doc.items.filter(o=>o.immersiveDevice&&o.powered)){
+       const root=nodes.get(i.id);if(root&&animateDevice(root,i,now))needsFrame=true
+      }
+    }
     if(needsFrame&&!previewOwnsFrame)paint()
     detailAnimationFrame=requestAnimationFrame(detailTick)
   }
@@ -56,11 +64,15 @@ export const detailEffectCode=`
   if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa')){
     window.__cozyDetailQA={
       view(pos,target){eye.position.set(...pos);lookAt(...target);cam=eye;paint()},
+      habitat(){const root=nodes.get(CAGE_ID),state=root?.userData.socialState;return {state,visible:root?.visible,world:root?.getWorldPosition(new T.Vector3()).toArray(),pets:(root?.children||[]).filter(p=>p.userData.coat).map(p=>{const m=p.children.find(c=>c.visible),skin=m?.getObjectByName('continuous-sculpted-fur-body');return {id:p.name,coat:p.userData.coat,scale:p.scale.x,position:p.position.toArray(),quaternion:p.quaternion.toArray(),heading:p.rotation.y,motion:p.userData.motion,triangles:skin?.geometry.index?.count/3,morphs:skin?.morphTargetInfluences?.slice()}}),wheel:root?.getObjectByName('lavender-wheel')?.rotation.z}},
+      habitatPause(v){const root=nodes.get(CAGE_ID);if(root)root.userData.qaPetPaused=!!v;detailLast=null;paint()},
+      habitatReset(seed=701){const root=nodes.get(CAGE_ID);if(!root)return;delete root.userData.hamsterMotion;root.userData.hamsterSeed=seed;for(const p of [...root.children].filter(o=>o.userData.coat)){if(p.name.startsWith('hamster-baby-'))root.remove(p);else{p.userData.rear=0;p.userData.squash=1}}const state=updateHamster(root,0);root.userData.petClock=state?.clock;paint();return state},
+      habitatAdvance(dt,steps=1){const root=nodes.get(CAGE_ID);let state;for(let i=0;i<steps;i++)state=updateHamster(root,Math.min(.075,dt));if(root){root.userData.petClock=state?.clock;for(const pet of root.children.filter(o=>o.userData.newborn)){prep(pet);delete pet.userData.newborn;renderer.shadowMap.needsUpdate=true}}paint();return state},
       screenPoint(id,part){const root=nodes.get(id),o=part?root?.getObjectByName(part):root;if(!o)return null;const point=new T.Box3().setFromObject(o).getCenter(new T.Vector3()).project(cam),r=cv.getBoundingClientRect();return [r.left+(point.x+1)*r.width/2,r.top+(1-point.y)*r.height/2]},
       lampHit(x,y){const h=hitAt({clientX:x,clientY:y});return {id:h.id,panel:h.panel}},
       lampShadeRect(id){const item=doc?.items.find(i=>i.id===id),b=item&&projectLampShade(item),r=cv.getBoundingClientRect();return b?{left:r.left+(1+b.minX)*r.width/2,right:r.left+(1+b.maxX)*r.width/2,top:r.top+(1-b.maxY)*r.height/2,bottom:r.top+(1-b.minY)*r.height/2}:null},
       audit(){
-        const screen=nodes.get(SCREEN_ID),cupboard=nodes.get('kitchen-fan-cabinet'),pet=nodes.get(CAGE_ID)?.getObjectByName('hamster')
+        const screen=nodes.get(SCREEN_ID),cupboard=nodes.get('kitchen-fan-cabinet'),pet=nodes.get(CAGE_ID)?.getObjectByName('hamster-gray')
         const bag={}
         for(const key of [CAGE_ID,'living-rack','bed-desk','bed-bed','bed-cab','bed-curtain','bed-vanity-chair','bed-vanity-mirror','bed-fan','bed-cosmetics','fixed-0','closet-seat','closet-cart','closet-rail','closet-mirror','closet-curtain','closet-ward','closet-desk','closet-chair','closet-monitor','bed-makeup-box','bed-lamp','fixed-5','bath-stool','fixed-6',SCREEN_ID,'fixed-7','bed-frame-a','kitchen-rug']){
           const i=doc?.items.find(o=>o.id===key),o=nodes.get(key)
@@ -77,7 +89,7 @@ export const detailEffectCode=`
           if(o){o.updateWorldMatrix(true,true);const bounds=new T.Box3().setFromObject(o);kitchenHinges[key]={pivot:o.getWorldPosition(new T.Vector3()).toArray(),yaw:o.rotation.y,target:o.userData.detailKitchenTarget,bounds:[bounds.min.toArray(),bounds.max.toArray()]}}
         }
         const meshBounds=(root,key)=>{const o=root?.getObjectByName(key);if(!o)return null;const b=new T.Box3().setFromObject(o);return [b.min.toArray(),b.max.toArray()]}
-        return {sinkPanels:cabinetPanels(doc?.items.find(i=>i.id==='fixed-0')).map(p=>p.key),sinkPanelStates:doc?.items.find(i=>i.id==='fixed-0')?.doorStates,closetDoorBlocked:detailDoorBlocked(doc,doc.items.find(i=>i.id==='fixed-15')),rooms:doc?.rooms,measuredShell:{bedFloor:meshBounds(cutShell,'mesh_0_7'),closetFloor:meshBounds(cutShell,'mesh_0_5'),bedFrame:meshBounds(cutWalls,'mesh_1_16'),bedBeam:meshBounds(fullShell,'bed-long-beam'),doorBlocked:detailDoorBlocked(doc,doc.items.find(i=>i.id==='fixed-14'))},kitchenHinges,mode,focus,items:bag,beams,knobs,pet:pet?.position.toArray(),heading:pet?.rotation.y,petClock:nodes.get(CAGE_ID)?.userData.petClock,previewOwnsFrame,camera:cam.position.toArray(),screenFraction:screen?.userData.screenFraction,screenState:doc?.items.find(i=>i.id===SCREEN_ID)?.open,screenVisible:screen?.getObjectByName('screen-fabric')?.visible,cabinetYaw:cupboard?.getObjectByName('hinge-neg-kitchen-fan-cabinet-1')?.rotation.y,screenOpen:doc?.items.find(i=>i.id==='kitchen-fan-cabinet')?.doorStates}
+        return {sinkPanels:cabinetPanels(doc?.items.find(i=>i.id==='fixed-0')).map(p=>p.key),sinkPanelStates:doc?.items.find(i=>i.id==='fixed-0')?.doorStates,closetDoorBlocked:detailDoorBlocked(doc,doc.items.find(i=>i.id==='fixed-15')),rooms:doc?.rooms,measuredShell:{bedFloor:meshBounds(cutShell,'mesh_0_7'),closetFloor:meshBounds(cutShell,'mesh_0_5'),bedFrame:meshBounds(cutWalls,'mesh_1_16'),bedBeam:meshBounds(fullShell,'bed-long-beam'),doorBlocked:detailDoorBlocked(doc,doc.items.find(i=>i.id==='fixed-14'))},kitchenHinges,mode,focus,items:bag,beams,knobs,pets:(nodes.get(CAGE_ID)?.children||[]).filter(p=>p.userData.coat).map(p=>({id:p.name,coat:p.userData.coat,position:p.position.toArray(),heading:p.rotation.y,...p.userData.motion})),wheel:nodes.get(CAGE_ID)?.getObjectByName('lavender-wheel')?.rotation.z,pet:pet?.position.toArray(),heading:pet?.rotation.y,petClock:nodes.get(CAGE_ID)?.userData.petClock,previewOwnsFrame,camera:cam.position.toArray(),screenFraction:screen?.userData.screenFraction,screenState:doc?.items.find(i=>i.id===SCREEN_ID)?.open,screenVisible:screen?.getObjectByName('screen-fabric')?.visible,cabinetYaw:cupboard?.getObjectByName('hinge-neg-kitchen-fan-cabinet-1')?.rotation.y,screenOpen:doc?.items.find(i=>i.id==='kitchen-fan-cabinet')?.doorStates}
       }
     }
   }

@@ -1,6 +1,11 @@
 import * as T from 'three'
 import {BED_MEASURED,closetWallX,bedWallX,bedWallZ,measuredDetailBeams,DETAIL_BEAMS,SCREEN_METRICS,SCREEN_ID,CAGE_ID,RACK_SIZE,CAGE_SIZE,VANITY_SIZE,BOX_SIZE,VANITY_PARTS,VANITY_MIRROR_SIZE,BED_OVERHEAD_SIZE} from './home-detail-layout.js'
-import {createHamsterMotion,BEDDING_Y,HAMSTER_RADIUS} from './hamster-motion.js'
+import {createSocialHabitat} from './hamster-social-motion.js'
+import {HABITAT_STATIONS} from './hamster-motion.js'
+import {virtualTubeModel} from './hamster-tube-model.js'
+import {beddingAndTerraces,openBabyHide} from './hamster-habitat-scenery.js'
+import {habitatHeight} from './hamster-habitat-terrain.js'
+import {hamsterSculpt,animateHamsterSculpt} from './hamster-sculpt.js'
 import {DETAIL_KITCHEN_HINGES,SINK_DOOR_KEYS,SINK_BAY,sinkLeafBounds,KITCHEN_WINDOW,kitchenWindowZ} from './detail-kitchen-hinges.js'
 import {roomDoor,rotateXZ} from './room-doors.js'
 const V=(...a)=>new T.Vector3(...a)
@@ -89,7 +94,7 @@ export function rackModel(){
 function wheelModel(g){
  const purple=mat('#b7a3d7',{roughness:.40}),base=mat('#d9d7db')
  // Vertical running wheel, open toward the glass front; solid running tread.
- const x=-.159,z=-.091,y=.127,r=.080
+ const {x,z}=HABITAT_STATIONS.wheel,y=.127,r=.080
  block(g,base,x,.043,z,.108,.016,.067,'wheel stand')
  block(g,base,x,.089,z-.023,.016,.092,.015)
  cylinder(g,base,[x,y,z-.042],[x,y,z+.003],.012)
@@ -100,33 +105,14 @@ function wheelModel(g){
  for(let k=0;k<10;k++){const a=k*Math.PI/5,rr=r-.003;cylinder(w,mat('#afa0cc'),[rr*Math.cos(a),rr*Math.sin(a),-.025],[rr*Math.cos(a),rr*Math.sin(a),.026],.0016,.0016,8)}
  sphere(w,base,0,0,-.025,.012,.012,.007)
 }
-function habitatHamster(){
- const g=group('hamster'),fur=mat('#8a7d70',{roughness:1}),back=mat('#665e56',{roughness:1}),cream=mat('#e5d4bc',{roughness:1}),pink=mat('#b58d88'),eyes=mat('#24211f',{roughness:.22})
- sphere(g,fur,0,.024,-.008,.022,.022,.032,'hamster body')
- sphere(g,cream,0,.013,.004,.018,.012,.029)
- sphere(g,back,0,.034,-.012,.016,.009,.025,'dorsal stripe')
- sphere(g,fur,0,.030,.020,.019,.018,.019,'head')
- sphere(g,cream,0,.022,.030,.017,.012,.013,'cheeks')
- for(const sign of [-1,1]){
-  sphere(g,fur,sign*.014,.045,.014,.007,.010,.004,'ear')
-  sphere(g,pink,sign*.014,.045,.018,.004,.006,.0018)
-  sphere(g,eyes,sign*.016,.036,.028,.0042,.0042,.0032,'eye')
-  for(const [z,n] of [[.020,'front'],[-.022,'rear']]){
-   const paw=sphere(g,cream,sign*.015,.005,z,.007,.005,.009,'paw-'+sign+'-'+n)
-   paw.userData.pawZ=z;paw.userData.phase=sign*(n==='front'?1:-1)
-  }
- }
- sphere(g,pink,0,.023,.042,.0045,.004,.0035,'nose')
- sphere(g,fur,0,.010,-.040,.007,.006,.005)
- return g
-}
 export function hamsterCageModel(){
  const g=group(CAGE_ID),[w,d,h]=CAGE_SIZE,m=white(),frame=mat('#d3d6d2'),glass=clear(.15),tube=clear(.24),bedding=mat('#b99560')
  block(g,clear(.36),0,.010,0,w,.020,d,'clear molded tray bottom')
  block(g,bedding,0,.027,0,.475,.016,.255,'bedding surface')
- const rand=randomSeed(706),dummy=new T.Object3D(),shavings=new T.InstancedMesh(new T.BoxGeometry(.012,.003,.005),mat('#d3b37b'),260)
- shavings.name='wood-shavings';const colors=['#bd985f','#dfc18d','#cda876','#e5c990'].map(c=>new T.Color(c))
- for(let k=0;k<shavings.count;k++){dummy.position.set((rand()-.5)*.468,.035+rand()*.003,(rand()-.5)*.25);dummy.rotation.set(0,rand()*Math.PI,rand()*.3);dummy.scale.set(.5+rand(),.45+rand()*.7,.65+rand()*.6);dummy.updateMatrix();shavings.setMatrixAt(k,dummy.matrix);shavings.setColorAt(k,colors[k%colors.length])}g.add(shavings)
+ beddingAndTerraces(g)
+ const rand=randomSeed(706),dummy=new T.Object3D(),shavings=new T.InstancedMesh(new T.BoxGeometry(.012,.003,.005),mat('#ffffff'),310)
+ shavings.name='wood-shavings';const palettes=[['#d8b778','#e8d0aa','#d2ad6e','#e2c18e'],['#c1a17d','#d4b48c','#ad8b67','#e1c7a8'],['#e5d3b5','#d7bd96','#eee0c7','#cfae81']].map(p=>p.map(c=>new T.Color(c)))
+ for(let k=0;k<shavings.count;k++){let x,z;do{x=(rand()-.5)*.468;z=(rand()-.5)*.25}while(habitatHeight(x,z)>.0368);dummy.position.set(x,.0355+rand()*.002,z);dummy.rotation.set(0,rand()*Math.PI,rand()*.3);dummy.scale.set(.48+rand()*.9,.45+rand()*.6,.65+rand()*.6);dummy.updateMatrix();shavings.setMatrixAt(k,dummy.matrix);const palette=x>.10&&z<-.03?palettes[1]:x<-.08?palettes[2]:palettes[0];shavings.setColorAt(k,palette[k%4])}g.add(shavings)
  // The clear side panels are independent surfaces. Thin metal uprights,
  // perforated rear board and lidded white frame match the real enclosure.
  for(const x of [-.263,.263]){
@@ -140,42 +126,29 @@ export function hamsterCageModel(){
  for(const y of [.027,.286]){for(const z of [-.151,.151])block(g,frame,0,y,z,.536,.009,.013);for(const x of [-.263,.263])block(g,frame,x,y,0,.012,.009,.306)}
  for(let k=0;k<14;k++)block(g,m,-.245+k*.0377,.290,0,.003,.005,.294,'lid bar')
  for(const side of [-1,1])for(let k=0;k<10;k++)block(g,frame,side*.263,.16,-.13+k*.028,.003,.235,.003,'side wire')
- // Transparent horizontal tunnel and curved side return are outside the
- // animal's floor navigation area and stay within the cage bounding box.
- cylinder(g,tube,[-.218,.316,.129],[.218,.316,.129],.028,.028,32,'clear top tunnel')
- for(const x of [-.215,-.143,-.072,0,.072,.143,.215])ring(g,frame,[x,.316,.129],.028,.003,'x','tunnel coupler')
- for(const side of [-1,1]){
-  const z=.135,x=side*.227
-  const pts=[V(x,.316,z),V(side*.248,.299,z),V(side*.247,.240,z),V(side*.230,.191,z),V(side*.198,.175,z)]
-  const curve=new T.CatmullRomCurve3(pts)
-  mesh(g,new T.TubeGeometry(curve,24,.025,20,false),tube,[0,0,0],'transparent curved tube')
-  ring(g,frame,[side*.245,.256,z],.025,.003,'y')
-  ring(g,frame,[side*.199,.176,z],.024,.004,'z')
- }
+ // The connected hollow tube and its two access ramps use the same path as motion.
+ g.add(virtualTubeModel())
  wheelModel(g)
  // Bowl with actual hollow rim and food, wooden hide, and drinking bottle.
- const bowl=mat('#eee4d0')
- cylinder(g,bowl,[.178,.038,.094],[.178,.048,.094],.033,.034)
- ring(g,bowl,[.178,.052,.094],.032,.004,'y')
- const foods=mat('#926b40');for(let k=0;k<14;k++)sphere(g,foods,.178+(rand()-.5)*.045,.051,.094+(rand()-.5)*.045,.0035,.0024,.0035)
- const hide=mat('#ad8356');block(g,hide,.177,.061,-.100,.087,.047,.054,'wooden hide body')
- const entrance=mesh(g,new T.CircleGeometry(.018,20),mat('#604936',{side:T.DoubleSide}),[.177,.062,-.072],'hide opening')
- cylinder(g,clear(.4),[-.202,.060,.093],[-.202,.182,.093],.015,.015,20,'water bottle')
- cylinder(g,mat('#9bbd94'),[-.202,.182,.093],[-.202,.194,.093],.015,.018)
- cylinder(g,metal(),[-.202,.060,.093],[-.192,.044,.077],.003)
- const pet=habitatHamster();pet.position.y=BEDDING_Y;g.add(pet)
+ const bowl=mat('#eee4d0'),food=HABITAT_STATIONS.food,water=HABITAT_STATIONS.bottle,tip=HABITAT_STATIONS.drink
+ cylinder(g,bowl,[food.x,.038,food.z],[food.x,.048,food.z],.033,.034)
+ ring(g,bowl,[food.x,.052,food.z],.032,.004,'y')
+ const foods=mat('#926b40');for(let k=0;k<14;k++)sphere(g,foods,food.x+(rand()-.5)*.045,.051,food.z+(rand()-.5)*.045,.0035,.0024,.0035)
+ openBabyHide(g)
+ cylinder(g,clear(.4),[water.x,.060,water.z],[water.x,.182,water.z],.015,.015,20,'water bottle')
+ cylinder(g,mat('#9bbd94'),[water.x,.182,water.z],[water.x,.194,water.z],.015,.018)
+ cylinder(g,metal(),[water.x,.060,water.z],[tip.x,.044,tip.z],.003)
+ for(const state of createSocialHabitat(601).advance(0).agents){const pet=hamsterSculpt(state.color,state.id,state.scale);animateHamsterSculpt(pet,state,0);g.add(pet)}
  return g
 }
 export function updateHamster(root,dt){
- const pet=root?.getObjectByName('hamster');if(!pet)return null
- root.userData.hamsterMotion ||= createHamsterMotion(601)
- const p=root.userData.hamsterMotion.advance(dt)
- pet.position.set(p.x,BEDDING_Y+p.bob,p.z);pet.rotation.y=p.heading
- for(const paw of pet.children.filter(o=>o.name.startsWith('paw-'))){
-  const swing=p.walking?Math.sin(p.stride*2+paw.userData.phase*Math.PI/2):0
-  paw.position.z=paw.userData.pawZ+swing*.003; paw.position.y=.005+Math.max(0,swing)*.003
- }
- return p
+ if(!root?.getObjectByName('hamster-gray')||!root?.getObjectByName('hamster-white'))return null
+ if(!root.userData.hamsterMotion?.advance){const seed=Number.isInteger(root.userData.hamsterSeed)?root.userData.hamsterSeed:(typeof window==='undefined'?601:Math.floor(Math.random()*4294967296));root.userData.hamsterMotion=createSocialHabitat(seed)}
+ const state=root.userData.hamsterMotion.advance(dt)
+ for(const agent of state.agents){let pet=root.getObjectByName(agent.id);if(!pet){pet=hamsterSculpt(agent.color,agent.id,agent.scale);pet.userData.newborn=true;root.add(pet)}animateHamsterSculpt(pet,agent,dt)}
+ const wheel=root.getObjectByName('lavender-wheel');if(wheel)wheel.rotation.z=-state.wheelAngle
+ root.userData.socialState=state
+ return state
 }
 export function cornerCabinetModel(){
  const g=group('kitchen-fan-cabinet'),body=mat('#dbd8d3'),door=mat('#e0ded9'),inside=mat('#bab7c6')

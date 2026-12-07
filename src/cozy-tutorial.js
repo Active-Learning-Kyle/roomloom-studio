@@ -1,6 +1,8 @@
 import {previewStorage} from './cozy-storage.js'
+import {overlayPosition,hudObstacles} from './cozy-hud-layout.js'
 import {isRoomDoor} from './room-doors.js'
-import {isLamp,createItem,attach,fits,findSpace} from './layout.js'
+import {isLamp,createItem,attach,fits,findSpace,transform} from './layout.js'
+import {shiftGroup} from './organize.js'
 export const TUTORIAL_KEY='roomloom.tutorial.v1'
 export const PRACTICE_ID='tutorial-practice-table'
 export const SECOND_ID='living-rug'
@@ -14,6 +16,48 @@ export function placePracticeTable(doc,item=practiceTable()){
   if(!fits(doc,spot))return spot
  }
  return findSpace(doc,item,'living')
+}
+// Clone the live plan, including all positions, materials and measured rug
+// dimensions. Only restore an essential practice target when it is absent.
+export function createLessonLayout(current,base){
+ const training=structuredClone(current)
+ if(!training.rooms.some(r=>r.id==='living')||!training.rooms.some(r=>r.id==='bed'))return null
+ for(const id of ['fixed-14','living-bench','living-lamp',SECOND_ID]){
+  const existing=training.items.find(i=>i.id===id),original=base.items.find(i=>i.id===id)
+  if(existing&&!existing.hidden&&!existing.stored)continue
+  if(!original)continue
+  const item={...(existing?structuredClone(existing):structuredClone(original)),hidden:false,stored:false}
+  let candidate=item
+  if(!item.fixed&&fits(training,item,new Set([id])))candidate=findSpace({...training,items:training.items.filter(i=>i.id!==id)},item,item.room)
+  if(!candidate)continue
+  if(existing)Object.assign(existing,candidate)
+  else training.items.push(candidate)
+ }
+ return training
+}
+// A real legal group step gives the learner a useful direction rather
+// than asking for a drag into the piano, appliance or room boundary.
+export function practiceGroupMove(doc){
+ const ids=new Set([PRACTICE_ID,SECOND_ID])
+ for(const d of [.16,.12,.08,.06,.04]){
+  for(const [x,z] of [[-1,0],[0,-1],[0,1],[1,0],[-1,-1],[-1,1],[1,-1],[1,1]]){
+   const dx=x*d,dz=z*d
+   if(Array.isArray(shiftGroup(doc,ids,dx,dz)))return {dx,dz}
+  }
+ }
+ return null
+}
+export function ensurePracticeGroupMove(doc){
+ if(practiceGroupMove(doc))return null
+ const table=doc.items.find(i=>i.id===PRACTICE_ID)
+ if(!table)return null
+ // Only reposition the disposable practice coffee table, never the rug.
+ const candidate=placePracticeTable({...doc,items:doc.items.filter(i=>i.id!==PRACTICE_ID&&i.id!==PLANT_ID)})
+ if(!candidate)return null
+ const parts=transform(doc,table.id,candidate)
+ if(!Array.isArray(parts))return null
+ const next={...doc,items:doc.items.map(i=>parts.find(p=>p.id===i.id)||i)}
+ return practiceGroupMove(next)?parts:null
 }
 export const practicePlant=()=>createItem('plant','living',{id:PLANT_ID,name:'練習小綠植',size:[.19,.19,.24],color:'#6c8557'})
 export const LESSON_STEPS=['welcome','walk','look','stance','door','cabinet','night','light','day','orbit','select','move','rotate','scale','add','multi','groupMove','delete','undo','redo','save','photo']
@@ -64,7 +108,7 @@ const copy={
  welcome:{zh:['歡迎來到你的小窩','跟著小手完成幾個操作。這裡是練習空間，所有改動都不會影響你的正式方案。'],en:['Welcome to your little home','Follow the little hand and try each action. This practice never edits your real plan.']},
  walk:{zh:['先走兩步吧！','按住 W / A / S / D 或方向鍵，走一小段。','按住左側移動區，拖動搖桿走一小段。'],en:['Take a few steps','Hold W / A / S / D or an arrow key.','Hold the left movement area and drag the joystick.']},
  look:{zh:['看看四周','按住鼠標左鍵，拖動畫面空白處轉動視角。','在右側空白畫面滑動手指。'],en:['Look around','Hold the left mouse button and drag an empty part of the scene to look around.','Swipe the empty area on the right.']},
- stance:{zh:['蹲下或坐下','按鼠標右鍵降低視角，再按一次站起。','點「蹲下/坐下」降低視角。'],en:['Crouch or sit','Right-click to lower your view. Right-click again to stand.','Tap Crouch / sit to lower your view.']},
+ stance:{zh:['蹲下','按鼠標右鍵降低視角，再按一次站起。','點「蹲下」降低視角。'],en:['Crouch','Right-click to lower your view. Right-click again to stand.','Tap Crouch to lower your view.']},
  door:{zh:['開門或關門','單擊小手指向的門，再點出現的開關按鈕。'],en:['Open or close a door','Click the highlighted door, then its open/close action.']},
  cabinet:{zh:['試試櫃門','單擊收納凳的櫃門，再點開關提示。每扇櫃門都有自己的狀態。'],en:['Try a cabinet door','Click the highlighted storage bench, then its door action.']},
  night:{zh:['看看夜晚的小窩','點小手指向的日夜切換按鈕，切換到夜間。'],en:['Try night mode','Tap the highlighted day/night button to switch to night.']},
@@ -104,7 +148,7 @@ const gestures={delete:'double',walk:'drag',look:'drag',select:'double',multi:'d
 const handSvg='<svg viewBox="0 0 70 76" aria-hidden="true"><path d="M24 43V12c0-9 12-9 12 0v24-9c0-8 10-8 10 0v11-7c0-7 10-7 10 0v13-7c0-7 9-6 9 1v17c0 13-7 18-13 20H32L11 50c-6-7 1-15 8-9l5 4Z" fill="#fffdf6" stroke="#825d45" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 16V8M15 10l-6-5M45 9l6-5" stroke="#d09d76" stroke-width="2.7" stroke-linecap="round"/></svg>'
 export function tutorialInputIcon(step,mobile,confirming=false){return !mobile&&!confirming&&step==='look'?'mouse-left':!mobile&&!confirming&&step==='stance'?'mouse-right':'hand'}
 const mouseSvg=side=>'<svg viewBox="0 0 70 76" aria-hidden="true"><rect x="12" y="5" width="46" height="64" rx="22" fill="#fffdf6" stroke="#825d45" stroke-width="2.6"/><path d="M12.5 27V26A22 22 0 0 1 34 5.5V30H13Z" fill="'+(side==='left'?'#c89769':'#fffdf6')+'"/><path d="M35.5 5.5A22 22 0 0 1 57.5 26V30H35.5Z" fill="'+(side==='right'?'#c89769':'#fffdf6')+'"/><path d="M35 5V30M12 30H58" fill="none" stroke="#825d45" stroke-width="2.2"/><rect x="31.6" y="13" width="6.8" height="13" rx="3.4" fill="#fff9ed" stroke="#825d45" stroke-width="1.6"/><path d="'+(side==='left'?'M8 7L3 2M5 18H0':'M62 7l5-5M65 18h5')+'" stroke="#d09d76" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>'
-export function createTutorial({mobile,language,target,onStep,onFinish,groupReady=()=>true,region=()=>null,hintState=()=>''}){
+export function createTutorial({mobile,language,target,onStep,onFinish,groupReady=()=>true,region=()=>null,hintState=()=>'',groupDirection=()=>null}){
  const root=document.createElement('div');root.id='tutorialGuide';root.className='cozy-guided';root.hidden=true
  root.innerHTML='<div class="tutorialSpotlight" hidden aria-hidden="true"></div><div class="tutorialRing" hidden></div><div class="tutorialHand" aria-hidden="true" hidden>'+handSvg+'<span></span></div><section class="tutorialCard" role="region" aria-label="新手教學"><div class="tutorialHead"><span class="tutorialBadge">✦</span><span id="tutorialProgress"></span><button id="tutorialSkip" type="button">跳過</button></div><div class="tutorialDots"></div><div class="tutorialMessage" aria-live="polite"><h2></h2><p></p></div><div id="tutorialKeys" hidden aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>↑ ↓ ← →</span></div><footer class="tutorialNav"><button id="tutorialPrev" type="button">上一步</button><button id="tutorialNext" type="button">下一步</button></footer><button id="tutorialDone" type="button" hidden>開始布置</button></section>'
  document.body.append(root)
@@ -157,7 +201,7 @@ export function createTutorial({mobile,language,target,onStep,onFinish,groupRead
   const fallback=dialog?[
    [(W-w)/2,dialog.getBoundingClientRect().top-h-10],[(W-w)/2,dialog.getBoundingClientRect().bottom+10],
    [W-w-m,10],[m,10],[W-w-m,H-h-m],[m,H-h-m]
-  ]:[[(W-w)/2,Math.max(12,document.querySelector('#stageModes')?.getBoundingClientRect().bottom+8||12)],[W-w-m,70],[m,70],[W-w-m,H-h-m],[m,H-h-m]]
+  ]:[[(W-w)/2,Math.max(12,document.querySelector('#walkNav')?.getBoundingClientRect().bottom+8||12)],[W-w-m,70],[m,70],[W-w-m,H-h-m],[m,H-h-m]]
   const options=[...nearby,...fallback].map(([x,y])=>({x:clamp(x,W-w),y:clamp(y,H-h)}))
   const overlap=(p,r)=>p.x<r.right+15&&p.x+w>r.left-15&&p.y<r.bottom+15&&p.y+h>r.top-15
   const distance=p=>Math.hypot(p.x+w/2-cx,p.y+h/2-cy)
@@ -172,6 +216,24 @@ export function createTutorial({mobile,language,target,onStep,onFinish,groupRead
   const unoccluded=expanded?clear.filter(p=>!overlap(p,expanded)):clear
   const best=unoccluded[0]||clear[0]||options[0]
   let spot=step()==='welcome'||completed?{x:clamp((W-w)/2,W-w),y:clamp((H-h)/2,H-h)}:success&&!showPlacementResult?{x:clamp(parseFloat(card.style.left)||m,W-w),y:clamp(parseFloat(card.style.top)||m,H-h)}:best
+  if(!dialog){
+   const hard=hudObstacles({desktop:!mobile()})
+   if(a){
+    hard.unshift(a)
+    // Reserve the animated finger and its caption as well as the hit area.
+    // The pointer is visually attached to the target, not to the card.
+    if(!confirming){
+     const above=cy>H-90,mouse=hand.dataset.inputIcon!=='hand'
+     hard.unshift({left:cx-35,right:cx+(mouse?100:53),top:above?cy-92:cy-10,bottom:above?cy+10:cy+90})
+    }
+   }
+   const bounds={left:12,top:12,right:W-12,bottom:H-12}
+   const suggested=overlayPosition(bounds,{width:w,height:h},{x:cx,y:cy},hard,expanded?[expanded]:[],8)
+   // Keep completion cards stable while avoiding the actual controls.
+   const prior={left:spot.x,top:spot.y,right:spot.x+w,bottom:spot.y+h}
+   const blocked=hard.some(r=>prior.left<r.right+8&&prior.right>r.left-8&&prior.top<r.bottom+8&&prior.bottom>r.top-8)
+   if(!confirming||blocked||showPlacementResult)spot=suggested
+  }
   card.style.left=spot.x+'px';card.style.top=spot.y+'px'
   if(step()==='walk'&&!mobile()&&!completed&&!success)a=keys.querySelector('kbd')?.getBoundingClientRect()
   if(confirming)a=(completed?done:next).getBoundingClientRect()
@@ -196,6 +258,14 @@ export function createTutorial({mobile,language,target,onStep,onFinish,groupRead
    const anchorY=mouse?17/76:above?1-5/76:5/76
    hand.style.left=(x-iw*anchorX)+'px';hand.style.top=(y-ih*anchorY)+'px'
    hand.classList.toggle('gestureDrag',!confirming&&root.dataset.gesture==='drag')
+   if(step()==='groupMove'&&!confirming&&lastGroupReady){
+    const d=groupDirection()
+    if(d){
+     const horizontal=Math.abs(d[0])>=Math.abs(d[1])*.5,vertical=Math.abs(d[1])>=Math.abs(d[0])*.5
+     const text=(horizontal?(d[0]<0?'左':'右'):'')+(vertical?(d[1]<0?'上':'下'):'')
+     hand.querySelector('span').textContent=words('向'+text+'拖動','Drag '+(vertical?(d[1]<0?'up':'down'):'')+(horizontal?' '+(d[0]<0?'left':'right'):''))
+    }
+   }
    root.dataset.targetX=String(Math.round(x));root.dataset.targetY=String(Math.round(y))
   }
   frame=requestAnimationFrame(position)
