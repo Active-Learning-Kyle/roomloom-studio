@@ -1,3 +1,4 @@
+import {productName,productTitle,BRAND_EN} from './brand.js'
 import {catalogEnglish} from './catalog.js'
 const english = {
   ...catalogEnglish,
@@ -397,7 +398,7 @@ const english = {
   此浏览器请使用导出备份在设备间传递方案: 'Use a backup file to transfer plans in this browser.',
   方案与分享: 'Saved plans and sharing',
   '备份超过 3 MB': 'Backup exceeds 3 MB.',
-  '无法识别这个 Roomloom 备份': 'Unrecognised Roomloom backup.',
+  '无法识别这个窩居备份': 'Unrecognised Cozy Room backup.',
   已导入为独立方案: 'Imported as a separate plan.',
   当前: 'Current',
   打开: 'Open',
@@ -553,13 +554,19 @@ export function t(value) {
 const originals = new WeakMap()
 export function localizeChrome() {
   document.documentElement.lang = locale === 'en' ? 'en' : 'zh-Hans'
-  if(document.querySelector('#cozyWelcome')){
-    const brand=locale==='en'?'Cozy Room':'窩居'
-    const e=document.querySelector('header .brand');if(e){for(const n of [...e.childNodes])if(n.nodeType===3)n.remove();e.append(brand)}
-    for(const n of document.querySelectorAll('.cozy-brand b,.cozy-film-brand b'))n.textContent=brand
-    for(const n of document.querySelectorAll('.cozy-brand span,.cozy-film-brand small'))n.hidden=locale==='en'
-    document.title=brand+' · '+t('家居布局工作室')
-  }else document.title = 'Roomloom · ' + t('家居布局工作室')
+  const cozy = !!document.querySelector('#cozyWelcome')
+  const brand=productName(locale)
+  document.documentElement.lang = locale === 'en' ? 'en' : (cozy ? 'zh-Hant' : 'zh-Hans')
+  for(const e of document.querySelectorAll('header .brand,.introBrand')){
+    for(const n of [...e.childNodes])if(n.nodeType===3)n.remove()
+    e.append(brand)
+  }
+  for(const n of document.querySelectorAll('.cozy-brand b,.cozy-film-brand b,.bootBrand span'))n.textContent=brand
+  for(const n of document.querySelectorAll('.cozy-brand span,.cozy-film-brand small,.bootBrand small')){
+    n.textContent=BRAND_EN
+    n.hidden=locale==='en'
+  }
+  document.title=productTitle(locale)
   for (const e of document.querySelectorAll(
     'header button, #browser .sectionhead h1,#browser .sectionhead h2,#newHome,#library,#modes button, #walk button,#moveHint,#precisionControl h3,#precisionControl label span,#precisionControl option,#precisionControl p,#trayList,#walkOptions,#toolbar button,#time,#allLights,#layers summary,#layers label span,#addCeilingLight,#loading,[aria-label],[title]'
   )) {

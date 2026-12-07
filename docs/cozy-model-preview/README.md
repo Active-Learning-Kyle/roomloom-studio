@@ -1,6 +1,6 @@
-# 窩居 · Cozy Room — public release (18.5-detail21)
+# 窩居 · Cozy Room — public release (18.5-detail22)
 
-[Open the latest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21)
+[Open the latest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22)
 
 This approved public release builds on the V18.5 welcome experience. The existing stable app and earlier preview remain available with their original storage namespaces. Only generated model geometry, procedural textures, model-rendered welcome covers and previously published brand and UI illustrations, and the approved original loop soundtrack are included. Original reference photographs, videos and personal saved plans are not included.
 
@@ -36,9 +36,12 @@ This approved public release builds on the V18.5 welcome experience. The existin
 - The scoped offline worker validates the release shell, revalidates installation assets, serves full media, HEAD and correct byte ranges, and never stores partial responses as complete files. The old worker retires on an online release change. Settings has a persistent retry button and larger touch targets; starting/replaying a lesson clears the arrival notice. Responsive projected overlays are hidden until rotation reprojects them, and touching the movement controller hides nearby actions immediately.
 - See [CHANGELOG](../../CHANGELOG.md) for diagnosis, tests, limits and the physical-device confirmation procedure.
 
+## Detail 22 · Unified public branding
+- Product name: 窩居 · Cozy Room. English UI: Cozy Room; Chinese UI: 窩居 with Cozy Room wordmark. Current version text is V18.5 · Detail 22. Metadata, fallback chrome, settings and backup filenames use the public identity. Existing plan storage keys, backup format, installed entry URL and media preferences remain unchanged.
+
 ## Release and rollback
 - Public URL, existing furniture-plan keys and legacy editor routes remain unchanged. Music preferences use a separate local key.
-- The previous production snapshot is preserved by Git branch `cozy-room-18.5-detail20`; the earlier Detail 15 rollback branch also remains. A normal revert of the single Detail 21 application release commit restores that snapshot without rewriting history.
+- The previous production snapshot is preserved by Git branch `cozy-room-18.5-detail21`; Detail 20 and Detail 15 rollback branches also remain. Revert the Detail 22 brand release commit to restore Detail 21 without rewriting history.
 - Online entry navigation checks the server instead of pinning an old offline shell. If the server serves another Cozy Room version, the older worker releases its own cache and registration; versioned script URLs do not use a different release's cache. A previously cached version remains usable without a network connection until a fresh online entry.
 - No private originals, QA videos, personal saved plans or source photographs are committed.
 

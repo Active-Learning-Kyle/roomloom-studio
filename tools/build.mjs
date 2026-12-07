@@ -12,7 +12,7 @@ await build({
   legalComments: 'inline',
 })
 
-const { version } = JSON.parse(await readFile('package.json', 'utf8'))
+const version = '1.21.0' // Stable classic edition, independent of the current product package version.
 const index = await readFile('src/index.html', 'utf8')
 const worker = await readFile('tools/service-worker.js', 'utf8')
 const launcher = await readFile('tools/latest-entry.js', 'utf8')
@@ -20,6 +20,7 @@ const assets = [
   'studio.js',
   'style.css',
   'icon.svg',
+  'brand-a2.png',
   'home.json',
   'home.glb',
   'walls.glb',
@@ -38,7 +39,7 @@ await mkdir('docs/latest', { recursive: true })
 const bootMarkup = html.match(/<div id="loading"[^]*?<div id="introHud"/)[0]
   .replace(/<div id="introHud"$/, '').replaceAll('src="icon.svg','src="../icon.svg')
 const latestPage =
-  '<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#203a32"><title>Roomloom</title><link rel="stylesheet" href="../'+versioned('style.css')+'"></head><body class="booting"><main><section id="stage">'+bootMarkup.replace('<button id="bootSkip"','<button hidden id="bootSkip"')+'</section></main><script defer src="' +
+  '<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#203a32"><title>窩居 · Cozy Room</title><meta name="application-name" content="Cozy Room"><meta name="apple-mobile-web-app-title" content="Cozy Room"><link rel="apple-touch-icon" href="../brand-a2.png"><link rel="stylesheet" href="../'+versioned('style.css')+'"></head><body class="booting"><main><section id="stage">'+bootMarkup.replace('<button id="bootSkip"','<button hidden id="bootSkip"')+'</section></main><script defer src="' +
   versioned('studio.js') +
   '"></script></body></html>'
 await writeFile('docs/latest/index.html', latestPage)

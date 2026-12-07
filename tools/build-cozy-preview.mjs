@@ -11,7 +11,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail21':'18.5'
+const version=detail?'18.5-detail22':'18.5'
 await mkdir(output,{recursive:true})
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -23,12 +23,12 @@ if(detail){
  welcome=welcome.replace('    <p class="cozy-overline">WELCOME HOME</p>\n','').replace('aria-label="小窩小貼士"','aria-label="操作提示"').replace('<i></i> 小窩小貼士','操作提示').replace('<span id="coverRoomLabel">客廳</span><i></i><span id="coverHint">你的 3D 小窩</span>','<svg class="cover-orbit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10c1.4-2.7 5-4 9-4s7.6 1.3 9 4M3 10l1-5m-1 5 5 1m13 3c-1.4 2.7-5 4-9 4s-7.6-1.3-9-4m18 0-1 5m1-5-5-1"/></svg><span id="coverRoomLabel">客廳</span><span id="coverHint"></span>').replace('disabled>新手教學</button>','disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4a4 4 0 0 1 4 4v11a4 4 0 0 0-4-4H4zM20 5h-4a4 4 0 0 0-4 4v11a4 4 0 0 1 4-4h4z"/></svg><span>新手教學</span></button>')
 }
 const change=(s,a,b)=>{if(!s.includes(a))throw Error('Preview build anchor missing: '+a.slice(0,110));return s.replace(a,()=>b)}
-html=html.replaceAll('{{build}}','cozy18').replaceAll('{{version}}','1.21.0-preview')
+html=html.replaceAll('{{build}}','cozy18').replaceAll('{{version}}',version)
 html=change(html,'<html lang="zh-Hans">','<html lang="zh-Hant" data-opening-mode="B">')
 if(detail)html=change(html,'data-opening-mode="B"','data-opening-mode="B" data-welcome-layout="refined"')
 html=change(html,'<body class="booting">','<body class="cozyWelcome" data-phase="loading">')
 html=change(html,'<section id="stage">','<section id="stage">'+welcome)
-html=html.replace(/<link rel="manifest"[^>]*>/g,'').replace(/<link rel="apple-touch-icon"[^>]*>/g,'').replace(/<title>[^<]*<\/title>/,'<title>窩居 · Cozy Room — 互動預覽</title>').replaceAll('style.css?v=cozy18','../style.css?v=cozy18').replaceAll('icon.svg?v=cozy18','brand-a2.png').replace('type="image/svg+xml"','type="image/png"').replace('name="theme-color" content="#203a32"','name="theme-color" content="#eee9e2"').replace('<span class="brand"><img src="brand-a2.png" alt="">Roomloom</span>','<span class="brand"><img src="brand-a2.png" alt="">窩居</span>')
+html=html.replace(/<link rel="manifest"[^>]*>/g,'').replaceAll('style.css?v=cozy18','../style.css?v=cozy18').replaceAll('icon.svg?v=cozy18','brand-a2.png').replace('type="image/svg+xml"','type="image/png"').replace('name="theme-color" content="#203a32"','name="theme-color" content="#eee9e2"')
 html=change(html,'</head>','<link rel="stylesheet" href="welcome.css?v='+version+'"></head>')
 html=change(html,'<script src="studio.js?v=cozy18" defer></script>','<script src="tips.js?v='+version+'" defer></script><script src="boot.js?v='+version+'" defer></script><script src="editor.js?v='+version+'" defer></script>')
 await writeFile(output+'/index.html',html)

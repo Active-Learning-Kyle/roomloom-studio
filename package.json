@@ -1,6 +1,6 @@
 {
-  "name": "roomloom-studio",
-  "version": "1.21.0",
+  "name": "cozy-room",
+  "version": "18.5.22",
   "private": true,
   "type": "module",
   "license": "MIT",

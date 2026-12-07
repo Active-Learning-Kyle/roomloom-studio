@@ -14,10 +14,10 @@ if(variant==='B'){
  document.querySelector('.flight-brand b').textContent='窩居'
  document.querySelector('.end-brand b').textContent='窩居'
  const brandIcon=()=>{const img=document.createElement('img');img.src='brand-a2.png';img.className='brand-a2';img.alt='';img.width=40;img.height=40;return img}
- document.querySelector('.wordmark svg').replaceWith(brandIcon())
+ document.querySelector('.wordmark svg')?.replaceWith(brandIcon())
  document.querySelector('.end-brand').prepend(brandIcon())
  const favicon=document.createElement('link');favicon.rel='icon';favicon.href='brand-a2.png';document.head.append(favicon)
-}else{document.querySelector('.flight-brand b').textContent='Roomloom';document.querySelector('.flight-brand .brand-a2')?.remove()}
+}else{document.querySelector('.flight-brand b').textContent='窩居'}
 const label=variant==='A'?'A · 逐件搭建':'B · 3D 開場'
 $('edition').textContent=label;$('variantBadge').textContent=variant==='B'?'Cozy Room':label;$('endVariant').textContent=variant==='B'?'Cozy Room':label
 $('otherStyle').href='?mode='+(variant==='A'?'B':'A');$('otherStyle').textContent='比較方案 '+(variant==='A'?'B':'A')+' →'

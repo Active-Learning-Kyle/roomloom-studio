@@ -5,15 +5,15 @@
   <p>在瀏覽器裡布置自己的家、感受日夜生活，讓每一個想法先在 3D 空間中實現。</p>
   <p>A local-first, interactive 3D home design and life simulator for desktop and mobile.</p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21"><strong>立即體驗 / Play now →</strong></a> ·
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22"><strong>立即體驗 / Play now →</strong></a> ·
     <a href="#快速開始">快速開始</a> ·
     <a href="#功能與操作">功能與操作</a> ·
     <a href="#english">English</a> ·
     <a href="CHANGELOG.md">更新日誌</a>
   </p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21"><img src="https://img.shields.io/badge/Cozy_Room-18.5_Detail_21-A87C5C" alt="Cozy Room 18.5 Detail 21"></a>
-    <img src="https://img.shields.io/badge/tests-169%2F169-526D58" alt="169 of 169 release tests passed">
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22"><img src="https://img.shields.io/badge/Cozy_Room-18.5_Detail_22-A87C5C" alt="Cozy Room 18.5 Detail 22"></a>
+    <img src="https://img.shields.io/badge/tests-172%2F172-526D58" alt="172 of 172 release tests passed">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js WebGL">
   </p>
@@ -23,32 +23,33 @@
 
 ## 關於窩居
 
-**窩居（Cozy Room）** 起源於 Roomloom Studio，是一個開源、以家居布置與沉浸式生活體驗為核心的 3D 網頁應用。不用安裝專業建模軟體，就能重新擺放家具、配色、檢查尺寸、在房間裡走動，亦能開關燈、坐在沙發上或觀察小倉鼠。
+**窩居（Cozy Room）** 是一個開源、以家居布置與沉浸式生活體驗為核心的 3D 網頁應用。不用安裝專業建模軟體，就能重新擺放家具、配色、檢查尺寸、在房間裡走動，亦能開關燈、坐在沙發上或觀察小倉鼠。
 
 - 內置一套由真實小戶型住宅建模的可編輯示例：客廳、臥室、衣帽間、走廊、廚房、衛生間。
 - 電腦、手機直屏與橫屏皆有專屬介面；繁體品牌、中文介面及 English。
 - 本地優先，無需註冊帳戶、獨立後端或付費 API。支援本地方案、JSON 備份、分享與完整資源快取後的離線體驗。
 - 這是一個生活與室內布置模擬器，不是施工測繪工具，也不是從零自動識別或繪製任何戶型的建築軟體。
 
-## 最新正式版 · 18.5 Detail 21
+## 最新正式版 · 18.5 Detail 22
 
-**2026-12-07** · [在線正式版](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21) · [發布程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/49ffb17b7042cadd99e971940adb7cdacd5b9f83) · [完整 CHANGELOG](CHANGELOG.md)
+**2026-12-07** · [在線正式版](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22) · [發布程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail22) · [完整 CHANGELOG](CHANGELOG.md)
 
-Detail 21 保留 Detail 20 的家居模型、沉浸生活互動、倉鼠觀察與原創背景音樂，集中修復音訊相容性、離線快取及介面：
+Detail 22 統一所有對外品牌與版本資訊；沿用 Detail 21 的音訊、介面修正及 Detail 20 的家居模型、沉浸生活互動、倉鼠觀察與原創背景音樂，保留現有模型、操作及存檔。本次另校正對外名稱、版本與安裝資訊；以下是目前版本的重點：
 
 | 更新 | 說明 |
 | --- | --- |
+| 品牌一致性 | 所有現行介面使用「窩居 · Cozy Room」，英文顯示 Cozy Room；設定顯示實際版本，而非經典版預覽編號。保留原網址與存檔相容識別碼。 |
 | 音樂相容性 | 改用單一原生音訊播放器，在首次有效點擊／觸控中直接啟動。完整下載的音源優先，備用網址及重試途徑仍然可用。 |
 | 音量與播放狀態 | 預設開啟、24%；iPhone/iPad 使用同曲目的原生音量段，不依賴受限的媒體音量 API。顯示播放、載入、靜音、暫停和重試狀態。 |
 | PWA 與離線 | 版本化快取核對、音訊完整下載及 Range/HEAD 回應；從舊版更新時保留既有方案。 |
 | 手機直橫切換 | 立即收起舊座標的手柄和草稿浮層，按新的安全區重新排列；移動手勢開始時立即隱藏附近操作。 |
 | 教學 | 重新播放教學時收起歡迎提示，避免與指引重疊；保留全部 22 步及手動繼續機制。 |
 
-> 發布驗收：169/169 自動化測試通過，並以真實 Chromium 測試桌面及手機直橫屏、原生 MP3 解碼與播放進度。**實體 iPhone/Safari 的實際有聲輸出尚待確認**；模擬手機不等於真機測試。完整限制與驗收紀錄見 [修改日誌](CHANGELOG.md)。
+> 發布驗收：Detail 22 的 172/172 自動化測試通過，並以真實 Chromium 測試桌面及手機直橫屏、原生 MP3 解碼與播放進度。**實體 iPhone/Safari 的實際有聲輸出尚待確認**；模擬手機不等於真機測試。完整限制與驗收紀錄見 [修改日誌](CHANGELOG.md)。
 
 ## 快速開始
 
-1. 打開 [窩居正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21)，建議使用支援 WebGL 的瀏覽器。
+1. 打開 [窩居正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22)，建議使用支援 WebGL 的瀏覽器。
 2. 品牌準備頁顯示真實載入狀態；模型可渲染後，以同一套 3D 住宅逐區推近、家具彈入、拉遠轉場，同步推進布置進度。頂部大字圖文 Tips 自動輪換。
 3. 等全部布置完成，大廳的全屋模型會慢慢旋轉；可以拖動環繞、滾輪或雙指縮放，但不能在大廳更改家具。
 4. 選擇 **「進入小窩」** 正常體驗，或 **「新手教學」** 練習真實操作。兩條路線均先轉至大門在下方的正向鳥瞰，自外側下降至門前，鐵柵門及木門依序打開，再走入客廳。
@@ -145,8 +146,8 @@ Detail 21 保留 Detail 20 的家居模型、沉浸生活互動、倉鼠觀察�
 
 <table>
   <tr>
-    <td width="72%"><img src="assets/screenshots/detail21-music.webp" alt="Detail 21 電腦版音樂設定"><br><strong>電腦 · 音樂設定</strong></td>
-    <td width="28%"><img src="assets/screenshots/detail21-mobile.webp" alt="Detail 21 手機直屏音樂設定"><br><strong>手機直屏 · 音樂設定</strong></td>
+    <td width="72%"><img src="assets/screenshots/detail22-music.webp" alt="Detail 22 電腦版音樂設定"><br><strong>電腦 · 音樂設定</strong></td>
+    <td width="28%"><img src="assets/screenshots/detail22-mobile.webp" alt="Detail 22 手機直屏音樂設定"><br><strong>手機直屏 · 音樂設定</strong></td>
   </tr>
 </table>
 
@@ -198,7 +199,7 @@ Detail 21 保留 Detail 20 的家居模型、沉浸生活互動、倉鼠觀察�
 
 ## 測試與相容性
 
-Detail 21 發布前驗收（詳細紀錄見 [CHANGELOG.md](CHANGELOG.md)）：
+Detail 22 已通過 172 項自動化測試，包含 3 項品牌與資料相容性回歸；實際 Chromium 電腦、手機直屏及橫屏均確認中英文名稱、設定版本及舊方案相容。Detail 21 的完整功能驗收（詳細紀錄見 [CHANGELOG.md](CHANGELOG.md)）：
 
 - 169/169 自動化測試，包括碰撞、吸附、家具模型、方案遷移、教學、倉鼠及音訊快取。
 - 真實 Chromium 電腦及手機直／橫屏：完整開場、22 步教學、舊版保存方案、手動繼續、視角、格點、拖動、保存及放棄、四角度照片上傳、生活互動、倉鼠觀察及九段雙向管道。
@@ -210,8 +211,8 @@ Detail 21 發布前驗收（詳細紀錄見 [CHANGELOG.md](CHANGELOG.md)）：
 已有 GitHub 構建可直接使用，不必重新打包：
 
 ```bash
-git clone https://github.com/Active-Learning-Kyle/roomloom-studio.git
-cd roomloom-studio
+git clone https://github.com/Active-Learning-Kyle/roomloom-studio.git cozy-room
+cd cozy-room
 python -m http.server 8000 --directory docs
 ```
 
@@ -224,14 +225,14 @@ COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
 python -m http.server 8000 --directory docs
 ```
 
-使用原生 JavaScript、Three.js、WebGL、Pointer Events、Service Worker 及 esbuild，場景內部單位為米（Y 軸垂直），介面顯示厘米。GitHub Pages 從 `main` 分支的 `docs/` 發布。Cozy Room 的入口為 `/cozy-model-preview/`；舊版入口 `/latest/` 不代表最新窩居。
+使用原生 JavaScript、Three.js、WebGL、Pointer Events、Service Worker 及 esbuild，場景內部單位為米（Y 軸垂直），介面顯示厘米。GitHub Pages 從 `main` 分支的 `docs/` 發布。Cozy Room 的入口為 `/cozy-model-preview/`；原 GitHub 專案路徑及本地儲存識別碼為相容性用途而保持不變。舊版入口 `/latest/` 不代表最新窩居。
 
 ```text
-roomloom-studio/
+cozy-room/
 ├── src/                   # 場景、模型、編輯器、操作、照片與精準擺放
 ├── tools/
 │   ├── build-cozy-preview.mjs   # 窩居構建
-│   └── build.mjs                # 舊版 Roomloom 構建
+│   └── build.mjs                # 經典版構建
 ├── docs/
 │   ├── cozy-model-preview/      # 現行正式版、資源及離線快取
 │   └── latest/                  # 舊版穩定入口
@@ -247,24 +248,15 @@ roomloom-studio/
 
 | 版本 | 入口及說明 |
 | --- | --- |
-| **Cozy Room 18.5 Detail 21** | [正式在線體驗](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21) · [發布快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/49ffb17b7042cadd99e971940adb7cdacd5b9f83) |
+| **Cozy Room 18.5 Detail 22** | [正式在線體驗](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22) · [發布快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail22) |
+| Detail 21 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail21)：音訊及手機介面修正 |
 | Detail 20 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail20)：沉浸互動、倉鼠觀察與配樂 |
 | Detail 15 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail15) |
-| Roomloom Studio v1.21.0 | [舊版穩定入口](https://active-learning-kyle.github.io/roomloom-studio/latest/) · [舊版十步教學](https://active-learning-kyle.github.io/roomloom-studio/latest/?tutorial=1&intro=0) |
+| Cozy Room 經典版 v1.21.0 | [舊版穩定入口](https://active-learning-kyle.github.io/roomloom-studio/latest/) · [舊版十步教學](https://active-learning-kyle.github.io/roomloom-studio/latest/?tutorial=1&intro=0) |
 | 開場設計歷史 | [Cozy Room 舊版開場](https://active-learning-kyle.github.io/roomloom-studio/cozy-preview/?v=18.5) · [小家日記](https://active-learning-kyle.github.io/roomloom-studio/opening-c/) · [舊版介面預覽](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html) |
 
-回滾程式碼分支並非不同的公開運行網址。舊版仍可用 `npm run build` 重建，或用 `node tools/build.mjs roomloom-offline.html` 生成舊版單檔 HTML；最新 Cozy Room 不是單一 HTML。完整版本變動見 [CHANGELOG](CHANGELOG.md) 與 [技術說明](docs/cozy-model-preview/README.md)。
+回滾程式碼分支並非不同的公開運行網址。舊版仍可用 `npm run build` 重建，或用 `node tools/build.mjs cozy-room-offline.html` 生成舊版單檔 HTML；最新 Cozy Room 不是單一 HTML。完整版本變動見 [CHANGELOG](CHANGELOG.md) 與 [技術說明](docs/cozy-model-preview/README.md)。
 
-<details>
-<summary>舊版操作及模型截圖（歷史參考，非 Detail 21 介面）</summary>
-
-| 平面 | 室內漫遊 | 家具編輯 |
-| --- | --- | --- |
-| ![舊版平面](assets/screenshots/floor-plan.png) | ![舊版室內](assets/screenshots/walkthrough.png) | ![舊版家具編輯](assets/screenshots/furniture-edit.png) |
-| ![多選](assets/screenshots/group-edit.png) | ![精準移動](assets/screenshots/precision-desktop.png) | ![單面拉伸](assets/screenshots/face-stretch.png) |
-| ![浴室滑門](assets/screenshots/shower-open.png) | ![櫃門](assets/screenshots/cabinet-doors.png) | ![燈光](assets/screenshots/night-lighting.png) |
-
-</details>
 
 ## 貢獻與授權
 
@@ -276,9 +268,9 @@ roomloom-studio/
 
 ## English
 
-**Cozy Room (窩居)** is the current, open-source evolution of Roomloom Studio: a browser-based 3D home layout editor and cozy life simulator. Arrange furniture, explore a six-space sample home, customize lighting, sit or lie down, and watch a virtual hamster habitat.
+**Cozy Room (窩居)** is an open-source, browser-based 3D home layout editor and cozy life simulator. Arrange furniture, explore a six-space sample home, customize lighting, sit or lie down, and watch a virtual hamster habitat.
 
-**Latest production: [18.5 Detail 21 — Play now](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail21)** · [Release source snapshot](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/49ffb17b7042cadd99e971940adb7cdacd5b9f83) · [Changelog](CHANGELOG.md)
+**Latest production: [18.5 Detail 22 — Play now](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail22)** · [Release source snapshot](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail22) · [Changelog](CHANGELOG.md)
 
 - **Welcome lobby:** cream-themed branded loading experience, live sequential furniture placement, enlarged rotating tips and an interactive orbitable whole-home view. Choose Enter Home or Tutorial; both use a continuous camera approach through the entrance gate and door.
 - **Desktop and mobile:** 3D orbit, 2D floor plan and first-person exploration; separate portrait, landscape and desktop layouts. Desktop WASD/arrow keys, left-mouse look, right-click/C crouch, Space jump; mobile floating joystick, touch look, bottom mode tabs and contextual draft controls.
@@ -286,24 +278,24 @@ roomloom-studio/
 - **Precision:** relative 1/2/5/10 cm or free movement, axis assistance, displacement readouts, 90° rotation snapping, surface support and collision feedback. Optional vibration only where the browser supports it.
 - **Live home:** doors, cabinets, curtains, lamps, day/night, electrical screens, AC, fridge lights, running water, exhaust fans, toilet lid and sliding shower doors. Approach furniture for contextual sitting/lying or device controls; look around while resting, then stand or jump to resume walking.
 - **Hamster habitat:** two adult virtual pets and up to two smaller unlockable babies; independent activity, connected nine-part tube/ramp route and dedicated live observation mode with orbit, zoom and exact return to the room. Game-only behavior, not real pet-care advice.
-- **Music:** original *Quiet Afternoon* (72 BPM), a single 40-second native audio loop, enabled at 24% by default. Persistent volume and mute, playback status and retry, gesture-based playback, iPhone/iPad volume steps and offline media caching. Detail 21 improves native playback and responsive overlay positioning.
+- **Music:** original *Quiet Afternoon* (72 BPM), a single 40-second native audio loop, enabled at 24% by default. Persistent volume and mute, playback status and retry, gesture-based playback, iPhone/iPad volume steps and offline media caching. Detail 21 improved native playback and responsive overlay positioning.
 - **Tutorial:** 22 interactive steps, spotlight highlights, contextual gestures and camera framing. Perform each real action and explicitly press Continue. Practice with a copy of the current home, including table/rug group movement, tabletop plant placement/deletion, undo/redo, day/night and photo workflow; original saves are restored on exit.
 - **Photo objects:** front and right-side photos required, back and top optional; crop, remove background, enter dimensions, preview and confirm approximate local geometry. Not precise scanning or a cloud AI reconstruction service.
 - **Local-first:** undo/redo, save/discard, named plans, JSON backup and compressed share links; offline after successful resource caching. No accounts, paid APIs or automatic cloud sync. No original private home photos, videos or user saves are included.
 
 ### Release verification
 
-169/169 automated tests passed for Detail 21. Real Chromium desktop and mobile-sized touch/portrait/landscape runs verified the 22-step tutorial, editing, saved-plan migration, photo files, room interactions, live hamster observation, native MP3 decoding/playback and offline updates. Physical iPhone audio output, system interruptions, hardware camera/HEIC, vibration and hardware frame rates remain unverified. See [the full changelog](CHANGELOG.md).
+172/172 automated tests passed for Detail 22 (including the 169 previous tests and three new branding/compatibility tests). Real Chromium desktop and mobile-sized touch/portrait/landscape runs verified the 22-step tutorial, editing, saved-plan migration, photo files, room interactions, live hamster observation, native MP3 decoding/playback and offline updates. Physical iPhone audio output, system interruptions, hardware camera/HEIC, vibration and hardware frame rates remain unverified. See [the full changelog](CHANGELOG.md).
 
 ### Run locally
 
 ```bash
-git clone https://github.com/Active-Learning-Kyle/roomloom-studio.git
-cd roomloom-studio
+git clone https://github.com/Active-Learning-Kyle/roomloom-studio.git cozy-room
+cd cozy-room
 npm ci
 npm test
 COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
 python -m http.server 8000 --directory docs
 ```
 
-Open [localhost:8000/cozy-model-preview/](http://localhost:8000/cozy-model-preview/). See the [technical release and build notes](docs/cozy-model-preview/README.md). The older [Roomloom Studio v1.21.0](https://active-learning-kyle.github.io/roomloom-studio/latest/) remains available separately. Code is MIT-licensed; see [catalog licenses](docs/cozy-model-preview/catalog-LICENSE.md) for third-party model credits.
+Open [localhost:8000/cozy-model-preview/](http://localhost:8000/cozy-model-preview/). See the [technical release and build notes](docs/cozy-model-preview/README.md). The [classic Cozy Room v1.21.0 edition](https://active-learning-kyle.github.io/roomloom-studio/latest/) remains available separately. Code is MIT-licensed; see [catalog licenses](docs/cozy-model-preview/catalog-LICENSE.md) for third-party model credits.

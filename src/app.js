@@ -1,3 +1,4 @@
+import {BRAND_EN,productName,displayRelease} from './brand.js'
 import {artSpecs} from './art-catalog.js'
 import {placementOptions,placementKey,placementFor,findPlacement} from './placement.js'
 import {downloadedCatalog,catalogEntries} from './catalog.js'
@@ -1514,7 +1515,7 @@ function download() {
     ),
     a = el('a')
   a.href = url
-  a.download = (doc.name || 'Roomloom').replace(/[<>:"/\\|?*]/g, '-') + '.roomloom.json'
+  a.download = (doc.name || BRAND_EN).replace(/[<>:"/\\|?*]/g, '-') + '.cozy-room.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1800)
 }
@@ -1569,7 +1570,7 @@ function plans() {
       if (!f.files.length) return
       if (f.files[0].size > 3e6) throw Error('备份超过 3 MB')
       const b = JSON.parse(await f.files[0].text())
-      if (b.format !== 'roomloom' || !validDoc(b.plan)) throw Error('无法识别这个 Roomloom 备份')
+      if (b.format !== 'roomloom' || !validDoc(b.plan)) throw Error('无法识别这个窩居备份')
       leaveDraft(()=>{newPlan(b.plan);close();say('已导入为独立方案')})
     } catch (e) {
       say(e.message)
@@ -1654,7 +1655,7 @@ function plans() {
   intro.id='openingPreference';intro.checked=introPreference()
   intro.onchange=()=>{try{localStorage.setItem(INTRO_KEY,intro.checked?'1':'0')}catch{}}
   const introSetting=div('introSetting',label('每次进入播放开场动画',intro),hint('从全屋鸟瞰进入室内。关闭后直接进入室内体验。'))
-  modal('设置', actions, introSetting, f, more, hint('Roomloom ' + releaseVersion + ' · ' + buildId.slice(0, 7)))
+  modal('设置', actions, introSetting, f, more, hint(productName(language()) + ' · ' + displayRelease(releaseVersion)))
 }
 $('#plans').onclick = plans
 function visibleGuideTarget(selector){

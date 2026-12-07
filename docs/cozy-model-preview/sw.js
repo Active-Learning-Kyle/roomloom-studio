@@ -1,5 +1,5 @@
 
-const VERSION="18.5-detail21", CACHE='cozy-model-preview-'+VERSION;
+const VERSION="18.5-detail22", CACHE='cozy-model-preview-'+VERSION;
 const ASSETS=["index.html","editor.js","boot.js","tips.js","welcome.css","brand-a2.png","welcome-diorama.webp","welcome-model-wide.webp","welcome-model-tall.webp","catalog.glb","catalog-thumbs.webp","quiet-afternoon-loop-12.mp3","quiet-afternoon-loop-24.mp3","quiet-afternoon-loop-50.mp3","quiet-afternoon-loop-75.mp3","quiet-afternoon-loop.mp3","../home.json","../home.glb","../walls.glb","../style.css","../icon.svg","../open-mobile.png","tips/group.webp","tips/interact.webp","tips/lighting.webp","tips/precision.webp","tips/save.webp","tips/views.webp","tips/walk-mobile.webp"], BASE=new URL('./',self.location.href);
 const URLS=new Set(ASSETS.map(p=>new URL(p,BASE).pathname));
 const INDEX=new URL('index.html',BASE).href;
