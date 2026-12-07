@@ -4,7 +4,7 @@
   <p><strong>在浏览器中重新布置家，提前感受每一种生活方案。</strong></p>
   <p>A local-first, interactive 3D home layout studio for desktop and mobile.</p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail14"><strong>窩居 · Cozy Room 最新体验</strong></a> ·
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail15"><strong>窩居 · Cozy Room 最新体验</strong></a> ·
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/">旧版 Roomloom Studio</a> ·
     <a href="#快速开始">快速开始</a> ·
     <a href="#使用指南">使用指南</a> ·
@@ -12,7 +12,7 @@
     <a href="#english">English</a>
   </p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail14"><img src="https://img.shields.io/badge/Cozy_Room-online-C7A98C" alt="Cozy Room 在线体验"></a>
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail15"><img src="https://img.shields.io/badge/Cozy_Room-online-C7A98C" alt="Cozy Room 在线体验"></a>
     <img src="https://img.shields.io/badge/version-1.21.0-2E493D" alt="v1.21.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
@@ -35,7 +35,7 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 ## 窩居 · Cozy Room — 最新公开体验
 
-**[进入最新版 Cozy Room（18.5-detail14）](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail14)**
+**[进入最新版 Cozy Room（18.5-detail15）](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail15)**
 
 - 奶油风品牌与连续真实 3D 布置动画；资源加载及家具落位完成后停留在缓慢自动旋转的完整全屋鸟瞰，出现「進入小窩」「新手教學」两个入口。可随时拖动或双指缩放，停止操作后缓慢恢复旋转。初始资源准备采用「把家，住成喜歡的樣子。」的奶油风品牌页、基于原客厅布置重新设计的轻量 3D 风插画（不含练习凳）及真实进度；首个真实模型画面出现后，顶部居中放大操作提示，底部入口与进度栏统一布局，并为手机直屏和横屏适配。
 - 点击任一入口，先转至大门在下方的正向鸟瞰，再从房屋外侧平滑下降到正对已关闭的家门，先打开铁栅门再打开木门并走入；新手教学循序引导实际操作，包括拍照/上传物品、尺寸设置及近似模型生成。照片仅在浏览器内处理，单张图片并非精确扫描。
@@ -46,7 +46,7 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 - 物品库全部 98 款均采用实际模型渲染的缩略图；新添加的家具默认匹配现有奶油白、浅木色与中性色，既有存档不受影响。另加入 24 幅原创挂画、16 款陶瓷与雕塑等艺术摆件。
 - 门、柜门与灯光的交互按钮出现在实际鼠标/触控点击点附近；走廊门上方修正为一整块磨砂半透明玻璃，保留外木框。
 - 欢迎到家与普通场景提示统一使用较大的奶油风通知卡，停留后淡出；保留设备独立的通知位置设置。
-- 22 步交互教学（照片流程含独立确认）：点击真实灯罩/门板的正确位置，镜头自动推近或拉远；在目标附近放大引导卡与手指，轻微灰黑遮罩只亮出实际操作区域；用练习小圆桌作为放置面添加植物，双击多选圆桌和编织地毯共同拖动（桌上植物随动），只删除桌上植物，再撤销恢复和重做删除；每步完成后高亮「完成动作·继续」，必须亲自点击才前进。实际练习夜间切换、灯罩开灯、切回日间。
+- 22 步交互教学（照片流程含独立确认）：点击真实灯罩/门板的正确位置，镜头自动推近或拉远；在目标附近放大引导卡与手指，轻微灰黑遮罩只亮出实际操作区域；用低矮圆润的奶油风茶几（直径 66 cm、高 32 cm）作为放置面添加植物，双击多选圆桌和编织地毯共同拖动（桌上植物随动），只删除桌上植物，再撤销恢复和重做删除；每步完成后高亮「完成动作·继续」，必须亲自点击才前进。实际练习夜间切换、灯罩开灯、切回日间。
 - 照片添加支持正面、右侧、背面和顶面，使用本地轮廓相交重建近似体积与可见孔洞（非精确摄影测量；需纯色背景、合适裁剪，正面与右侧至少各一张）。无需 API 密钥，不上传原图。
 - 修正物理 WASD 按键、右键蹲下/坐下、选中多件物品的共同拖动提示与实际教学；新物品定位并选中，台面吸附按真实承托平面求交。桌面/手机竖屏/横屏保留响应式布局。
 
@@ -366,7 +366,7 @@ roomloom-studio/
 
 ## English
 
-**Cozy Room** is the newest publicly accessible edition of Roomloom Studio. [Open the newest edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail14). Its independently saved sample plan features the new welcome experience with a gently revolving interactive overview and a direct front-door transition, hands-on tutorial, refined room layout, interactive cabinets, a wider two-leaf kitchen window and procedural rug patterns. Reference photographs, videos and personal saved plans are not included. The older stable edition remains available.
+**Cozy Room** is the newest publicly accessible edition of Roomloom Studio. [Open the newest edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail15). Its independently saved sample plan features the new welcome experience with a gently revolving interactive overview and a direct front-door transition, hands-on tutorial, refined room layout, interactive cabinets, a wider two-leaf kitchen window and procedural rug patterns. Reference photographs, videos and personal saved plans are not included. The older stable edition remains available.
 
 **Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 

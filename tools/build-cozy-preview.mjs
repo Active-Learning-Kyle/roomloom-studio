@@ -8,7 +8,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail14':'18.5'
+const version=detail?'18.5-detail15':'18.5'
 await mkdir(output,{recursive:true})
 let html=await readFile('src/index.html','utf8')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -56,7 +56,7 @@ function previewApp(s){
    showCozyNotice(t(s),{persistent,error});return
   }
   const d = $('#dialogStatus') || el('p')`)
- s=change(s,"TUTORIAL_KEY,PRACTICE_ID } from './tutorial.js'","TUTORIAL_KEY,PRACTICE_ID,SECOND_ID,PLANT_ID,practiceTable,practicePlant } from './cozy-tutorial.js'")
+ s=change(s,"TUTORIAL_KEY,PRACTICE_ID } from './tutorial.js'","TUTORIAL_KEY,PRACTICE_ID,SECOND_ID,PLANT_ID,practiceTable,placePracticeTable,practicePlant } from './cozy-tutorial.js'")
  s=change(s,"from './photo-dialog.js'","from './cozy-photo-dialog.js'")
  s=change(s,"photoDialog({ roomId, rooms: doc.rooms, add: addPhoto, preview: scene.photoPreview, dialog: D,","photoDialog({ roomId, rooms: doc.rooms, add: addPhoto, preview: scene.photoPreview, dialog: D, lesson:!!lessonSnapshot&&tutorial?.current()==='photo',lessonPhase:()=>tutorial?.photoPhase(),onLesson:event=>tutorial?.event('photo',event),")
  s=change(s,"button('重新播放新手教学',()=>{close();startLesson()}),","button('重新播放新手教学',()=>{close();startLesson()}),\n    button('返回開始頁',()=>{close();if(lessonSnapshot)tutorial.end(true);leaveDraft(()=>location.reload())}),")
@@ -207,6 +207,7 @@ function guideTarget(step,photoPhase){
 `+s.slice(last)
  s=change(s,"training=clone(base)","training=upgradeGeometry(upgradeLights(clone(base)),base)")
  s=change(s,"const practice=createItem('seat','living',{name:'练习小椅子',size:[.35,.35,.45],color:'#b69a75'})","const practice=practiceTable()")
+ s=change(s,"const place=findSpace(training,practice,'living')","const place=placePracticeTable(training,practice)")
  s=change(s,"function add(type, roomId, props = {}, placement=null) {\n  const i = createItem(type, roomId, props)",`function add(type, roomId, props = {}, placement=null) {
   if(lessonSnapshot&&tutorial?.current()==='add'){
    if(type!=='plant'||placement?.mount!=='top'||placement?.target!==PRACTICE_ID||doc.items.some(i=>i.id===PLANT_ID)){say('请选择练习小圆桌的桌面，再添加植物。',false,true);return false}
@@ -242,7 +243,7 @@ function guideTarget(step,photoPhase){
   if(['select','move','rotate','scale','add','multi','groupMove','delete'].includes(step)){
    if(room!=='living'||mode!=='orbit'){chooseRoom('living');setMode('orbit')}
    if(!doc.items.some(i=>i.id===PRACTICE_ID)){
-    const spot=findSpace(doc,practiceTable(),'living');if(spot)change(()=>doc.items.push(spot))
+    const spot=placePracticeTable(doc);if(spot)change(()=>doc.items.push(spot))
    }
    if(!doc.items.some(i=>i.id===SECOND_ID)){
     const rug=base.items.find(i=>i.id===SECOND_ID);if(rug)change(()=>doc.items.push(clone(rug)))
@@ -265,7 +266,7 @@ function guideTarget(step,photoPhase){
   if(step==='undo'&&doc.items.some(i=>i.id===PLANT_ID))remove(doc.items.find(i=>i.id===PLANT_ID))
   if(step==='redo'&&!doc.items.some(i=>i.id===PLANT_ID)&&past.at(-1)?.items.some(i=>i.id===PLANT_ID))swap(past,future)
   if(step==='photo'){lastPhotoTarget=null;chooseRoom('living');setMode('orbit')}
-  if(step==='save'&&!pendingSave)change(()=>{const i=doc.items.find(o=>o.id===PRACTICE_ID);if(i)i.color=i.color==='#d9bc91'?'#c5ac87':'#d9bc91'})
+  if(step==='save'&&!pendingSave)change(()=>{const i=doc.items.find(o=>o.id===PRACTICE_ID);if(i)i.color=i.color==='#e8ddc9'?'#d6c3a8':'#e8ddc9'})
  },
 `+s.slice(d)
  const start=s.indexOf('  const entry = new URLSearchParams(location.search)',s.indexOf('async function start()')),end=s.indexOf('\n}\nstart().catch',start)

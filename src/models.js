@@ -26,14 +26,15 @@ export function model(item) {
       for (const z of [-0.4, 0.4]) box(0.065, h, 0.065, x, y, z, '#786754')
   }
   if(item.fixtureStyle==='practice-round-table'){
-    // Real round tabletop and three visible legs. The asymmetrical leg
-    // arrangement makes the rotation exercise legible, unlike a pedestal.
-    tube(.48,.48,.075,0,.9625,0)
-    tube(.50,.50,.035,0,.965,0,'#d7bb91')
-    tube(.46,.46,.012,0,.994,0,tone)
+    // Low Scandinavian-style coffee table: a softly rounded cream slab
+    // and three substantial, rounded oak legs instead of thin tall rods.
+    // Lathe profiles remain normalized so the top coincides with the
+    // declared support plane at y=1, even after resizing.
+    const lathe=(profile,c,x=0,z=0)=>solid(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),64),c,x,0,z)
+    lathe([[0,.855],[.433,.855],[.465,.859],[.485,.874],[.497,.9],[.5,.927],[.5,.955],[.493,.978],[.475,.993],[.45,1],[0,1]],tone)
     for(const a of [0,2*Math.PI/3,4*Math.PI/3]){
-      const x=Math.sin(a)*.29,z=Math.cos(a)*.29
-      tube(.055,.078,.925,x,.4625,z,'#9b7953')
+      const x=Math.sin(a)*.245,z=Math.cos(a)*.245
+      lathe([[0,0],[.087,0],[.103,.014],[.111,.042],[.111,.12],[.116,.69],[.123,.81],[.115,.865],[0,.865]],'#b59774',x,z)
     }
   } else if(item.fixtureStyle==='trash-bin') {
     // Slender open-top rectangular waste bin with a dark removable inner liner.

@@ -1,11 +1,20 @@
 import {previewStorage} from './cozy-storage.js'
 import {isRoomDoor} from './room-doors.js'
-import {isLamp,createItem} from './layout.js'
+import {isLamp,createItem,attach,fits,findSpace} from './layout.js'
 export const TUTORIAL_KEY='roomloom.tutorial.v1'
 export const PRACTICE_ID='tutorial-practice-table'
 export const SECOND_ID='living-rug'
 export const PLANT_ID='tutorial-practice-plant'
-export const practiceTable=()=>createItem('table','living',{id:PRACTICE_ID,name:'練習小圓桌',size:[.48,.48,.43],color:'#d9bc91',fixtureStyle:'practice-round-table',faces:[{id:'top',label:'桌面',x:0,z:0,w:.70,d:.70,h:1}]})
+export const practiceTable=()=>createItem('table','living',{id:PRACTICE_ID,name:'練習小圓桌',size:[.66,.66,.32],color:'#e8ddc9',fixtureStyle:'practice-round-table',faces:[{id:'top',label:'桌面',x:0,z:0,w:.70,d:.70,h:1}]})
+// The practice table belongs on the woven rug in front of the sofa.
+export function placePracticeTable(doc,item=practiceTable()){
+ const rug=doc.items.find(i=>i.id===SECOND_ID),room=doc.rooms.find(r=>r.id==='living')
+ if(rug&&room){
+  const spot=attach({...item},room,rug.x-.28,rug.z+.36,'floor')
+  if(!fits(doc,spot))return spot
+ }
+ return findSpace(doc,item,'living')
+}
 export const practicePlant=()=>createItem('plant','living',{id:PLANT_ID,name:'練習小綠植',size:[.19,.19,.24],color:'#6c8557'})
 export const LESSON_STEPS=['welcome','walk','look','stance','door','cabinet','night','light','day','orbit','select','move','rotate','scale','add','multi','groupMove','delete','undo','redo','save','photo']
 export function shouldStartTutorial({force=false}={}){return force}
