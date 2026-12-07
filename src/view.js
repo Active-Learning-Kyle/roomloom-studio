@@ -495,7 +495,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       standingEye=end.y
     }else{
       // A low three-quarter angle from the room's open side shows the actual
-      // door leaf/front. For the stools, use a higher angle with ample floor.
+      // door leaf/front. For the practice objects, use a higher angle with ample floor.
       let dir=interior.clone()
       if(kind==='door'){
         // View the bedroom from its open front-left corner, with the bed
@@ -1696,6 +1696,22 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       }
       if(!pts.length)return null
       return {left:Math.max(r.left,Math.min(...pts.map(p=>p[0]))-14),right:Math.min(r.right,Math.max(...pts.map(p=>p[0]))+14),top:Math.max(r.top,Math.min(...pts.map(p=>p[1]))-14),bottom:Math.min(r.bottom,Math.max(...pts.map(p=>p[1]))+14)}
+    },
+    guideSupport(id,face='top'){
+      const item=doc?.items.find(i=>i.id===id),o=nodes.get(id),plane=item&&surfacePlane(item,face)
+      if(tutorialCameraMoving||!o?.visible||!plane)return null
+      cam.updateMatrixWorld(true)
+      const b=cv.getBoundingClientRect(),rad=plane.angle*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad)
+      for(const [u,v] of [[0,0],[-.18,0],[.18,0],[0,-.18],[0,.18],[-.18,.18]]){
+        const p=V(plane.x+c*u*plane.w+s*v*plane.d,plane.y+(lifts.get(id)||0),plane.z-s*u*plane.w+c*v*plane.d).project(cam)
+        const x=b.left+(1+p.x)*b.width/2,y=b.top+(1-p.y)*b.height/2
+        if(p.z<-1||p.z>1||x<b.left+8||x>b.right-8||y<b.top+8||y>b.bottom-8)continue
+        const hitDOM=document.elementFromPoint(x,y)
+        if(hitDOM!==cv&&!(hitDOM?.closest('#tutorialGuide')&&document.elementsFromPoint(x,y).includes(cv)))continue
+        const hit=placementAt({clientX:x,clientY:y})
+        if(hit?.mount==='top'&&hit.target===id&&hit.face===face)return [x,y]
+      }
+      return null
     },
     guideScreen(id) {
       const object=nodes.get(id),item=doc?.items.find(i=>i.id===id)

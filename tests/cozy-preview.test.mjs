@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {LESSON_STEPS,PRACTICE_ID,SECOND_ID,acceptedLessonAction,editFacts,shouldStartTutorial,PHOTO_PHASES,advancePhotoPhase} from '../src/cozy-tutorial.js'
+import {LESSON_STEPS,PRACTICE_ID,SECOND_ID,PLANT_ID,acceptedLessonAction,editFacts,shouldStartTutorial,PHOTO_PHASES,advancePhotoPhase} from '../src/cozy-tutorial.js'
 import {previewStorage,PREVIEW_TUTORIAL_KEY,PREVIEW_PLAN_PREFIX,returningUser} from '../src/cozy-storage.js'
 
 test('the independent lesson requires each actual skill rather than a generic Next action',()=>{
@@ -13,7 +13,7 @@ test('the independent lesson requires each actual skill rather than a generic Ne
  ]
  const before={items},after=structuredClone(before)
  after.items[0].x+=.12;after.items[0].angle=45;after.items[0].size[0]+=.05;after.items[2].on=true;after.night=true
- after.items.push({id:'plant',type:'plant',size:[.2,.2,.2],x:2,y:0,z:2})
+ after.items.push({id:PLANT_ID,type:'plant',parent:PRACTICE_ID,mount:'top',surfaceId:'top',size:[.2,.2,.2],x:2,y:.43,z:2})
  const facts=editFacts(before,after)
  assert.deepEqual(facts.moved,[PRACTICE_ID]);assert.deepEqual(facts.rotated,[PRACTICE_ID]);assert.deepEqual(facts.scaled,[PRACTICE_ID]);assert.deepEqual(facts.lamps,['living-lamp'])
  for(const step of LESSON_STEPS.slice(1))assert.equal(acceptedLessonAction(step,'ack',true),false,step)
@@ -70,7 +70,7 @@ test('photo lesson requires the real opened, decoded, adjusted, rotated and plac
  assert.match(photo,/lessonPhase\(\)!=='place'/)
 })
 
-test('the preview guide recovers from accidentally deselecting a practice chair and repositions photo instructions on rotation',()=>{
+test('the preview guide recovers from accidentally deselecting a practice table and repositions photo instructions on rotation',()=>{
  const source=readFileSync(new URL('../tools/build-cozy-preview.mjs',import.meta.url),'utf8')
  assert.ok(source.includes('selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID'))
  assert.ok(source.includes('viewport!==lastPhotoViewport'))

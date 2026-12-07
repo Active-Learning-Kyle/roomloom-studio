@@ -1,10 +1,13 @@
 import {previewStorage} from './cozy-storage.js'
 import {isRoomDoor} from './room-doors.js'
-import {isLamp} from './layout.js'
+import {isLamp,createItem} from './layout.js'
 export const TUTORIAL_KEY='roomloom.tutorial.v1'
-export const PRACTICE_ID='tutorial-practice-seat'
-export const SECOND_ID='tutorial-practice-seat-2'
-export const LESSON_STEPS=['welcome','walk','look','stance','door','cabinet','night','light','day','orbit','select','move','rotate','scale','multi','groupMove','delete','undo','redo','add','save','photo']
+export const PRACTICE_ID='tutorial-practice-table'
+export const SECOND_ID='living-rug'
+export const PLANT_ID='tutorial-practice-plant'
+export const practiceTable=()=>createItem('table','living',{id:PRACTICE_ID,name:'練習小圓桌',size:[.48,.48,.43],color:'#d9bc91',fixtureStyle:'practice-round-table',faces:[{id:'top',label:'桌面',x:0,z:0,w:.70,d:.70,h:1}]})
+export const practicePlant=()=>createItem('plant','living',{id:PLANT_ID,name:'練習小綠植',size:[.19,.19,.24],color:'#6c8557'})
+export const LESSON_STEPS=['welcome','walk','look','stance','door','cabinet','night','light','day','orbit','select','move','rotate','scale','add','multi','groupMove','delete','undo','redo','save','photo']
 export function shouldStartTutorial({force=false}={}){return force}
 export const PHOTO_PHASES=['open','image','configure','preview','place']
 const photoEvents={open:'opened',image:'image',configure:'configured',preview:'previewed',place:'placed'}
@@ -13,10 +16,10 @@ export function advancePhotoPhase(index,event){
  return photoEvents[PHOTO_PHASES[index]]===event?index+1:index
 }
 export function editFacts(before,after){
- const old=new Map(before.items.map(i=>[i.id,i])),moved=[],rotated=[],scaled=[],added=[],doors=[],cabinets=[],lamps=[],deleted=before.items.filter(i=>!after.items.some(o=>o.id===i.id)).map(i=>i.id)
+ const old=new Map(before.items.map(i=>[i.id,i])),moved=[],rotated=[],scaled=[],added=[],addedItems=[],doors=[],cabinets=[],lamps=[],deleted=before.items.filter(i=>!after.items.some(o=>o.id===i.id)).map(i=>i.id)
  for(const i of after.items){
   const p=old.get(i.id)
-  if(!p){if(!i.stored)added.push(i.id);continue}
+  if(!p){if(!i.stored){added.push(i.id);addedItems.push({id:i.id,type:i.type,parent:i.parent,mount:i.mount,surfaceId:i.surfaceId})}continue}
   if(!i.stored&&Math.hypot(i.x-p.x,i.y-p.y,i.z-p.z)>.019)moved.push(i.id)
   if(!i.stored&&Math.abs((i.angle||0)-(p.angle||0))>2)rotated.push(i.id)
   if(!i.stored&&i.size.some((v,k)=>Math.abs(v-p.size[k])>.012))scaled.push(i.id)
@@ -24,15 +27,15 @@ export function editFacts(before,after){
   if(JSON.stringify(i.doorStates)!==JSON.stringify(p.doorStates))cabinets.push(i.id)
   if(isLamp(i)&&i.on!==p.on)lamps.push(i.id)
  }
- return {moved,rotated,scaled,added,doors,cabinets,lamps,deleted,dayChanged:!!before.night!==!!after.night,night:!!after.night,lit:after.items.filter(i=>isLamp(i)&&i.on).map(i=>i.id)}
+ return {moved,rotated,scaled,added,addedItems,doors,cabinets,lamps,deleted,dayChanged:!!before.night!==!!after.night,night:!!after.night,lit:after.items.filter(i=>isLamp(i)&&i.on).map(i=>i.id)}
 }
 export function acceptedLessonAction(step,event,value){
  if(step==='walk'||step==='look')return event===step&&Number(value)>0
  if(step==='stance')return event==='stance'&&value==='crouch'
- if(step==='groupMove')return event==='edit'&&value.moved.includes(PRACTICE_ID)&&value.moved.includes(SECOND_ID)
- if(step==='delete')return event==='edit'&&value.deleted?.includes(SECOND_ID)
- if(step==='undo')return event==='undo'&&value?.added?.includes(SECOND_ID)
- if(step==='redo')return event==='redo'&&value?.deleted?.includes(SECOND_ID)
+ if(step==='groupMove')return event==='edit'&&value.moved.includes(PRACTICE_ID)&&value.moved.includes(SECOND_ID)&&value.moved.includes(PLANT_ID)
+ if(step==='delete')return event==='edit'&&value.deleted?.length===1&&value.deleted[0]===PLANT_ID
+ if(step==='undo')return event==='undo'&&value?.addedItems?.some(i=>i.id===PLANT_ID&&i.parent===PRACTICE_ID&&i.mount==='top')
+ if(step==='redo')return event==='redo'&&value?.deleted?.length===1&&value.deleted[0]===PLANT_ID
  if(step==='orbit')return event==='mode'&&value==='orbit'
  if(step==='select')return event==='selection'&&value.includes(PRACTICE_ID)
  if(step==='multi')return event==='selection'&&value.length===2&&value.includes(PRACTICE_ID)&&value.includes(SECOND_ID)
@@ -43,7 +46,7 @@ export function acceptedLessonAction(step,event,value){
  if(step==='cabinet')return event==='edit'&&value.cabinets.includes('living-bench')
  if(step==='night'||step==='day')return event==='edit'&&value.dayChanged&&value.night===(step==='night')
  if(step==='light')return event==='edit'&&value.night&&value.lamps.includes('living-lamp')&&value.lit.includes('living-lamp')
- if(step==='add')return event==='edit'&&value.added.length>0
+ if(step==='add')return event==='edit'&&value.addedItems?.some(i=>i.id===PLANT_ID&&i.type==='plant'&&i.parent===PRACTICE_ID&&i.mount==='top')
  if(step==='photo')return event==='photo'&&value==='placed'
  if(step==='welcome')return event==='ack'
  return step===event&&step==='save'
@@ -51,7 +54,7 @@ export function acceptedLessonAction(step,event,value){
 const copy={
  welcome:{zh:['歡迎來到你的小窩','跟著小手完成幾個操作。這裡是練習空間，所有改動都不會影響你的正式方案。'],en:['Welcome to your little home','Follow the little hand and try each action. This practice never edits your real plan.']},
  walk:{zh:['先走兩步吧！','按住 W / A / S / D 或方向鍵，走一小段。','按住左側移動區，拖動搖桿走一小段。'],en:['Take a few steps','Hold W / A / S / D or an arrow key.','Hold the left movement area and drag the joystick.']},
- look:{zh:['看看四周','拖動畫面空白處，轉動視角。','在右側空白畫面滑動手指。'],en:['Look around','Drag an empty part of the scene to look around.','Swipe the empty area on the right.']},
+ look:{zh:['看看四周','按住鼠標左鍵，拖動畫面空白處轉動視角。','在右側空白畫面滑動手指。'],en:['Look around','Hold the left mouse button and drag an empty part of the scene to look around.','Swipe the empty area on the right.']},
  stance:{zh:['蹲下或坐下','按鼠標右鍵降低視角，再按一次站起。','點「蹲下/坐下」降低視角。'],en:['Crouch or sit','Right-click to lower your view. Right-click again to stand.','Tap Crouch / sit to lower your view.']},
  door:{zh:['開門或關門','單擊小手指向的門，再點出現的開關按鈕。'],en:['Open or close a door','Click the highlighted door, then its open/close action.']},
  cabinet:{zh:['試試櫃門','單擊收納凳的櫃門，再點開關提示。每扇櫃門都有自己的狀態。'],en:['Try a cabinet door','Click the highlighted storage bench, then its door action.']},
@@ -60,22 +63,25 @@ const copy={
  day:{zh:['回到日間','點小手指向的日夜切換按鈕，回到日間模式。'],en:['Back to daylight','Tap the highlighted day/night button to return to daylight.']},
 
  orbit:{zh:['換個角度','點擊 3D 鳥瞰，從上方看整個房間。','點擊頂部「3D 鳥瞰」，從上方看房間。'],en:['Change your perspective','Click 3D overview.','Tap 3D overview at the top.']},
- select:{zh:['選中練習椅','快速雙擊小手指向的暖木色椅子。','快速輕點暖木色椅子兩次。'],en:['Select the practice chair','Double-click the highlighted warm-wood stool.','Double-tap the highlighted warm-wood stool.']},
- move:{zh:['給椅子換個位置','按住已選中的椅子，拖到旁邊一點空地。'],en:['Move the chair','Drag the selected chair a little toward an empty spot.']},
- rotate:{zh:['換個朝向','拖動小椅子旁的圓形旋轉把手。'],en:['Rotate the chair','Drag the circular rotate handle beside the chair.']},
- scale:{zh:['試試大小','拖動斜向箭頭縮放把手，讓椅子稍微變大或變小。'],en:['Resize the chair','Drag the diagonal scale handle to make the chair a bit larger or smaller.']},
- multi:{zh:['兩件家具一起選','依照提示雙擊尚未選中的練習椅，直到兩把椅子都選中。','依照提示雙擊尚未選中的練習椅，直到兩把椅子都選中。'],en:['Select two pieces at once','Double-click the highlighted unselected practice chair until both are selected.','Double-tap the highlighted unselected practice chair until both are selected.']},
- groupMove:{zh:['一起移動兩張凳子','按住小手指向的任意一張凳子並拖動，看到兩張一起移動才算完成。'],en:['Move both stools together','Drag either highlighted stool. Both must actually move together to complete this step.']},
- practiceReselect:{zh:['重新選中練習椅','雙擊小手指向的物品以調整選擇，直到只選中暖木色練習椅。'],en:['Select the practice chair again','Double-click the highlighted item until only the warm-wood chair is selected.']},
- groupReselect:{zh:['重新選中兩張凳子','雙擊小手指向的未選中凳子，恢復多選後，再一起拖動。'],en:['Select both stools again','Double-click the unselected stool, then drag them together.']},
- delete:{zh:['刪除一張練習凳子','雙擊小手指向的淺色練習凳，選中它。'],en:['Delete one practice stool','Double-click the highlighted light-colored practice stool.']},
- deleteClear:{zh:['只選淺色練習凳','雙擊小手指向的物品取消其他選擇，再選中淺色凳。'],en:['Select only the lighter stool','Follow the hand to clear the other selection first.']},
- deleteDetails:{zh:['打開物品屬性','已選中淺色凳。點小手指向的「屬性」。'],en:['Open item properties','The lighter stool is selected. Tap Properties.']},
- deleteButton:{zh:['刪除練習凳','點小手指向的「刪除物品」，只移除這張練習凳。'],en:['Delete the practice stool','Tap the highlighted Delete item button.']},
-
- add:{zh:['添一盆小綠植','打開「添加物品」，預設放置面是地面，跟著小手選植物，再確認加入。','打開物品欄，點「添加物品」，預設放置面是地面，再選植物並確認加入。'],en:['Add a little plant','Open Add items, choose a floor surface and plant, then confirm.','Open the items tray, choose Add items, select a plant and confirm.']},
- undo:{zh:['不滿意？撤銷就好','點擊撤銷（或 Ctrl+Z），把剛才刪除的凳子復原。','點擊撤銷，讓剛才刪除的凳子回來。'],en:['Undo an edit','Click Undo or press Ctrl+Z to restore the deleted stool.','Tap Undo to restore the deleted stool.']},
- redo:{zh:['想改回來？','點擊重做（或 Ctrl+Y），再次刪除剛才復原的凳子。','點擊重做，再次刪除剛才復原的凳子。'],en:['Redo the edit','Click Redo or press Ctrl+Y to delete it again.','Tap Redo to delete the restored stool again.']},
+ select:{zh:['選中小圓桌','快速雙擊小手指向的小圓桌。','快速輕點小圓桌兩次。'],en:['Select the round table','Double-click the highlighted table.','Double-tap the highlighted table.']},
+ move:{zh:['給圓桌換個位置','按住已選中的圓桌，拖到旁邊一點空地。'],en:['Move the round table','Drag the selected table a little toward an empty spot.']},
+ rotate:{zh:['換個朝向','按住圓形旋轉把手，沿桌面外側拖一小段弧線，越過直角卡點。'],en:['Rotate the table','Hold the rotate handle and drag in an arc around the table, past the right-angle detent.']},
+ scale:{zh:['試試大小','拖動斜向箭頭縮放把手，讓圓桌稍微變大或變小。'],en:['Resize the table','Drag the diagonal handle to make the table a bit larger or smaller.']},
+ add:{zh:['在圓桌上放植物','打開「添加物品」，跟著小手選小圓桌的桌面，再加入一盆植物。'],en:['Put a plant on the table','Open Add items, then select the round tabletop and add a plant.']},
+ addChooseSurface:{zh:['選擇放置面','點「在場景中選擇放置面」，再點小圓桌的桌面。'],en:['Choose a surface','Tap Select surface in scene, then choose the round tabletop.']},
+ addSurface:{zh:['點小圓桌的桌面','點小手指向的圓形桌面，讓植物附著在桌上。'],en:['Choose the tabletop','Tap the indicated tabletop to attach the plant.']},
+ addPlant:{zh:['加入一盆小綠植','桌面已選定，點小手指向的植物款式。'],en:['Add a little plant','The tabletop is selected. Tap the highlighted plant.']},
+ addConfirm:{zh:['把植物放在桌上','點「確認加入」，看看植物如何自然地放到桌上。'],en:['Place it on the table','Tap Confirm to place the plant on the tabletop.']},
+ multi:{zh:['圓桌和地毯一起選','跟著小手依次雙擊小圓桌和編織地毯，不必另外選植物。'],en:['Select the table and rug','Double-click the table and woven rug. The plant stays attached.']},
+ groupMove:{zh:['一起移動圓桌和地毯','拖動小手指向的圓桌，往有空間的地板移一小段。地毯和桌上植物會一起移動。'],en:['Move the table and rug together','Drag the highlighted table a little toward the open floor. The rug and plant follow.']},
+ practiceReselect:{zh:['重新選中小圓桌','雙擊小手指向的物品以調整選擇，直到只選中小圓桌。'],en:['Select the table again','Double-click the highlighted item until only the table is selected.']},
+ groupReselect:{zh:['重新選中圓桌和地毯','雙擊小手指向的物品以恢復多選，再一起拖動。'],en:['Select the table and rug again','Double-click the highlighted item to restore the group.']},
+ delete:{zh:['刪除桌上的植物','雙擊小手指向的桌上小綠植，選中它。'],en:['Delete the tabletop plant','Double-click the highlighted plant on the round table.']},
+ deleteClear:{zh:['只選中桌上的植物','雙擊小手指向的物品取消其他選擇，再選植物。'],en:['Select only the plant','Double-click the other selected item, then select the plant.']},
+ deleteDetails:{zh:['打開物品屬性','已選中植物。點小手指向的「屬性」。'],en:['Open plant properties','The plant is selected. Tap Properties.']},
+ deleteButton:{zh:['刪除練習植物','點「刪除物品」，只移除植物，保留圓桌和地毯。'],en:['Delete the practice plant','Tap Delete item. The table and rug stay in place.']},
+ undo:{zh:['不滿意？撤銷就好','點擊撤銷（或 Ctrl+Z），把剛才刪除的植物放回桌上。','點擊撤銷，讓剛才刪除的植物回到桌上。'],en:['Undo an edit','Click Undo or press Ctrl+Z to restore the plant.','Tap Undo to restore the plant on the table.']},
+ redo:{zh:['想改回來？','點擊重做（或 Ctrl+Y），再次刪除剛才復原的植物。','點擊重做，再次刪除植物。'],en:['Redo the edit','Click Redo or press Ctrl+Y to delete the plant again.','Tap Redo to delete the plant again.']},
  save:{zh:['記得保存','點擊保存這次練習，接着試試照片添加。'],en:['Save your work','Save the practice edits, then try adding from a photo.']}
 }
 const photoCopy={
@@ -87,6 +93,8 @@ const photoCopy={
 }
 const gestures={delete:'double',walk:'drag',look:'drag',select:'double',multi:'double',move:'drag',groupMove:'drag',rotate:'drag',scale:'drag'}
 const handSvg='<svg viewBox="0 0 70 76" aria-hidden="true"><path d="M24 43V12c0-9 12-9 12 0v24-9c0-8 10-8 10 0v11-7c0-7 10-7 10 0v13-7c0-7 9-6 9 1v17c0 13-7 18-13 20H32L11 50c-6-7 1-15 8-9l5 4Z" fill="#fffdf6" stroke="#825d45" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 16V8M15 10l-6-5M45 9l6-5" stroke="#d09d76" stroke-width="2.7" stroke-linecap="round"/></svg>'
+export function tutorialInputIcon(step,mobile,confirming=false){return !mobile&&!confirming&&step==='look'?'mouse-left':!mobile&&!confirming&&step==='stance'?'mouse-right':'hand'}
+const mouseSvg=side=>'<svg viewBox="0 0 70 76" aria-hidden="true"><rect x="12" y="5" width="46" height="64" rx="22" fill="#fffdf6" stroke="#825d45" stroke-width="2.6"/><path d="M12.5 27V26A22 22 0 0 1 34 5.5V30H13Z" fill="'+(side==='left'?'#c89769':'#fffdf6')+'"/><path d="M35.5 5.5A22 22 0 0 1 57.5 26V30H35.5Z" fill="'+(side==='right'?'#c89769':'#fffdf6')+'"/><path d="M35 5V30M12 30H58" fill="none" stroke="#825d45" stroke-width="2.2"/><rect x="31.6" y="13" width="6.8" height="13" rx="3.4" fill="#fff9ed" stroke="#825d45" stroke-width="1.6"/><path d="'+(side==='left'?'M8 7L3 2M5 18H0':'M62 7l5-5M65 18h5')+'" stroke="#d09d76" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>'
 export function createTutorial({mobile,language,target,onStep,onFinish,groupReady=()=>true,region=()=>null,hintState=()=>''}){
  const root=document.createElement('div');root.id='tutorialGuide';root.className='cozy-guided';root.hidden=true
  root.innerHTML='<div class="tutorialSpotlight" hidden aria-hidden="true"></div><div class="tutorialRing" hidden></div><div class="tutorialHand" aria-hidden="true" hidden>'+handSvg+'<span></span></div><section class="tutorialCard" role="region" aria-label="新手教學"><div class="tutorialHead"><span class="tutorialBadge">✦</span><span id="tutorialProgress"></span><button id="tutorialSkip" type="button">跳過</button></div><div class="tutorialDots"></div><div class="tutorialMessage" aria-live="polite"><h2></h2><p></p></div><div id="tutorialKeys" hidden aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>↑ ↓ ← →</span></div><footer class="tutorialNav"><button id="tutorialPrev" type="button">上一步</button><button id="tutorialNext" type="button">下一步</button></footer><button id="tutorialDone" type="button" hidden>開始布置</button></section>'
@@ -114,7 +122,12 @@ export function createTutorial({mobile,language,target,onStep,onFinish,groupRead
   else{const c=(photo?photoCopy[PHOTO_PHASES[Math.min(photoIndex,4)]]:copy[step()==='groupMove'&&!lastGroupReady?'groupReselect':lastHint&&copy[lastHint]?lastHint:step()])[lang()];h=c[0];p=mobile()?(c[2]||c[1]):c[1]}
   $('.tutorialMessage h2').textContent=h;$('.tutorialMessage p').textContent=p
   for(let k=0;k<dots.children.length;k++)dots.children[k].className=completed||k<index||k===index&&success?'done':k===index?'current':''
-  hand.querySelector('span').textContent=completed||success||welcome?words('點這裡繼續','Continue here'):gesture==='right'?words('按右鍵','Right-click'):gesture==='hold'?words('按住','Hold'):gesture==='double'?words('連點兩次','Double tap'):gesture==='drag'?words('拖動','Drag'):words('點這裡','Tap here')
+  const inputIcon=tutorialInputIcon(step(),mobile(),completed||success||welcome)
+  if(hand.dataset.inputIcon!==inputIcon){
+   hand.dataset.inputIcon=inputIcon
+   hand.querySelector('svg').outerHTML=inputIcon==='hand'?handSvg:mouseSvg(inputIcon==='mouse-left'?'left':'right')
+  }
+  hand.querySelector('span').textContent=inputIcon==='mouse-left'?words('按住左鍵拖動','Hold left button & drag'):inputIcon==='mouse-right'?words('按右鍵','Right-click'):completed||success||welcome?words('點這裡繼續','Continue here'):gesture==='right'?words('按右鍵','Right-click'):gesture==='hold'?words('按住','Hold'):gesture==='double'?words('連點兩次','Double tap'):gesture==='drag'?words('拖動','Drag'):words('點這裡','Tap here')
  }
  function position(){
   if(index<0)return
@@ -139,7 +152,8 @@ export function createTutorial({mobile,language,target,onStep,onFinish,groupRead
   const options=[...nearby,...fallback].map(([x,y])=>({x:clamp(x,W-w),y:clamp(y,H-h)}))
   const overlap=(p,r)=>p.x<r.right+15&&p.x+w>r.left-15&&p.y<r.bottom+15&&p.y+h>r.top-15
   const distance=p=>Math.hypot(p.x+w/2-cx,p.y+h/2-cy)
-  const expanded=!confirming?region(step()):null
+  const showPlacementResult=success&&step()==='add'&&!dialog
+  const expanded=!confirming||showPlacementResult?region(step()):null
   const avoidCost=p=>expanded&&overlap(p,expanded)?Math.min(
    Math.max(0,Math.min(p.x+w,expanded.right)-Math.max(p.x,expanded.left))*
    Math.max(0,Math.min(p.y+h,expanded.bottom)-Math.max(p.y,expanded.top))/Math.max(1,w*h),1)*1300:0
@@ -148,7 +162,7 @@ export function createTutorial({mobile,language,target,onStep,onFinish,groupRead
   // is only a small fraction of the card. Prefer a genuinely clear side.
   const unoccluded=expanded?clear.filter(p=>!overlap(p,expanded)):clear
   const best=unoccluded[0]||clear[0]||options[0]
-  let spot=step()==='welcome'||completed?{x:clamp((W-w)/2,W-w),y:clamp((H-h)/2,H-h)}:success?{x:clamp(parseFloat(card.style.left)||m,W-w),y:clamp(parseFloat(card.style.top)||m,H-h)}:best
+  let spot=step()==='welcome'||completed?{x:clamp((W-w)/2,W-w),y:clamp((H-h)/2,H-h)}:success&&!showPlacementResult?{x:clamp(parseFloat(card.style.left)||m,W-w),y:clamp(parseFloat(card.style.top)||m,H-h)}:best
   card.style.left=spot.x+'px';card.style.top=spot.y+'px'
   if(step()==='walk'&&!mobile()&&!completed&&!success)a=keys.querySelector('kbd')?.getBoundingClientRect()
   if(confirming)a=(completed?done:next).getBoundingClientRect()
@@ -167,9 +181,11 @@ export function createTutorial({mobile,language,target,onStep,onFinish,groupRead
    const icon=hand.querySelector('svg'),iw=icon.clientWidth||56,ih=icon.clientHeight||61
    // The SVG's extended fingertip is at (30, 5) in its 70×76 viewBox.
    // Keep it directly on the ring centre, including buttons near screen edges.
-   const above=y>H-90||confirming
+   const mouse=hand.dataset.inputIcon!=='hand',above=!mouse&&(y>H-90||confirming)
    hand.classList.toggle('fromAbove',above)
-   hand.style.left=(x-iw*(above?1-30/70:30/70))+'px';hand.style.top=(y-ih*(above?1-5/76:5/76))+'px'
+   const anchorX=mouse?(hand.dataset.inputIcon==='mouse-left'?24/70:46/70):above?1-30/70:30/70
+   const anchorY=mouse?17/76:above?1-5/76:5/76
+   hand.style.left=(x-iw*anchorX)+'px';hand.style.top=(y-ih*anchorY)+'px'
    hand.classList.toggle('gestureDrag',!confirming&&root.dataset.gesture==='drag')
    root.dataset.targetX=String(Math.round(x));root.dataset.targetY=String(Math.round(y))
   }

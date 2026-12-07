@@ -109,16 +109,18 @@ test('five quiet room shots give every spring time to settle; the hallway is not
   }
  }
 })
-test('the original arrival message remains for about three seconds and fades for about one, before tutorial begins',()=>{
+test('arrival uses the same readable notice surface and fade as normal scene feedback before tutorial begins',()=>{
  const css=readFileSync(new URL('../src/cozy-preview.css',import.meta.url),'utf8')
  const build=readFileSync(new URL('../tools/build-cozy-preview.mjs',import.meta.url),'utf8')
+ const welcome=readFileSync(new URL('../src/cozy-welcome.js',import.meta.url),'utf8')
+ const notice=readFileSync(new URL('../src/cozy-notice.js',import.meta.url),'utf8')
  assert.equal(ARRIVAL_MS,4250)
  assert.equal(ARRIVAL_HOLD_MS,3000);assert.equal(ARRIVAL_FADE_MS,1000)
- assert.match(css,/animation:cozyArriveOut 1s ease both/)
- const welcome=readFileSync(new URL('../src/cozy-welcome.js',import.meta.url),'utf8')
- assert.match(welcome,/toast\.addEventListener\('animationend',ended\)/)
- assert.ok(welcome.indexOf('await sleep(ARRIVAL_HOLD_MS)')<welcome.indexOf("await animate('fade','cozyArriveOut',ARRIVAL_FADE_MS)"))
- assert.ok(welcome.indexOf("await animate('fade','cozyArriveOut',ARRIVAL_FADE_MS)")<welcome.indexOf('delete body.dataset.arrival'))
+ assert.match(css,/animation:cozyNoticeOut 1s ease both/)
+ assert.match(welcome,/await showCozyNotice\(t\('歡迎到家'\)/)
+ assert.match(notice,/document.getElementById\('toast'\)/)
+ assert.match(build,/showCozyNotice\(t\(s\),\{persistent,error\}\)/)
+ assert.ok(welcome.indexOf('await showCozyNotice')<welcome.indexOf('delete body.dataset.arrival'))
  assert.ok(build.indexOf('await playCozyArrival()')<build.indexOf('if(shouldStartTutorial({force}))startLesson()'))
 })
 test('entering starts after the showcase and opens the iron gate before the wooden door',()=>{

@@ -5,7 +5,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {readFileSync} from 'node:fs'
 import {markLampShade,lampShadeBounds,lampShadeHit} from '../src/lamp-shade.js'
 import {model} from '../src/models.js'
-import {acceptedLessonAction,editFacts,LESSON_STEPS,PRACTICE_ID,SECOND_ID} from '../src/cozy-tutorial.js'
+import {acceptedLessonAction,editFacts,LESSON_STEPS,PRACTICE_ID,SECOND_ID,PLANT_ID} from '../src/cozy-tutorial.js'
 import {downloadedCatalog,homePalette,applyCatalogTint} from '../src/catalog.js'
 test('actual surveyed lamp shade meshes are marked and their gray poles are not, including after scaling or rotation',async()=>{
  const data=readFileSync(new URL('../docs/home.glb',import.meta.url))
@@ -31,18 +31,20 @@ test('built-in lamp models also expose only their real shade for lamp interactio
   assert.equal(lampShadeHit(root,item,pole,new T.Box3().setFromObject(pole).getCenter(new T.Vector3())),false)
  }
 })
-test('group drag then actual deletion, restoration and redo are separate required steps',()=>{
- const a={id:PRACTICE_ID,x:1,y:0,z:0,angle:0,size:[.3,.3,.3]},b={id:SECOND_ID,x:2,y:0,z:0,angle:0,size:[.3,.3,.3]}
- const both={items:[a,b]},one={items:[a]},moved={items:[{...a,x:1.1},{...b,x:2.1}]}
- assert.deepEqual(LESSON_STEPS.slice(14,20),['multi','groupMove','delete','undo','redo','add'])
- assert.equal(acceptedLessonAction('groupMove','edit',editFacts(both,moved)),true)
- assert.equal(acceptedLessonAction('groupMove','edit',editFacts(both,{items:[{...a,x:1.1},b]})),false)
- assert.equal(acceptedLessonAction('delete','edit',editFacts(both,one)),true)
- assert.equal(acceptedLessonAction('delete','edit',editFacts(both,{items:[a,{...b,stored:true}]})),false)
- assert.equal(acceptedLessonAction('delete','edit',editFacts(both,{items:[b]})),false)
- assert.equal(acceptedLessonAction('undo','undo',editFacts(one,both)),true)
- assert.equal(acceptedLessonAction('redo','redo',editFacts(both,one)),true)
- assert.equal(acceptedLessonAction('undo','undo',editFacts(both,both)),false)
+test('table and rug group dragging carries the plant; deletion and history affect only the plant',()=>{
+ const a={id:PRACTICE_ID,x:1,y:0,z:0,angle:0,size:[.48,.48,.43]},b={id:SECOND_ID,x:2,y:0,z:0,angle:0,size:[2.1,2.42,.016]},c={id:PLANT_ID,type:'plant',parent:PRACTICE_ID,mount:'top',surfaceId:'top',x:1,y:.43,z:0,angle:0,size:[.19,.19,.24]}
+ const all={items:[a,b,c]},withoutPlant={items:[a,b]},moved={items:[{...a,x:1.1},{...b,x:2.1},{...c,x:1.1}]}
+ assert.deepEqual(LESSON_STEPS.slice(14,20),['add','multi','groupMove','delete','undo','redo'])
+ assert.equal(acceptedLessonAction('groupMove','edit',editFacts(all,moved)),true)
+ assert.equal(acceptedLessonAction('groupMove','edit',editFacts(all,{items:[{...a,x:1.1},{...b,x:2.1},c]})),false)
+ assert.equal(acceptedLessonAction('add','edit',editFacts(withoutPlant,all)),true)
+ assert.equal(acceptedLessonAction('add','edit',editFacts(withoutPlant,{items:[a,b,{...c,parent:undefined,mount:'floor'}]})),false)
+ assert.equal(acceptedLessonAction('delete','edit',editFacts(all,withoutPlant)),true)
+ assert.equal(acceptedLessonAction('delete','edit',editFacts(all,{items:[a,b,{...c,stored:true}]})),false)
+ assert.equal(acceptedLessonAction('delete','edit',editFacts(all,{items:[b]})),false)
+ assert.equal(acceptedLessonAction('undo','undo',editFacts(withoutPlant,all)),true)
+ assert.equal(acceptedLessonAction('redo','redo',editFacts(all,withoutPlant)),true)
+ assert.equal(acceptedLessonAction('undo','undo',editFacts(all,all)),false)
 })
 test('downloaded furniture palette is explicitly neutral; material finishes change while protected details stay original',()=>{
  const rugs=downloadedCatalog.filter(e=>e.type==='rug')

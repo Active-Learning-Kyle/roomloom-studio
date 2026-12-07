@@ -148,13 +148,42 @@ body.cozyWelcome[data-phase="entry"] #enterHome{animation:cozyActionIn .45s ease
 body.cozyWelcome[data-cover-interactive="true"] #stage>canvas:not(#bootModel):not(#coverDissolve){pointer-events:auto!important;touch-action:none;cursor:grab}
 body.cozyWelcome[data-cover-interactive="true"] #stage>canvas:not(#bootModel):not(#coverDissolve):active{cursor:grabbing}
 body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:11px;font-weight:400;color:#8f7965}
-#cozyArrival{position:absolute;z-index:12;top:36%;left:50%;transform:translate(-50%,-50%);text-align:center;padding:20px 27px;border-radius:18px;background:#fff9efed;box-shadow:0 10px 30px #65462819;pointer-events:none;color:#77533b;display:none}
-body[data-arrival="true"]:not(.cozyWelcome) #cozyArrival{display:block!important;opacity:1}
-body[data-arrival-phase="appear"]:not(.cozyWelcome) #cozyArrival{animation:cozyArriveIn .25s ease both}
-body[data-arrival-phase="fade"]:not(.cozyWelcome) #cozyArrival{animation:cozyArriveOut 1s ease both}
-#cozyArrival b{display:block;font-size:30px;letter-spacing:.08em}#cozyArrival span{display:block;margin-top:5px;font-size:14px;color:#977c65}
-@keyframes cozyArriveIn{from{opacity:0;transform:translate(-50%,-44%)}to{opacity:1;transform:translate(-50%,-50%)}}
-@keyframes cozyArriveOut{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(-50%,-53%)}}
+/* Single scene notice: the welcome and operation feedback use one slot,
+   the same cream card, and one set of font sizes and fade timings. */
+body:not(.cozyWelcome) #stage #toast.cozyNotice{
+ position:absolute;box-sizing:border-box;width:min(440px,calc(100% - 28px));max-width:calc(100% - 28px);
+ min-height:116px;padding:18px 24px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;
+ text-align:center;color:#634934;background:#fff9eff5;border:1px solid #e2d2bf;border-radius:21px;
+ box-shadow:0 12px 40px #46321d2b;z-index:26;pointer-events:none;overflow-wrap:anywhere;
+ line-height:1.28;opacity:1
+}
+body:not(.cozyWelcome) #stage #toast.cozyNotice:not([data-ui-position]){
+ top:36%!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important
+}
+body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeTitle{
+ display:block;font-size:clamp(29px,2.65vw,36px);font-weight:750;letter-spacing:.025em;line-height:1.25
+}
+body:not(.cozyWelcome) #stage #toast.cozyNotice[data-notice-length="long"] .cozyNoticeTitle{font-size:22px;line-height:1.43;font-weight:650}
+body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeDetail{font-size:19px;color:#775c47;line-height:1.4}
+body:not(.cozyWelcome) #stage #toast.cozyNotice.placementError{
+ background:#fff5ee;color:#8a4234;border-color:#dbac9c
+}
+body:not(.cozyWelcome) #stage #toast.cozyNotice[data-notice-phase="appear"]{animation:cozyNoticeIn .25s ease both}
+body:not(.cozyWelcome) #stage #toast.cozyNotice[data-notice-phase="fade"]{animation:cozyNoticeOut 1s ease both}
+@keyframes cozyNoticeIn{from{opacity:0}to{opacity:1}}
+@keyframes cozyNoticeOut{from{opacity:1}to{opacity:0}}
+@media(pointer:coarse),(max-width:820px){
+ body:not(.cozyWelcome) #stage #toast.cozyNotice{width:min(365px,calc(100% - 32px));min-height:106px;padding:16px 19px;border-radius:18px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeTitle{font-size:32px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice[data-notice-length="long"] .cozyNoticeTitle{font-size:20px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeDetail{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body:not(.cozyWelcome) #stage #toast.cozyNotice{width:min(355px,calc(100% - 26px));min-height:98px;padding:13px 20px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeTitle{font-size:30px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeDetail{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){body:not(.cozyWelcome) #stage #toast.cozyNotice{animation:none!important}}
 @media(orientation:portrait){
  body.cozyWelcome .cozy-enter{min-height:142px}
  body.cozyWelcome[data-phase="processing"] .cozy-enter{text-align:center;display:flex;flex-direction:column;justify-content:center}
@@ -164,7 +193,7 @@ body[data-arrival-phase="fade"]:not(.cozyWelcome) #cozyArrival{animation:cozyArr
 @media(orientation:landscape) and (max-height:530px){
  body.cozyWelcome[data-phase="processing"] .cozy-enter{top:32%;transform:translateY(-35%)}
 }
-@media(prefers-reduced-motion:reduce){#enterHome,#cozyTutorialEntry,#cozyArrival{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#enterHome,#cozyTutorialEntry{animation:none!important}}
 
 /* Guide decorations never capture clicks or touch events. */
 #tutorialGuide .tutorialRing,#tutorialGuide .tutorialHand,#tutorialGuide .tutorialHand *{pointer-events:none!important}
@@ -559,7 +588,6 @@ body.cozyWelcome[data-phase="entry"] .cozy-enter h1{max-width:460px}
 #operationHint b{font-weight:550}
 #operationHint.groupSelected{background:#e8f3e2;color:#304f37;border-color:#92ac83}
 #stageModes{display:none}
-body:not(.cozyWelcome) #stage #toast:not(:empty){top:54px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;z-index:20;max-width:calc(100% - 24px)}
 .richCatalog{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .richCatalog button{display:flex;flex-direction:column;gap:4px;padding:8px;align-items:flex-start;text-align:left;min-width:0}
 .richCatalog button b{font-size:13px;font-weight:550}
@@ -574,7 +602,6 @@ body:not(.cozyWelcome) #stage #toast:not(:empty){top:54px!important;bottom:auto!
  #stageModes #modes{display:flex;padding:3px;background:#f9f8edec;border:1px solid #d7d7cd;border-radius:13px}
  #stageModes #modes button{font-size:13px;padding:8px 11px;min-height:34px}
  body:not(.cozyWelcome) #operationHint{top:calc(max(6px,env(safe-area-inset-top)) + 45px);font-size:12px;padding:5px 9px;max-width:calc(100% - 18px)}
- body:not(.cozyWelcome) #stage #toast:not(:empty){top:calc(max(6px,env(safe-area-inset-top)) + 75px)!important}
  body:not(.cozyWelcome) #walkNav:not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 83px)}
  body:not(.cozyWelcome) #browser:not([data-ui-position]),body:not(.cozyWelcome) :is(#itemTray,#walkMenu):not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 132px);max-height:calc(100% - 148px)}
  .richCatalog{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -585,14 +612,12 @@ body:not(.cozyWelcome) #stage #toast:not(:empty){top:54px!important;bottom:auto!
  body:not(.cozyWelcome) #operationHint{left:auto;right:10px;transform:none;top:6px;max-width:calc(100% - 300px)}
  body:not(.cozyWelcome) #walkNav:not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 47px)}
  body:not(.cozyWelcome) #browser:not([data-ui-position]),body:not(.cozyWelcome) :is(#itemTray,#walkMenu):not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 94px);max-height:calc(100% - 110px)}
- body:not(.cozyWelcome) #stage #toast:not(:empty){top:calc(max(6px,env(safe-area-inset-top)) + 85px)!important}
 }
 #placementCancel{position:absolute;left:50%;transform:translateX(-50%);bottom:72px;z-index:22;background:#8b6348;color:white;border-radius:999px;padding:10px 20px;box-shadow:0 4px 12px #62463138}
 #placementCancel[hidden]{display:none}
 #dialogBody .photoAngles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 #dialogBody .photoAngle{font-size:13px;padding-inline:4px;min-height:38px}
 #operationHint{width:max-content;box-sizing:border-box}
-#stage #toast:not(:empty){width:max-content;box-sizing:border-box}
 @media(pointer:coarse),(max-width:820px){
  #stancePad #crouch{width:76px!important;min-width:76px;height:48px;border-radius:26px;white-space:nowrap;line-height:1.15;font-size:12px;padding:0 5px}
  body:not(.cozyWelcome) #walkNav:not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 88px)}
@@ -715,4 +740,17 @@ body.cozyWelcome #loadingTips .cozy-tip-text{flex:0 1 auto;width:auto;max-width:
 body.cozyWelcome #loadingTips{justify-content:center}
 @media(orientation:landscape) and (min-height:531px){
  body.cozyWelcome #loadingTips{width:max-content;max-width:calc(100% - var(--hero-left) - var(--hero-right) - 32px)}
+}
+
+/* Desktop look and stance teach actual mouse buttons, never touch gestures. */
+#tutorialGuide.cozy-guided .tutorialHand[data-input-icon^="mouse-"]{width:133px;height:88px;transform-origin:25px 14px}
+#tutorialGuide.cozy-guided .tutorialHand[data-input-icon^="mouse-"] svg{display:block;width:58px;height:63px;transform:none}
+#tutorialGuide.cozy-guided .tutorialHand[data-input-icon^="mouse-"] span{white-space:nowrap;position:relative;margin-left:-13px}
+
+/* The draft toolbar must not cover day/night and other top-row controls
+   after changing from portrait to landscape. Respect customized anchors. */
+@media (orientation:landscape) and (max-height:530px){
+ body:not(.cozyWelcome):not(.walkFullscreen):not(.detailsOpen) #draftBar:not([data-ui-position]):not([hidden]){
+  top:calc(max(6px,env(safe-area-inset-top)) + 96px);right:12px;left:auto;transform:none
+ }
 }

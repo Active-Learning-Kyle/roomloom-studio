@@ -8,7 +8,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail13':'18.5'
+const version=detail?'18.5-detail14':'18.5'
 await mkdir(output,{recursive:true})
 let html=await readFile('src/index.html','utf8')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -45,8 +45,18 @@ function previewApp(s){
    s=change(s,anchor,"action==='doorStates'?showerPanelBlocked(doc,i,"+key+"):isProjector(i)&&!i.open?fits(doc,{...i,open:true,solids:projectorSolids({...i,open:true})}):''")
   }
  }
- s="import {previewStorage as localStorage,returningUser} from './cozy-storage.js'\nimport {runCozyWelcome,playCozyArrival} from './cozy-welcome.js'\n"+s
- s=change(s,"TUTORIAL_KEY,PRACTICE_ID } from './tutorial.js'","TUTORIAL_KEY,PRACTICE_ID,SECOND_ID } from './cozy-tutorial.js'")
+ s="import {previewStorage as localStorage,returningUser} from './cozy-storage.js'\nimport {runCozyWelcome,playCozyArrival} from './cozy-welcome.js'\nimport {showCozyNotice,clearCozyNotice} from './cozy-notice.js'\n"+s
+ // Form validation stays in its own dialog; spontaneous scene notices use
+ // the same surface as the arrival message, including the user's panel anchor.
+ s=change(s,"  const d = D.open ? $('#dialogStatus') || el('p') : $('#toast')",
+ `  if(!D.open){
+   // The tutorial's own completion panel already explains a successful step.
+   if(lessonSnapshot&&!error&&!persistent&&$('#tutorialGuide')?.dataset.success==='true'){clearCozyNotice();return}
+   if(lessonSnapshot&&tutorial?.current()==='add'&&!error){clearCozyNotice();return}
+   showCozyNotice(t(s),{persistent,error});return
+  }
+  const d = $('#dialogStatus') || el('p')`)
+ s=change(s,"TUTORIAL_KEY,PRACTICE_ID } from './tutorial.js'","TUTORIAL_KEY,PRACTICE_ID,SECOND_ID,PLANT_ID,practiceTable,practicePlant } from './cozy-tutorial.js'")
  s=change(s,"from './photo-dialog.js'","from './cozy-photo-dialog.js'")
  s=change(s,"photoDialog({ roomId, rooms: doc.rooms, add: addPhoto, preview: scene.photoPreview, dialog: D,","photoDialog({ roomId, rooms: doc.rooms, add: addPhoto, preview: scene.photoPreview, dialog: D, lesson:!!lessonSnapshot&&tutorial?.current()==='photo',lessonPhase:()=>tutorial?.photoPhase(),onLesson:event=>tutorial?.event('photo',event),")
  s=change(s,"button('重新播放新手教学',()=>{close();startLesson()}),","button('重新播放新手教学',()=>{close();startLesson()}),\n    button('返回開始頁',()=>{close();if(lessonSnapshot)tutorial.end(true);leaveDraft(()=>location.reload())}),")
@@ -90,7 +100,7 @@ function guidePoint(id,kind='practice'){
   if(missingGuide.id!==key)missingGuide={id:key,since:now,recovered:false}
   if(!missingGuide.recovered&&now-missingGuide.since>950){
    missingGuide.recovered=true
-   scene?.tutorialFocus(kind==='practice'?[PRACTICE_ID,SECOND_ID]:id,kind)
+   scene?.tutorialFocus(kind==='practice'?(id===PLANT_ID?[PRACTICE_ID,PLANT_ID]:id===SECOND_ID?[PRACTICE_ID,SECOND_ID]:[id]):id,kind)
   }
   return null
  }
@@ -99,12 +109,19 @@ function guidePoint(id,kind='practice'){
 }
 function deletionHint(){
  const ids=selectionIds()
- if(ids.size!==1||!ids.has(SECOND_ID))return [...ids].some(id=>id!==SECOND_ID)?'deleteClear':'delete'
+ if(ids.size!==1||!ids.has(PLANT_ID))return [...ids].some(id=>id!==PLANT_ID)?'deleteClear':'delete'
  if(compactLayout.matches&&!document.body.classList.contains('detailsOpen'))return 'deleteDetails'
  return 'deleteButton'
 }
 function lessonHint(step){
  if(step==='delete')return deletionHint()
+ if(step==='add'){
+  if(placementPicking)return 'addSurface'
+  if(D.open){
+   if($('#confirmTutorialAdd'))return 'addConfirm'
+   return $('#catalogSurface')?.value==='top:'+PRACTICE_ID+':top'?'addPlant':'addChooseSurface'
+  }
+ }
  if(['move','rotate','scale'].includes(step)&&!(selectionIds().size===1&&selectionIds().has(PRACTICE_ID)))return 'practiceReselect'
  return ''
 }
@@ -141,17 +158,23 @@ function guideTarget(step,photoPhase){
  }
  if(step==='delete'){
   const state=deletionHint()
-  if(state==='deleteClear')return guidePoint([...selectionIds()].find(id=>id!==SECOND_ID)||PRACTICE_ID)
-  if(state==='delete')return guidePoint(SECOND_ID)
+  if(state==='deleteClear')return guidePoint([...selectionIds()].find(id=>id!==PLANT_ID)||PLANT_ID)
+  if(state==='delete')return guidePoint(PLANT_ID)
   if(state==='deleteDetails')return visibleGuideTarget('#showDetails')
   return photoGuideTarget('#deleteItemButton')
  }
  if(step==='multi')return guidePoint([...selectionIds()].find(id=>id!==PRACTICE_ID&&id!==SECOND_ID)||(selectionIds().has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID))
  if(step==='rotate'||step==='scale')return visibleGuideTarget('.sceneHandles [data-action='+step+']')
  if(step==='add'){
+  if(placementPicking){
+   const p=scene?.guideSupport(PRACTICE_ID,'top')
+   if(!p)return null
+   return {left:p[0]-24,right:p[0]+24,top:p[1]-24,bottom:p[1]+24}
+  }
   if(D.open){
    const confirm=visibleGuideTarget('#confirmTutorialAdd')
    if(confirm)return confirm
+   if($('#catalogSurface')?.value!=='top:'+PRACTICE_ID+':top')return photoGuideTarget('#pickPlacement')
    const plant=$('#dialog [data-catalog-type=plant]')
    if(plant&&!plant.dataset.guideScrolled){plant.dataset.guideScrolled='1';plant.scrollIntoView({block:'nearest',inline:'nearest'})}
    return photoGuideTarget('#dialog [data-catalog-type=plant]')
@@ -183,8 +206,18 @@ function guideTarget(step,photoPhase){
 }
 `+s.slice(last)
  s=change(s,"training=clone(base)","training=upgradeGeometry(upgradeLights(clone(base)),base)")
- s=change(s,"training.items.push(place)","training.items.push(place)\n const second=createItem('seat','living',{name:'第二把練習椅',size:[.27,.27,.34],color:'#e3d5b8'})\n second.id=SECOND_ID\n const choices=[[.58,0],[-.58,0],[0,.62],[0,-.62]].map(([x,z])=>({...second,x:place.x+x,z:place.z+z,y:place.y}))\n const secondPlace=choices.find(i=>!fits(training,i))||findSpace(training,second,'living')\n if(!secondPlace){say('无法创建练习空间');return}\n training.items.push(secondPlace)")
- s=change(s,'mobile:()=>compactLayout.matches,language,target:guideTarget,','mobile:()=>compactLayout.matches,language,target:guideTarget,groupReady:()=>selectionIds().size===2&&selectionIds().has(PRACTICE_ID)&&selectionIds().has(SECOND_ID),hintState:lessonHint,region:step=>scene?.guideRegion(step==="door"?["fixed-14"]:step==="cabinet"?["living-bench"]:step==="light"?["living-lamp"]: ["groupMove","multi","delete"].includes(step)?[PRACTICE_ID,SECOND_ID]:["select","move","rotate","scale"].includes(step)?[PRACTICE_ID]:[]),')
+ s=change(s,"const practice=createItem('seat','living',{name:'练习小椅子',size:[.35,.35,.45],color:'#b69a75'})","const practice=practiceTable()")
+ s=change(s,"function add(type, roomId, props = {}, placement=null) {\n  const i = createItem(type, roomId, props)",`function add(type, roomId, props = {}, placement=null) {
+  if(lessonSnapshot&&tutorial?.current()==='add'){
+   if(type!=='plant'||placement?.mount!=='top'||placement?.target!==PRACTICE_ID||doc.items.some(i=>i.id===PLANT_ID)){say('请选择练习小圆桌的桌面，再添加植物。',false,true);return false}
+   props={...props,id:PLANT_ID,name:'練習小綠植',size:[.19,.19,.24],color:'#6c8557'}
+  }
+  const i = createItem(type, roomId, props)`)
+ s=change(s,"  scene.revealItem(i.id)\n  refresh()\n  say('已加入'+getRoom(roomId).name)",`  scene.revealItem(i.id)
+  refresh()
+  if(lessonSnapshot&&tutorial?.current()==='add'&&i.id===PLANT_ID)scene.tutorialFocus([PRACTICE_ID,PLANT_ID],'practice')
+  say('已加入'+getRoom(roomId).name)`)
+ s=change(s,'mobile:()=>compactLayout.matches,language,target:guideTarget,','mobile:()=>compactLayout.matches,language,target:guideTarget,groupReady:()=>selectionIds().size===2&&selectionIds().has(PRACTICE_ID)&&selectionIds().has(SECOND_ID),hintState:lessonHint,region:step=>scene?.guideRegion(step==="door"?["fixed-14"]:step==="cabinet"?["living-bench"]:step==="light"?["living-lamp"]: (step==="delete"||step==="add"&&!D.open)?[PRACTICE_ID,PLANT_ID]:["groupMove","multi"].includes(step)?[PRACTICE_ID,SECOND_ID,PLANT_ID]:["select","move","rotate","scale"].includes(step)||step==="add"&&!D.open?[PRACTICE_ID]:[]),')
  const c=s.indexOf(' onStep(step){',s.indexOf('tutorial=createTutorial')),d=s.indexOf(' onFinish:finishLesson',c)
  s=s.slice(0,c)+` onStep(step){
   guideCache={id:'',time:0,point:null};missingGuide={id:'',since:0,recovered:false};lastPhotoTarget=null
@@ -206,33 +239,33 @@ function guideTarget(step,photoPhase){
   if(step==='day'){if(!doc.night)setTimeOfDay(doc,true);clearInteraction();refresh()}
 
   if(step==='orbit'&&mode!=='inside'){chooseRoom('living');setMode('inside')}
-  if(step==='select'){chooseRoom('living');setMode('orbit');scene.tutorialFocus([PRACTICE_ID,SECOND_ID],'practice')}
-  if(['move','rotate','scale','multi'].includes(step)){
+  if(['select','move','rotate','scale','add','multi','groupMove','delete'].includes(step)){
    if(room!=='living'||mode!=='orbit'){chooseRoom('living');setMode('orbit')}
-   if(selectionIds().size!==1||!selectionIds().has(PRACTICE_ID)){setChecked(new Set([PRACTICE_ID]));refresh()}
-   if(step==='multi')scene.tutorialFocus([PRACTICE_ID,SECOND_ID],'practice')
-  }
-  if(step==='groupMove'||step==='delete'){
-   if(room!=='living'||mode!=='orbit'){chooseRoom('living');setMode('orbit')}
-   // Re-entering a lesson after deletion restores missing training stools,
-   // never anything in the real plan.
-   for(const [id,size,color] of [[PRACTICE_ID,[.35,.35,.45],'#b69a75'],[SECOND_ID,[.27,.27,.34],'#e3d5b8']]){
-    if(doc.items.some(i=>i.id===id))continue
-    const practice=createItem('seat','living',{name:id===PRACTICE_ID?'练习小椅子':'第二把練習椅',size,color});practice.id=id
-    const spot=findSpace(doc,practice,'living');if(spot)change(()=>doc.items.push(spot))
+   if(!doc.items.some(i=>i.id===PRACTICE_ID)){
+    const spot=findSpace(doc,practiceTable(),'living');if(spot)change(()=>doc.items.push(spot))
    }
-   setChecked(new Set(step==='groupMove'?[PRACTICE_ID,SECOND_ID]:[]));refresh()
-   document.body.classList.remove('detailsOpen','sheetTall')
-   lastPhotoTarget=null
-   scene.tutorialFocus([PRACTICE_ID,SECOND_ID],'practice')
+   if(!doc.items.some(i=>i.id===SECOND_ID)){
+    const rug=base.items.find(i=>i.id===SECOND_ID);if(rug)change(()=>doc.items.push(clone(rug)))
+   }
+   if(step==='add'&&doc.items.some(i=>i.id===PLANT_ID))remove(doc.items.find(i=>i.id===PLANT_ID))
+   if(['multi','groupMove','delete'].includes(step)&&!doc.items.some(i=>i.id===PLANT_ID)){
+    const spot=findPlacement(doc,practicePlant(),{room:'living',mount:'top',target:PRACTICE_ID,face:'top'})
+    if(spot)change(()=>doc.items.push(spot))
+   }
+   if(['move','rotate','scale'].includes(step))setChecked(new Set([PRACTICE_ID]))
+   else if(step==='groupMove')setChecked(new Set([PRACTICE_ID,SECOND_ID]))
+   else setChecked(new Set())
+   refresh()
+   if(!['move','rotate','scale'].includes(step)){
+    document.body.classList.remove('detailsOpen','sheetTall')
+    scene.tutorialFocus(step==='delete'?[PRACTICE_ID,PLANT_ID]:['multi','groupMove'].includes(step)?[PRACTICE_ID,SECOND_ID]:[PRACTICE_ID],'practice')
+   }
   }
-  // The undo/redo lessons specifically restore/remove the deleted practice stool.
-  // Normal forward traversal already has the right history; Back/replay can
-  // repair only the disposable training state when an intervening edit changed it.
-  if(step==='undo'&&doc.items.some(i=>i.id===SECOND_ID))remove(doc.items.find(i=>i.id===SECOND_ID))
-  if(step==='redo'&&!doc.items.some(i=>i.id===SECOND_ID)&&past.at(-1)?.items.some(i=>i.id===SECOND_ID))swap(past,future)
+  // Back/replay repairs disposable training history only.
+  if(step==='undo'&&doc.items.some(i=>i.id===PLANT_ID))remove(doc.items.find(i=>i.id===PLANT_ID))
+  if(step==='redo'&&!doc.items.some(i=>i.id===PLANT_ID)&&past.at(-1)?.items.some(i=>i.id===PLANT_ID))swap(past,future)
   if(step==='photo'){lastPhotoTarget=null;chooseRoom('living');setMode('orbit')}
-  if(step==='save'&&!pendingSave)change(()=>{const i=doc.items.find(o=>o.id===PRACTICE_ID);if(i)i.color=i.color==='#b69a75'?'#c5ac87':'#b69a75'})
+  if(step==='save'&&!pendingSave)change(()=>{const i=doc.items.find(o=>o.id===PRACTICE_ID);if(i)i.color=i.color==='#d9bc91'?'#c5ac87':'#d9bc91'})
  },
 `+s.slice(d)
  const start=s.indexOf('  const entry = new URLSearchParams(location.search)',s.indexOf('async function start()')),end=s.indexOf('\n}\nstart().catch',start)
@@ -248,7 +281,7 @@ function guideTarget(step,photoPhase){
   document.body.dataset.editorReady='true'
   await playCozyArrival()
   if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa')){
-    window.__cozyLessonQA=()=>({step:tutorial.current(),selection:[...selectionIds()],stools:doc.items.filter(i=>[PRACTICE_ID,SECOND_ID].includes(i.id)).map(i=>({id:i.id,x:i.x,y:i.y,z:i.z,size:i.size})),lamps:doc.items.filter(i=>isLamp(i)).map(i=>({id:i.id,on:i.on})),night:!!doc.night,door:doc.items.find(i=>i.id==='fixed-14')?.open,mode,room})
+    window.__cozyLessonQA=()=>({step:tutorial.current(),selection:[...selectionIds()],practice:doc.items.filter(i=>[PRACTICE_ID,SECOND_ID,PLANT_ID].includes(i.id)).map(i=>({id:i.id,x:i.x,y:i.y,z:i.z,size:i.size,parent:i.parent,mount:i.mount,surfaceId:i.surfaceId,name:i.name})),lamps:doc.items.filter(i=>isLamp(i)).map(i=>({id:i.id,on:i.on})),night:!!doc.night,door:doc.items.find(i=>i.id==='fixed-14')?.open,mode,room})
   }
   let tutorialState=''
   try{tutorialState=localStorage.getItem(TUTORIAL_KEY)||''}catch{}

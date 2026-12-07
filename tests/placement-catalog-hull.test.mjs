@@ -5,12 +5,12 @@ import {createItem,fits} from '../src/layout.js'
 import {findPlacement,raySupports} from '../src/placement.js'
 import {visualHullGeometry} from '../src/photo-shape.js'
 import {walkingKey} from '../src/walk.js'
-import {acceptedLessonAction,PRACTICE_ID,SECOND_ID} from '../src/cozy-tutorial.js'
+import {acceptedLessonAction,PRACTICE_ID,SECOND_ID,PLANT_ID} from '../src/cozy-tutorial.js'
 import {downloadedCatalog} from '../src/catalog.js'
 test('physical WASD and fallback key values; grouped lesson requires both objects actually move',()=>{
  for(const key of ['w','a','s','d']){assert.equal(walkingKey({code:'Unidentified',key}), 'Key'+key.toUpperCase());assert.equal(walkingKey({code:'Key'+key.toUpperCase(),key:'Unidentified'}),'Key'+key.toUpperCase())}
  assert.equal(acceptedLessonAction('groupMove','edit',{moved:[PRACTICE_ID]}),false)
- assert.equal(acceptedLessonAction('groupMove','edit',{moved:[PRACTICE_ID,SECOND_ID]}),true)
+ assert.equal(acceptedLessonAction('groupMove','edit',{moved:[PRACTICE_ID,SECOND_ID,PLANT_ID]}),true)
 })
 test('rotated support plane projects without exact mesh ray hit; constrained placement refuses the wrong surface',()=>{
  const room={id:'r',bounds:[0,0,4,4],height:3},table={...createItem('table','r'),x:2,z:2,y:.006,angle:30,size:[1,.8,.75]},d={kind:'custom',rooms:[room],items:[table]}

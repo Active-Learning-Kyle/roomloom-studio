@@ -79,6 +79,10 @@ export function detailedSample(base){
  if(base.kind!=='sample')return base
  const d=structuredClone(base),find=id=>d.items.find(i=>i.id===id)
  d.detailRevision=DETAIL_REVISION
+ // Owner-confirmed editor values: 210 × 242 × 1.6 cm, room-local
+ // X=259.5 cm and Z=129 cm. Only the pristine base plan is corrected.
+ const livingRug=find('living-rug'),livingRoom=d.rooms.find(r=>r.id==='living')
+ if(livingRug&&livingRoom)Object.assign(livingRug,{size:[2.10,2.42,.016],x:livingRoom.bounds[0]+2.595,z:livingRoom.bounds[1]+1.29,angle:0})
  const bedRoom=d.rooms.find(r=>r.id==='bed')
  if(bedRoom){
   bedRoom.bounds=[...BED_MEASURED.bounds]

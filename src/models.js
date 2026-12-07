@@ -25,7 +25,17 @@ export function model(item) {
     for (const x of [-0.41, 0.41])
       for (const z of [-0.4, 0.4]) box(0.065, h, 0.065, x, y, z, '#786754')
   }
-  if(item.fixtureStyle==='trash-bin') {
+  if(item.fixtureStyle==='practice-round-table'){
+    // Real round tabletop and three visible legs. The asymmetrical leg
+    // arrangement makes the rotation exercise legible, unlike a pedestal.
+    tube(.48,.48,.075,0,.9625,0)
+    tube(.50,.50,.035,0,.965,0,'#d7bb91')
+    tube(.46,.46,.012,0,.994,0,tone)
+    for(const a of [0,2*Math.PI/3,4*Math.PI/3]){
+      const x=Math.sin(a)*.29,z=Math.cos(a)*.29
+      tube(.055,.078,.925,x,.4625,z,'#9b7953')
+    }
+  } else if(item.fixtureStyle==='trash-bin') {
     // Slender open-top rectangular waste bin with a dark removable inner liner.
     box(.96,.06,.96,0,.03,0,tone)
     for(const x of [-.46,.46])box(.08,.94,1,x,.51,0,tone)

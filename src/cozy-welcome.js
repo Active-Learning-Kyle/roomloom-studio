@@ -1,6 +1,7 @@
 import {t,language} from './i18n.js'
 import {clearCoverDissolve} from './cover-dissolve.js'
-import {ARRIVAL_APPEAR_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS} from './cozy-showcase.js'
+import {ARRIVAL_HOLD_MS} from './cozy-showcase.js'
+import {showCozyNotice} from './cozy-notice.js'
 const $=id=>document.getElementById(id)
 const phase=v=>document.body.dataset.phase=v
 export async function runCozyWelcome(scene,doc,signal){
@@ -12,7 +13,6 @@ export async function runCozyWelcome(scene,doc,signal){
  for(const [id,label] of [['cozyStartHeading','正在準備你的小窩'],['tipTitle',''],['tipCopy','']])if(label)$(id).textContent=t(label)
  $('enterHome').querySelector('span').textContent=t('進入小窩')
  const lesson=$('cozyTutorialEntry').querySelector('span')||$('cozyTutorialEntry');lesson.textContent=t('新手教學')
- $('cozyArrival').querySelector('b').textContent=t('歡迎到家');$('cozyArrival').querySelector('span').textContent=t('今天想怎麼布置？')
  $('cozyRetry').onclick=()=>location.reload()
  try{
   await scene.prepareAssemblyEntry()
@@ -56,34 +56,20 @@ export async function runCozyWelcome(scene,doc,signal){
  }
 }
 
-// Retain the original text, styling and position. Begin the readable
-// three-second hold after a real painted frame, not while the indoor
-// renderer is still busy. Fade fully before the guide can appear.
+// Arrival uses precisely the same scene notice surface as an editor message.
+// Wait for its fade before starting the guided lesson, without a second box.
 export async function playCozyArrival(){
- const body=document.body,toast=$('cozyArrival')
- const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
- const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
- await paint()
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- const animate=(phase,name,ms)=>new Promise(resolve=>{
-  let timer
-  const finish=reason=>{
-   clearTimeout(timer);toast.removeEventListener('animationend',ended);resolve(reason)
-  }
-  const ended=e=>{if(e.target===toast&&e.animationName===name)finish('animationend')}
-  toast.addEventListener('animationend',ended)
-  body.dataset.arrivalPhase=phase
-  timer=setTimeout(()=>finish('fallback'),ms+6000)
- })
+ const body=document.body
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
  body.dataset.arrival='true'
- if(!reduced)await animate('appear','cozyArriveIn',ARRIVAL_APPEAR_MS)
- body.dataset.arrivalPhase='hold'
- await paint()
- body.dataset.arrivalHoldAt=String(performance.now())
- await sleep(ARRIVAL_HOLD_MS)
- body.dataset.arrivalFadeAt=String(performance.now())
- if(reduced){await sleep(ARRIVAL_FADE_MS);body.dataset.arrivalEndReason='reduced'}
- else body.dataset.arrivalEndReason=await animate('fade','cozyArriveOut',ARRIVAL_FADE_MS)
+ body.dataset.arrivalEndReason=await showCozyNotice(t('歡迎到家'),{
+  detail:t('今天想怎麼布置？'),holdMs:ARRIVAL_HOLD_MS,
+  onPhase(phase){
+   body.dataset.arrivalPhase=phase
+   if(phase==='hold')body.dataset.arrivalHoldAt=String(performance.now())
+   if(phase==='fade')body.dataset.arrivalFadeAt=String(performance.now())
+  }
+ })
  delete body.dataset.arrival;delete body.dataset.arrivalPhase
  await new Promise(resolve=>requestAnimationFrame(resolve))
 }
