@@ -4,7 +4,7 @@
   <p><strong>在浏览器中重新布置家，提前感受每一种生活方案。</strong></p>
   <p>A local-first, interactive 3D home layout studio for desktop and mobile.</p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail10"><strong>窩居 · Cozy Room 最新体验</strong></a> ·
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail11"><strong>窩居 · Cozy Room 最新体验</strong></a> ·
     <a href="https://active-learning-kyle.github.io/roomloom-studio/latest/">旧版 Roomloom Studio</a> ·
     <a href="#快速开始">快速开始</a> ·
     <a href="#使用指南">使用指南</a> ·
@@ -12,7 +12,7 @@
     <a href="#english">English</a>
   </p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail10"><img src="https://img.shields.io/badge/Cozy_Room-online-C7A98C" alt="Cozy Room 在线体验"></a>
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail11"><img src="https://img.shields.io/badge/Cozy_Room-online-C7A98C" alt="Cozy Room 在线体验"></a>
     <img src="https://img.shields.io/badge/version-1.21.0-2E493D" alt="v1.21.0">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT license"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js">
@@ -35,11 +35,11 @@ Roomloom Studio 是一个开源的、面向日常家居布置的 **3D 家居模�
 
 ## 窩居 · Cozy Room — 最新公开体验
 
-**[进入最新版 Cozy Room（18.5-detail10）](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail10)**
+**[进入最新版 Cozy Room（18.5-detail11）](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail11)**
 
 - 奶油风品牌与连续真实 3D 布置动画；资源加载及家具落位完成后停留在缓慢自动旋转的完整全屋鸟瞰，出现「進入小窩」「新手教學」两个入口。可随时拖动或双指缩放，停止操作后缓慢恢复旋转。初始资源准备时使用取自真实模型的轻量全屋封面、统一的大幅中央模型展示区、真实准备进度与顶部操作提示；首个真实模型画面在同一区域出现，底部入口与进度栏统一布局，并为手机直屏和横屏适配。
 - 点击任一入口才柔和切换到正对已关闭的家门，先打开铁栅门再打开木门并走入；新手教学循序引导实际操作，包括拍照/上传物品、尺寸设置及近似模型生成。照片仅在浏览器内处理，单张图片并非精确扫描。
-- 卧室与衣帽间比例校正、梳妆台旋转及摆放；可收放投影幕、仓鼠笼动画、真实柜门铰链及双开的水槽下柜、四分之一圆复古拼花地垫。
+- 卧室与衣帽间比例校正、梳妆台旋转及摆放；可收放投影幕、仓鼠笼动画、真实柜门铰链及双开的水槽下柜、水槽上方加宽为左右两扇的铝框窗（按实拍估算比例，保留排气扇）、四分之一圆复古拼花地垫。
 - 保留三种编辑界面、漫游、家具多选、精准拖动、撤销/重做/保存以及交互操作。
 - C 游戏大厅：无外框的大号操作提示与统一底部入口；三种视角固定在顶部，下方状态提示可展开操作指南。
 - 添加物品统一入口：先选地面、墙面、天花板或家具台面（可直接在场景点选），再按类别、样式和搜索选择；加入 27 款 [Kenney Furniture Kit（CC0）](https://kenney.nl/assets/furniture-kit) 的低多边形模型，保留各自材质与可变色主体。钢琴琴键及金属细节不随琴身改色。
@@ -365,7 +365,7 @@ roomloom-studio/
 
 ## English
 
-**Cozy Room** is the newest publicly accessible edition of Roomloom Studio. [Open the newest edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail10). Its independently saved sample plan features the new welcome experience with a gently revolving interactive overview and a direct front-door transition, hands-on tutorial, refined room layout, interactive cabinets and procedural rug patterns. Reference photographs, videos and personal saved plans are not included. The older stable edition remains available.
+**Cozy Room** is the newest publicly accessible edition of Roomloom Studio. [Open the newest edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail11). Its independently saved sample plan features the new welcome experience with a gently revolving interactive overview and a direct front-door transition, hands-on tutorial, refined room layout, interactive cabinets, a wider two-leaf kitchen window and procedural rug patterns. Reference photographs, videos and personal saved plans are not included. The older stable edition remains available.
 
 **Roomloom Studio** is an open-source, local-first 3D home layout editor for desktop and mobile. Explore a furnished six-space sample home, rearrange existing furniture, preview potential purchases, experiment with lighting and walk through rooms. It starts from the supplied home rather than importing arbitrary floor plans or performing survey-grade reconstruction.
 

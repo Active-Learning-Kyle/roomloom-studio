@@ -1,7 +1,18 @@
 // Private reference corrections. The two perpendicular corner leaves open
 // toward the same aisle; limiting their travel keeps their swept volumes apart.
 export const SINK_DOOR_KEYS=['hinge-neg-fixed-0-left','hinge-pos-fixed-0-right']
-export const SINK_BAY={x0:2.036,x1:2.058,z0:5.420,z1:5.9728,mid:5.6964,gap:.004,y0:.079,y1:.783}
+export const SINK_BAY={x0:2.036,x1:2.058,z0:5.420,z1:5.9728,mid:5.6964,gap:.006,y0:.079,y1:.783}
+// Photo-relative estimate (not a surveyed measurement). Preserve the room,
+ // counter, fan footprint and heights. Move the left jamb toward the exposed
+ // double-door bay and use two equal window leaves.
+export const KITCHEN_WINDOW={oldZ0:5.61,oldZ1:6.26,z0:5.37,z1:6.24,mid:5.805,y0:.96,y1:2.18,railY:1.79}
+export function kitchenWindowZ(z){
+ const {oldZ0:a,oldZ1:b,z0:A,z1:B}=KITCHEN_WINDOW
+ if(z<=4.83||z>=6.63)return z
+ if(z<a)return 4.83+(z-4.83)*(A-4.83)/(a-4.83)
+ if(z<b)return A+(z-a)*(B-A)/(b-a)
+ return B+(z-b)*(6.63-B)/(6.63-b)
+}
 export const sinkLeafBounds=key=>key===SINK_DOOR_KEYS[0]?[SINK_BAY.x0,SINK_BAY.z0,SINK_BAY.x1,SINK_BAY.mid-SINK_BAY.gap/2]:[SINK_BAY.x0,SINK_BAY.mid+SINK_BAY.gap/2,SINK_BAY.x1,SINK_BAY.z1]
 export const DETAIL_KITCHEN_HINGES = Object.freeze({
  'hinge-neg-fixed-9-6': {asset:'fixed-9',x:'max',z:'max',degrees:38},

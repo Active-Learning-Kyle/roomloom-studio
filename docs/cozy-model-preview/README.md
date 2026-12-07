@@ -1,6 +1,6 @@
-# 窩居 · Cozy Room — Home Detail Release (18.5-detail10)
+# 窩居 · Cozy Room — Home Detail Release (18.5-detail11)
 
-[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail10)
+[Open the newest Cozy Room edition](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail11)
 
 This independent public edition builds on the V18.5 welcome experience. The existing stable app and earlier preview remain available with their original storage namespaces. Only generated model geometry, procedural textures, model-rendered welcome covers and previously published brand and UI illustrations are included. Original reference photographs, videos and personal saved plans are not included.
 
@@ -10,7 +10,7 @@ This independent public edition builds on the V18.5 welcome experience. The exis
 - Furniture editing, grouped selections, grid and axis snapping, collision checks, lighting, three device layouts, camera movement and local JSON backups remain available.
 - The revised bedroom and wardrobe room have aligned window-side walls. The vanity is correctly oriented and scaled; furnishings preserve their relative positions. Structural measurements not independently confirmed remain approximate.
 - Tap the projector roller to lower or retract the screen, with clearance checks. The small animated hamster remains in its habitat.
-- The kitchen's exposed sink-base cabinet has two equal independently opening leaves with outer hinges, a central seam, a hollow interior and sweep-collision checks. The three previously corrected upper leaf directions remain unchanged.
+- The kitchen's exposed sink-base cabinet has two equal independently opening leaves with outer hinges, a central seam, a hollow interior and sweep-collision checks. The widened back-wall aperture has two equal side-by-side aluminum-framed lower panes with meeting rails and two handles; the upper exhaust fan remains in place. The three previously corrected upper leaf directions remain unchanged. Window width is a photo-relative estimate.
 - The kitchen mat has a quarter-circle outline and original procedural faded tile patterns, including flowers, checks, geometric diamonds and palm motifs.
 - Use Settings to import or export a JSON backup. The default layout in this new edition does not overwrite plans from earlier editions.
 
@@ -22,7 +22,7 @@ COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
 npm test
 ```
 
-Serve the repository's `docs` folder and open `cozy-model-preview/`. The 124 automated tests include measured shell alignment, unchanged neighboring geometry, vanity clearance, independent cabinet hinges and door sweeps. The published model is for home-layout visualization, not construction surveying.
+Serve the repository's `docs` folder and open `cozy-model-preview/`. The 139 automated tests include measured shell alignment, unchanged neighboring geometry, vanity clearance, independent cabinet hinges and door sweeps. The published model is for home-layout visualization, not construction surveying.
 
 ## Detail 9 · Game lobby and adding furniture
 

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {BED_MEASURED,closetWallX,bedWallX,bedWallZ,measuredDetailBeams,DETAIL_BEAMS,SCREEN_METRICS,SCREEN_ID,CAGE_ID,RACK_SIZE,CAGE_SIZE,VANITY_SIZE,BOX_SIZE,VANITY_PARTS,VANITY_MIRROR_SIZE,BED_OVERHEAD_SIZE} from './home-detail-layout.js'
 import {createHamsterMotion,BEDDING_Y,HAMSTER_RADIUS} from './hamster-motion.js'
-import {DETAIL_KITCHEN_HINGES,SINK_DOOR_KEYS,SINK_BAY,sinkLeafBounds} from './detail-kitchen-hinges.js'
+import {DETAIL_KITCHEN_HINGES,SINK_DOOR_KEYS,SINK_BAY,sinkLeafBounds,KITCHEN_WINDOW,kitchenWindowZ} from './detail-kitchen-hinges.js'
 import {roomDoor,rotateXZ} from './room-doors.js'
 const V=(...a)=>new T.Vector3(...a)
 const mat=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.7,...extra})
@@ -224,11 +224,15 @@ export function installSinkDoubleDoors(root){
  // Concealed volumes remain closed, non-operable return panels.
  for(const [lo,hi] of [[4.842,SINK_BAY.z0-.004],[SINK_BAY.z1+.004,6.618]]){
   B(neutral,2.285,.350,(lo+hi)/2,.458,.630,hi-lo,'concealed side return')
-  B(front,2.047,.431,(lo+hi)/2,.022,.704,hi-lo,'fixed return face')
+  B(front,2.066,.431,(lo+hi)/2,.022,.704,hi-lo,'recessed fixed corner return')
  }
  const zc=(SINK_BAY.z0+SINK_BAY.z1)/2,zw=SINK_BAY.z1-SINK_BAY.z0
  B(interior,2.501,.445,zc,.026,.675,zw,'sink cabinet back')
  B(interior,2.281,.116,zc,.416,.022,zw,'sink cabinet bottom')
+ // Narrow recessed dark plinth and shadow behind the meeting edges distinguish
+ // the two actual doors from the fixed corner returns without adding false doors.
+ B(mat('#55534d'),2.082,.044,zc,.026,.073,zw,'recessed sink toe kick')
+ B(mat('#69665e'),2.082,.431,SINK_BAY.mid,.012,.704,.016,'door meeting shadow')
  for(const z of [SINK_BAY.z0-.010,SINK_BAY.z1+.010])B(interior,2.282,.447,z,.419,.676,.020,'sink cabinet side')
  B(interior,2.281,.797,zc,.416,.022,zw,'top frame under worktop')
  // A neutral pipe beneath the existing sink, rather than a solid cupboard.
@@ -405,6 +409,42 @@ function transformMesh(mesh,map){
  }
  p.needsUpdate=true;geom.computeVertexNormals();geom.computeBoundingBox();geom.computeBoundingSphere();mesh.geometry=geom
 }
+// The original aperture was 650 mm wide with one unsplit dark pane. Widen
+// just the wall opening and its existing aluminum frame; keep the fan at
+// its original world position and diameter. The upper exhaust section stays
+// over the right leaf. Both lower leaves have real meeting rails and handles.
+export function replaceKitchenWindow(root,kind){
+ if(root.getObjectByName('kitchen-double-window'))return
+ root.updateMatrixWorld(true)
+ const full=kind==='full',prefix=full?'mesh_0_':'mesh_1_',ids=full?[4,5,7]:[0,1,2]
+ const originalGlass=root.getObjectByName(prefix+(full?11:3))
+ const frame=root.getObjectByName(prefix+(full?7:2))
+ const glassMaterial=originalGlass?.material?.clone()||mat('#3f4e58',{metalness:.21,roughness:.22})
+ const frameMaterial=frame?.material?.clone()||metal()
+ // The selected mesh primitives also contain adjoining wall tiles. Only
+ // vertices on the back-wall strip are eligible; all side walls and other
+ // rooms retain their positions. The opening is widened in the opaque shell,
+ // not merely covered by an overlaid glass rectangle.
+ root.traverse(m=>{
+  if(m.isMesh&&ids.some(i=>m.name===(i===0?prefix.slice(0,-1):prefix+i)))transformMesh(m,(x,y,z)=>[x,y,x>=2.487&&z>=4.83-1e-5&&z<=6.63+1e-5?kitchenWindowZ(z):z])
+ })
+ eraseBeam(root,[[2.512,.986,5.636],[2.528,2.154,6.234]])
+ const {z0,z1,mid,y0,y1,railY}=KITCHEN_WINDOW,g=group('kitchen-double-window')
+ const jamb=.0205,split=.016,lowerY=y0+.028,upperY=y1-.028
+ // Use the original horizontal rail / outer jambs. Two staggered sash
+ // frames read as adjacent aluminum sliding panes, not three windows.
+ for(const [label,lo,hi,x] of [['left',z0+jamb,mid,2.515],['right',mid,z1-jamb,2.527]]){
+  const w=hi-lo,cz=(lo+hi)/2
+  block(g,glassMaterial,x,(lowerY+railY-.0135)/2,cz,.012,railY-.0135-lowerY,w,'kitchen-window-'+label+'-glass')
+  block(g,glassMaterial,x,(railY+.0135+upperY)/2,cz,.012,upperY-railY-.0135,w,'kitchen-window-'+label+'-upper')
+  const z=label==='left'?hi-split/2:lo+split/2
+  block(g,frameMaterial,x-.005,(y0+y1)/2,z,.037,y1-y0-.04,split,'kitchen-window-'+label+'-meeting-rail')
+  const hz=label==='left'?hi-.038:lo+.038,hx=2.466
+  cylinder(g,metal(),[hx,1.21,hz],[hx,1.33,hz],.0055,.0055,12,'kitchen-window-'+label+'-handle')
+  for(const y of [1.21,1.33])cylinder(g,metal(),[hx,y,hz],[x-.017,y,hz],.0055,.0055,12,'window handle return')
+ }
+ g.applyMatrix4(root.matrixWorld.clone().invert());root.add(g);root.updateMatrixWorld(true)
+}
 export function expandBedroomArchitecture(root,kind){
  root.updateMatrixWorld(true)
  const names=kind==='cutFloor'?{floor:[6,7,8,9,10,11,12],closetFloor:[4,5]}:kind==='cutWalls'?{wall:[8,17],window:[18,19,20,21,22],frame:[16],closetWall:[9,10],closetWindow:[11,12,13,14,15],closetFrame:[6]}:{floor:[28,29,30,31,32,33],wall:[14,27],window:[34,35,36,37,38],frame:[16],closetFloor:[20,21],closetWall:[18,19],closetWindow:[22,23,24,25,26],closetFrame:[13]}
@@ -431,6 +471,7 @@ export function expandBedroomArchitecture(root,kind){
   root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),g=group('measured bedroom front return')
   block(g,mat('#e7e3da'),-.0665,2.167,-.05,.197,.306,.09,'bedroom transom extension').position.applyMatrix4(inv);root.add(g)
  }
+ if(kind==='cutWalls')replaceKitchenWindow(root,kind)
  root.updateMatrixWorld(true)
 }
 // The hall/living-room transom above the hall's longitudinal drying rod
@@ -459,4 +500,5 @@ export function installDetailArchitecture(root){
  for(const beam of measuredDetailBeams(DETAIL_BEAMS)){const center=beam.min.map((v,k)=>(v+beam.max[k])/2),s=beam.max.map((v,k)=>v-beam.min[k]);const o=block(g,mm,...center,...s,beam.id);o.position.applyMatrix4(inv)}
  root.add(g)
  replaceHallTransom(root)
+ replaceKitchenWindow(root,'full')
 }

@@ -1,3 +1,4 @@
+import {kitchenWindowZ} from './detail-kitchen-hinges.js'
 // Independent detail preview. Dimensions (except the owner-measured vanity) are estimates in metres from the two
 // reference montages; no source images, addresses, faces or personal prints.
 export const DETAIL_REVISION=5
@@ -12,6 +13,7 @@ export const bedWallZ=z=>z<=-2.9?z-.33:z<-2.6?z-.33*(-2.6-z)/.3:z
 export function measuredBedroomFrames(doc,room,frames){
  if(doc.detailRevision!==4&&doc.detailRevision!==5)return frames
  return frames.map((b,k)=>{
+  if(room==='kitchen'&&k>=3)return [b[0],b[1],kitchenWindowZ(b[2]),b[3],b[4],kitchenWindowZ(b[5])]
   if(room==='bed'){
    if(k===0||k===4)return [bedWallX(b[0]),b[1],bedWallZ(b[2]),bedWallX(b[3]),b[4],bedWallZ(b[5])]
    if(k===1||k===2||k===3)return [b[0],b[1],-.10,b[3],b[4],.05]
