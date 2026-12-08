@@ -1,15 +1,15 @@
 // One native media player, independent from plan storage. iOS uses its native
 // playback session rather than a Web Audio graph that can report running while silent.
-export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=58.752472,DEFAULT_MUSIC_VOLUME=.24
+export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=73.326825,DEFAULT_MUSIC_VOLUME=.24
 export const MUSIC_TRACK_LABEL='鋼琴配樂 · Piano Theme'
-export const MUSIC_ASSET_VERSION='18.5-detail26-r4'
+export const MUSIC_ASSET_VERSION='18.5-detail26-r5'
 export const MOBILE_MUSIC_LEVELS=Object.freeze([0,.12,.24,.5,.75,1])
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0))
 export const nearestMusicLevel=v=>clamp(v)===0?0:MOBILE_MUSIC_LEVELS.slice(1).reduce((a,b)=>Math.abs(b-clamp(v))<Math.abs(a-clamp(v))?b:a)
 export const isAppleTouchMedia=(nav={})=>/iPhone|iPad|iPod/i.test(nav.userAgent||'')||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1)
 export function musicTrack(volume,stepped=false){
  const v=stepped?nearestMusicLevel(volume):1
- return 'cozy-room-friend-theme-loop'+(v>0&&v<1?'-'+Math.round(v*100):'')+'.mp3'
+ return 'cozy-room-piano-slow-loop'+(v>0&&v<1?'-'+Math.round(v*100):'')+'.mp3'
 }
 export function readMusicPreference(storage){
  try{const p=JSON.parse(storage?.getItem(MUSIC_PREF_KEY)||'null');if(p&&typeof p.enabled==='boolean'&&Number.isFinite(p.volume))return {enabled:p.enabled,volume:clamp(p.volume)}}catch{}

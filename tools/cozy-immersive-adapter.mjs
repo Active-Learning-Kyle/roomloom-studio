@@ -4,7 +4,9 @@ export const immersiveViewCode=`
   nearAction.id='nearAction';nearAction.hidden=true;nearAction.setAttribute('aria-label','附近互动')
   nearAction.innerHTML='<small></small><div></div>';host.append(nearAction)
   let seated=null,nearTarget=null,manualComfortId='',nearSignature='',lastNearMotion=0,nearTimer=0,nearCandidate='',nearSince=0,nearWake=0
-  const proximityRay=new T.Raycaster(),nearVisibility=new Map()
+  const proximityRay=new T.Raycaster(),nearVisibility=new Map();let nearPress=false,lastNearLayout='',lastNearLayoutAt=0
+  nearAction.addEventListener('pointerdown',e=>{if(e.target.closest('button'))nearPress=true},true)
+  for(const kind of ['pointerup','pointercancel'])document.addEventListener(kind,()=>{setTimeout(()=>{nearPress=false},0)},true)
   function standFromFurniture(){
     if(!seated)return false
     const old=seated;seated=null;standingEye=old.stand[1];crouched=false;eyeOffset=0;jumpStart=null
@@ -41,7 +43,7 @@ export const immersiveViewCode=`
   function visibleNearPoint(i,point){
     const root=nodes.get(i.id);if(!root?.visible)return false
     const key=[i.id,...point,...eye.position.toArray()].map(v=>typeof v==='number'?v.toFixed(3):v).join(':'),now=performance.now(),prior=nearVisibility.get(key)
-    if(prior&&now-prior.time<180)return prior.result
+    if(prior&&now-prior.time<650)return prior.result
     if(nearVisibility.size>64)nearVisibility.clear()
     const finish=result=>{nearVisibility.set(key,{time:now,result});return result}
     const dest=V(...point),dir=dest.clone().sub(eye.position),len=dir.length()
@@ -59,9 +61,10 @@ export const immersiveViewCode=`
     }
     return finish(true)
   }
-  function hideNear(){nearAction.hidden=true;nearSignature='';nearTarget=null;nearCandidate='';nearSince=0;clearTimeout(nearWake)}
+  function hideNear(){nearAction.hidden=true;nearSignature='';lastNearLayout='';nearTarget=null;nearCandidate='';nearSince=0;clearTimeout(nearWake)}
   const explicitNearActions=i=>i?.asset===CAGE_ID?[{key:'observe-hamster',label:'觀察倉鼠'}]:comfortActions(i)
   function refreshProximity(){
+    if(nearPress)return
     if(observation||!doc||mode!=='inside'||document.body.classList.contains('cozyWelcome')||document.body.classList.contains('tutorialActive')||document.querySelector('#dialog[open]')||document.body.classList.contains('detailsOpen')||selection||isBatch?.()||press?.drag||placementCallback){
       hideNear();return
     }
@@ -93,14 +96,14 @@ export const immersiveViewCode=`
       for(const a of nearTarget.actions){
         const b=document.createElement('button');b.type='button';b.textContent=t(a.label);b.dataset.nearAction=a.key
         if(a.panel)b.dataset.panel=a.panel
-        b.onclick=()=>{const i=doc.items.find(o=>o.id===nearTarget?.id);if(a.key==='stand'){standFromFurniture();cv.focus({preventScroll:true});return}if(!i)return
+        const targetId=nearTarget.id;b.onclick=()=>{nearPress=false;nearVisibility.clear();const i=doc.items.find(o=>o.id===targetId);if(a.key==='stand'){standFromFurniture();cv.focus({preventScroll:true});return}if(!i)return
           if(a.key==='observe-hamster'){beginHamsterObservation(i);return}
           if(a.key==='sit'||a.key==='lie'){useComfort(i,a.key);cv.focus({preventScroll:true});return}
           activate(i.id,a.panel||'');nearSignature='';refreshProximity();cv.focus({preventScroll:true})}
         buttons.append(b)
       }
     }
-    positionNearAction()
+    const key=signature+':'+host.clientWidth+':'+host.clientHeight;if(key!==lastNearLayout||performance.now()-lastNearLayoutAt>250){lastNearLayout=key;lastNearLayoutAt=performance.now();positionNearAction()}
   }
   function closeProximityDuringMove(){
     if(activeInteraction){activeInteraction='';interactionAnchor=null;onPick('','dismiss')}

@@ -35,28 +35,49 @@ export function deviceProxyModel(item){
  effects.traverse(o=>{o.raycast=()=>{}})
  return g
 }
+// Stock lid is a retained mesh, hinged along the local Z axis. Derive the
+// clearance from the existing tank geometry instead of changing toilet layout.
 export function installToiletLid(root){
  if(!root||root.getObjectByName('cozy-toilet-lid'))return false
- const lid=root.getObjectByName('mesh_86_3')
- if(!lid)return false
- root.updateMatrixWorld(true)
- const box=new T.Box3().setFromObject(lid),c=box.getCenter(new T.Vector3()),pivot=new T.Group();pivot.name='cozy-toilet-lid'
- pivot.position.copy(root.worldToLocal(new T.Vector3(box.max.x-.020,c.y,c.z)));root.add(pivot);root.updateMatrixWorld(true);pivot.attach(lid)
- // Independent seat ring under the true lid, preserving existing ceramics.
- const local=root.worldToLocal(new T.Vector3(c.x,box.min.y+.008,c.z))
- const outer=new T.Shape();outer.absellipse(0,0,.211,.153,0,Math.PI*2,false)
- const hole=new T.Path();hole.absellipse(0,0,.142,.100,0,Math.PI*2,true);outer.holes.push(hole)
- const seat=mesh(root,new T.ExtrudeGeometry(outer,{depth:.012,bevelEnabled:true,bevelSize:.004,bevelThickness:.003,bevelSegments:2,steps:1}),mat('#ece9df'),local.x,local.y,local.z,'cozy-toilet-seat')
- seat.rotation.x=-Math.PI/2
- const bowl=mesh(root,new T.CircleGeometry(1,40),mat('#a6b0ae'),local.x,local.y-.002,local.z,'cozy-toilet-inner');bowl.rotation.x=-Math.PI/2;bowl.scale.set(.140,.098,1)
- seat.visible=false;bowl.visible=false
+ const lid=root.getObjectByName('mesh_86_3'),tank=root.getObjectByName('mesh_86_2')
+ if(!lid||!tank)return false
+ root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),lidToRoot=inv.clone().multiply(lid.matrixWorld),rootToLid=lidToRoot.clone().invert()
+ const v=new T.Vector3(),original=new T.Box3(),geo=lid.geometry.clone(),positions=geo.attributes.position
+ for(let k=0;k<positions.count;k++)original.expandByPoint(v.fromBufferAttribute(positions,k).applyMatrix4(lidToRoot))
+ const tankToRoot=inv.clone().multiply(tank.matrixWorld),tankPos=tank.geometry.attributes.position
+ let tankFront=Infinity
+ for(let k=0;k<tankPos.count;k++){v.fromBufferAttribute(tankPos,k).applyMatrix4(tankToRoot);if(v.y>original.max.y+.04)tankFront=Math.min(tankFront,v.x)}
+ if(!Number.isFinite(tankFront))return false
+ // Only the stock rear edge hidden inside the tank is shortened. The
+ // visible front/side contour, material and original closed location remain.
+ const halfThickness=(original.max.y-original.min.y)/2,hingeX=Math.min(original.max.x,tankFront-halfThickness-.012),center=original.getCenter(new T.Vector3()),seatLift=.020
+ if(hingeX<=original.min.x+.05){geo.dispose();return false}
+ for(let k=0;k<positions.count;k++){v.fromBufferAttribute(positions,k).applyMatrix4(lidToRoot);if(v.x>hingeX)v.x=hingeX;v.y+=seatLift;v.applyMatrix4(rootToLid);positions.setXYZ(k,v.x,v.y,v.z)}
+ positions.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();lid.geometry=geo
+ const pivot=new T.Group();pivot.name='cozy-toilet-lid';pivot.position.set(hingeX,center.y+seatLift,center.z);root.add(pivot);root.updateMatrixWorld(true);pivot.attach(lid)
+ pivot.userData.openAngle=-Math.PI*.48
+ pivot.userData.tankFront=tankFront
+ // The seat ring sits just below the lid's lowest sweep. Its rear edge
+ // stays on the bowl side of the tank, independent of the housing mesh.
+ const seatX=(original.min.x+hingeX)/2,seatY=original.min.y+.001,rx=(hingeX-original.min.x)/2-.007,rz=(original.max.z-original.min.z)/2-.009
+ const outer=new T.Shape();outer.absellipse(0,0,rx,rz,0,Math.PI*2,false)
+ const hole=new T.Path();hole.absellipse(0,0,rx*.67,rz*.66,0,Math.PI*2,true);outer.holes.push(hole)
+ const seat=mesh(root,new T.ExtrudeGeometry(outer,{depth:.012,bevelEnabled:true,bevelSize:.004,bevelThickness:.003,bevelSegments:2,steps:1}),mat('#ece9df'),seatX,seatY,center.z,'cozy-toilet-seat');seat.rotation.x=-Math.PI/2
+ const bowl=mesh(root,new T.CircleGeometry(1,40),mat('#a6b0ae'),seatX,seatY+.003,center.z,'cozy-toilet-inner');bowl.rotation.x=-Math.PI/2;bowl.scale.set(rx*.66,rz*.65,1)
+ seat.visible=true;bowl.visible=false
  return true
 }
-export function updateDeviceState(root,i){
+function seatVisibility(root,visible){for(const name of ['cozy-toilet-seat','cozy-toilet-inner']){const part=root.getObjectByName(name);if(part)part.visible=name==='cozy-toilet-seat'||visible}}
+export function updateDeviceState(root,i,animateLid=false){
  if(i.immersiveDevice){const effect=root.getObjectByName('cozy-device-effect');if(effect)effect.visible=!!i.powered}
  if(i.asset==='fixed-5'){
   const lid=root.getObjectByName('cozy-toilet-lid')
-  if(lid){lid.rotation.z=i.lidOpen?-Math.PI*.48:0;for(const name of ['cozy-toilet-seat','cozy-toilet-inner']){const part=root.getObjectByName(name);if(part)part.visible=!!i.lidOpen}}
+  if(lid){
+   const target=i.lidOpen?lid.userData.openAngle:0
+   if(!animateLid||lid.userData.lidTarget===undefined){lid.rotation.z=target;lid.userData.lidMotion=null;seatVisibility(root,!!i.lidOpen)}
+   else if(lid.userData.lidTarget!==target){lid.userData.lidMotion={from:lid.rotation.z,to:target,start:performance.now()};seatVisibility(root,true)}
+   lid.userData.lidTarget=target
+  }
  }
  if(i.asset==='kitchen-fridge'){
   let light=root.getObjectByName('cozy-fridge-lamp')
@@ -65,6 +86,13 @@ export function updateDeviceState(root,i){
  }
 }
 export function animateDevice(root,i,time){
+ if(i.asset==='fixed-5'){
+  const lid=root.getObjectByName('cozy-toilet-lid'),a=lid?.userData.lidMotion
+  if(!a)return false
+  const q=Math.min(1,Math.max(0,(time-a.start)/380)),e=q*q*(3-2*q);lid.rotation.z=a.from+(a.to-a.from)*e
+  if(q===1){lid.rotation.z=a.to;lid.userData.lidMotion=null;seatVisibility(root,!!i.lidOpen)}
+  return true
+ }
  if(!i.immersiveDevice||!i.powered||!root.visible)return false
  const effect=root.getObjectByName('cozy-device-effect');if(!effect?.visible)return false
  if(i.immersiveDevice==='tap'){

@@ -1,6 +1,6 @@
-# Piano Theme · 鋼琴配樂（Detail 26.4）
+# Piano Theme · 鋼琴配樂
 
-The latest piano performance recording was supplied by the project owner. On 2026-12-08 the project owner explicitly confirmed authorization to publish both the composition and recording as background music in the public Cozy Room GitHub repository and website. The performer/composer has not supplied a public credit name, so no name is invented. The published files are 44.1 kHz mono, 58.752 seconds, prepared with a seamless crossfade and five gain levels. The raw source recording is not included. This permission covers distribution in Cozy Room; it is not a grant of broader third-party redistribution or a claim that the recording inherits the MIT code license.
+The latest piano performance recording was supplied by the project owner. On 2026-12-08 the project owner explicitly confirmed authorization to publish both the composition and recording as background music in the public Cozy Room GitHub repository and website. The performer/composer has not supplied a public credit name, so no name is invented. The current published loop uses the same authorized recording, pitch-preserving 0.8x tempo, 44.1 kHz mono, 73.326825 seconds, 1.6-second overlap and 0.45-second fades at the loop edges, with five gain levels. The prior 58.752-second render remains in release history. The raw source recording is not included. This permission covers distribution in Cozy Room; it is not a grant of broader third-party redistribution or a claim that the recording inherits the MIT code license.
 
 The prior soundtrack remains documented below for historical versions.
 

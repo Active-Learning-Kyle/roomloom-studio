@@ -1,13 +1,13 @@
 
-const VERSION="18.5-detail26-r4", CACHE='cozy-model-preview-'+VERSION;
-const ASSETS=["index.html","editor-detail26-r4.js","boot-detail26-r4.js","tips-detail26-r4.js","welcome-detail26-r4.css","brand-a2.png","welcome-diorama.webp","welcome-model-wide.webp","welcome-model-tall.webp","catalog.glb","catalog-thumbs.webp","cozy-room-friend-theme-loop-12.mp3","cozy-room-friend-theme-loop-24.mp3","cozy-room-friend-theme-loop-50.mp3","cozy-room-friend-theme-loop-75.mp3","cozy-room-friend-theme-loop.mp3","../home.json","../home.glb","../walls.glb","style-detail26-r4.css","../icon.svg","../open-mobile.png","tips/group.webp","tips/interact.webp","tips/lighting.webp","tips/precision.webp","tips/save.webp","tips/views.webp","tips/walk-mobile.webp"], BASE=new URL('./',self.location.href);
+const VERSION="18.5-detail26-r5", CACHE='cozy-model-preview-'+VERSION;
+const ASSETS=["index.html","editor-detail26-r5.js","boot-detail26-r5.js","tips-detail26-r5.js","welcome-detail26-r5.css","brand-a2.png","welcome-diorama.webp","welcome-model-wide.webp","welcome-model-tall.webp","catalog.glb","catalog-thumbs.webp","cozy-room-piano-slow-loop-12.mp3","cozy-room-piano-slow-loop-24.mp3","cozy-room-piano-slow-loop-50.mp3","cozy-room-piano-slow-loop-75.mp3","cozy-room-piano-slow-loop.mp3","../home.json","../home.glb","../walls.glb","style-detail26-r5.css","../icon.svg","../open-mobile.png","tips/group.webp","tips/interact.webp","tips/lighting.webp","tips/precision.webp","tips/save.webp","tips/views.webp","tips/walk-mobile.webp"], BASE=new URL('./',self.location.href);
 const URLS=new Set(ASSETS.map(p=>new URL(p,BASE).pathname));
 const INDEX=new URL('index.html',BASE).href;
 let retired=false;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(CACHE);
  await c.addAll(ASSETS.map(p=>new Request(new URL(p,BASE).href,{cache:'reload'})));
- const shell=await c.match(INDEX);if(!shell||!(await shell.text()).includes('editor-detail26-r4.js?v='+VERSION)){await caches.delete(CACHE);throw Error('Release shell mismatch')}
+ const shell=await c.match(INDEX);if(!shell||!(await shell.text()).includes('editor-detail26-r5.js?v='+VERSION)){await caches.delete(CACHE);throw Error('Release shell mismatch')}
  await self.skipWaiting()
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
@@ -38,7 +38,7 @@ self.addEventListener('fetch',e=>{
     const fresh=await fetch(r,{cache:'no-cache'});
     if(fresh.ok){
      const body=await fresh.clone().text();
-     if(!body.includes('editor-detail26-r4.js?v='+VERSION)){
+     if(!body.includes('editor-detail26-r5.js?v='+VERSION)){
       // The deployed entry changed, including rollback to a pre-worker edition.
       // Do not keep serving an obsolete release after that successful navigation.
       retired=true;

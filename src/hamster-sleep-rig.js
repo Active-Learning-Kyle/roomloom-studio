@@ -66,7 +66,10 @@ function blend(t){const k=clamp(t,0,1)*4,i=Math.min(3,Math.floor(k)),f=k-i;retur
 export function sleepRigPosition(q,t){
  const {i,f}=blend(t);return warpV(q,levels[i]).lerp(warpV(q,levels[i+1]),f)
 }
+const appliedSleepRig=new WeakMap()
 export function applySleepRig(model,t){
+ const previous=appliedSleepRig.get(model)
+ if(previous?.t===t){model.position.set(0,-previous.low*model.scale.y,-previous.center*model.scale.z);return {low:previous.low,anchor:previous.anchor,weights:previous.weights}}
  const {i,f}=blend(t),weights=[0,0,0,0];if(i>0)weights[i-1]=1-f;weights[i]=f
  model.traverse(o=>{if(o.userData.sleepRig&&o.morphTargetInfluences)for(let k=0;k<4;k++)o.morphTargetInfluences[k]=weights[k]})
  const tip=new T.Vector3(...model.userData.sleepNoseTip),base=new T.Quaternion(...model.userData.sleepNoseQ),anchor=sleepRigPosition(tip,t)
@@ -77,5 +80,5 @@ export function applySleepRig(model,t){
  let low=Infinity,zlo=Infinity,zhi=-Infinity
  for(const points of sharedSupport)for(const a of points){const j=i*2,y=a[j]+(a[j+2]-a[j])*f,z=a[j+1]+(a[j+3]-a[j+1])*f;low=Math.min(low,y);zlo=Math.min(zlo,z);zhi=Math.max(zhi,z)}
  const [baseLo,baseHi]=model.userData.bounds,baseCenter=(baseLo[2]+baseHi[2])*.5,center=baseCenter+((zlo+zhi)*.5-baseCenter)*ease(0,.22,t);model.position.set(0,-low*model.scale.y,-center*model.scale.z)
- return {low,anchor:anchor.toArray(),weights}
+ const info={t,low,center,anchor:anchor.toArray(),weights};appliedSleepRig.set(model,info);return {low,anchor:info.anchor,weights}
 }

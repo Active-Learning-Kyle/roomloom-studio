@@ -10,7 +10,7 @@ export function observationApproach(root,room,eye,opaque=[]){
  const axis=V(0,0,1).applyQuaternion(q);axis.y=0;axis.normalize();const right=V(1,0,0).applyQuaternion(q);right.y=0;right.normalize()
  const points=[eye.clone()],blocked=opaque.map(o=>new T.Box3().setFromObject(o)).filter(x=>!x.isEmpty()).map(x=>x.expandByScalar(.026))
  const safe=p=>p.x>=room.bounds[0]+.065&&p.x<=room.bounds[2]-.065&&p.z>=room.bounds[1]+.065&&p.z<=room.bounds[3]-.065&&p.y>.12&&p.y<room.height-.08&&!blocked.some(b=>b.containsPoint(p))
- const segment=(a,b)=>Array.from({length:17},(_,i)=>a.clone().lerp(b,(i+1)/17)).every(safe)
+ const probe=V();const segment=(a,b)=>{for(let i=1;i<=17;i++)if(!safe(probe.copy(a).lerp(b,i/17)))return false;return true}
  const candidates=[]
  for(const sign of [1,-1])for(const side of [.42,.70,.95,0])for(const distance of [.33,.46,.60,.77]){
   const low=center.clone().addScaledVector(axis,size.z*.5+distance*.55).addScaledVector(right,sign*side*size.x);low.y=b.min.y+Math.max(.18,size.y*.68)

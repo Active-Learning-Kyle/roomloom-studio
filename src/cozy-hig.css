@@ -224,3 +224,8 @@ html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #stancePad button{mi
 
 /* Life-cycle readouts remain readable in narrow care panes. */
 .habitatCare [data-act=auto-pair]{min-height:44px;width:100%;margin-top:4px}.habitatCare [data-act=auto-pair][aria-pressed=true]{background:#e4eadb;color:#405443}.careResident span{white-space:normal;overflow-wrap:anywhere;text-align:right}#careBirthHint{display:block;white-space:normal;line-height:1.45}
+
+/* Immediate press feedback, no geometry shift. Tracks retain 44px touch targets. */
+html[data-design=hig] #dialog.higSettingsDialog button,html[data-design=hig] #hamsterObservation button,html[data-design=hig] #nearAction button{touch-action:manipulation}
+html[data-design=hig] #dialog.higSettingsDialog button:active,html[data-design=hig] #hamsterObservation button:active,html[data-design=hig] #nearAction button:active{filter:brightness(.94)}
+html[data-design=hig] .musicSwitch input:active+span{filter:brightness(.94)}

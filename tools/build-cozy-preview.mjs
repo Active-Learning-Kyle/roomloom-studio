@@ -11,7 +11,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail26-r4':'18.5'
+const version=detail?'18.5-detail26-r5':'18.5'
 await mkdir(output,{recursive:true})
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -336,6 +336,12 @@ function guideTarget(step,photoPhase){
   document.body.dataset.editorReady='true'
   await playCozyArrival()
   if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa')){
+    window.__cozyInteractionQA={
+      inventory:()=>doc.items.flatMap(i=>cabinetPanels(i).length?cabinetPanels(i).map(p=>({id:i.id,panel:p.key,key:interaction(i,p.key)?.key})):interaction(i)?[{id:i.id,panel:'',key:interaction(i).key}]:[]),
+      state:(id,panel)=>{const i=doc.items.find(x=>x.id===id),key=interaction(i,panel)?.key;return key==='doorStates'?doorOpen(i,panel):!!i?.[key]},
+      activate:(id,panel)=>activateInteraction(id,panel),
+      room:id=>{chooseRoom(id);setMode('inside')}
+    }
     window.__cozyEditTargetQA=id=>scene.guideScreen(id)
     window.__cozyGroupRouteQA=()=>{const move=practiceGroupMove(doc);return move&&scene.projectPracticeDelta(PRACTICE_ID,move.dx,move.dz)}
     window.__cozyLessonQA=()=>({layout:JSON.parse(JSON.stringify(doc)),editing:!!drag,pending:!!pendingSave,step:tutorial.current(),selection:[...selectionIds()],practice:doc.items.filter(i=>[PRACTICE_ID,SECOND_ID,PLANT_ID].includes(i.id)).map(i=>({id:i.id,x:i.x,y:i.y,z:i.z,size:i.size,parent:i.parent,mount:i.mount,surfaceId:i.surfaceId,name:i.name})),lamps:doc.items.filter(i=>isLamp(i)).map(i=>({id:i.id,on:i.on})),night:!!doc.night,door:doc.items.find(i=>i.id==='fixed-14')?.open,mode,room})
@@ -411,7 +417,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
     s="import {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\nimport {makeHabitatCarePanel} from './hamster-care-panel.js'\nimport {language as habitatLanguage} from './i18n.js'\n"+s
     s=change(s,"  let cam = ortho,","  let observation=null\n  let cam = ortho,")
     s=change(s,"  function look() {",immersiveViewCode+"\n"+hamsterObservationCode+"\n  function look() {")
-    s=change(s,"      renderer.render(scene, cam)\n      placeHandles()","      if(!renderHabitatObservation())renderer.render(scene, cam)\n      placeHandles()")
+    s=change(s,"      let maps = 0","      if(observation){if(renderSize){renderer.setSize(...renderSize,false);renderSize=null}cam.updateMatrixWorld();if(observation.phase==='active')renderHabitatObservation();else renderer.render(scene,cam);return}\n      let maps = 0")
     s=change(s,"    eye.updateProjectionMatrix()\n    const current = renderer.getSize","    eye.updateProjectionMatrix()\n    if(observation?.phase==='active')observationResize()\n    const current = renderer.getSize")
     s=change(s,"  function walk(side, forward, turn = 0) {\n    if (mode !== 'inside') return","  function walk(side, forward, turn = 0) {\n    if(observation||mode !== 'inside')return")
     s=change(s,"  function stance(action) {\n    if (mode !== 'inside') return","  function stance(action) {\n    if(observation||mode !== 'inside')return")
@@ -437,7 +443,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
     s=change(s,"    guideSupport(id,face='top'){","    showManualComfort,\n    guideSupport(id,face='top'){")
     s=change(s,"  installDetailTemplates(templates)","  installDetailTemplates(templates)\n  installToiletLid(templates.get('fixed-5'))")
     s=change(s,"      if(i.curtain&&['bed-curtain','closet-curtain'].includes(i.asset)){o=roomCurtainModel(i)}","      if(i.immersiveDevice)o=deviceProxyModel(i)\n      else if(i.curtain&&['bed-curtain','closet-curtain'].includes(i.asset)){o=roomCurtainModel(i)}")
-    s=change(s,"    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)","    if(i.immersiveDevice&&mode!=='inside')o.visible=false\n    updateDeviceState(o,i)\n    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)")
+    s=change(s,"    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)","    if(i.immersiveDevice&&mode!=='inside')o.visible=false\n    updateDeviceState(o,i,true)\n    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)")
     s=change(s,"m.userData.screen = i.asset==='living-tv-screen' ?","m.userData.screen = i.asset==='closet-monitor' ? m.name==='mesh_36_1' : i.asset==='living-tv-screen' ?")
     s=change(s,"          m.material.emissive.set(i.powered ? '#6794b5' : '#000000')\n          m.material.emissiveIntensity = i.powered ? 1.2 : 0",`          m.userData.screenOffColor ??= m.material.color.getHex()
           m.material.color.set(i.powered?'#ffffff':m.userData.screenOffColor)
@@ -499,19 +505,19 @@ await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:
 await build({entryPoints:['src/cozy-tips.js'],bundle:true,minify:true,format:'iife',outfile:output+'/tips.js',target:'es2020',plugins:[plugin]})
 await build({entryPoints:['src/app.js'],bundle:true,minify:true,format:'iife',outfile:output+'/editor.js',target:'es2020',legalComments:'inline',plugins:[plugin]})
 
-if(detail){const audio=(await readdir('src/audio')).filter(n=>/^cozy-room-friend-theme-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
+if(detail){const audio=(await readdir('src/audio')).filter(n=>/^cozy-room-piano-slow-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
 // The original home's approved runtime has distinct filenames so its old
 // service-worker cache can never send the previous editor to the new shell.
 // Retain the legacy base stylesheet unchanged; the detail release stylesheet
 // is an explicit versioned asset in docs/cozy-model-preview.
 if(detail){
- const aliases={'editor.js':'editor-detail26-r4.js','boot.js':'boot-detail26-r4.js','tips.js':'tips-detail26-r4.js','welcome.css':'welcome-detail26-r4.css'}
+ const aliases={'editor.js':'editor-detail26-r5.js','boot.js':'boot-detail26-r5.js','tips.js':'tips-detail26-r5.js','welcome.css':'welcome-detail26-r5.css'}
  for(const [a,b] of Object.entries(aliases))await copyFile(output+'/'+a,output+'/'+b)
  let revised=await readFile(output+'/index.html','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r4.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r5.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
  await writeFile(output+'/index.html',revised)
  let worker=await readFile(output+'/sw.js','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r4.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
- worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r4.js?v='+VERSION)")
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r5.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
+ worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r5.js?v='+VERSION)")
  await writeFile(output+'/sw.js',worker)
 }

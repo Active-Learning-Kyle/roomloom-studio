@@ -1,8 +1,9 @@
 // Uses the same scene, live mounted cage, and renderer. A separate camera
 // layer removes room occluders only in the read-only observation view.
 export const hamsterObservationCode=`
-  const observationLayer=28,observationCamera=new T.PerspectiveCamera(46,1,.009,80)
-  let observationControls=null,observationFrame=0,observationFit=1,observationDecor=null,careOutline=null,careDrag=null
+  const observationLayer=28,observationCamera=new T.PerspectiveCamera(46,1,.009,80),observationScene=new T.Scene()
+  observationScene.environment=scene.environment;observationScene.environmentIntensity=.36;observationScene.background=new T.Color('#e8e0d4')
+  let observationControls=null,observationFrame=0,observationFit=1,observationDecor=null,careOutline=null,careDrag=null,lastObservationHudAt=0,lastObservationRendered=0,observationPrepareTimer=0
   const observationPanel=document.createElement('section');observationPanel.id='hamsterObservation';observationPanel.hidden=true;observationPanel.setAttribute('role','dialog');observationPanel.setAttribute('aria-modal','true');observationPanel.setAttribute('aria-label','倉鼠觀察')
   observationPanel.innerHTML='<div class="habitatTop"><button type="button" id="leaveHabitat"><span aria-hidden="true">←</span><b></b></button><div class="habitatTitle"><small>COZY ROOM</small><strong></strong></div><div id="habitatResidents"><span class="residentDot"></span><b></b></div></div><div class="habitatBottom"><span id="habitatGesture"></span><div class="habitatZoom"><button id="habitatZoomOut" type="button" aria-label="縮小">−</button><button id="habitatRecenter" type="button" aria-label="回到正面">↺</button><button id="habitatZoomIn" type="button" aria-label="放大">＋</button></div></div><div id="habitatTransition" aria-hidden="true"></div>'
   host.append(observationPanel)
@@ -17,7 +18,7 @@ export const hamsterObservationCode=`
    const supply=carePanel.editSupply
    if(!supply||!observation){if(careOutline)careOutline.visible=false;return}
    const o=observation.root.getObjectByName('care-'+supply);if(!o)return
-   if(!careOutline){careOutline=new T.BoxHelper(o,0xb88c62);careOutline.material.depthTest=false;careOutline.material.transparent=true;careOutline.material.opacity=.78;careOutline.layers.set(observationLayer);scene.add(careOutline)}
+   if(!careOutline){careOutline=new T.BoxHelper(o,0xb88c62);careOutline.material.depthTest=false;careOutline.material.transparent=true;careOutline.material.opacity=.78;careOutline.layers.set(observationLayer);observationScene.add(careOutline)}
    careOutline.setFromObject(o);careOutline.visible=true
   }
   function observationLabel(){
@@ -37,7 +38,7 @@ export const hamsterObservationCode=`
    for(const o of [hemi,key,fill,key.target,fill.target]){o.layers.set(observationLayer);g.add(o)}
    const floor=new T.Mesh(new T.PlaneGeometry(32,32),new T.MeshBasicMaterial({color:'#e8e0d4',toneMapped:false}));floor.layers.set(observationLayer);floor.rotation.x=-Math.PI/2;g.add(floor)
    const n=64,data=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){let r=Math.hypot((i-(n-1)/2)/(n/2),(j-(n-1)/2)/(n/2)),k=(j*n+i)*4;data[k]=84;data[k+1]=63;data[k+2]=45;data[k+3]=Math.round(76*Math.max(0,1-r)**1.4)}
-   const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.needsUpdate=true;const contact=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));contact.layers.set(observationLayer);contact.rotation.x=-Math.PI/2;g.add(contact);scene.add(g);observationDecor={g,hemi,key,fill,floor,contact};return observationDecor
+   const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.needsUpdate=true;const contact=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));contact.layers.set(observationLayer);contact.rotation.x=-Math.PI/2;g.add(contact);observationScene.add(g);observationDecor={g,hemi,key,fill,floor,contact};return observationDecor
   }
   function placeObservationDecor(){const o=makeObservationDecor(),b=observation.plan.box,c=observation.plan.center,s=observation.plan.size
    o.floor.position.set(c.x,b.min.y-.006,c.z);o.contact.position.set(c.x,b.min.y-.002,c.z);o.contact.scale.set(s.x*1.8,s.z*2.25,1)
@@ -57,10 +58,14 @@ export const hamsterObservationCode=`
   function renderHabitatObservation(){
    if(!observation||observation.phase!=='active')return false
    if(nodes.get(observation.id)!==observation.root){finishObservation(true);return false}
-   observation.root.traverse(o=>o.layers.enable(observationLayer));observationLabel();updateCareOutline()
-   const background=scene.background,environment=scene.environmentIntensity,clipping=renderer.clippingPlanes,exposure=renderer.toneMappingExposure
-   scene.background=new T.Color('#e8e0d4');scene.environmentIntensity=.36;renderer.toneMappingExposure=.74;renderer.clippingPlanes=[]
-   try{renderer.render(scene,observationCamera)}finally{scene.background=background;scene.environmentIntensity=environment;renderer.clippingPlanes=clipping;renderer.toneMappingExposure=exposure}
+   // Static lagoon is already on the observation layer. Only newly inserted
+   // residents/heart/farewell nodes require enabling, and HUD updates are
+   // independent of animated frames.
+   for(const o of observation.root.children)if(!o.layers.isEnabled(observationLayer))o.traverse(m=>m.layers.enable(observationLayer))
+   const now=performance.now();if(now-lastObservationHudAt>=200){lastObservationHudAt=now;observationLabel();updateCareOutline()}
+   const clipping=renderer.clippingPlanes,exposure=renderer.toneMappingExposure,shadows=renderer.shadowMap.enabled,dirty=renderer.shadowMap.needsUpdate
+   renderer.toneMappingExposure=.74;renderer.clippingPlanes=[];renderer.shadowMap.enabled=false
+   try{renderer.render(observationScene,observationCamera)}finally{renderer.shadowMap.enabled=shadows;renderer.shadowMap.needsUpdate=dirty;renderer.clippingPlanes=clipping;renderer.toneMappingExposure=exposure;lastObservationRendered=performance.now()}
    return true
   }
   function observationAnimation(duration,draw,done){
@@ -70,7 +75,13 @@ export const hamsterObservationCode=`
   }
   function activateObservation(){
    if(observation?.phase!=='approaching')return
-   observation.phase='active';document.body.classList.add('cozyHamsterObservation');document.body.classList.remove('cozyHabitatTransition');cam=observationCamera;observationCamera.layers.set(observationLayer);placeObservationDecor();updateHamster(observation.root,0,false);for(const pet of observation.root.children.filter(o=>o.userData.newborn)){prep(pet);delete pet.userData.newborn}carePanel.show()
+   // Reuse exactly the original live cage, with its world transform, in a
+   // small isolated render scene. This removes traversal of every home mesh.
+   // Restore the exact original local transform before the return flight.
+   const root=observation.root;root.updateWorldMatrix(true,false)
+   observation.mount={parent:root.parent,position:root.position.clone(),quaternion:root.quaternion.clone(),scale:root.scale.clone()}
+   observationScene.attach(root)
+   root.traverse(o=>o.layers.enable(observationLayer));lastObservationHudAt=0;observation.phase='active';document.body.classList.add('cozyHamsterObservation');document.body.classList.remove('cozyHabitatTransition');cam=observationCamera;observationCamera.layers.set(observationLayer);placeObservationDecor();updateHamster(observation.root,0,false);for(const pet of observation.root.children.filter(o=>o.userData.newborn)){prep(pet);delete pet.userData.newborn}carePanel.show()
    observationControls=new OrbitControls(observationCamera,cv);observationControls.enablePan=false;observationControls.enableZoom=true;observationControls.enableRotate=true;observationControls.minPolarAngle=.20;observationControls.maxPolarAngle=Math.PI/2+.05;observationControls.rotateSpeed=.78;observationControls.zoomSpeed=.85;observationControls.touches.ONE=T.TOUCH.ROTATE;observationControls.touches.TWO=T.TOUCH.DOLLY_PAN;observationControls.mouseButtons.RIGHT=null;observationControls.addEventListener('change',paint)
    observationResize(true);size();observationLabel();obGet('leaveHabitat').focus({preventScroll:true});renderer.shadowMap.needsUpdate=true;paint()
   }
@@ -80,17 +91,29 @@ export const hamsterObservationCode=`
    stopTutorialCamera();stopHover();cancel(false);active.clear();if(document.pointerLockElement===cv)document.exitPointerLock()
    document.dispatchEvent(new Event('cozy:observation'))
    cancelAnimationFrame(stanceFrame);stanceFrame=0
-   const opaque=[...nodes.values()].filter(o=>o!==root&&o.visible&&o.userData.item!==item.id&&!doc.items.find(i=>i.id===o.userData.item)?.immersiveDevice)
-   const plan=observationApproach(root,room,eye.position,opaque),old={pos:eye.position.clone(),quaternion:eye.quaternion.clone(),yaw,pitch,standingEye,crouched,eyeOffset,walkingWidth,up:eye.up.clone(),focus,mode,controller:control.enabled}
-   observation={id:item.id,root,plan,old,phase:'approaching'};nearAction.hidden=true;nearTarget=null;activeInteraction='';interactionAnchor=null;nearSignature='';control.enabled=false
+   const old={pos:eye.position.clone(),quaternion:eye.quaternion.clone(),yaw,pitch,standingEye,crouched,eyeOffset,walkingWidth,up:eye.up.clone(),focus,mode,controller:control.enabled,ratio:renderer.getPixelRatio()}
+   observation={id:item.id,root,plan:null,old,phase:'approaching'};nearAction.hidden=true;nearTarget=null;activeInteraction='';interactionAnchor=null;nearSignature='';control.enabled=false
    document.body.classList.add('cozyHabitatFocus','cozyHabitatTransition');observationPanel.hidden=false;observationLabel();obGet('leaveHabitat').focus({preventScroll:true})
-   const end=plan.points.at(-1),aim=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(end,plan.center,V(0,1,0)))
-   observationAnimation(820,k=>{eye.position.copy(approachPoint(plan.points,k));eye.quaternion.copy(old.quaternion).slerp(aim,k)},activateObservation);return true
+   // Let the browser paint the feedback before computing the camera route.
+   // Only same-room obstructions can intersect this in-room camera path.
+   const job=observation;observationPrepareTimer=setTimeout(()=>{
+    observationPrepareTimer=0;if(observation!==job||job.phase!=='approaching')return
+    const opaque=doc.items.filter(i=>i.room===item.room&&i.id!==item.id&&!i.immersiveDevice).map(i=>nodes.get(i.id)).filter(o=>o?.visible)
+    const plan=observationApproach(root,room,eye.position,opaque);job.plan=plan
+    const end=plan.points.at(-1),aim=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(end,plan.center,V(0,1,0)))
+    // Preserve the gentle camera move on responsive devices. On a stalled
+    // renderer, avoid queuing multiple expensive whole-home frames merely
+    // to complete the transition; the next view is the same live cage.
+    if(cozyReducedMotion()||detailFrameSpan>95){eye.position.copy(end);eye.quaternion.copy(aim);activateObservation();return}
+    observationAnimation(620,k=>{eye.position.copy(approachPoint(plan.points,k));eye.quaternion.copy(old.quaternion).slerp(aim,k)},activateObservation)
+   },0);return true
   }
   function finishObservation(immediate=false){
    if(!observation)return false
    const o=observation;if(o.phase==='returning'&&!immediate)return false
-   cancelAnimationFrame(observationFrame);observationFrame=0;observationControls?.dispose();observationControls=null;carePanel.hide();flushHabitatCare();careDrag=null
+   cancelAnimationFrame(observationFrame);clearTimeout(observationPrepareTimer);observationPrepareTimer=0;observationFrame=0
+   if(o.mount){const m=o.mount;m.parent.add(o.root);o.root.position.copy(m.position);o.root.quaternion.copy(m.quaternion);o.root.scale.copy(m.scale);o.root.updateMatrixWorld(true);o.mount=null}
+   observationControls?.dispose();observationControls=null;carePanel.hide();flushHabitatCare();careDrag=null
    const restore=()=>{cam=eye;eye.position.copy(o.old.pos);eye.quaternion.copy(o.old.quaternion);eye.up.copy(o.old.up);yaw=o.old.yaw;pitch=o.old.pitch;standingEye=o.old.standingEye;crouched=o.old.crouched;eyeOffset=o.old.eyeOffset;walkingWidth=o.old.walkingWidth;focus=o.old.focus;mode=o.old.mode;updateCrouch();control.enabled=o.old.controller;observation=null;observationPanel.hidden=true;document.body.classList.remove('cozyHabitatFocus','cozyHamsterObservation','cozyHabitatTransition');nearSignature='';nearTarget=null;document.dispatchEvent(new Event('cozy:observation'));renderer.shadowMap.needsUpdate=true;size();cv.focus({preventScroll:true});paint()}
    if(immediate){restore();return true}
    const wasActive=o.phase==='active';o.phase='returning';document.body.classList.remove('cozyHamsterObservation');document.body.classList.add('cozyHabitatTransition');cam=eye;observationLabel();size()

@@ -37,21 +37,21 @@ export const detailEffectCode=`
       if(q===1)detailKitchenAnimations.delete(part)
     }
     const cage=nodes.get(CAGE_ID)
-    if(!previewOwnsFrame&&doc&&cage?.visible&&!cage.userData.qaPetPaused&&!document.hidden&&mode!=='plan'){
+    if(!previewOwnsFrame&&(!observation||observation.phase==='active')&&doc&&cage?.visible&&!cage.userData.qaPetPaused&&!document.hidden&&mode!=='plan'){
       const center=cage.getWorldPosition(new T.Vector3());center.y+=.175*cage.scale.y;const cameraPos=cam.getWorldPosition(new T.Vector3());cam.updateMatrixWorld(true)
       const p=center.clone().project(cam),distance=center.distanceTo(cameraPos)
       // In full-house views the pet is too small to see. Do not require
       // continuous full-scene rendering for an off-screen or distant pet.
-      if((observation?.phase==='active'||distance<3.6&&p.z<1&&p.z>-1&&Math.abs(p.x)<1.13&&Math.abs(p.y)<1.13)&&now-detailPetLast>=Math.max(distance<1.35?48:92,Math.min(240,detailFrameSpan*1.35))){
+      if((observation?.phase==='active'||distance<3.6&&p.z<1&&p.z>-1&&Math.abs(p.x)<1.13&&Math.abs(p.y)<1.13)&&(!observation||now-lastObservationRendered>=Math.min(160,Math.max(0,detailFrameSpan-35)))&&now-detailPetLast>=Math.max(distance<1.35?48:92,Math.min(240,detailFrameSpan*1.35))){
         const dt=detailLast==null?.065:Math.min(.5,(now-detailLast)/1000),steps=Math.max(1,Math.ceil(dt/.075))
         let motion;for(let k=0;k<steps;k++)motion=updateHamster(cage,dt/steps,observation?.phase==='active')
         for(const pet of cage.children.filter(o=>o.userData.newborn)){prep(pet);delete pet.userData.newborn;renderer.shadowMap.needsUpdate=true}
         cage.userData.petClock=motion?.clock;needsFrame=true;detailLast=now;detailPetLast=now
       }else if(now-detailLast>500)detailLast=null
     }else detailLast=null
-    if(!previewOwnsFrame&&doc&&mode==='inside'&&!document.hidden&&now-detailDeviceLast>48){
+    if(!previewOwnsFrame&&!observation&&doc&&mode==='inside'&&!document.hidden&&now-detailDeviceLast>48){
       detailDeviceLast=now
-      for(const i of doc.items.filter(o=>o.immersiveDevice&&o.powered)){
+      for(const i of doc.items.filter(o=>o.immersiveDevice&&o.powered||o.asset==='fixed-5')){
        const root=nodes.get(i.id);if(root&&animateDevice(root,i,now))needsFrame=true
       }
     }
@@ -69,6 +69,8 @@ export const detailEffectCode=`
       habitatPause(v){const root=nodes.get(CAGE_ID);if(root)root.userData.qaPetPaused=!!v;detailLast=null;paint()},
       habitatReset(seed=701){const root=nodes.get(CAGE_ID);if(!root)return;delete root.userData.hamsterMotion;root.userData.hamsterSeed=seed;for(const p of [...root.children].filter(o=>o.userData.coat)){if(p.name.startsWith('hamster-baby-'))root.remove(p);else{p.userData.rear=0;p.userData.squash=1}}const state=updateHamster(root,0);root.userData.petClock=state?.clock;paint();return state},
       habitatAdvance(dt,steps=1){const root=nodes.get(CAGE_ID);let state;for(let i=0;i<steps;i++)state=updateHamster(root,Math.min(.075,dt));if(root){root.userData.petClock=state?.clock;for(const pet of root.children.filter(o=>o.userData.newborn)){prep(pet);delete pet.userData.newborn;renderer.shadowMap.needsUpdate=true}}paint();return state},
+      interactionPose(id,part){const root=nodes.get(id),o=part?root?.getObjectByName(part):root;if(!o)return null;o.updateWorldMatrix(true,true);return {position:o.position.toArray(),rotation:o.rotation.toArray().slice(0,3),visible:o.visible,world:o.matrixWorld.toArray()}},
+      toiletLidPose(fraction){const root=nodes.get('fixed-5'),lid=root?.getObjectByName('cozy-toilet-lid');if(!lid)return null;lid.userData.lidMotion=null;lid.rotation.z=lid.userData.openAngle*Math.max(0,Math.min(1,fraction));for(const name of ['cozy-toilet-seat','cozy-toilet-inner']){const part=root.getObjectByName(name);if(part)part.visible=name==='cozy-toilet-seat'||fraction>0}paint();return lid.rotation.z},
       screenPoint(id,part){const root=nodes.get(id),o=part?root?.getObjectByName(part):root;if(!o)return null;const point=new T.Box3().setFromObject(o).getCenter(new T.Vector3()).project(cam),r=cv.getBoundingClientRect();return [r.left+(point.x+1)*r.width/2,r.top+(1-point.y)*r.height/2]},
       lampHit(x,y){const h=hitAt({clientX:x,clientY:y});return {id:h.id,panel:h.panel}},
       lampShadeRect(id){const item=doc?.items.find(i=>i.id===id),b=item&&projectLampShade(item),r=cv.getBoundingClientRect();return b?{left:r.left+(1+b.minX)*r.width/2,right:r.left+(1+b.maxX)*r.width/2,top:r.top+(1-b.maxY)*r.height/2,bottom:r.top+(1-b.minY)*r.height/2}:null},

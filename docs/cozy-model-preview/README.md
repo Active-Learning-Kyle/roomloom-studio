@@ -1,5 +1,12 @@
-# 窩居 · Cozy Room — 18.5 Detail 26.4
+# 窩居 · Cozy Room — 開發說明
 
-[唯一正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r4)
+[正式體驗](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)
 
-原已公開 `home.glb`、`walls.glb`、`home.json` 維持原檔，保留 Apple HIG 介面、原始方案與住客儲存鍵。Detail 26.4 合併已確認的 B 款遊樂小鎮連續入睡動畫、手機點按喚醒與最新授權鋼琴配樂。新版程式、音訊與離線快取資源具獨立版本標記，防止載入舊版。新開方案及舊方案相容。請參考 [README](../../README.md)、[CHANGELOG](../../CHANGELOG.md) 與 [配樂授權](audio-LICENSE.md)。
+## 本地構建
+```bash
+npm ci
+COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
+npm test
+python -m http.server 8000 --directory docs
+```
+以 `/cozy-model-preview/` 進入同一正式住宅。原公開住宅模型檔及原方案儲存識別碼保持不變。現行構建版本與測試詳見 [CHANGELOG](../../CHANGELOG.md)，配樂與第三方家具授權另見 [audio-LICENSE](audio-LICENSE.md)、[catalog-LICENSE](catalog-LICENSE.md)。歷史正式版由 Git 提交保留，不另建立第二套正式住宅網站。

@@ -13,7 +13,11 @@ export const adapter=`
     eye.up.set(0,1,0)
     const body=document.body,savedGround=ground.material.color.clone(),savedBackground=scene.background,ratio=renderer.getPixelRatio()
     scene.background=new T.Color('#eee9e2');ground.material.color.set('#eee5d5')
-    renderer.setPixelRatio(Math.min(ratio,.82))
+    // Budget pixels instead of using a fixed sub-CSS-resolution buffer.
+    // 1x is the quality floor; retina phones use their available 1.6x cap.
+    const coverTarget=(w,h)=>Math.min(ratio,1.6,Math.max(1,Math.sqrt(1350000/Math.max(1,w*h))))
+    let coverRatio=coverTarget(host.clientWidth,host.clientHeight),coverSlow=0,lastQualityAt=0
+    renderer.setPixelRatio(coverRatio)
     const states=doc.items.filter(i=>nodes.get(i.id)?.visible).map(i=>{const o=nodes.get(i.id);return {i,o,position:o.position.clone(),scale:o.scale.clone(),rotation:o.rotation.clone(),visible:o.visible}})
     const sequence=showcaseOrder(doc.rooms,initialRoom),completed=[]
     const ordered=Object.fromEntries(doc.rooms.map(({id})=>[id,furnitureOrder(doc,states.filter(s=>s.i.room===id&&!isRoomDoor(s.i)&&!s.i.curtain).map(s=>s.i),id).map(i=>states.find(s=>s.i.id===i.id))]))
@@ -24,7 +28,7 @@ export const adapter=`
     // The hallway door and mirror remain in their real places throughout.
     const revealStates=sequence.flatMap(id=>ordered[id])
     for(const s of revealStates){s.o.visible=false;s.lastPop=-1}
-    let stopped=false,raf=0,lastRender=-Infinity,kind='sequence',currentPose,timeline,startedAt=null
+    let stopped=false,raf=0,coverDelay=0,lastRender=-Infinity,kind='sequence',currentPose,timeline,startedAt=null
     let labelledRoom=sequence[0]||'whole',lastMotion='',scaleMin=1,scaleMax=1
     let orbitUnlocked=false,orbitDragging=false,orbitResumeAt=0,orbitZoom=1,lastOrbitFrame=null,orbitWasMoving=false
     const counts=Object.fromEntries(sequence.map(id=>[id,ordered[id].length]))
@@ -32,7 +36,7 @@ export const adapter=`
     body.dataset.showcaseState='transition';body.dataset.showcaseMotion='turn';body.dataset.showcaseRoom=labelledRoom
     window.cozyOpeningTips?.setSceneRoom(labelledRoom)
     renderer.shadowMap.needsUpdate=true
-    let lastW=0,lastH=0,resolveReady,wholeDrawn=false,readyPublished=false,frameCount=0,lowQuality=false
+    let lastW=0,lastH=0,resolveReady,wholeDrawn=false,readyPublished=false,frameCount=0
     const ready=new Promise(resolve=>{resolveReady=resolve})
     function placeClosedEntry(){
       const door=doc.items.find(i=>i.id==='fixed-17'),gate=doc.items.find(i=>i.id==='living-iron-gate')
@@ -86,7 +90,7 @@ export const adapter=`
     }
     function activateWhole(w,h){
       restoreItems();placeClosedEntry();renderer.clippingPlanes=[];cv.style.opacity=''
-      renderer.setPixelRatio(Math.min(ratio,1.0));renderer.setSize(w,h,false)
+      renderer.setPixelRatio(coverTarget(w,h));renderer.setSize(w,h,false)
       body.dataset.showcaseState='whole';body.dataset.showcaseMotion='whole';body.dataset.showcaseRoom='whole'
       window.cozyOpeningTips?.setSceneRoom('whole')
       controls();control.enabled=false;control.enableRotate=true;control.enableZoom=true;control.enablePan=false
@@ -110,10 +114,12 @@ export const adapter=`
     function draw(now){
       if(stopped)return
       const w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight),resized=w!==lastW||h!==lastH
-      if(now-lastRender>=24||resized){
+      if(now-lastRender>=33||resized){
         const gap=now-lastRender;lastRender=now
-        if(kind==='sequence'&&!lowQuality&&frameCount>2&&gap>300){
-          lowQuality=true;renderer.setPixelRatio(Math.min(ratio,.54));renderer.setSize(w,h,false)
+        if(resized){coverRatio=coverTarget(w,h);renderer.setPixelRatio(coverRatio)}
+        if(kind==='sequence'&&frameCount>3){
+          coverSlow=gap>160?coverSlow+1:Math.max(0,coverSlow-1)
+          if(coverSlow>=3&&now-lastQualityAt>800&&coverRatio>1.01){coverRatio=Math.max(1,coverRatio*.88);renderer.setPixelRatio(coverRatio);coverSlow=0;lastQualityAt=now}
         }
         const actual=renderer.getSize(new T.Vector2())
         if(renderSize||actual.x!==w||actual.y!==h){renderer.setSize(w,h,false);renderSize=null}
@@ -171,7 +177,7 @@ export const adapter=`
           readyPublished=true;body.dataset.showcaseElapsedMs=String(Math.round(performance.now()-startedAt));resolveReady()
         }
       }
-      raf=requestAnimationFrame(draw)
+      if(kind==='whole'&&orbitWasMoving&&performance.now()-now>70){coverDelay=setTimeout(()=>{raf=requestAnimationFrame(draw)},65)}else raf=requestAnimationFrame(draw)
     }
     body.dataset.showcaseCompleted='';body.dataset.showcaseProgress='0';body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[sequence[0]]?.length||0)
     draw(performance.now())
@@ -184,7 +190,7 @@ export const adapter=`
       orbitUnlocked=true;control.enabled=true;body.dataset.coverInteractive='true'
       orbitResumeAt=performance.now()-READY_ORBIT_PAUSE_MS;lastOrbitFrame=null;orbitWasMoving=false
     },pose:readPose,async expand({signal}={}){
-      stopped=true;cancelAnimationFrame(raf);control.autoRotate=false;control.enabled=false
+      stopped=true;cancelAnimationFrame(raf);clearTimeout(coverDelay);control.autoRotate=false;control.enabled=false
       const departure=readPose()
       // Preserve the visibly closed leaves and the chosen free-orbit pose.
       // The next renderer continues from this camera; no fade to a different shot.
@@ -192,7 +198,7 @@ export const adapter=`
       restoreCover();placeClosedEntry()
       renderer.setSize(host.clientWidth,host.clientHeight,false);renderSize=null
       return departure
-    },stop(){if(stopped)return;stopped=true;cancelAnimationFrame(raf);control.autoRotate=false;control.enabled=false;restoreCover();previewOwnsFrame=false;size();resolveReady()}}
+    },stop(){if(stopped)return;stopped=true;cancelAnimationFrame(raf);clearTimeout(coverDelay);control.autoRotate=false;control.enabled=false;restoreCover();previewOwnsFrame=false;size();resolveReady()}}
   }
   async function playCozyEntrance({signal,onProgress,startPose,instant=false,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches}={}){
     if(signal?.aborted){cv.style.opacity='';return}
@@ -212,7 +218,7 @@ export const adapter=`
     const ratio=renderer.getPixelRatio()
     // Moving shots do not need a full retina buffer. Keep frame time down,
     // and restore the exact editor resolution immediately after arrival.
-    let motionRatio=Math.min(ratio,.86,Math.max(.60,1160/Math.max(host.clientWidth,host.clientHeight)))
+    let motionRatio=Math.min(ratio,1.6,Math.max(1,Math.sqrt(1350000/Math.max(1,host.clientWidth*host.clientHeight))))
     renderer.setPixelRatio(motionRatio)
     function draw(){
       const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h
@@ -240,7 +246,7 @@ export const adapter=`
       // During the fly-down everything is stationary: retain the last
       // shadow map. Repaint it only at shell handoff or as the leaves move.
       const doorProgress=f.gate+f.wood,now=performance.now()
-      if(doorProgress!==lastDoorProgress&&(now-shadowAt>210||doorProgress===2)){
+      if(doorProgress!==lastDoorProgress&&(now-shadowAt>300||doorProgress===2)){
        renderer.shadowMap.needsUpdate=true;shadowAt=now;lastDoorProgress=doorProgress
       }
       renderer.render(scene,eye);cv.style.opacity=''
@@ -254,10 +260,10 @@ export const adapter=`
        if(last!==null){
         const dt=Math.max(0,(now-last)/1000)
         slowFrames=dt>.22?slowFrames+1:Math.max(0,slowFrames-1)
-        if(slowFrames>=2&&motionRatio>.57){motionRatio=Math.max(.56,motionRatio*.83);renderer.setPixelRatio(motionRatio);renderSize=null;slowFrames=0}
+        if(slowFrames>=3&&motionRatio>1.01){motionRatio=Math.max(1,motionRatio*.88);renderer.setPixelRatio(motionRatio);renderSize=null;slowFrames=0}
         // Keep pace with elapsed time, rather than artificially slowing the
         // film on devices that occasionally miss a frame. Guard long tab sleeps.
-        const step=Math.min(.70,dt),next=Math.min(duration,clock+step)
+        const step=Math.min(2.5,dt),next=Math.min(duration,clock+step)
         // On an especially slow first turn, paint the aligned reference view
         // and the closed doorway once before moving on.
         const checkpoint=approach&&[approach.turn,lead].find(t=>clock<t&&next>t)
