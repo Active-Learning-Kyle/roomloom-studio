@@ -5,25 +5,38 @@
   <p>在瀏覽器裡布置自己的家、感受日夜生活，讓每一個想法先在 3D 空間中實現。</p>
   <p>A local-first, interactive 3D home design and life simulator for desktop and mobile.</p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23"><strong>立即體驗 / Play now →</strong></a> ·
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r2"><strong>立即體驗 / Play now →</strong></a> ·
     <a href="#快速開始">快速開始</a> ·
     <a href="#功能與操作">功能與操作</a> ·
     <a href="#english">English</a> ·
     <a href="CHANGELOG.md">更新日誌</a>
   </p>
   <p>
-    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23"><img src="https://img.shields.io/badge/Cozy_Room-18.5_Detail_23-A87C5C" alt="Cozy Room 18.5 Detail 23"></a>
-    <img src="https://img.shields.io/badge/tests-176%2F176-526D58" alt="176 of 176 release tests passed">
+    <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r2"><img src="https://img.shields.io/badge/Cozy_Room-18.5_Detail_26.2-A87C5C" alt="Cozy Room 18.5 Detail 26.2"></a>
+    <img src="https://img.shields.io/badge/tests-211%2F211-526D58" alt="211 of 211 release tests passed">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js WebGL">
   </p>
 </div>
 
-![窩居 Detail 21：奶油風遊戲大廳與完整 3D 住宅](assets/screenshots/detail21-lobby.webp)
+## 最新正式版 · 18.5 Detail 26.2
 
-## 正式入口
+**2026-12-08** · [立即進入原本的小窩](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r2)
 
-**本專案的正式住宅永遠以原本住宅模型為準。** [進入原本的小窩](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)；先前誤指向獨立示例的連結已恢復至原住宅。倉鼠小屋與其他已確認功能更新在原住宅上延續，不另換戶型。原有網站存檔保持不變。
+本專案的正式住宅始終使用原來的住宅。原本的住宅、牆體及平面模型檔案完全不變，選定的 B 款夢幻遊樂小鎮僅替換倉鼠小屋本身。其他家具、格局與既有方案不另行更換。
+
+![原住宅 Detail 26.2 實際大廳](assets/screenshots/detail26-original-home.webp)
+
+![已確認的 B 款倉鼠小屋](assets/screenshots/detail26-original-habitat.webp)
+
+- 延續已確認的桌面與手機直橫屏介面、22 步新手教學、設定、沉浸操作、家具及藝術品庫、照片近似模型、臥室與廚房等既有修正。
+- 倉鼠小屋：B 款精細奶油風夢幻遊樂小鎮、原有連通管道、跑輪、照料與移動用品、獨立個體作息、配對、虛擬出生與成長、四腳朝天貼面 X 眼和靈魂告別；新增造景不宣稱已具有各項乘坐動畫。
+- Detail 26.1：單一保存／撤銷／重做／放棄操作，避免工具列重複。Detail 26.2：三毛色連續胖圓睡眠姿態、鼻尖呼吸泡及醒來破裂。
+- 原本的公開配樂《庭院微風》保留，使用者可依既有設定調整音量。
+- 已批准的原住宅模型檔案及其公開 Git 物件不變。舊版本升級測試確認 96 件非投影幕物品的原位置、顏色、尺寸不變；原始方案鍵、離線資源及住客資料保留。投影幕新開場依要求收起。
+- 已完成 211 項原住宅 26.2 程式測試、桌面與手機直橫屏實際操作；此次實際舊版升級、手機離線重開、原始公開配樂以及桌面倉鼠操作再次通過。實體 iPhone 尚未驗證。
+
+
 
 ## 關於窩居
 
@@ -34,9 +47,9 @@
 - 本地優先，無需註冊帳戶、獨立後端或付費 API。支援本地方案、JSON 備份、分享與完整資源快取後的離線體驗。
 - 這是一個生活與室內布置模擬器，不是施工測繪工具，也不是從零自動識別或繪製任何戶型的建築軟體。
 
-## 最新正式版 · 18.5 Detail 23
+## 歷史更新 · 18.5 Detail 23
 
-**2026-12-07** · [在線正式版](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23) · [發布程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail23) · [完整 CHANGELOG](CHANGELOG.md)
+**2026-12-07** · [在線正式版](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r2) · [發布程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail23) · [完整 CHANGELOG](CHANGELOG.md)
 
 Detail 23 延續「窩居 · Cozy Room」的統一品牌，以更安靜的操作介面、自然的生活互動及全新原創配樂為重點。保留既有模型、22 步互動教學、方案格式及存檔。
 
@@ -53,7 +66,7 @@ Detail 23 延續「窩居 · Cozy Room」的統一品牌，以更安靜的操作
 
 ## 快速開始
 
-1. 打開 [窩居正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23)，建議使用支援 WebGL 的瀏覽器。
+1. 打開 [窩居正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r2)，建議使用支援 WebGL 的瀏覽器。
 2. 品牌準備頁顯示真實載入狀態；模型可渲染後，以同一套 3D 住宅逐區推近、家具彈入、拉遠轉場，同步推進布置進度。頂部大字圖文 Tips 自動輪換。
 3. 等全部布置完成，大廳的全屋模型會慢慢旋轉；可以拖動環繞、滾輪或雙指縮放，但不能在大廳更改家具。
 4. 選擇 **「進入小窩」** 正常體驗，或 **「新手教學」** 練習真實操作。兩條路線均先轉至大門在下方的正向鳥瞰，自外側下降至門前，鐵柵門及木門依序打開，再走入客廳。
@@ -256,7 +269,7 @@ cozy-room/
 
 | 版本 | 入口及說明 |
 | --- | --- |
-| **Cozy Room 18.5 Detail 23** | [正式在線體驗](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23) · [發布快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail23) |
+| **Cozy Room 18.5 Detail 26.2** | [正式在線體驗](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r2) · [發布快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail23) |
 | Detail 22 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail22)：統一產品品牌與原有資料相容 |
 | Detail 21 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail21)：音訊及手機介面修正 |
 | Detail 20 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail20)：沉浸互動、倉鼠觀察與配樂 |
@@ -279,7 +292,7 @@ cozy-room/
 
 **Cozy Room (窩居)** is an open-source, browser-based 3D home layout editor and cozy life simulator. Arrange furniture, explore a six-space sample home, customize lighting, sit or lie down, and watch a virtual hamster habitat.
 
-**Latest production: [18.5 Detail 23 — Play now](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail23)** · [Release source snapshot](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail23) · [Changelog](CHANGELOG.md)
+**Latest production: [18.5 Detail 23 — Play now](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r2)** · [Release source snapshot](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail23) · [Changelog](CHANGELOG.md)
 
 - **Welcome lobby:** cream-themed branded loading experience, live sequential furniture placement, enlarged rotating tips and an interactive orbitable whole-home view. Choose Enter Home or Tutorial; both use a continuous camera approach through the entrance gate and door.
 - **Desktop and mobile:** 3D orbit, 2D floor plan and first-person exploration; separate portrait, landscape and desktop layouts. Desktop WASD/arrow keys, left-mouse look, right-click/C crouch, Space jump; mobile floating joystick, touch look, bottom mode tabs and contextual draft controls.
