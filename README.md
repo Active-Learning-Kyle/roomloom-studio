@@ -1,11 +1,18 @@
 # 窩居 · Cozy Room
-### V18.5 · Detail 25 — 公開虛構示例
+### V18.5 · Detail 26.2 — 正式公開虛構示例
 
 把家，住成喜歡的樣子。Cozy Room 是一個以奶油色調呈現的互動式家居布置與虛擬小屋體驗。
 
 [開啟獨立公開示例](https://active-learning-kyle.github.io/roomloom-studio/cozy-room-demo/) · [新版操作影片](https://active-learning-kyle.github.io/roomloom-studio/cozy-room-demo/media/) · [修改日誌](CHANGELOG.md) · [GitHub 專案](https://github.com/Active-Learning-Kyle/roomloom-studio)
 
 > **版本說明：** 本公開示例的住宅格局、尺寸、模型與倉鼠小屋全為獨立創作的虛構示例，不是使用者的真實住宅，也不會載入或覆蓋其他版本的存檔。既有正式連結及歷史版本保留。私人住宅版本、私人媒體、原始照片及新自選音樂不屬於本公開包。
+
+## Detail 26.2 · 本次更新
+
+- **夢幻遊樂小鎮：** 真正獨立原創 3D 網格，包括空心鐘樓與房屋、摩天輪跑輪、雕花茶杯轉盤、拱橋、螺旋觀景塔、迷宮、育嬰小屋、點心亭、花草、暖燈與連通管道。轉盤可轉動，新增部分景觀目前為造景，不宣稱每個設施都有專屬寵物乘坐動畫。
+- **倉鼠姿態：** 灰、白、金黃三種程序化、連續的胖圓模型；醒著、直立及蜷縮睡姿；鼻尖泡泡隨呼吸，點按喚醒時透明碎泡。自然離世時四腳朝天、雙 X 為實際眼部曲面網格，隨身體翻轉；保留淡出、靈魂與生命紀錄。
+- **操作界面：** 桌面一組頂部保存、撤銷、重做、放棄；手機只有一組情境工具列，屬性面板避開保存操作；倉鼠觀察自動為直橫屏取景、照料面板可收起。原公共示例存檔鍵與生命進度保留。
+- **原創音樂：** 公開版沿用《庭院微風》，無新增私人音樂。
 
 ## 特色
 
@@ -19,6 +26,8 @@
 - **本機與離線：** 使用獨立示例存檔及獨立 PWA scope。首次載入後可離線開啟核心 3D 場景；背景配樂沿用原公開原創曲目《庭院微風》的已有 URL，不在本次提交音訊，未快取的音樂仍需網絡。
 
 ## 實際畫面
+
+[最新遊樂園與手機畫面](https://active-learning-kyle.github.io/roomloom-studio/cozy-room-demo/media/)；以下為正式虛構示例。
 
 | 桌面大廳 | 手機直屏 | 手機橫屏 |
 |---|---|---|
@@ -35,11 +44,11 @@
 
 ## English
 
-Cozy Room is a warm, interactive 3D home-design sandbox. This Detail 25 public demonstration uses an entirely fictional independent floorplan and habitat. It includes a preparation lobby, room and furniture editing, three view modes, local image silhouette reconstruction, simulated pet life and a 22-step hands-on tutorial. Its local plan and worker scope are separated from the previous edition. Real household measurements, original photographs, personal media and new private music are not included.
+Cozy Room is a warm, interactive 3D home-design sandbox. This Detail 26.2 public demonstration uses an entirely fictional independent floorplan and habitat. It includes a preparation lobby, room and furniture editing, three view modes, local image silhouette reconstruction, a detailed fictional carnival, curved sleeping and surface-fitted farewell poses, simulated pet life and a 22-step hands-on tutorial. Its local plan and worker scope are separated from the previous edition. Real household measurements, original photographs, personal media and new private music are not included.
 
 ## 驗收
 
-- 公開示例：7 項單元測試通過，桌面、手機直屏及橫屏各完整走完 22 步操作教學（共 66 步），三種佈局大廳、入屋、物品庫、倉鼠觀察與設定皆經瀏覽器測試。
+- Detail 26.2 的程式測試 12/12、桌面與手機直橫屏 66 個實際教學操作皆通過。同站點舊版 Worker 升級、原方案與住客保持、離線重開亦通過。三端保存工具列、倉鼠操作及自然離世如 [本次修改日誌](CHANGELOG.md) 所述。
 - 合成 PNG、JPEG 及 EXIF 旋轉 JPEG 的匯入、取消、模型放置、保存與離線重開通過。
 - 實體 iPhone 音訊輸出、相機、系統照片選擇器及 HEIC 尚待實機驗證。
 

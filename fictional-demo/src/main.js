@@ -62,7 +62,7 @@ function buildArchitecture(){
 }
 function resize(){
  const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);cam.aspect=insideCam.aspect=w/h;cam.updateProjectionMatrix();insideCam.updateProjectionMatrix()
- const f=focus?6.2:15.3,ratio=w/h;Object.assign(planCam,{left:-f*ratio/2,right:f*ratio/2,top:f/2,bottom:-f/2});planCam.updateProjectionMatrix()
+ const f=focus?6.2:15.3,ratio=w/h;Object.assign(planCam,{left:-f*ratio/2,right:f*ratio/2,top:f/2,bottom:-f/2});planCam.updateProjectionMatrix();if(observe)fitHabitat(true)
 }
 new ResizeObserver(resize).observe(stage);resize()
 function wallStyle(){
@@ -148,11 +148,12 @@ function changed(){dirty=JSON.stringify(items)!==JSON.stringify(saved);syncScene
 function mutate(fn){beforeChange();fn();changed()}
 function selectId(id,group=multi){
  const i=item(id);if(!i)return
+ if($('#notice').textContent===lang('歡迎回到小窩！','Welcome home!'))$('#notice').hidden=true
  if(lesson?.step===13&&!['practice-table','living-rug'].includes(id)){notice(lang('請選擇圓桌或地毯','Choose the coffee table or rug'));return}
  if(group){if(selected.has(id))selected.delete(id);else selected.add(id)}else selected=new Set([id])
- renderProperties();if(compact()&&lesson?.step===13)$('#properties').hidden=true;updateOutlines();renderSidebar();signal('select:'+id);if(selected.has('living-rug')&&selected.has('practice-table'))signal('group-select')
+ renderProperties();if(compact()&&lesson?.step===13)$('#properties').hidden=true;renderDraft();updateOutlines();renderSidebar();signal('select:'+id);if(selected.has('living-rug')&&selected.has('practice-table'))signal('group-select')
 }
-function clearSelection(){selected.clear();$('#properties').hidden=true;updateOutlines();renderSidebar()}
+function clearSelection(){selected.clear();$('#properties').hidden=true;updateOutlines();renderSidebar();renderDraft()}
 function renderSidebar(){
  const grid=$('#roomList');grid.replaceChildren()
  const all=button(lang('全屋','All'),()=>{focus='';setMode(mode==='inside'?'orbit':mode,'');closeMobilePane()},focus?'':'active','room-all');grid.append(all)
@@ -166,8 +167,8 @@ function renderSidebar(){
  $('#multi').setAttribute('aria-pressed',String(multi))
 }
 function closeMobilePane(){$('#roomsPane').classList.remove('mobile-open')}
-function setDirtyToolbar(){if(!dirty||drag||observe||phase!=='editor'||mode==='inside'){$('#draft').hidden=true;return}const d=$('#draft');d.hidden=false
- if(compact()&&lastActionPoint&&!lesson){const r=stage.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight,over=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
+function setDirtyToolbar(){const d=$('#draft'),isCompact=compact();const owner=isCompact?$('#editor'):$('#headControls');if(d.parentElement!==owner)owner.prepend(d);d.classList.toggle('desktop-draft',!isCompact);if((!dirty&&!history.length&&!future.length)||drag||observe||phase!=='editor'||mode==='inside'){d.hidden=true;return}d.hidden=false; if(!isCompact){d.style.left=d.style.top=d.style.bottom='';return}
+ if(compact()&&lastActionPoint&&!lesson&&$('#properties').hidden){const r=stage.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight,over=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
   const blockers=['#properties','#roomsPane','#mobileTop','#viewModes','#walkControls','#help'].map(k=>$(k)).filter(n=>n&&!n.hidden&&n.getClientRects().length).map(n=>n.getBoundingClientRect()).filter(r=>r.width&&r.height)
   for(const id of selected){const b=itemRect(id);if(b)blockers.push({left:b.left,right:b.left+b.width,top:b.top,bottom:b.top+b.height})}
   let found=null;for(const [dx,dy] of [[0,75],[0,-h-38],[w*.55+30,25],[-w*.55-30,25],[0,145]]){
@@ -178,7 +179,7 @@ function setDirtyToolbar(){if(!dirty||drag||observe||phase!=='editor'||mode==='i
  }
  d.style.left='50%';d.style.top='auto';d.style.bottom=''
 }
-function renderDraft(){setDirtyToolbar();$('#undo').disabled=!history.length;$('#redo').disabled=!future.length}
+function renderDraft(){setDirtyToolbar();$('#undo').disabled=!history.length;$('#redo').disabled=!future.length;$('#save').disabled=!dirty&&!lesson;$('#discard').disabled=!dirty;$('#draft span').textContent=dirty?lang('未保存','Unsaved'):lang('已保存','Saved')}
 function savePlan(){if(lesson){signal('save');notice(lang('已保存練習方案','Practice saved'));return}
  saved=clone(items);write(SAVE_KEY,{name:lang('我的溫馨小家','My Cozy Home'),items:saved});dirty=false;renderDraft();notice(lang('已保存我的溫馨小家','My Cozy Home saved'))}
 $('#save').onclick=savePlan;$('#discard').onclick=()=>{confirmBox(lang('放棄未保存修改？','Discard unsaved changes?'),()=>{items=clone(saved);history=[];future=[];clearSelection();changed();notice(lang('已還原方案','Plan restored'))})}
@@ -303,7 +304,7 @@ function pointerUp(e){
  if(drag&&drag.pointer===e.pointerId){const d=drag;drag=null;controls.enabled=mode==='orbit';planControl.enabled=mode==='plan';lastActionPoint={x:e.clientX,y:e.clientY};if(d.moved){history.push(d.original);future=[];changed();renderProperties();signal(d.ids.size>1?'group-move':'move')}else renderDraft();return}
  if(phase==='entry'){orbitPauseUntil=performance.now()+3500;return}
  if(phase!=='editor'||animationLock)return
- if(observe){if(!moved){const h=cageMap.get('habitat'),r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(ndc,camera);let o=ray.intersectObjects([...h.pets.values()],true)[0]?.object;while(o&&!o.userData.petId)o=o.parent;if(o?.userData.petId){o.userData.touchUntil=performance.now()/1000+1.7;for(const q of h.pets.values())if(q!==o&&q.userData.behavior==='sleep'&&q.position.distanceTo(o.position)<.20)q.userData.touchUntil=performance.now()/1000+.9;notice(lang('小住客注意到你了','A little resident noticed you'))}}return}
+ if(observe){if(!moved){const h=cageMap.get('habitat'),r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(ndc,camera);let o=ray.intersectObjects([...h.pets.values()],true).find(hit=>{for(let x=hit.object;x;x=x.parent)if(!x.visible)return false;return true})?.object;while(o&&!o.userData.petId)o=o.parent;if(o?.userData.petId){o.userData.touchUntil=performance.now()/1000+1.7;for(const q of h.pets.values())if(q!==o&&q.userData.behavior==='sleep'&&q.position.distanceTo(o.position)<.20)q.userData.touchUntil=performance.now()/1000+.9;notice(lang('小住客注意到你了','A little resident noticed you'))}}return}
  if(moved){if(mode==='orbit')signal('orbit-drag');return}
  const h=hitAt(e.clientX,e.clientY);lastActionPoint={x:e.clientX,y:e.clientY}
  if(placement){choosePlacement(h.point,h.id);return}
@@ -359,14 +360,26 @@ function walkUpdate(dt){
  }
  insideCam.rotation.set(insidePitch,insideYaw,0)
 }
+function fitHabitat(reset=false){
+ if(!observe)return
+ const pane=$('#carePane'),w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),r=pane.getBoundingClientRect(),portrait=compact()&&innerHeight>innerWidth
+ const shown=!pane.hidden,side=shown&&!portrait?r.width+18:0,below=shown&&portrait?r.height+12:0,top=portrait?52:10
+ const aw=Math.max(120,w-side-18),ah=Math.max(120,h-below-top-12)
+ const ox=side/2,oy=(h/2)-(top+ah/2)
+ cam.setViewOffset(w,h,ox,oy,w,h)
+ if(reset){const distance=Math.max(1.73,1.80*(h/732)*650/aw,1.80*(h/732)*475/ah)
+  const direction=cam.position.clone().sub(controls.target).normalize();cam.position.copy(controls.target).addScaledVector(direction,Math.min(5.5,distance));controls.update()
+ }
+}
+$('#toggleCare').onclick=()=>{const pane=$('#carePane');pane.hidden=!pane.hidden;$('#toggleCare').setAttribute('aria-expanded',String(!pane.hidden));$('#toggleCare').textContent=pane.hidden?lang('展開照料','Show care'):lang('收起照料','Hide care');fitHabitat(true)}
 function enterHabitat(){
  const h=cageMap.get('habitat'),i=item('habitat');if(!h||!i)return
- preObserve={mode,focus,pos:insideCam.position.clone(),yaw:insideYaw,pitch:insidePitch,stance,crouching};observe=true;mode='orbit';camera=cam;$('#editor').hidden=true;$('#habitatHud').hidden=false;$('#nearActions').hidden=true
+ preObserve={mode,focus,pos:insideCam.position.clone(),yaw:insideYaw,pitch:insidePitch,stance,crouching};observe=true;renderDraft();mode='orbit';camera=cam;$('#editor').hidden=true;$('#habitatHud').hidden=false;$('#nearActions').hidden=true
  // Present only the independently generated terrarium, not occluded by the room.
  architecture.visible=false;for(const [id,n] of nodes)n.visible=id==='habitat'
- controls.enabled=true;controls.minDistance=.65;controls.maxDistance=3.5;const t=new T.Vector3(i.x,i.y+.30,i.z);controls.target.copy(t);cam.position.copy(t).add(new T.Vector3(-.85,.66,1.43));cam.lookAt(t);controls.update();renderCare()
+ controls.enabled=true;controls.minDistance=.65;controls.maxDistance=5.5;const t=new T.Vector3(i.x,i.y+.30,i.z);controls.target.copy(t);cam.position.copy(t).add(new T.Vector3(-.85,.66,1.43));cam.lookAt(t);controls.update();$('#carePane').hidden=false;$('#toggleCare').setAttribute('aria-expanded','true');$('#toggleCare').textContent=lang('收起照料','Hide care');renderCare();fitHabitat(true)
 }
-$('#leaveHabitat').onclick=()=>{if(!observe)return;observe=false;write(CARE_KEY,care);architecture.visible=true;for(const [id,n] of nodes)n.visible=!item(id)?.hidden;controls.minDistance=3;controls.maxDistance=42;$('#habitatHud').hidden=true;$('#editor').hidden=false;setMode(preObserve.mode,preObserve.focus);insideCam.position.copy(preObserve.pos);insideYaw=preObserve.yaw;insidePitch=preObserve.pitch;stance=preObserve.stance;crouching=preObserve.crouching;preObserve=null}
+$('#leaveHabitat').onclick=()=>{if(!observe)return;observe=false;cam.clearViewOffset();write(CARE_KEY,care);architecture.visible=true;for(const [id,n] of nodes)n.visible=!item(id)?.hidden;controls.minDistance=3;controls.maxDistance=42;$('#habitatHud').hidden=true;$('#editor').hidden=false;setMode(preObserve.mode,preObserve.focus);insideCam.position.copy(preObserve.pos);insideYaw=preObserve.yaw;insidePitch=preObserve.pitch;stance=preObserve.stance;crouching=preObserve.crouching;preObserve=null}
 let careTab='care',careSupply='food',careRenderAt=0,feedResident=''
 function renderCare(){
  if(!observe)return;const pane=$('#carePane');pane.replaceChildren();pane.append(el('h3',lang('倉鼠小屋','Hamster house')),el('small',lang('遊戲日 ','Game day ')+care.day.toFixed(1)+' · '+care.residents.length+'/10'))
@@ -415,9 +428,9 @@ function settings(){
  row(lang('背景音樂 · 庭院微風','Music · Garden Breeze'),button(pref.music?lang('開啟','On'):lang('關閉','Off'),()=>{pref.music=!pref.music;write(PREF_KEY,pref);musicUpdate(true);musicLabel();settings()}))
  const range=el('input');range.type='range';range.min=0;range.max=100;range.value=Math.round(pref.volume*100);range.oninput=()=>{pref.volume=+range.value/100;write(PREF_KEY,pref);musicUpdate()};row(lang('音量','Volume'),range)
  rows.push(button(lang('重新播放音樂','Retry music'),()=>musicUpdate(true)),el('small',lang('配樂由現有原創曲目網址播放；示例未附帶私人音訊。','The existing original track is streamed; no private audio is included.')))
- if(phase==='editor'&&dirty){const d=el('div',undefined,'row');d.append(button(lang('保存修改','Save changes'),()=>{$('#modal').close();savePlan()},'primary'),button(lang('放棄修改','Discard changes'),()=>{$('#modal').close();$('#discard').click()}));rows.push(d)}
+ if(phase==='editor'&&dirty&&$('#draft').hidden){const d=el('div',undefined,'row');d.append(button(lang('保存修改','Save changes'),()=>{$('#modal').close();savePlan()},'primary'),button(lang('放棄修改','Discard changes'),()=>{$('#modal').close();$('#discard').click()}));rows.push(d)}
  if(phase==='editor')rows.push(button(lang('新手教學','Replay tutorial'),()=>{$('#modal').close();startLesson()}),button(lang('返回開始頁','Return to lobby'),()=>{if(dirty&&!lesson){confirmBox(lang('放棄未保存修改並返回？','Discard unsaved changes and return?'),()=>location.reload())}else location.reload()}))
- showDialog(lang('設定','Settings'),rows)
+ rows.push(el('small','Cozy Room · V18.5 Detail 26.2'));showDialog(lang('設定','Settings'),rows)
 }
 $('#settings').onclick=settings
 function translateUI(){
@@ -425,7 +438,7 @@ function translateUI(){
  $('#enterHome').textContent=lang('進入小窩　→','Enter home →');$('#enterTutorial').textContent=lang('新手教學','Tutorial');$('#entryActions h2').textContent=lang('今天想怎麼布置？','Make yourself at home');$('#entryActions p').textContent=lang('拖動旋轉 · 雙指或滾輪縮放','Drag to orbit · pinch or scroll to zoom')
  const texts={'[data-mode=orbit]':['3D 鳥瞰','3D view'],'[data-mode=plan]':['2D 平面','Floor plan'],'[data-mode=inside]':['室內體驗','Walk inside'],'#addItem':['＋ 添加物品','＋ Add item'],'#multi':['多選','Multi-select'],'#save':['保存','Save'],'#discard':['放棄','Discard'],'#mobileItems':['物品','Items'],'#leaveHabitat':['‹ 返回小窩','‹ Return home']}
  for(const [key,value] of Object.entries(texts))$(key).textContent=lang(...value)
- renderSidebar();musicLabel();updateTip();if(lesson)renderLesson()
+ renderSidebar();renderDraft();musicLabel();updateTip();if(observe){$('#toggleCare').textContent=$('#carePane').hidden?lang('展開照料','Show care'):lang('收起照料','Hide care');renderCare()}if(lesson)renderLesson()
 }
 $('#lang').onclick=()=>{pref.lang=pref.lang==='en'?'zh':'en';write(PREF_KEY,pref);translateUI()}
 $('#help').onclick=()=>showDialog(lang('操作提示','Controls'),TIP_DATA.map(x=>el('p',x[0]+' '+lang(x[1],x[3])+' — '+lang(x[2],x[4]))))
@@ -566,7 +579,9 @@ function frame(now){
  if(lesson&&now-lastLessonTarget>110){lastLessonTarget=now;updateLessonTarget()}
  renderer.render(world,camera)
 }
-if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa'))window.__demoQA=()=>({phase,mode,focus,lesson:lesson?{step:lesson.step,done:lesson.done}:null,items:clone(items),care:clone(care),observe,selected:[...selected],itemRect:Object.fromEntries(items.map(i=>[i.id,itemRect(i.id)])),dirty,night,camera:camera.position.toArray()})
+if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa'))window.__demoQA=()=>({phase,mode,focus,lesson:lesson?{step:lesson.step,done:lesson.done}:null,items:clone(items),care:clone(care),observe,selected:[...selected],itemRect:Object.fromEntries(items.map(i=>[i.id,itemRect(i.id)])),dirty,night,camera:camera.position.toArray(),pets:[...(cageMap.get('habitat')?.pets?.values()||[])].map(o=>{const body=o.getObjectByName('hamster-pose-'+o.userData.motion?.pose),v=(body?new T.Box3().setFromObject(body).getCenter(new T.Vector3()):o.getWorldPosition(new T.Vector3())).project(camera),r=canvas.getBoundingClientRect();return {id:o.userData.petId,motion:o.userData.motion,point:{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2}}}),farewells:(cageMap.get('habitat')?.departing||[]).map(f=>({time:f.time,roll:f.o.rotation.z,marks:f.o.getObjectByName('hamster-pose-quad').getObjectsByProperty('name','farewell-eye-cross').filter(x=>x.visible).length}))})
+new ResizeObserver(()=>{if(observe)fitHabitat(false)}).observe($('#carePane'))
+window.addEventListener('resize',()=>{if(phase==='editor')renderDraft()})
 window.addEventListener('pagehide',()=>{if(observe)write(CARE_KEY,care)})
 canvas.addEventListener('pointermove',()=>{if(activePointers.size>1)signal('zoom')},{passive:true})
 controls.enabled=false;translateUI();requestAnimationFrame(frame);prepare().catch(e=>{console.error(e);$('#loadStage').textContent=lang('無法準備場景，請重新載入','Scene could not load. Reload to retry')})

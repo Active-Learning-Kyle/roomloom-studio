@@ -13,4 +13,11 @@ test('piano colour change is confined to its case; key colours are stable and co
 test('care only ages during active play; inherited child is delayed, with max ten capacity',()=>{let s=freshCare();s.autoPair=false;s.speed='fast';assert.equal(pairs(s).length,1);assert.ok(beginPairing(s,()=>.25).ok);const day=s.day;advanceCare(s,10000,false);assert.equal(s.day,day);for(let k=0;k<90;k++){advanceCare(s,.05,true);advancePairing(s,.05,true,true,()=>true,()=>.25)}
  assert.equal(s.pairing.phase,'nesting');assert.equal(s.residents.length,2);s.day=s.pairing.due;assert.equal(advancePairing(s,.05,true,true,()=>false),null);const event=advancePairing(s,.05,true,true,()=>true,()=>.25);assert.equal(event.stage,'birth');assert.equal(s.residents.length,3);assert.equal(event.resident.color,coatFromGenes(event.resident.genes));assert.equal(event.resident.parents.length,2)})
 test('independent invented tube has two open portals, wheel, platforms and visible sleep bubbles',()=>{const h=makeHabitat(),s=freshCare();assert.equal(h.path.closed,false);assert.ok(h.path.getPointAt(0).distanceTo(h.path.getPointAt(1))>.5);assert.ok(h.wheel&&h.food&&h.water)
- updateHabitat(h,s,1,.05,false);assert.equal(h.pets.size,2);assert.ok([...h.pets.values()].some(p=>p.getObjectByName('sleep-bubble').visible));assert.ok(movedSupply(s,'food',.04))})
+ updateHabitat(h,s,1,.05,false);assert.equal(h.pets.size,2);assert.ok([...h.pets.values()].some(p=>p.getObjectByName('hamster-pose-sleep').visible&&p.getObjectByName('hamster-pose-sleep').getObjectByName('sleep-nose-bubble').visible));assert.ok(movedSupply(s,'food',.04))})
+test('public carnival is actual layered geometry with rotating carousel and two connected tube entrances',()=>{
+ const h=makeHabitat(),s=freshCare();const total=[];h.root.traverse(o=>{if(o.isMesh)total.push((o.geometry.index?.count||o.geometry.attributes.position.count)/3)});assert.ok(total.reduce((a,b)=>a+b,0)>50000)
+ assert.ok(h.root.getObjectByName('teacup carousel'));assert.ok(h.root.getObjectByName('open bore'));assert.ok(h.root.getObjectByName('hollow nursery'));assert.ok(h.root.getObjectByName('pastel arch labyrinth'))
+ let a=h.path.getPointAt(0),b=h.path.getPointAt(1);assert.ok(Math.abs(a.x+.5)<.01&&Math.abs(b.x-.5)<.01)
+ for(let k=0;k<=40;k++){const p=h.tubePose(k/40,false,1),r=h.tubePose(1-k/40,true,1);assert.ok(p.p.distanceTo(r.p)<.002);assert.ok(Math.abs(p.rotation.length()-1)<1e-5)}
+ updateHabitat(h,s,1,.05,true);const before=h.rotor.rotation.y;updateHabitat(h,s,1.1,.1,true);assert.ok(h.rotor.rotation.y>before)
+})
