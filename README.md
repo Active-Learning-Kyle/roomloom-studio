@@ -13,7 +13,7 @@
   </p>
   <p>
     <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r4"><img src="https://img.shields.io/badge/Cozy_Room-18.5_Detail_26.4-A87C5C" alt="Cozy Room 18.5 Detail 26.4"></a>
-    <img src="https://img.shields.io/badge/tests-211%2F211-526D58" alt="211 of 211 release tests passed">
+    <img src="https://img.shields.io/badge/tests-214%2F214-526D58" alt="214 of 214 release tests passed">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-C2A47C" alt="MIT"></a>
     <img src="https://img.shields.io/badge/Three.js-WebGL-263732" alt="Three.js WebGL">
   </p>
@@ -35,7 +35,7 @@
 - **Detail 26.4**：新增真正連續步行、減速停步、降低重心、側身蜷曲入睡及隨呼吸的鼻泡；觸碰喚醒時破泡。手機點按依可見身體取樣。 [觀看連續入睡動畫（MP4）](assets/videos/detail26-4-hamster-walk-to-sleep.mp4)。
 - **新鋼琴配樂**：採用專案擁有人最新提供、曲目及錄音已獲公開發布授權的鋼琴演奏。58.752 秒循環，載入時即嘗試播放；保留持久化音量、開關及重試。
 - 已批准的原住宅模型檔案及其公開 Git 物件不變。舊版本升級測試確認 96 件非投影幕物品的原位置、顏色、尺寸不變；原始方案鍵、離線資源及住客資料保留。投影幕新開場依要求收起。
-- Detail 26.4 已通過 214 項自動化回歸測試；包括連續蜷睡、配對生命週期、HIG 介面、舊方案及音訊。新配樂在桌面、手機直屏及橫屏實際驗證載入播放、循環、音量及關閉記憶；倉鼠觸碰喚醒在三種佈局實際驗證。詳見 [修改日誌](CHANGELOG.md)。實體 iPhone 尚未驗證。
+- Detail 26.4 已通過 214 項自動化回歸測試；包括連續蜷睡、配對生命週期、HIG 介面、舊方案及音訊。新配樂在桌面、手機直屏及橫屏實際驗證載入播放、循環、音量及關閉記憶；倉鼠觸碰喚醒在三種佈局實際驗證。詳見 [修改日誌](CHANGELOG.md)。新版實際 Service Worker 從 26.2 升級並離線播放新曲；96 件非投影幕家具的儲存位置、顏色與尺寸完全不變。實體 iPhone 尚未驗證。
 
 
 
@@ -242,7 +242,7 @@ COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
 python -m http.server 8000 --directory docs
 ```
 
-使用原生 JavaScript、Three.js、WebGL、Pointer Events、Service Worker 及 esbuild，場景內部單位為米（Y 軸垂直），介面顯示厘米。GitHub Pages 從 `main` 分支的 `docs/` 發布。Cozy Room 的入口為 `/cozy-model-preview/`；原 GitHub 專案路徑及本地儲存識別碼為相容性用途而保持不變。舊版入口 `/latest/` 不代表最新窩居。
+使用原生 JavaScript、Three.js、WebGL、Pointer Events、Service Worker 及 esbuild，場景內部單位為米（Y 軸垂直），介面顯示厘米。GitHub Pages 從 `main` 分支的 `docs/` 發布。Cozy Room 的入口為 `/cozy-model-preview/`；原 GitHub 專案路徑及本地儲存識別碼為相容性用途而保持不變。舊網址 `/latest/` 預設導向唯一正式小窩；只有明確加入 `?classic=1` 才進入經典版歷史預覽。
 
 ```text
 cozy-room/
@@ -271,7 +271,7 @@ cozy-room/
 | Detail 21 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail21)：音訊及手機介面修正 |
 | Detail 20 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail20)：沉浸互動、倉鼠觀察與配樂 |
 | Detail 15 | [回滾程式碼快照](https://github.com/Active-Learning-Kyle/roomloom-studio/tree/cozy-room-18.5-detail15) |
-| Cozy Room 經典版 v1.21.0 | [舊版穩定入口](https://active-learning-kyle.github.io/roomloom-studio/latest/) · [舊版十步教學](https://active-learning-kyle.github.io/roomloom-studio/latest/?tutorial=1&intro=0) |
+| Cozy Room 經典版 v1.21.0 | [舊版穩定入口](https://active-learning-kyle.github.io/roomloom-studio/latest/?classic=1) · [舊版十步教學](https://active-learning-kyle.github.io/roomloom-studio/latest/?classic=1&tutorial=1&intro=0) |
 | 開場設計歷史 | [Cozy Room 舊版開場](https://active-learning-kyle.github.io/roomloom-studio/cozy-preview/?v=18.5) · [小家日記](https://active-learning-kyle.github.io/roomloom-studio/opening-c/) · [舊版介面預覽](https://active-learning-kyle.github.io/roomloom-studio/ui-preview.html) |
 
 回滾程式碼分支並非不同的公開運行網址。舊版仍可用 `npm run build` 重建，或用 `node tools/build.mjs cozy-room-offline.html` 生成舊版單檔 HTML；最新 Cozy Room 不是單一 HTML。完整版本變動見 [CHANGELOG](CHANGELOG.md) 與 [技術說明](docs/cozy-model-preview/README.md)。
@@ -317,4 +317,4 @@ COZY_MODEL_PREVIEW=1 node tools/build-cozy-preview.mjs
 python -m http.server 8000 --directory docs
 ```
 
-Open [localhost:8000/cozy-model-preview/](http://localhost:8000/cozy-model-preview/). See the [technical release and build notes](docs/cozy-model-preview/README.md). The [classic Cozy Room v1.21.0 edition](https://active-learning-kyle.github.io/roomloom-studio/latest/) remains available separately. Code is MIT-licensed; see [catalog licenses](docs/cozy-model-preview/catalog-LICENSE.md) for third-party model credits.
+Open [localhost:8000/cozy-model-preview/](http://localhost:8000/cozy-model-preview/). See the [technical release and build notes](docs/cozy-model-preview/README.md). The [classic Cozy Room v1.21.0 edition](https://active-learning-kyle.github.io/roomloom-studio/latest/?classic=1) remains available separately. Code is MIT-licensed; see [catalog licenses](docs/cozy-model-preview/catalog-LICENSE.md) for third-party model credits.
