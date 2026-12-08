@@ -1,6 +1,6 @@
 import { t } from './i18n.js'
 
-export const compactLayout = matchMedia('(pointer: coarse), (max-width: 820px)')
+export const compactLayout = matchMedia('(pointer: coarse), (max-width: 820px), (orientation: landscape) and (max-height: 530px) and (max-width: 1100px)')
 
 // Move the live controls between layouts so edits, keyboard handlers and fullscreen state
 // keep using the same DOM elements when a device rotates or a window is resized.

@@ -1,8 +1,8 @@
 // One native media player, independent from plan storage. iOS uses its native
 // playback session rather than a Web Audio graph that can report running while silent.
-export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=64*60/84,DEFAULT_MUSIC_VOLUME=.24
-export const MUSIC_TRACK_LABEL='庭院微風 · Garden Breeze'
-export const MUSIC_ASSET_VERSION='18.5-detail23'
+export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=77.41664,DEFAULT_MUSIC_VOLUME=.24
+export const MUSIC_TRACK_LABEL='自選配樂 · Selected Theme'
+export const MUSIC_ASSET_VERSION='18.5-detail26-r2'
 export const MOBILE_MUSIC_LEVELS=Object.freeze([0,.12,.24,.5,.75,1])
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0))
 export const nearestMusicLevel=v=>clamp(v)===0?0:MOBILE_MUSIC_LEVELS.slice(1).reduce((a,b)=>Math.abs(b-clamp(v))<Math.abs(a-clamp(v))?b:a)
@@ -115,7 +115,7 @@ export function installCozyMusic(t){
  function refresh(s){
   const waiting=s.enabled&&s.effectiveVolume>0&&!s.running
   quick.dataset.waiting=String(waiting&&s.blocked)
-  quick.textContent=waiting&&s.blocked?'♪ '+t('點一下播放音樂'):s.enabled?'♪':'♪̸'
+  quick.textContent=waiting&&s.blocked?'♪ '+t('點一下播放音樂'):s.enabled?'♪ '+t('音樂'):'♪̸ '+t('音樂已關閉')
   quick.setAttribute('aria-pressed',String(s.enabled))
   quick.title=t(waiting?'點一下播放音樂':s.enabled?'關閉背景音樂':'開啟背景音樂');quick.setAttribute('aria-label',quick.title)
   retry.hidden=!(s.enabled&&s.attempted&&s.blocked);retry.textContent='♪ '+t('點一下播放音樂')
@@ -196,7 +196,12 @@ export function installCozyMusic(t){
   const choose=d.createElement('button');choose.id='cozyLocalChoose';choose.type='button';choose.textContent=t('选择本机音乐')
   const restore=d.createElement('button');restore.id='cozyLocalRestore';restore.type='button';restore.textContent=t('恢复内置配乐');restore.hidden=!customBlob
   const hint=d.createElement('small');hint.id='cozyLocalHint';hint.textContent=t('本機音樂僅本次使用，不會上傳。')
-  local.append(choose,restore,file,hint);section.append(local)
+  local.append(choose,restore,file,hint)
+  if(d.documentElement.dataset.design==='hig'){
+   const advanced=d.createElement('details');advanced.className='higAudioOptions'
+   const summary=d.createElement('summary');summary.textContent=t('音樂選項')
+   advanced.append(summary,section.querySelector('#cozyMusicVolumeHint'),local);section.append(advanced)
+  }else section.append(local)
   choose.onclick=()=>file.click()
   function selectLocal(next,name=''){
     const old=customBlob;customBlob=next;customName=name

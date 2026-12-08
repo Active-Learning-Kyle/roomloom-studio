@@ -138,6 +138,9 @@ function modal(title, ...content) {
   stopWalking()
   shell.closeRooms()
   $('#dialogTitle').textContent = t(title)
+  $('#close').textContent = title==='设置'?(language()==='en'?'Done':'完成'):'×'
+  $('#close').setAttribute('aria-label',title==='设置'?(language()==='en'?'Done':'完成'):t('关闭'))
+  D.classList.toggle('higSettingsDialog',title==='设置')
   body.replaceChildren(...content)
   if (!D.open) D.showModal()
 }
@@ -198,9 +201,9 @@ function updateEditActions() {
   const dirty=!!pendingSave
   for(const id of ['historyBack','editUndo','draftUndo'])$('#'+id).disabled=!past.length
   for(const id of ['historyNext','editRedo','draftRedo'])$('#'+id).disabled=!future.length
-  for(const id of ['headerSave','confirmEdit','draftSave','discardEdit','draftDiscard'])$('#'+id).disabled=!dirty
+  for(const id of ['headerSave','confirmEdit','draftSave','headerDiscard','discardEdit','draftDiscard'])$('#'+id).disabled=!dirty
   for(const id of ['headerSave','confirmEdit','draftSave'])$('#'+id).textContent=t('保存')
-  for(const id of ['discardEdit','draftDiscard'])$('#'+id).textContent=t('放弃修改')
+  for(const id of ['headerDiscard','discardEdit','draftDiscard'])$('#'+id).textContent=t('放弃修改')
   $('#editUndo span').textContent=t('撤销')
   $('#editRedo span').textContent=t('重做')
   $('#draftBar').hidden=!(selected||bulk||dirty||past.length||future.length)
@@ -211,7 +214,10 @@ function updateEditActions() {
     label.classList.toggle('dirty',dirty)
   }
   document.body.classList.toggle('hasEditActions',!$('#draftBar').hidden)
-  $('#discardEdit').hidden=$('#draftDiscard').hidden=!dirty
+  $('#headerDraftStatus').textContent=t(dirty?'未保存的修改':'已保存')
+  $('#headerDraftStatus').hidden=!dirty
+  $('#headerSave').dataset.dirty=String(dirty)
+  $('#headerDiscard').hidden=$('#discardEdit').hidden=$('#draftDiscard').hidden=!dirty
 }
 function commitEdits() {
   if(drag)return false
@@ -259,7 +265,7 @@ function leaveDraft(next) {
       button('保存后继续',()=>{if(commitEdits())next()},'primary')))
 }
 for(const id of ['confirmEdit','draftSave','headerSave'])$('#'+id).onclick=commitEdits
-for(const id of ['discardEdit','draftDiscard'])$('#'+id).onclick=discard
+for(const id of ['headerDiscard','discardEdit','draftDiscard'])$('#'+id).onclick=discard
 function record(before, context) {
   if (JSON.stringify(before) === JSON.stringify(doc)) { refresh(); return }
   past.push(before)
@@ -945,7 +951,7 @@ function inspect() {
   pack.title = t('可以重新放入其他房间')
   box.append(
     div('itemActions', button('复制', () => duplicate(i)), pack),
-    div('deleteAction', Object.assign(button('删除物品', () => remove(i), 'danger'),{id:'deleteItemButton'}))
+    div('deleteAction', Object.assign(button('删除物品', () => {if(lessonSnapshot)remove(i);else modal('删除物品',hint(t('将移除')+' '+t(i.name)+' · '+t('可撤销')),div('row',button('取消',close),button('确认删除',()=>{remove(i);close()},'danger')))}, 'danger'),{id:'deleteItemButton'}))
   )
 }
 const precisionKey='roomloom.precision.v1'
@@ -1356,7 +1362,7 @@ const hud = walkHud({
   closeRooms: () => shell.closeRooms(),
   select(id) { bulk = null; pick(id) },
   clear() { selected = ''; bulk = null; clearInteraction(); refresh() },
-  editInteraction(){if(interactionId){const id=interactionId,panel=interactionDoor;clearInteraction();bulk=null;pick(id,false,panel)}},
+  editInteraction(){if(interactionId){const id=interactionId,panel=interactionDoor;scenePick(id,'edit',panel)}},
   quickAction(id) {
     const i=doc.items.find(o=>o.id===id)
     if (!i) return

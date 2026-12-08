@@ -86,8 +86,8 @@ test('five quiet room shots give every spring time to settle; the hallway is not
   const order=showcaseOrder(doc.rooms,first),counts=Object.fromEntries(order.map(id=>[id,doc.items.filter(i=>i.room===id).length]))
   for(const furnished of [counts,Object.fromEntries(order.map(id=>[id,200]))]){
    const t=buildShowcaseTimeline(doc.rooms,aspect,order,furnished,openingWidePose(doc.rooms,aspect))
-   assert.ok(t.duration>12&&t.duration<17,JSON.stringify({aspect,first,duration:t.duration}))
-   assert.equal(t.segments.length,20);assert.equal(Object.keys(t.holds).length,5);assert.ok(!t.holds.hall)
+   assert.ok(t.duration>12&&t.duration<18,JSON.stringify({aspect,first,duration:t.duration}))
+   assert.equal(t.segments.length,21);assert.equal(t.segments.at(-1).id,"whole");visible(t.whole,doc.rooms,aspect);assert.equal(Object.keys(t.holds).length,5);assert.ok(!t.holds.hall)
    for(const id of order)assert.deepEqual(t.segments.filter(s=>s.id===id).map(s=>s.motion),['turn','push','hold','pull'])
    let prev=null
    for(const s of t.segments){

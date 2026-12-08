@@ -66,6 +66,8 @@ export const VANITY_PARTS=[
 export const BED_OVERHEAD_SIZE=[1.602,.384,.33]
 export const isProjector=i=>i?.asset===SCREEN_ID
 export const projectorAction=i=>i.open?'收起投影幕':'放下投影幕'
+// The entrance always starts with the gray screen rolled up, including older saved open flags.
+export function prepareProjectionScreen(doc){for(const item of doc?.items||[])if(isProjector(item)){item.open=false;item.solids=projectorSolids(item)}return doc}
 export function projectorSolids(i){
  const h=SCREEN_METRICS.height
  return [[0,0,(h-.045)/h,1,1,.09/h],...(i.open?[[0,.17,(SCREEN_METRICS.top-SCREEN_METRICS.clothHeight/2)/h,SCREEN_METRICS.clothWidth/SCREEN_METRICS.width,.04,SCREEN_METRICS.clothHeight/h]]:[])]

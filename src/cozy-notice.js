@@ -5,7 +5,7 @@ import {ARRIVAL_APPEAR_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS} from './cozy-showcase
 export const noticeLength=text=>[...String(text)].length>23?'long':'short'
 export const noticeHold=text=>Math.min(4800,ARRIVAL_HOLD_MS+Math.max(0,[...String(text)].length-27)*65)
 let active=null
-const reducedMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+import {reducedMotion} from './cozy-motion.js'
 function setPhase(state,phase){
  if(active!==state)return
  state.phase=phase;state.node.dataset.noticePhase=phase

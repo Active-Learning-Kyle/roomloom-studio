@@ -1,7 +1,7 @@
 // Scene clicks are commands, not implicit mutations. The second tap must be
 // on the same object/door leaf and close in time and screen position.
-export function tapIntent(prev,id,panel,x,y,now){
-  const match=prev&&prev.id===id&&prev.panel===(panel||'')&&now-prev.time<=440&&now>=prev.time&&Math.hypot(x-prev.x,y-prev.y)<=28
+export function tapIntent(prev,id,panel,x,y,now,windowMs=440){
+  const match=prev&&prev.id===id&&prev.panel===(panel||'')&&now-prev.time<=windowMs&&now>=prev.time&&Math.hypot(x-prev.x,y-prev.y)<=28
   return {intent:match?'edit':'interact',next:match?null:{id,panel:panel||'',x,y,time:now}}
 }
 export function toggleEditSelection(ids,id){

@@ -9,19 +9,23 @@ export const HABITAT_OBSTACLES=[
  {name:'wheel stand',x:[-.240,-.078],z:[-.137,-.0675]},
  {name:'food bowl',x:[.038,.112],z:[-.145,-.074]},
  {name:'wood hide',x:[.133,.222],z:[-.129,-.070]},
- {name:'water bottle base',x:[-.075,-.025],z:[-.127,-.075]},...TUBE_OBSTACLES
+ {name:'water bottle base',x:[-.075,-.025],z:[-.127,-.075]},
+ {name:'carousel west pier',x:[-.066,-.0525],z:[.138,.153]},
+ {name:'carousel east pier',x:[.0525,.066],z:[.138,.153]},
+ {name:'decorative sweet shop',x:[-.122,-.070],z:[.111,.151]},
+ {name:'sandbox rim',x:[.068,.126],z:[.104,.151]},...TUBE_OBSTACLES
 ]
-export function safeHamsterPoint(x,z,radius=HAMSTER_RADIUS){
+export function safeHamsterPoint(x,z,radius=HAMSTER_RADIUS,obstacles=HABITAT_OBSTACLES){
  const margin=radius+.003
  return x>=HABITAT.x[0]+margin&&x<=HABITAT.x[1]-margin&&z>=HABITAT.z[0]+margin&&z<=HABITAT.z[1]-margin&&
-  HABITAT_OBSTACLES.every(o=>x<=o.x[0]-margin||x>=o.x[1]+margin||z<=o.z[0]-margin||z>=o.z[1]+margin)
+  obstacles.every(o=>x<=o.x[0]-margin||x>=o.x[1]+margin||z<=o.z[0]-margin||z>=o.z[1]+margin)
 }
 // Exact segment/expanded-rectangle intersection, rather than sampling,
 // so a grazing trajectory cannot slip through an obstacle corner.
-export function safeHamsterPath(a,b,radius=HAMSTER_RADIUS){
+export function safeHamsterPath(a,b,radius=HAMSTER_RADIUS,obstacles=HABITAT_OBSTACLES){
  const margin=radius+.003
- if(!safeHamsterPoint(...a,radius)||!safeHamsterPoint(...b,radius))return false
- for(const o of HABITAT_OBSTACLES){
+ if(!safeHamsterPoint(...a,radius,obstacles)||!safeHamsterPoint(...b,radius,obstacles))return false
+ for(const o of obstacles){
   let enter=0,leave=1
   for(const [k,key] of [[0,'x'],[1,'z']]){
    const lo=o[key][0]-margin-.0001,hi=o[key][1]+margin+.0001,d=b[k]-a[k]

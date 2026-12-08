@@ -1,0 +1,226 @@
+/* Detail 25 — approved Cozy Room HIG study, using the real scene and original controls.
+   All layout changes are scoped to the private preview. */
+:root[data-design=hig]{--hig-bg:#f7f2e9;--hig-paper:#fff9f1;--hig-ink:#43382d;--hig-muted:#6a5748;--hig-wood:#78563e;--hig-sage:#3f604c;--hig-line:#d8caba;--hig-shadow:0 6px 24px #43382d19;color-scheme:light}
+html[data-design=hig] body{color:var(--hig-ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK TC",sans-serif}
+html[data-design=hig] button:focus-visible,html[data-design=hig] select:focus-visible,html[data-design=hig] input:focus-visible,html[data-design=hig] summary:focus-visible{outline:3px solid #466d58!important;outline-offset:3px}
+html[data-design=hig] button.primary{background:var(--hig-wood);color:#fff;border-color:var(--hig-wood)}
+html[data-design=hig] button.primary:hover{background:#664632}
+html[data-design=hig] .higEntryEyebrow,html[data-design=hig] #higEntryLead,html[data-design=hig] #higEntryStatus{display:none}
+html[data-design=hig] body.cozyWelcome #stage{--safe-top:max(16px,env(safe-area-inset-top));--safe-bottom:max(22px,env(safe-area-inset-bottom));--hero-left:max(28px,env(safe-area-inset-left));--entry-width:324px;--hero-right:calc(var(--entry-width) + 48px + max(18px,env(safe-area-inset-right)));--hero-top:calc(var(--safe-top) + 104px);--hero-bottom:calc(var(--safe-bottom) + 100px);--frame-radius:20px;background:radial-gradient(ellipse at 45% 32%,#fffaf2,#f2e9dc)!important}
+html[data-design=hig] body.cozyWelcome #cozyWelcome{background:transparent}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #cozyWelcome::before{display:block;inset:calc(var(--hero-top) - 39px) var(--hero-right) calc(var(--hero-bottom) - 86px) var(--hero-left);border:1px solid var(--hig-line);border-radius:var(--frame-radius);background:transparent;box-shadow:none}
+html[data-design=hig] body.cozyWelcome .cozy-brand{top:var(--safe-top);left:var(--hero-left);gap:10px}
+html[data-design=hig] body.cozyWelcome .cozy-brand b{color:var(--hig-ink)}
+html[data-design=hig] body.cozyWelcome #loadingTips{display:flex;visibility:visible;position:absolute;top:auto;bottom:calc(var(--hero-bottom) - 85px);left:calc(var(--hero-left) + 1px);right:var(--hero-right);transform:none;width:auto;max-width:none;height:84px;margin:0;padding:11px 16px;gap:14px;justify-content:flex-start;border:0;border-top:1px solid var(--hig-line);border-radius:0 0 var(--frame-radius) var(--frame-radius);background:var(--hig-paper);box-shadow:none;overflow:hidden}
+html[data-design=hig] body.cozyWelcome #loadingTips:has(#tipTitle:empty){visibility:hidden}
+html[data-design=hig] body.cozyWelcome #loadingTips .cozy-tip-visual{width:94px;height:61px;flex:0 0 94px;border:1px solid var(--hig-line);border-radius:9px}
+html[data-design=hig] body.cozyWelcome #loadingTips .cozy-tip-text{flex:1;min-width:0;gap:3px}
+html[data-design=hig] body.cozyWelcome #loadingTips h2{font-size:18px;color:var(--hig-ink);line-height:1.25}
+html[data-design=hig] body.cozyWelcome #loadingTips p{font-size:15px;color:var(--hig-muted);line-height:1.32;text-wrap:initial}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label{display:flex;visibility:visible;position:absolute;justify-content:space-between;left:calc(var(--hero-left) + 12px);right:calc(var(--hero-right) + 12px);top:calc(var(--hero-top) - 36px);bottom:auto;height:32px;width:auto;max-width:none;transform:none;margin:0;padding:0;border:0;background:none;border-radius:0}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverRoomLabel{display:block;font-weight:650;color:var(--hig-sage);font-size:14px}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverRoomLabel:before{content:"";display:inline-block;width:7px;height:7px;background:var(--hig-sage);border-radius:50%;margin-right:7px;vertical-align:2px}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverHint{font-size:13px;color:var(--hig-muted);margin-left:auto}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label .cover-orbit-icon{display:none}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]:not([data-cover-native=true])) #cozyPendingHero{position:absolute;inset:var(--hero-top) var(--hero-right) var(--hero-bottom) var(--hero-left);display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);justify-items:center;align-items:center;gap:0;padding:12px 18px 5px;background:#eee8df;border-radius:0;overflow:hidden}
+html[data-design=hig] body.cozyWelcome #cozyPendingHero .cozyLaunchCopy h2{font-size:clamp(23px,2.6vw,40px);line-height:1.18;letter-spacing:0;color:var(--hig-ink)}
+html[data-design=hig] body.cozyWelcome #cozyPendingHero .cozyLaunchCopy p{font-size:14px;line-height:1.35;margin:8px 0 0;color:var(--hig-muted);letter-spacing:0}
+html[data-design=hig] body.cozyWelcome #cozyPendingHero .cozyLaunchArt{min-width:0;min-height:0;width:100%;height:100%;object-fit:contain;max-width:100%}
+html[data-design=hig] body.cozyWelcome #entryScreen{position:absolute;left:auto;right:max(32px,env(safe-area-inset-right));top:calc(var(--hero-top) - 28px);bottom:var(--safe-bottom);width:var(--entry-width);height:auto;min-height:0;transform:none;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:12px;text-align:left;border:0;border-radius:0;box-shadow:none;padding:14px 14px 14px 8px;background:transparent}
+html[data-design=hig] body.cozyWelcome #entryScreen .higEntryEyebrow{display:block;font-size:16px;font-weight:650;color:var(--hig-muted)}
+html[data-design=hig] body.cozyWelcome #entryScreen h1{font-size:clamp(31px,3.15vw,45px);font-weight:730;color:var(--hig-ink);line-height:1.16;letter-spacing:0;margin:0;white-space:normal;text-wrap:balance}
+html[data-design=hig] body.cozyWelcome #higEntryLead{display:block;font-size:17px;line-height:1.45;color:var(--hig-muted);margin:0 0 11px}
+html[data-design=hig] body.cozyWelcome #enterHome,html[data-design=hig] body.cozyWelcome #cozyTutorialEntry{min-height:54px;width:100%;border-radius:13px;margin:0;font-size:16px;font-weight:650}
+html[data-design=hig] body.cozyWelcome #enterHome{background:var(--hig-wood);color:#fff;box-shadow:none;justify-content:flex-start;padding-left:18px}
+html[data-design=hig] body.cozyWelcome #cozyTutorialEntry{background:var(--hig-paper);border-color:var(--hig-line);color:var(--hig-ink)}
+html[data-design=hig] body.cozyWelcome[data-phase=entry] #higEntryStatus{display:block;color:var(--hig-sage);font-size:14px;margin:5px 0 0}
+html[data-design=hig] body.cozyWelcome #higEntryStatus:before{content:"✓";margin-right:6px}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #enterHome,html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #cozyTutorialEntry{display:none!important}
+html[data-design=hig] body.cozyWelcome #coverProgress{width:100%;max-width:none;margin:0}
+html[data-design=hig] body.cozyWelcome #liveProgress .download-track i{background:var(--hig-wood)}
+html[data-design=hig] body.cozyWelcome #liveProgress .download-meta,html[data-design=hig] body.cozyWelcome #livePercent{color:var(--hig-muted);font-size:14px}
+html[data-design=hig] #cozyMusicQuick{width:auto;min-width:44px;padding:8px 13px;border-radius:12px;background:var(--hig-paper);color:var(--hig-ink);font-size:15px;right:max(24px,env(safe-area-inset-right))}
+@media(orientation:portrait){
+ html[data-design=hig] body.cozyWelcome #stage{--safe-top:max(10px,env(safe-area-inset-top));--safe-bottom:max(12px,env(safe-area-inset-bottom));--hero-left:max(14px,env(safe-area-inset-left));--hero-right:max(14px,env(safe-area-inset-right));--hero-top:calc(var(--safe-top) + 89px);--hero-bottom:calc(var(--safe-bottom) + 308px);--frame-radius:17px}
+ html[data-design=hig] body.cozyWelcome[data-phase=loading] #stage,html[data-design=hig] body.cozyWelcome[data-phase=processing] #stage{--hero-bottom:calc(var(--safe-bottom) + 237px)}
+ html[data-design=hig] body.cozyWelcome #entryScreen{left:var(--hero-left);right:var(--hero-right);top:calc(100% - var(--hero-bottom) + 97px);bottom:var(--safe-bottom);width:auto;justify-content:space-between;text-align:center;gap:4px;padding:0 4px}
+ html[data-design=hig] body.cozyWelcome #entryScreen h1{font-size:29px;margin:0}
+ html[data-design=hig] body.cozyWelcome #entryScreen .higEntryEyebrow{font-size:13px}
+ html[data-design=hig] body.cozyWelcome #higEntryLead{font-size:15px;margin:0 0 4px}
+ html[data-design=hig] body.cozyWelcome #enterHome,html[data-design=hig] body.cozyWelcome #cozyTutorialEntry{min-height:46px;flex-shrink:0}
+ html[data-design=hig] body.cozyWelcome #higEntryStatus{font-size:12px;margin:0}
+ html[data-design=hig] body.cozyWelcome #loadingTips{padding:8px 11px;height:84px;gap:10px}
+ html[data-design=hig] body.cozyWelcome #loadingTips .cozy-tip-visual{width:66px;height:51px;flex-basis:66px}
+ html[data-design=hig] body.cozyWelcome #loadingTips h2{font-size:16px}
+ html[data-design=hig] body.cozyWelcome #loadingTips p{font-size:14px}
+ html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverHint{font-size:11px}
+ html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverRoomLabel{font-size:13px}
+ html[data-design=hig] #cozyMusicQuick{right:max(14px,env(safe-area-inset-right));top:var(--safe-top,10px)}
+}
+@media(orientation:portrait) and (max-height:650px){html[data-design=hig] body.cozyWelcome #stage{--hero-top:calc(var(--safe-top) + 80px);--hero-bottom:calc(var(--safe-bottom) + 258px)}html[data-design=hig] body.cozyWelcome #entryScreen h1{font-size:25px}html[data-design=hig] body.cozyWelcome #entryScreen .higEntryEyebrow{display:none}html[data-design=hig] body.cozyWelcome #higEntryLead{font-size:14px}html[data-design=hig] body.cozyWelcome #higEntryStatus{display:none!important}}
+@media(orientation:landscape) and (max-height:530px){
+ html[data-design=hig] body.cozyWelcome #stage{--safe-top:max(8px,env(safe-area-inset-top));--safe-bottom:max(7px,env(safe-area-inset-bottom));--hero-left:max(17px,env(safe-area-inset-left));--entry-width:min(34vw,285px);--hero-right:calc(var(--entry-width) + 30px + max(10px,env(safe-area-inset-right)));--hero-top:calc(var(--safe-top) + 86px);--hero-bottom:calc(var(--safe-bottom) + 74px)}
+ html[data-design=hig] body.cozyWelcome #cozyWelcome::before{bottom:var(--safe-bottom)!important}
+ html[data-design=hig] body.cozyWelcome #loadingTips{bottom:var(--safe-bottom);height:72px;padding:7px 10px;gap:10px}
+ html[data-design=hig] body.cozyWelcome #loadingTips .cozy-tip-visual{width:65px;height:45px;flex-basis:65px}
+ html[data-design=hig] body.cozyWelcome #loadingTips h2{font-size:15px}
+ html[data-design=hig] body.cozyWelcome #loadingTips p{font-size:13px}
+ html[data-design=hig] body.cozyWelcome #entryScreen{right:max(18px,env(safe-area-inset-right));gap:7px;padding:6px 4px}
+ html[data-design=hig] body.cozyWelcome #entryScreen h1{font-size:29px}
+ html[data-design=hig] body.cozyWelcome #higEntryLead{font-size:14px;margin:0 0 4px}
+ html[data-design=hig] body.cozyWelcome #enterHome,html[data-design=hig] body.cozyWelcome #cozyTutorialEntry{min-height:44px}
+ html[data-design=hig] body.cozyWelcome #entryScreen .higEntryEyebrow,html[data-design=hig] body.cozyWelcome #higEntryStatus{font-size:12px}
+}
+/* Editor and immersive: reuse the same handlers (no duplicated buttons). */
+html[data-design=hig] body:not(.cozyWelcome) header,html[data-design=hig] body:not(.cozyWelcome) #browser,html[data-design=hig] body:not(.cozyWelcome) #inspector{background:var(--hig-paper);color:var(--hig-ink);border-color:var(--hig-line)}
+html[data-design=hig] body:not(.cozyWelcome) #inspectorFields{padding:15px}
+html[data-design=hig] #inspectorFields h2{font-size:21px;color:var(--hig-ink)}
+html[data-design=hig] #inspectorFields .hint,html[data-design=hig] #inspectorFields label,html[data-design=hig] #inspectorFields h3{color:var(--hig-muted)}
+html[data-design=hig] #inspectorFields .cols,html[data-design=hig] #inspectorFields .positionFields,html[data-design=hig] #inspectorFields .finishPanel{padding:10px 0;border-bottom:1px solid var(--hig-line)}
+html[data-design=hig] #inspectorFields .inspectorThumb{border-radius:12px;background:#eee8df}
+html[data-design=hig] #editSaveBar{background:var(--hig-paper);border-color:var(--hig-line);padding:10px}
+html[data-design=hig] #editSaveBar .editButtonRow button{min-height:40px}
+html[data-design=hig] #editSaveBar #confirmEdit{background:var(--hig-wood);color:white}
+/* One action surface per responsive state; the desktop never exposes an
+   extra floating toolbar or a duplicate inspector Save button. */
+html[data-design=hig] body:not(.cozyCompactHud):not(.walkFullscreen) #editSaveBar,
+html[data-design=hig] body:not(.cozyCompactHud):not(.walkFullscreen) #draftBar,
+html[data-design=hig] body:not(.cozyCompactHud) #draftToggle{display:none!important}
+html[data-design=hig] body.cozyCompactHud #headerDraftStatus,
+html[data-design=hig] body.cozyCompactHud #headerDiscard,
+html[data-design=hig] body.cozyCompactHud #headerSave,
+html[data-design=hig] body.cozyCompactHud #historyBack,
+html[data-design=hig] body.cozyCompactHud #historyNext{display:none!important}
+html[data-design=hig] #headerDraftStatus{font-size:12px;color:#96704c;white-space:nowrap;display:flex;align-items:center;gap:5px}
+html[data-design=hig] #headerDraftStatus::before{content:'';width:7px;height:7px;border-radius:50%;background:#bb8b49;flex:none}
+html[data-design=hig] #headerDraftStatus[hidden],html[data-design=hig] #headerDiscard[hidden]{display:none!important}
+html[data-design=hig] #headerTools #headerDiscard{font-size:12px;color:var(--hig-muted);white-space:nowrap;min-width:0;padding-inline:8px;border-color:transparent;background:transparent;text-decoration:none}
+html[data-design=hig] #headerSave[data-dirty=true]{position:relative}
+@media(max-width:1180px){html[data-design=hig] #headerDraftStatus{font-size:0;gap:0}}
+@media(max-width:1050px) and (min-width:821px) and (pointer:fine){html[data-design=hig] body:not(.cozyCompactHud) #headerTools{gap:4px}html[data-design=hig] body:not(.cozyCompactHud) header #projectName{max-width:14vw}html[data-design=hig] body:not(.cozyCompactHud) #headerTools #headerDiscard{padding-inline:3px}html[data-design=hig] body:not(.cozyCompactHud) #headerTools button:not(#headerSave):not(#headerDiscard){min-width:35px}}
+
+html[data-design=hig] #browser .sectionhead h1,html[data-design=hig] #browser .sectionhead h2{color:var(--hig-ink)}
+html[data-design=hig] #rooms button,html[data-design=hig] #categoryMenu summary{border-color:var(--hig-line);border-radius:9px}
+html[data-design=hig] #rooms button.active,html[data-design=hig] #modes button.active{background:var(--hig-sage);color:white}
+html[data-design=hig] #modes{background:#fff9f1ef;border:1px solid var(--hig-line);border-radius:14px;padding:3px}
+html[data-design=hig] #modes button{border-radius:10px}
+html[data-design=hig] #nearAction{padding:11px 13px;background:var(--hig-paper);border:1px solid var(--hig-line);color:var(--hig-ink);border-radius:16px;box-shadow:var(--hig-shadow)}
+html[data-design=hig] #nearAction small{font-size:15px;color:var(--hig-ink);font-weight:650;margin:0 0 9px}
+html[data-design=hig] #nearAction button{background:var(--hig-paper);color:var(--hig-ink);min-width:90px;min-height:44px;font-size:14px;font-weight:650;border-color:var(--hig-line)}
+html[data-design=hig] #nearAction button:first-child{background:var(--hig-wood);border-color:var(--hig-wood);color:#fff}
+html[data-design=hig] #operationHint{color:var(--hig-ink);background:var(--hig-paper)}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #walkNav .glassPill{background:var(--hig-paper);border-color:var(--hig-line);color:var(--hig-ink);border-radius:12px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #compactTools button{width:44px;min-width:44px;height:44px;flex:0 0 44px;border-radius:12px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #stageModes #modes button{min-height:44px;padding:7px 11px;font-size:14px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #stage{--cozy-lower:calc(var(--cozy-safe-bottom) + 61px)}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #stancePad button{background:var(--hig-sage);color:#fff;min-height:48px;min-width:48px;border-radius:12px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint{background:var(--hig-sage);color:#fff;min-height:48px;min-width:48px;border-radius:999px;opacity:.95}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #operationHint{min-height:30px;font-size:13px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #draftBar button,html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #editSaveBar button{min-height:44px;min-width:44px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #selectionBar button{min-height:44px;min-width:44px}
+@media(max-width:370px){html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #walkNav .glassPill{padding:0 5px;gap:2px}html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #walkNav .chevron{display:none}html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #walkRoom b{max-width:57px}html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #compactTools{gap:3px}}
+/* Settings: group actual actions; preserve expandable quick actions and plan tools. */
+html[data-design=hig] #dialog.higSettingsDialog{background:var(--hig-bg);color:var(--hig-ink);border:1px solid var(--hig-line);border-radius:24px;max-width:min(510px,calc(100vw - 24px));width:510px;padding:0;overflow:hidden}
+html[data-design=hig] #dialog.higSettingsDialog .dialoghead{padding:12px 18px;background:var(--hig-paper);border-bottom:1px solid var(--hig-line);margin:0}
+html[data-design=hig] #dialog.higSettingsDialog .dialoghead h2{font-size:24px;color:var(--hig-ink)}
+html[data-design=hig] #dialog.higSettingsDialog #close{min-width:80px;height:44px;font-size:15px;font-weight:650;background:var(--hig-wood);color:#fff;border-color:var(--hig-wood);border-radius:12px}
+html[data-design=hig] #dialog.higSettingsDialog #dialogBody{padding:12px 17px 18px;max-height:calc(85dvh - 72px);overflow:auto}
+html[data-design=hig] .higSettings{display:grid;gap:14px}
+html[data-design=hig] .higSettingsGroup h3{font-size:14px;font-weight:650;color:var(--hig-muted);margin:0 0 7px 5px}
+html[data-design=hig] .higSettingsRows{background:var(--hig-paper);border:1px solid var(--hig-line);border-radius:14px;overflow:hidden}
+html[data-design=hig] .higSettingsRows>button,html[data-design=hig] .higSettingsRows>details>summary{display:flex;align-items:center;justify-content:space-between;text-align:left;border:0;border-bottom:1px solid #e5d9ca;border-radius:0;width:100%;min-height:46px;padding:10px 15px;font-size:15px;color:var(--hig-ink);background:transparent}
+html[data-design=hig] .higSettingsRows>button:after,html[data-design=hig] .higSettingsRows>details>summary:after{content:"›";font-size:21px;color:var(--hig-muted)}
+html[data-design=hig] .higSettingsRows>details[open]>summary:after{content:"⌄"}
+html[data-design=hig] .higSettingsRows .cozyMusicSettings,html[data-design=hig] .higSettingsRows .introSetting{margin:0;border:0;border-bottom:1px solid var(--hig-line);border-radius:0;background:transparent;padding:12px 14px;color:var(--hig-ink)}
+html[data-design=hig] .higSettingsRows .cozyMusicHeading small,html[data-design=hig] .higSettingsRows #cozyMusicStatus,html[data-design=hig] .higSettingsRows #cozyMusicVolumeHint{color:var(--hig-muted);font-size:13px}
+html[data-design=hig] .higSettingsRows .musicSwitch input:checked+span{background:var(--hig-sage)}
+html[data-design=hig] .higSettingsRows .higQuickSettings .settingsGrid,html[data-design=hig] .higSettingsRows .moreSettings{padding:7px 10px}
+html[data-design=hig] .higSettingsRows .moreSettings summary,html[data-design=hig] .higSettingsRows button{min-height:44px}
+@media(orientation:portrait){html[data-design=hig] #dialog.higSettingsDialog{position:fixed;inset:auto 0 0;max-width:none;width:100%;max-height:calc(100dvh - max(72px,env(safe-area-inset-top)));border-radius:24px 24px 0 0;margin:0;padding-bottom:env(safe-area-inset-bottom)}html[data-design=hig] #dialog.higSettingsDialog #dialogBody{max-height:calc(100dvh - 160px - env(safe-area-inset-bottom))}}
+/* Manual 22-step instruction: larger readable card/controls while hit testing stays native. */
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialCard{background:var(--hig-paper);color:var(--hig-ink);border:1px solid var(--hig-line);box-shadow:var(--hig-shadow);border-radius:16px}
+html[data-design=hig] #tutorialGuide.cozy-guided #tutorialProgress,html[data-design=hig] #tutorialGuide.cozy-guided #tutorialSkip{color:var(--hig-muted);font-size:13px}
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialMessage h2{color:var(--hig-ink);font-size:21px!important}
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialMessage p{color:var(--hig-muted);font-size:15px;line-height:1.36}
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialNav button,html[data-design=hig] #tutorialGuide.cozy-guided #tutorialSkip,html[data-design=hig] #tutorialGuide.cozy-guided #tutorialDone{min-height:44px!important;font-size:14px}
+html[data-design=hig] #tutorialGuide.cozy-guided #tutorialNext:not(:disabled){background:var(--hig-wood);color:#fff}
+html[data-design=hig] #tutorialGuide.cozy-guided #tutorialNext:disabled{color:var(--hig-muted);background:#e8dfd0}
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialSpotlight{box-shadow:0 0 0 200vmax #1c1e1d52}
+@media(orientation:portrait){html[data-design=hig] #tutorialGuide.cozy-guided .tutorialCard{width:min(356px,calc(100vw - 24px));padding:11px 13px}}
+@media(orientation:landscape) and (max-height:530px){html[data-design=hig] #tutorialGuide.cozy-guided .tutorialCard{width:min(305px,39vw);padding:8px 10px}html[data-design=hig] #tutorialGuide.cozy-guided .tutorialMessage h2{font-size:17px!important}html[data-design=hig] #tutorialGuide.cozy-guided .tutorialMessage p{font-size:13px;line-height:1.31}html[data-design=hig] #tutorialGuide.cozy-guided .tutorialNav button{font-size:12px}}
+/* Cage: place status inline and reserve a true visible camera area. */
+html[data-design=hig] #hamsterObservation{--obsTop:max(10px,env(safe-area-inset-top));--obsBottom:max(10px,env(safe-area-inset-bottom));--obsSide:max(12px,env(safe-area-inset-left));color:var(--hig-ink)}
+html[data-design=hig] #hamsterObservation .habitatTitle{top:auto;position:static;transform:none;min-width:0;flex:1}
+html[data-design=hig] #hamsterObservation .habitatTitle small{display:none}
+html[data-design=hig] #hamsterObservation .habitatTitle strong{font-size:22px;letter-spacing:0;color:var(--hig-ink)}
+html[data-design=hig] #habitatResidents{min-height:44px;background:var(--hig-paper);color:var(--hig-sage);font-size:13px}
+html[data-design=hig] #hamsterObservation .habitatCare{background:var(--hig-paper);color:var(--hig-ink);border-color:var(--hig-line);box-shadow:var(--hig-shadow)}
+html[data-design=hig] #hamsterObservation .careTabs button,html[data-design=hig] #hamsterObservation .careSupplyChoices button{min-height:44px;background:#eee8df;color:var(--hig-ink);font-size:14px}
+html[data-design=hig] #hamsterObservation .careTabs button[data-active=true],html[data-design=hig] #hamsterObservation .careSupplyChoices button[data-active=true]{background:var(--hig-sage);color:white;border-color:var(--hig-sage)}
+html[data-design=hig] #hamsterObservation .habitatCare button,html[data-design=hig] #hamsterObservation .habitatCare select{min-height:44px}
+html[data-design=hig] #hamsterObservation .habitatCare .carePrimary{background:var(--hig-wood);color:#fff;border-color:var(--hig-wood);font-size:15px}
+html[data-design=hig] #hamsterObservation .careMeta,html[data-design=hig] #hamsterObservation .careFoot,html[data-design=hig] #hamsterObservation .careResident span,html[data-design=hig] #hamsterObservation .habitatCare label,html[data-design=hig] #hamsterObservation .habitatCare small,html[data-design=hig] #hamsterObservation .habitatCare p,html[data-design=hig] #careRecords{color:var(--hig-muted);font-size:13px}
+html[data-design=hig] #hamsterObservation .careMeters{font-size:14px}
+html[data-design=hig] #hamsterObservation progress::-webkit-progress-value{background:var(--hig-sage)}
+html[data-design=hig] #hamsterObservation .habitatZoom button{width:44px;height:44px;min-height:44px}
+html[data-design=hig] #hamsterObservation .careFoot{font-size:12px}
+html[data-design=hig] #hamsterObservation #careBirthHint{display:block;text-align:center;margin:5px 0}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation{--hig-care-height:clamp(282px,43dvh,334px)}
+ html[data-design=hig] #hamsterObservation .habitatCare{height:var(--hig-care-height)}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:var(--obsSide);bottom:calc(var(--obsBottom) + var(--hig-care-height) + 8px);gap:8px}
+ html[data-design=hig] #hamsterObservation .habitatTitle strong{font-size:19px}
+ html[data-design=hig] #hamsterObservation #leaveHabitat{min-height:44px;font-size:12px!important;gap:4px;padding:6px 8px}
+ html[data-design=hig] #hamsterObservation #habitatResidents{font-size:11px;padding:7px 8px;gap:5px}
+ html[data-design=hig] #hamsterObservation .habitatCare [data-page=care]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+ html[data-design=hig] #hamsterObservation .habitatCare .careMeters,html[data-design=hig] #hamsterObservation .habitatCare .careButtons,html[data-design=hig] #hamsterObservation .habitatCare .careFeedRow{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0}
+ html[data-design=hig] #hamsterObservation .habitatCare [data-act=birth]{grid-column:1}
+ html[data-design=hig] #hamsterObservation #careBirthHint{grid-column:2;align-self:center}
+ html[data-design=hig] #hamsterObservation #careNotice{top:calc(var(--obsTop) + 56px)}
+}
+@media(orientation:landscape) and (max-height:530px){
+ html[data-design=hig] #hamsterObservation .habitatCare{width:276px;top:calc(var(--obsTop) + 50px)}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:calc(var(--obsSide) + 291px)}
+ html[data-design=hig] #hamsterObservation .habitatCare .careInside{padding:3px 10px 8px}
+ html[data-design=hig] #hamsterObservation .habitatCare .careMeta{margin:1px 0 5px}
+ html[data-design=hig] #hamsterObservation #careNotice{right:calc(var(--obsSide) + 291px)}
+ html[data-design=hig] #hamsterObservation .careTabs{padding:5px 6px 3px}
+ html[data-design=hig] #hamsterObservation .habitatCare label{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){html[data-design=hig] body.cozyWelcome #cozyPendingHero img,html[data-design=hig] #tutorialGuide .tutorialHand{animation:none!important}}
+@media(prefers-contrast:more){html[data-design=hig] #nearAction,html[data-design=hig] #tutorialGuide .tutorialCard,html[data-design=hig] #dialog,html[data-design=hig] #hamsterObservation .habitatCare{border:2px solid var(--hig-ink);box-shadow:none}}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint{width:80px;height:80px;min-height:80px;min-width:80px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:0;border:2px solid #fff8;box-shadow:inset 0 0 0 6px #314e3b75,0 4px 16px #283e2c25;background:#3f604cb8}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint::before{content:"";display:block;width:29px;height:29px;border:1px solid #fff9;border-radius:50%;background:#eff2dfb5}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint::after{content:"移動";font-size:12px;font-weight:650}
+html[data-design=hig][lang=en] body.cozyCompactHud:not(.cozyWelcome) #moveHint::after{content:"Move"}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #joystick.held+#moveHint{opacity:0}
+html[data-design=hig] body:not(.walking) #walk[hidden] #moveHint{display:none}
+@media(orientation:landscape) and (max-height:530px){html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint{width:66px;height:66px;min-width:66px;min-height:66px}html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint::before{width:24px;height:24px}}
+html[data-design=hig] .higMotionRow input[type=checkbox]{accent-color:var(--hig-sage)}
+html[data-design=hig] .higMotionRow>label{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:15px}
+html[data-design=hig] .higMotionRow input[type=checkbox]{width:23px;height:23px}
+html[data-design=hig][data-cozy-motion=reduced] #cozyPendingHero img,
+html[data-design=hig][data-cozy-motion=reduced] #tutorialGuide .tutorialHand,
+html[data-design=hig][data-cozy-motion=reduced] #cozyWelcome #enterHome,
+html[data-design=hig][data-cozy-motion=reduced] #cozyWelcome #cozyTutorialEntry{animation:none!important;transition:none!important}
+html[data-design=hig][data-cozy-motion=reduced] #cozyWelcome,
+html[data-design=hig][data-cozy-motion=reduced] #liveProgress .download-track i,
+html[data-design=hig][data-cozy-motion=reduced] #liveProgress .download-marker{transition:none!important}
+/* Compact the secondary audio controls but keep playback errors prominent. */
+html[data-design=hig] .higAudioOptions{margin:0;border-top:1px solid #e5d9ca}
+html[data-design=hig] .higAudioOptions summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--hig-muted);cursor:pointer}
+html[data-design=hig] .higAudioOptions summary::after{content:'›';font-size:19px}
+html[data-design=hig] .higAudioOptions[open] summary::after{content:'⌄'}
+html[data-design=hig] .higAudioOptions .cozyMusicLocal{margin-top:8px}
+html[data-design=hig] .higSettingsRows .introSetting>label{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;min-height:44px;color:var(--hig-ink);font-size:15px}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]{appearance:none;position:relative;flex:0 0 46px;width:46px;height:44px;min-width:46px;margin:0;background:none;border:0;cursor:pointer}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]::before{content:'';position:absolute;inset:8px 0;background:#c7baaa;border-radius:20px}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]:checked::before{background:var(--hig-sage)}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]::after{content:'';position:absolute;width:22px;height:22px;top:11px;left:3px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #43382d28}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]:checked::after{left:21px}
+html[data-design=hig] .higSettingsRows .introSetting .hint{margin-top:2px;font-size:13px;color:var(--hig-muted)}
+/* Two-character action labels stay on one line in both mobile orientations. */
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #stancePad button{min-width:58px;min-height:48px;padding:0 8px;white-space:nowrap;word-break:keep-all}
+
+/* Life-cycle readouts remain readable in narrow care panes. */
+.habitatCare [data-act=auto-pair]{min-height:44px;width:100%;margin-top:4px}.habitatCare [data-act=auto-pair][aria-pressed=true]{background:#e4eadb;color:#405443}.careResident span{white-space:normal;overflow-wrap:anywhere;text-align:right}#careBirthHint{display:block;white-space:normal;line-height:1.45}

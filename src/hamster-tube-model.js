@@ -19,13 +19,20 @@ export function virtualTubeModel(){
   if(i===0)indices.push(a,c,b,b,c,d);else indices.push(a,b,c,b,d,c)
  }
  const shellGeo=new T.BufferGeometry();shellGeo.setAttribute('position',new T.Float32BufferAttribute(pos,3));shellGeo.setIndex(indices);shellGeo.computeVertexNormals()
- const acrylic=new T.MeshStandardMaterial({color:'#deebe7',transparent:true,opacity:.20,roughness:.22,depthWrite:false,side:T.DoubleSide})
+ const acrylic=new T.MeshStandardMaterial({color:'#f0e7f4',transparent:true,opacity:.095,roughness:.15,depthWrite:false,side:T.DoubleSide})
  const shell=new T.Mesh(shellGeo,acrylic);shell.name='open-bore acrylic tube';g.add(shell)
  // Lavender-ivory connectors outside the clear bore. A ring cannot cap it.
- const cuffMat=new T.MeshStandardMaterial({color:'#cfc6db',roughness:.48});let at=0;const seams=[0]
+ const cuffMat=new T.MeshStandardMaterial({color:'#c7a66c',metalness:.46,roughness:.34});let at=0;const seams=[0]
  for(const p of TUBE_SEGMENTS){at+=p.length;seams.push(at)}
- const cuffGeo=new T.TorusGeometry(TUBE.outer-.0004,.001,8,36)
- for(const d of [...seams,.31,.37,.44]){const f=tubeFrame(Math.max(0,Math.min(TUBE_LENGTH,d))),o=new T.Mesh(cuffGeo,cuffMat);o.name='open tunnel coupler';o.position.copy(V(f.center));o.quaternion.setFromRotationMatrix(basis(f));g.add(o)}
+ const cuffGeo=new T.TorusGeometry(TUBE.outer+.00025,.00155,10,40)
+ const cream=new T.MeshStandardMaterial({color:'#e5cda7',roughness:.44}),bandGeometry=new T.CylinderGeometry(TUBE.outer+.0009,TUBE.outer+.0009,.0048,40,1,true);bandGeometry.rotateX(Math.PI/2)
+ for(const d of [...seams,.31,.37,.44]){
+  const f=tubeFrame(Math.max(0,Math.min(TUBE_LENGTH,d))),B=basis(f).setPosition(V(f.center))
+  const band=new T.Mesh(bandGeometry.clone().applyMatrix4(B),cream);band.name='open cream tunnel collar band';g.add(band)
+  for(let shift of [-.0024,.0024]){const geo=cuffGeo.clone().translate(0,0,shift).applyMatrix4(B),o=new T.Mesh(geo,cuffMat);o.name='open tunnel coupler';g.add(o)}
+ }
+ bandGeometry.dispose()
+ cuffGeo.dispose()
  // A continuous subtle tread/ramp follows the same support frame used by
  // the animals. Its width is small, leaving the open bore clearly visible.
  const treadPos=[],treadIndex=[],N=180

@@ -11,7 +11,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail23':'18.5'
+const version=detail?'18.5-detail26-r2':'18.5'
 await mkdir(output,{recursive:true})
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -25,10 +25,10 @@ if(detail){
 const change=(s,a,b)=>{if(!s.includes(a))throw Error('Preview build anchor missing: '+a.slice(0,110));return s.replace(a,()=>b)}
 html=html.replaceAll('{{build}}','cozy18').replaceAll('{{version}}',version)
 html=change(html,'<html lang="zh-Hans">','<html lang="zh-Hant" data-opening-mode="B">')
-if(detail)html=change(html,'data-opening-mode="B"','data-opening-mode="B" data-welcome-layout="refined"')
+if(detail)html=change(html,'data-opening-mode="B"','data-opening-mode="B" data-welcome-layout="refined" data-design="hig"')
 html=change(html,'<body class="booting">','<body class="cozyWelcome" data-phase="loading">')
 html=change(html,'<section id="stage">','<section id="stage">'+welcome)
-html=html.replace(/<link rel="manifest"[^>]*>/g,'').replaceAll('style.css?v=cozy18','../style.css?v=cozy18').replaceAll('icon.svg?v=cozy18','brand-a2.png').replace('type="image/svg+xml"','type="image/png"').replace('name="theme-color" content="#203a32"','name="theme-color" content="#eee9e2"')
+html=html.replace(/<link rel="manifest"[^>]*>/g,'').replaceAll('style.css?v=cozy18','../style.css?v='+(detail?version:'cozy18')).replaceAll('icon.svg?v=cozy18','brand-a2.png').replace('type="image/svg+xml"','type="image/png"').replace('name="theme-color" content="#203a32"','name="theme-color" content="#eee9e2"')
 html=change(html,'</head>','<link rel="stylesheet" href="welcome.css?v='+version+'"></head>')
 html=change(html,'<script src="studio.js?v=cozy18" defer></script>','<script src="tips.js?v='+version+'" defer></script><script src="boot.js?v='+version+'" defer></script><script src="editor.js?v='+version+'" defer></script>')
 if(detail){
@@ -38,7 +38,7 @@ if(detail){
  html=change(html,tipsTag,'<script data-cozy-music-bootstrap>'+source+'</script>'+tipsTag)
 }
 await writeFile(output+'/index.html',html)
-if(detail)await writeFile(output+'/welcome.css',(await readFile('src/cozy-preview.css','utf8'))+'\n'+(await readFile('src/cozy-detail-progress.css','utf8')))
+if(detail)await writeFile(output+'/welcome.css',(await readFile('src/cozy-preview.css','utf8'))+'\n'+(await readFile('src/cozy-detail-progress.css','utf8'))+'\n'+(await readFile('src/cozy-hig.css','utf8')))
 else await copyFile('src/cozy-preview.css',output+'/welcome.css')
 await copyFile('src/preview-brand-a2.png',output+'/brand-a2.png')
 if(detail)await copyFile('src/cozy-welcome-diorama.webp',output+'/welcome-diorama.webp')
@@ -46,8 +46,10 @@ await mkdir(output+'/tips',{recursive:true})
 for(const name of await readdir('src/cozy-tip-assets'))await copyFile('src/cozy-tip-assets/'+name,output+'/tips/'+name)
 function previewApp(s){
  if(detail){
-  s="import {detailedSample,isProjector,projectorSolids} from './home-detail-layout.js'\n"+s
+  s="import {detailedSample,isProjector,projectorSolids,prepareProjectionScreen} from './home-detail-layout.js'\n"+s
   s=change(s,'base = sample(data)','base = detailedSample(sample(data))')
+  s=change(s,'  upgradeGeometry(upgradeLights(doc), base)\n  loadingPhase', '  upgradeGeometry(upgradeLights(doc), base)\n  prepareProjectionScreen(doc)\n  loadingPhase')
+  s=change(s,'doc = upgradeGeometry(upgradeLights(saved), base)','doc = prepareProjectionScreen(upgradeGeometry(upgradeLights(saved), base))')
   for(const key of ['key','selectedDoor']){
    const a="action==='doorStates'?showerPanelBlocked(doc,i,"+key+"):' '"
    const anchor=a.replace(":' '",":''")
@@ -125,7 +127,18 @@ function deletionHint(){
  if(compactLayout.matches&&!document.body.classList.contains('detailsOpen'))return 'deleteDetails'
  return 'deleteButton'
 }
+function lessonSelectionTarget(step){
+ const ids=selectionIds()
+ if(step==='select')return PRACTICE_ID
+ if(step==='groupMove'&&ids.size===2&&ids.has(PRACTICE_ID)&&ids.has(SECOND_ID))return null
+ if(step==='multi'||step==='groupMove')return [...ids].find(id=>id!==PRACTICE_ID&&id!==SECOND_ID)||(ids.has(PRACTICE_ID)?SECOND_ID:PRACTICE_ID)
+ if(step==='delete'&&(ids.size!==1||!ids.has(PLANT_ID)))return [...ids].find(id=>id!==PLANT_ID)||PLANT_ID
+ if(['move','rotate','scale'].includes(step)&&!(ids.size===1&&ids.has(PRACTICE_ID)))return [...ids].find(id=>id!==PRACTICE_ID)||PRACTICE_ID
+ return null
+}
 function lessonHint(step){
+ const expected=lessonSelectionTarget(step)
+ if(compactLayout.matches&&expected&&interactionId===expected&&visibleGuideTarget('#showDetails'))return 'selectionEdit'
  if(step==='delete')return deletionHint()
  if(step==='add'){
   if(placementPicking)return 'addSurface'
@@ -146,6 +159,7 @@ function photoGuideTarget(selector){
 }
 function guideTarget(step,photoPhase){
  const mobile=compactLayout.matches
+ if(lessonHint(step)==='selectionEdit')return visibleGuideTarget('#showDetails')
  if(step==='walk')return visibleGuideTarget('#moveHint')
  if(step==='look')return guideCanvas()
  if(step==='night'||step==='day')return visibleGuideTarget('#time')
@@ -241,7 +255,7 @@ function guideTarget(step,photoPhase){
  s=change(s,"() => !booting && scene && mode === 'inside' && !D.open", "() => !document.body.classList.contains('cozyHabitatFocus') && !booting && scene && mode === 'inside' && !D.open")
  s=change(s,'// Keep a guaranteed walking target outside the property sheet','document.addEventListener(\'cozy:observation\',stopWalking)\n// Keep a guaranteed walking target outside the property sheet')
  s=change(s,"  upgradeGeometry(upgradeLights(doc), base)","  upgradeGeometry(upgradeLights(doc), base)\n  addImmersiveFixtures(doc)")
- s=change(s,"  doc = upgradeGeometry(upgradeLights(clone(d)), base)","  doc = addImmersiveFixtures(upgradeGeometry(upgradeLights(clone(d)), base))")
+ s=change(s,"  doc = upgradeGeometry(upgradeLights(clone(d)), base)","  doc = prepareProjectionScreen(addImmersiveFixtures(upgradeGeometry(upgradeLights(clone(d)), base)))")
  s=s.replace('右键蹲下/坐下','右键蹲下')
  s=change(s,"(i) => (!i.fixed || interaction(i)) && !i.stored && (!room || i.room === room)","(i) => !i.immersiveDevice && (!i.fixed || interaction(i)) && !i.stored && (!room || i.room === room)")
  s=change(s,"  if(intent==='interact'){","  if(intent==='interact'){\n    if(scene.showManualComfort?.(id))return")
@@ -312,7 +326,7 @@ function guideTarget(step,photoPhase){
  const start=s.indexOf('  const entry = new URLSearchParams(location.search)',s.indexOf('async function start()')),end=s.indexOf('\n}\nstart().catch',start)
  if(start<0||end<0)throw Error('entry anchors missing')
  s=s.slice(0,start)+`  // Same renderer, same model, no page or storage handoff.
-  const choice=await runCozyWelcome(scene,doc,opening.signal)
+  const choice=await runCozyWelcome(scene,doc,opening.signal,{entrance:introPreference()})
   $('#loading').hidden=true;$('#introHud').hidden=true
   document.body.classList.remove('booting','cozyWelcome','intro-playing')
   booting=false
@@ -333,9 +347,27 @@ function guideTarget(step,photoPhase){
   // The independent preview intentionally never registers a service worker.
 `+s.slice(end)
  if(detail){
-  s="import {installCozyMusic} from './cozy-music.js'\n"+s
+  s="import {installCozyMusic} from './cozy-music.js'\nimport {motionPreference,setMotionPreference,systemReduced} from './cozy-motion.js'\n"+s
   s=change(s,"function plans() {","const cozyMusic=installCozyMusic(t)\nfunction plans() {")
-  s=change(s,"modal('设置', actions, introSetting, f, more, hint(","modal('设置', actions, introSetting, cozyMusic.settingsPanel(), f, more, hint(")
+  s=change(s,"modal('设置', actions, introSetting, f, more, hint(",`const hi = (zh,en)=>language()==='en'?en:zh
+  const list=[...actions.children]
+  const take=(...labels)=>list.filter(b=>labels.some(label=>b.textContent===t(label)))
+  const languageRow=take('English','中文'),personal=take('界面布局','重新播放新手教学'),data=take('导入备份','导出备份'),returnRow=take('返回開始頁')
+  if(languageRow[0])languageRow[0].textContent=hi('語言 · English','Language · 中文')
+  const reserved=new Set([...languageRow,...personal,...data,...returnRow])
+  const settingGroup=(title,...children)=>div('higSettingsGroup',el('h3',title),div('higSettingsRows',...children))
+  const music=cozyMusic.settingsPanel()
+  const motion=input('checkbox');motion.id='cozyMotionPreference';motion.checked=motionPreference();motion.onchange=()=>setMotionPreference(motion.checked)
+  const motionText=hi('減少動態效果','Reduce motion')
+  const motionRow=div('introSetting higMotionRow',label(motionText,motion),hint(hi('保留完整布置流程，簡化移動鏡頭與動畫。','Keep the full preparation; simplify camera motion and animation.')))
+  if(systemReduced())motionRow.append(hint(hi('已遵循裝置減少動態效果設定。','Your device requests reduced motion.')))
+  const quick=el('details');quick.className='higQuickSettings';quick.append(el('summary',hi('快速操作','Quick actions')),div('settingsGrid',...list.filter(b=>!reserved.has(b))))
+  const settings=div('higSettings',
+   settingGroup(hi('遊戲體驗','Game experience'),music,introSetting,motionRow,...languageRow),
+   settingGroup(hi('操作與個人化','Controls and personalization'),...personal),
+   settingGroup(hi('方案與資料','Plans and data'),...data,more,quick,...returnRow)
+  )
+  modal('设置', settings, f, hint(`)
   s=change(s,"  switchLanguage()\n  localizeChrome()","  switchLanguage()\n  cozyMusic.refresh()\n  localizeChrome()")
  }
  return s
@@ -354,7 +386,8 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   else if(args.path.endsWith('/sample-walls.js')){if(detail){s="import {detailWallObstacles,measuredBedroomFrames} from './home-detail-layout.js'\n"+s;s=change(s,'return frames[room].map','return measuredBedroomFrames(doc,room,frames[room]).map');s=change(s,"size:[X-x,Z-z,Y-y],angle:0,name:'墙体或门框'}))","size:[X-x,Z-z,Y-y],angle:0,name:'墙体或门框'})).concat(detailWallObstacles(doc,room))")}}
   else if(args.path.endsWith('/app.js'))s=previewApp(s)
   else if(args.path.endsWith('/view.js')){
-   s="import { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ease,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_PAUSE_MS,FRONT_COVER_FADE_MS,frontEntryFrame,buildEntranceApproach,entranceApproachFrame} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
+   s="import {reducedMotion as cozyReducedMotion} from './cozy-motion.js'\nimport { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ease,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_PAUSE_MS,FRONT_COVER_FADE_MS,frontEntryFrame,buildEntranceApproach,entranceApproachFrame} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
+   if(detail)s=s.replaceAll("matchMedia('(prefers-reduced-motion: reduce)').matches","cozyReducedMotion()")
    s=change(s,'  let pendingFrame = false','  let previewOwnsFrame=false\n  let pendingFrame = false')
    s=change(s,'    if (pendingFrame) return','    if (pendingFrame||previewOwnsFrame) return')
    s=change(s,'      pendingFrame = false','      pendingFrame = false\n      if(previewOwnsFrame)return')
@@ -363,7 +396,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
     s=change(s,"let lastW=0,lastH=0,resolveReady,","let paintedProgress=0,paintedRoom='';let lastW=0,lastH=0,resolveReady,")
     s=change(s,"const f=showcaseTimelineFrame(timeline,doc.rooms,aspect,frameTime,reduced)","const f=showcaseTimelineFrame(timeline,doc.rooms,aspect,frameTime,reduced)\n          paintedProgress=f.done?1:Math.max(paintedProgress,Math.min(1,frameTime/Math.max(.001,timeline.duration)));paintedRoom=f.done?'whole':f.id")
     s=change(s,"auditScene();renderer.render(scene,eye);frameCount++","auditScene();renderer.render(scene,eye);frameCount++\n        window.cozyPreparation?.frame(paintedProgress,paintedRoom)")
-    s="import {SCREEN_ID,CAGE_ID} from './home-detail-layout.js'\nimport {fits as detailFits,doorBlocked as detailDoorBlocked} from './layout.js'\nimport {isCorrectedKitchenHinge,detailKitchenHingeYaw,DETAIL_KITCHEN_HINGES} from './detail-kitchen-hinges.js'\nimport {installDetailTemplates,installDetailArchitecture,expandBedroomArchitecture,setProjectorFraction,updateHamster} from './home-detail-models.js'\n"+s
+    s="import {SCREEN_ID,CAGE_ID} from './home-detail-layout.js'\nimport {fits as detailFits,doorBlocked as detailDoorBlocked} from './layout.js'\nimport {isCorrectedKitchenHinge,detailKitchenHingeYaw,DETAIL_KITCHEN_HINGES} from './detail-kitchen-hinges.js'\nimport {installDetailTemplates,installDetailArchitecture,expandBedroomArchitecture,setProjectorFraction,updateHamster,habitatCareSnapshot,habitatCareCommand,flushHabitatCare} from './home-detail-models.js'\n"+s
     s=change(s,'  splitInputTemplates(templates)','  splitInputTemplates(templates)\n  installDetailTemplates(templates)')
     s=change(s,'cutShell = prep(o)','expandBedroomArchitecture(o,\'cutFloor\');cutShell = prep(o)')
     s=change(s,'cutWalls = prep(o)','expandBedroomArchitecture(o,\'cutWalls\');cutWalls = prep(o)')
@@ -375,7 +408,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
    if(detail){
     s="import {fitSceneHandles,fitSceneAction} from './cozy-hud-layout.js'\n"+s
     s="import {comfortActions,comfortPose,proximityTarget} from './cozy-immersive.js'\nimport {deviceProxyModel,installToiletLid,updateDeviceState,animateDevice} from './cozy-device-effects.js'\nimport {overlayPosition,hudObstacles} from './cozy-hud-layout.js'\n"+s
-    s="import {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\n"+s
+    s="import {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\nimport {makeHabitatCarePanel} from './hamster-care-panel.js'\nimport {language as habitatLanguage} from './i18n.js'\n"+s
     s=change(s,"  let cam = ortho,","  let observation=null\n  let cam = ortho,")
     s=change(s,"  function look() {",immersiveViewCode+"\n"+hamsterObservationCode+"\n  function look() {")
     s=change(s,"      renderer.render(scene, cam)\n      placeHandles()","      if(!renderHabitatObservation())renderer.render(scene, cam)\n      placeHandles()")
@@ -424,7 +457,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   }else if(args.path.endsWith('/opening-tips.js'))s=s.replace("if(typeof document!=='undefined')mountOpeningTips()","")
   else {
    if(args.path.endsWith('/i18n.js'))s=change(s,'const english = {',`const english = {
-    '背景音樂':'Background music','音量':'Volume','關閉背景音樂':'Turn music off','開啟背景音樂':'Turn music on','點一下播放音樂':'Tap to play music','音樂已關閉':'Music off','播放中':'Playing','等待點擊播放':'Tap to play','準備播放':'Preparing music','音量為零':'Volume is zero','音樂載入失敗':'Music could not load','音樂載入中':'Loading music','音樂暫停':'Music paused','重新播放音樂':'Restart music','iPhone／iPad 音量分段調整，也可使用實體音量鍵。':'iPhone/iPad uses volume steps; device volume buttons also work.','若無聲，請確認裝置媒體音量及音訊輸出。':'If silent, check device media volume and audio output.','觀察倉鼠':'Observe hamsters','倉鼠觀察':'Hamster habitat','返回小窩':'Return home','位小住客':'little residents','拖動旋轉 · 雙指或滾輪縮放':'Drag to orbit · pinch or scroll to zoom','正在靠近小小世界…':'Moving closer…','回到小窩中…':'Returning home…','返回開始頁':'Return to welcome','躺下':'Lie down','坐下':'Sit','空调':'Air conditioner','打开空调':'Turn on AC','关闭空调':'Turn off AC','打开水龙头':'Turn on tap','关闭水龙头':'Turn off tap','排气扇':'Exhaust fan','打开排气扇':'Turn on exhaust fan','关闭排气扇':'Turn off exhaust fan','打开马桶盖':'Open toilet lid','关上马桶盖':'Close toilet lid','厨房水龙头':'Kitchen tap','洗手盆水龙头':'Bathroom tap','WASD 移动 · 鼠标环视 · 右键蹲下':'WASD move · mouse look · right-click crouch',
+    '加入选取':'Add to selection','取消选取':'Remove from selection','音樂':'Music','音樂選項':'Music options','背景音樂':'Background music','音量':'Volume','關閉背景音樂':'Turn music off','開啟背景音樂':'Turn music on','點一下播放音樂':'Tap to play music','音樂已關閉':'Music off','播放中':'Playing','等待點擊播放':'Tap to play','準備播放':'Preparing music','音量為零':'Volume is zero','音樂載入失敗':'Music could not load','音樂載入中':'Loading music','音樂暫停':'Music paused','重新播放音樂':'Restart music','iPhone／iPad 音量分段調整，也可使用實體音量鍵。':'iPhone/iPad uses volume steps; device volume buttons also work.','若無聲，請確認裝置媒體音量及音訊輸出。':'If silent, check device media volume and audio output.','觀察倉鼠':'Observe hamsters','倉鼠觀察':'Hamster habitat','返回小窩':'Return home','位小住客':'little residents','拖動旋轉 · 雙指或滾輪縮放':'Drag to orbit · pinch or scroll to zoom','正在靠近小小世界…':'Moving closer…','回到小窩中…':'Returning home…','返回開始頁':'Return to welcome','躺下':'Lie down','坐下':'Sit','空调':'Air conditioner','打开空调':'Turn on AC','关闭空调':'Turn off AC','打开水龙头':'Turn on tap','关闭水龙头':'Turn off tap','排气扇':'Exhaust fan','打开排气扇':'Turn on exhaust fan','关闭排气扇':'Turn off exhaust fan','打开马桶盖':'Open toilet lid','关上马桶盖':'Close toilet lid','厨房水龙头':'Kitchen tap','洗手盆水龙头':'Bathroom tap','WASD 移动 · 鼠标环视 · 右键蹲下':'WASD move · mouse look · right-click crouch',
     ${detail?"'卷轴式投影幕':'Roll-down projector screen','放下投影幕':'Lower screen','收起投影幕':'Retract screen','透明仓鼠笼与小仓鼠':'Hamster habitat','白色层架与蓝色收纳盒':'White shelf and blue boxes','墙边化妆收纳盒':'Cosmetics organiser','梳妆台化妆用品':'Vanity cosmetics','装饰相框':'Decorative frame','四分之一圆花砖纹地垫':'Quarter-circle patterned mat',":''}'使用示範圖':'Use example image','確認放入':'Confirm placement',
     '確認將物品放入目前房間？':'Place the item in the current room?',
     '照片只在本機處理，不會上傳。相機未授權時可直接選取本機圖片。':'Photos stay on this device. If camera access is denied, choose a local image instead.',
@@ -467,3 +500,18 @@ await build({entryPoints:['src/cozy-tips.js'],bundle:true,minify:true,format:'ii
 await build({entryPoints:['src/app.js'],bundle:true,minify:true,format:'iife',outfile:output+'/editor.js',target:'es2020',legalComments:'inline',plugins:[plugin]})
 
 if(detail){const audio=(await readdir('src/audio')).filter(n=>/^garden-breeze-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
+// The original home's approved runtime has distinct filenames so its old
+// service-worker cache can never send the previous editor to the new shell.
+// Retain the legacy base stylesheet unchanged; the detail release stylesheet
+// is an explicit versioned asset in docs/cozy-model-preview.
+if(detail){
+ const aliases={'editor.js':'editor-detail26-r2.js','boot.js':'boot-detail26-r2.js','tips.js':'tips-detail26-r2.js','welcome.css':'welcome-detail26-r2.css'}
+ for(const [a,b] of Object.entries(aliases))await copyFile(output+'/'+a,output+'/'+b)
+ let revised=await readFile(output+'/index.html','utf8')
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r2.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
+ await writeFile(output+'/index.html',revised)
+ let worker=await readFile(output+'/sw.js','utf8')
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r2.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
+ worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r2.js?v='+VERSION)")
+ await writeFile(output+'/sw.js',worker)
+}

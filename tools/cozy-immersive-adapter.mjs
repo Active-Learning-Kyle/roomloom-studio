@@ -107,6 +107,14 @@ export const immersiveViewCode=`
     lastNearMotion=performance.now();manualComfortId='';nearVisibility.clear();hideNear()
     clearTimeout(nearTimer);nearTimer=setTimeout(()=>{refreshProximity();paint()},275)
   }
+  // Desktop movement keys, like the touch target, dismiss proximity in the
+  // input event itself. This avoids waiting for a slow WebGL frame.
+  document.addEventListener('keydown',e=>{
+    if(mode!=='inside'||observation||seated||e.ctrlKey||e.metaKey||e.altKey)return
+    if(e.target?.closest?.('input,textarea,select,[contenteditable=true],#dialog[open]'))return
+    if(document.querySelector('#dialog[open],#browser.open,#precisionControl[open]'))return
+    if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE'].includes(e.code)&&!nearAction.hidden)closeProximityDuringMove()
+  },true)
   // Touching the floating movement target hides proximity actions in the
   // input event itself, not only on the next rendered walking frame.
   document.addEventListener('pointerdown',e=>{

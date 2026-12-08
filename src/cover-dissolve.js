@@ -1,9 +1,10 @@
+import {reducedMotion} from './cozy-motion.js'
 // A transient, in-memory compositing layer for a live 3D camera cut. It is
 // never saved, downloaded or presented as an illustration.
 let timer=0
 export function dissolveCoverFrame(source){
  const overlay=document.getElementById('coverDissolve')
- if(!overlay||!source?.width||!source?.height||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(!overlay||!source?.width||!source?.height||reducedMotion())return
  const scratch=document.createElement('canvas');scratch.width=source.width;scratch.height=source.height
  const ctx=scratch.getContext('2d')
  if(!ctx)return

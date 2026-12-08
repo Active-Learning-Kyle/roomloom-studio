@@ -9,6 +9,7 @@ export function fullscreenControl(button, translate) {
     button.setAttribute('aria-label', label)
     button.setAttribute('aria-pressed', String(active))
     document.body.classList.toggle('walkFullscreen', active)
+    if(active)document.body.classList.remove('detailsOpen','sheetTall')
   }
   async function leave() {
     if (native() === root) {

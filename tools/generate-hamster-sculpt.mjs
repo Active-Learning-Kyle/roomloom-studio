@@ -50,7 +50,7 @@ function coloredBody(spec,color){
   const face=spec.pose==='upright'?smoothstep(3.8,5.8,y):smoothstep(.4,2.7,z)
   const front=spec.pose==='upright'?smoothstep(-.12,1.34,z):1-smoothstep(1.28,2.7,y)
   const belly=spec.pose==='upright'?front*(1-smoothstep(3.7,5.45,y)):front*(1-smoothstep(1.4,2.75,y))
-  const cheekMask=spec.pose==='upright'?Math.exp(-(((abs-1)*.78)**2+((y-4.85)*1.28)**2+((z-2.12)*.85)**2))*.96:Math.exp(-(((abs-.9)*.8)**2+((y-2.26)*1.28)**2+((z-3.11)*.82)**2))*.96
+  const cheekMask=spec.pose==='upright'?Math.exp(-(((abs-1)*.78)**2+((y-4.85)*1.28)**2+((z-2.12)*.85)**2))*.96:Math.exp(-(((abs-.9)*.8)**2+((y-(spec.pose==='sleep'?1.76:2.26))*1.28)**2+((z-(spec.pose==='sleep'?2.35:2.89))*.82)**2))*.96
   const back=spec.pose==='upright'?(1-smoothstep(-1.2,.2,z))*.62:smoothstep(2.72,3.9,y)*(1-smoothstep(1.1,2.8,z))*.65
   const stripe=spec.pose==='upright'?face*(1-smoothstep(.18,.72,abs))*smoothstep(5.6,6.8,y)*.43:smoothstep(3.45,4.2,y)*(1-smoothstep(.22,.85,abs))*.44
   let c=coat.clone().lerp(dorsal,Math.max(back,stripe)).lerp(cream,Math.max(belly,cheekMask)).lerp(cheek,cheekMask*.13)
@@ -69,7 +69,7 @@ function coloredBody(spec,color){
 
 const b64=x=>Buffer.from(x.buffer,x.byteOffset,x.byteLength).toString('base64')
 const data={}
-for(const pose of ['quad','upright']){
+for(const pose of ['quad','upright','sleep']){
  const spec=sculptSpec('A',pose),g=coloredBody(spec,'gold'),pos=g.attributes.position.array;
  const colors={};for(const c of ['gold','white','gray']){const geo=coloredBody(spec,c);colors[c]=b64(Uint8Array.from(geo.attributes.color.array,x=>Math.round(Math.max(0,Math.min(1,x))*255)));geo.dispose()}
  data[pose]={p:b64(Int16Array.from(pos,x=>Math.round(x*4096))),i:b64(Uint16Array.from(g.index.array)),colors};

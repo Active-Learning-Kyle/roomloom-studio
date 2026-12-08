@@ -49,6 +49,18 @@ function usableBounds(stage,safe){
  const l=vv?.offsetLeft||0,t=vv?.offsetTop||0
  return {left:Math.max(r.left,l+8),right:Math.min(r.right,l+(vv?.width||innerWidth)-8),top:Math.max(r.top,t+8),bottom:Math.min(r.bottom,t+(vv?.height||innerHeight)-8)}
 }
+// Exactly one surface owns Save, Discard and history at a time. Desktop
+// always uses its stable top toolbar; compact uses the property footer or
+// the edit-history popover, never both. Fullscreen gets the floating fallback.
+export function draftActionSurface({compact,fullscreen,details,booting,dragging,press,dialog,lesson,step,pending,history,requested}){
+ const hasHistory=!!(pending||history),blocked=!!(booting||dragging||press||dialog)
+ if(!compact&&!fullscreen)return {owner:'header',toggle:false,float:false}
+ if(compact&&details&&!fullscreen)return {owner:'inspector',toggle:false,float:false}
+ if(blocked||!hasHistory)return {owner:'none',toggle:false,float:false}
+ const lessonHistory=!!(lesson&&['undo','redo','save'].includes(step))
+ if(fullscreen)return {owner:'floating',toggle:false,float:!!(pending||lessonHistory)}
+ return {owner:'floating',toggle:!lesson,float:!!(lessonHistory||requested)}
+}
 export function installCompactDraftHud({compact,state,selectionRegion}){
  const stage=document.getElementById('stage'),bar=document.getElementById('draftBar'),toggle=document.getElementById('draftToggle')
  const orientation=()=>matchMedia('(orientation:landscape)').matches?'landscape':'portrait'
@@ -91,18 +103,22 @@ export function installCompactDraftHud({compact,state,selectionRegion}){
   document.body.classList.toggle('cozyCompactHud',isCompact)
   if(isCompact&&document.body.dataset.cozyHudOrientation!==orientation()&&!document.body.classList.contains('cozyHudRelayout'))relayout()
   const s=state()
-  const lessonHistory=isCompact&&s.lesson&&['undo','redo','save'].includes(s.step)
+  const fullscreen=document.body.classList.contains('walkFullscreen')
   const hasHistory=!!(s.pending||s.history)
   if(lastPending&&!s.pending)requested=false
   lastPending=!!s.pending
-  if(!hasHistory||s.booting||s.dialog||s.dragging||press)requested=false
-  const toggleHidden=s.booting||s.dragging||press||s.dialog||s.lesson||!hasHistory
+  if(!hasHistory||s.booting||s.dialog||s.dragging||press||s.details||!isCompact)requested=false
+  const surface=draftActionSurface({...s,compact:isCompact,fullscreen,press,requested})
+  document.body.dataset.draftActionSurface=surface.owner
+  const toggleHidden=!surface.toggle
   if(toggle.hidden!==toggleHidden)toggle.hidden=toggleHidden
   const dirtyValue=String(!!s.pending);if(toggle.dataset.dirty!==dirtyValue)toggle.dataset.dirty=dirtyValue
   const label=t(s.pending?'未保存的修改':'编辑记录')
-  if(toggle.title!==label){toggle.title=label;toggle.setAttribute('aria-label',label)}
-  const hide=s.booting||s.dragging||press||s.dialog||s.details||!hasHistory||(!lessonHistory&&!requested)
-  const expanded=String(!hide&&!s.lesson);if(toggle.getAttribute('aria-expanded')!==expanded)toggle.setAttribute('aria-expanded',expanded)
+  const historyLabel=t('编辑记录')+(s.pending?' · '+t('未保存的修改'):'')
+  if(toggle.title!==historyLabel){toggle.title=historyLabel;toggle.setAttribute('aria-label',historyLabel)}
+  if(toggle.dataset.status!==label)toggle.dataset.status=label
+  const hide=!surface.float
+  const expanded=String(!hide&&!s.lesson&&isCompact);if(toggle.getAttribute('aria-expanded')!==expanded)toggle.setAttribute('aria-expanded',expanded)
   setHidden(hide)
   if(!isCompact){bar.style.removeProperty('--cozy-float-x');bar.style.removeProperty('--cozy-float-y');lastKey='';frame=requestAnimationFrame(tick);return}
   if(!hide&&!bar.hidden&&now-lastTime>90){

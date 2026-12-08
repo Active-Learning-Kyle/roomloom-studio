@@ -1,13 +1,21 @@
+import {reducedMotion} from './cozy-motion.js'
 import {t,language} from './i18n.js'
 import {clearCoverDissolve} from './cover-dissolve.js'
 import {ARRIVAL_HOLD_MS} from './cozy-showcase.js'
 import {showCozyNotice} from './cozy-notice.js'
 const $=id=>document.getElementById(id)
 const phase=v=>document.body.dataset.phase=v
-export async function runCozyWelcome(scene,doc,signal){
- const body=document.body,boot=window.cozyOpeningBoot,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+export async function runCozyWelcome(scene,doc,signal,{entrance=true}={}){
+ const body=document.body,boot=window.cozyOpeningBoot,reduced=reducedMotion()
  let cover,choice='film'
  if(language()==='en'){const h=document.querySelector('.cozyLaunchCopy h2'),p=document.querySelector('.cozyLaunchCopy p');if(h)h.innerHTML='Make home feel<br>like you.';if(p)p.textContent='Every arrangement opens a new possibility.'}
+ const hig=(id,zh,en)=>{const n=$(id);if(n)n.textContent=language()==='en'?en:zh}
+ const syncHig=ready=>{
+  hig('higEntryEyebrow','我的溫馨小家','My cozy home')
+  hig('higEntryLead',ready?'今天想怎麼布置？':'正在把每個空間布置妥當。',ready?'How will you make it yours?':'Getting each room ready.')
+  hig('higEntryStatus','全屋已準備就緒','Your home is ready')
+ }
+ syncHig(false);hig('coverRoomLabel','準備模型','Preparing model')
  const controller=new AbortController(),abort=()=>controller.abort()
  signal?.addEventListener('abort',abort,{once:true})
  for(const [id,label] of [['cozyStartHeading','正在準備你的小窩'],['tipTitle',''],['tipCopy','']])if(label)$(id).textContent=t(label)
@@ -19,14 +27,14 @@ export async function runCozyWelcome(scene,doc,signal){
   boot?.ready()
   const initial=boot?.coverState?.()||{}
   body.dataset.coverPreparing='true'
-  body.dataset.showcaseProcessingAt=String(performance.now());phase('processing');$('cozyStartHeading').textContent=t('正在布置你的小窩')
+  body.dataset.showcaseProcessingAt=String(performance.now());phase('processing');$('cozyStartHeading').textContent=language()==='en'?'Getting home ready':'準備回家'
   cover=await scene.startAssemblyCover({initialPose:initial.pose,initialRoom:initial.room,reduced})
   body.dataset.coverNative='true';delete body.dataset.coverPreparing
   boot?.stop(true);boot?.takeSkip()
   // Real downloading has finished. This is the actual room construction
   // sequence, not an invented loading percentage; no entry before it ends.
   await cover.ready
-  body.dataset.showcaseReadyAt=String(performance.now());phase('entry');cover.unlock();$('cozyStartHeading').textContent=t('今天想怎麼布置？')
+  body.dataset.showcaseReadyAt=String(performance.now());phase('entry');cover.unlock();$('cozyStartHeading').textContent=language()==='en'?'Welcome home':'歡迎回家';syncHig(true)
   for(const id of ['enterHome','cozyTutorialEntry'])$(id).disabled=false
   choice=await new Promise(resolve=>{
    const buttons={enterHome:'film',cozyTutorialEntry:'tutorial'}
@@ -40,7 +48,7 @@ export async function runCozyWelcome(scene,doc,signal){
   const startPose=await cover.expand({signal:controller.signal});cover=null
   if(!controller.signal.aborted){
    phase('flight');$('liveHeadline').textContent=t('正在走進你的小窩')
-   await scene.playCozyEntrance({signal:controller.signal,startPose,reduced,onProgress(v){
+   await scene.playCozyEntrance({signal:controller.signal,startPose,reduced,instant:!entrance||reduced,onProgress(v){
     body.dataset.buildPhase=v.phase;body.dataset.entryGate=String(v.gate);body.dataset.entryWood=String(v.wood);body.dataset.entryElapsed=String(v.elapsed)
    }})
   }

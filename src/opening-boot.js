@@ -1,3 +1,4 @@
+import {reducedMotion} from './cozy-motion.js'
 // Tiny, independent first-paint renderer and real download tracker.
 // The main renderer reuses these same asset promises; never download twice.
 import data from 'virtual:opening-shell'
@@ -9,7 +10,7 @@ function start(){
  const $=id=>document.getElementById(id),body=document.body,canvas=$('bootModel')
  const loaded={},done={},promises=new Map(),total=Object.values(data.sizes).reduce((a,b)=>a+b,0)
  let mainReady=false,active=true,raf=0,angle=0,brake=null,frozen=false,handoffAngle=null,skipRequested=false,gl=null,disposeTimer=0
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,motion=createCoverMotion(data.rooms,{reduced:reduce,isolated:true})
+ const reduce=reducedMotion(),motion=createCoverMotion(data.rooms,{reduced:reduce,isolated:true})
  for(const n of Object.keys(data.sizes))loaded[n]=0
  function progress(){
   const bytes=Object.keys(loaded).reduce((sum,n)=>sum+Math.min(loaded[n],data.sizes[n]),0)

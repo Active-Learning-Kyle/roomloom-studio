@@ -1521,7 +1521,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }
   let lastTap=null
   function sceneTap(id,panel,e){
-    const result=tapIntent(lastTap,id,panel,e.clientX,e.clientY,e.timeStamp);lastTap=result.next
+    const result=tapIntent(lastTap,id,panel,e.clientX,e.clientY,e.timeStamp,e.pointerType==='touch'?680:440);lastTap=result.next
     if(panel==='lamp-miss'&&result.intent==='interact'){interactionAnchor=null;onPick('','dismiss');return}
     if(result.intent==='interact'){
       const b=cv.getBoundingClientRect()

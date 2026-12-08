@@ -1,3 +1,4 @@
+import {reducedMotion} from './cozy-motion.js'
 import {language} from './i18n.js'
 import {OPENING_TIPS,coverTipOrder,COVER_ROOM_NAMES,tipForDevice} from './opening-tips.js'
 const $=id=>document.getElementById(id)
@@ -34,12 +35,12 @@ const refinedCopy={
  views:['切換視角','可切換 3D 鳥瞰、2D 平面或室內體驗。'],
  save:['儲存與復原','可撤銷、重做，也可將方案儲存到瀏覽器。']
 }
-const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+const reduced=reducedMotion()
 const order=coverTipOrder(OPENING_TIPS)
 let index=0,timer,active=true,sceneRoom=order[0].room
 function setSceneRoom(room){
  sceneRoom=room
- $('coverRoomLabel').textContent=room==='whole'?'全屋':COVER_ROOM_NAMES[room]||'小窩'
+ $('coverRoomLabel').textContent=body.dataset.phase==='loading'?(language()==='en'?'Preparing model':'準備模型'):room==='whole'?(language()==='en'?'Full home':'全屋預覽'):COVER_ROOM_NAMES[room]||'小窩'
  $('coverHint').textContent=refined?(room==='whole'?(language()==='en'?(touch?'Swipe to rotate · Pinch to zoom':'Drag to rotate · Scroll to zoom'):(touch?'滑動旋轉，雙指縮放':'拖曳旋轉，滾輪縮放')):''):(room==='whole'?(touch?'拖動旋轉 · 雙指縮放':'拖動旋轉 · 滾輪縮放'):'你的 3D 小窩')
 }
 function show(){

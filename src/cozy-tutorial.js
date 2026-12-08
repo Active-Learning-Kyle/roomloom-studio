@@ -127,6 +127,7 @@ const copy={
  addConfirm:{zh:['把植物放在桌上','點「確認加入」，看看植物如何自然地放到桌上。'],en:['Place it on the table','Tap Confirm to place the plant on the tabletop.']},
  multi:{zh:['圓桌和地毯一起選','跟著小手依次雙擊小圓桌和編織地毯，不必另外選植物。'],en:['Select the table and rug','Double-click the table and woven rug. The plant stays attached.']},
  groupMove:{zh:['一起移動圓桌和地毯','拖動小手指向的圓桌，往有空間的地板移一小段。地毯和桌上植物會一起移動。'],en:['Move the table and rug together','Drag the highlighted table a little toward the open floor. The rug and plant follow.']},
+ selectionEdit:{zh:['點選編輯或選取','物品已被點中。現在點小手指向的按鈕完成選取。'],en:['Edit or select','The item is highlighted. Tap the indicated button to complete the selection.']},
  practiceReselect:{zh:['重新選中小圓桌','雙擊小手指向的物品以調整選擇，直到只選中小圓桌。'],en:['Select the table again','Double-click the highlighted item until only the table is selected.']},
  groupReselect:{zh:['重新選中圓桌和地毯','雙擊小手指向的物品以恢復多選，再一起拖動。'],en:['Select the table and rug again','Double-click the highlighted item to restore the group.']},
  delete:{zh:['刪除桌上的植物','雙擊小手指向的桌上小綠植，選中它。'],en:['Delete the tabletop plant','Double-click the highlighted plant on the round table.']},
@@ -159,7 +160,7 @@ export function createTutorial({mobile,language,target,onStep,onFinish,groupRead
  function show(){
   spotlight.hidden=ring.hidden=hand.hidden=true;delete root.dataset.targetX;delete root.dataset.targetY
   lastLang=lang();lastMobile=mobile();lastGroupReady=groupReady();lastHint=hintState(step())
-  const welcome=step()==='welcome',photo=step()==='photo',gesture=photo&&PHOTO_PHASES[photoIndex]==='preview'?'drag':step()==='walk'&&!mobile()?'hold':step()==='stance'&&!mobile()?'right':lastHint==='practiceReselect'?'double':step()==='delete'&&lastHint&&lastHint!=='delete'?(lastHint==='deleteClear'?'double':'tap'):step()==='groupMove'&&!lastGroupReady?'double':gestures[step()]||'tap'
+  const welcome=step()==='welcome',photo=step()==='photo',gesture=photo&&PHOTO_PHASES[photoIndex]==='preview'?'drag':step()==='walk'&&!mobile()?'hold':step()==='stance'&&!mobile()?'right':lastHint==='selectionEdit'?'tap':lastHint==='practiceReselect'?'double':step()==='delete'&&lastHint&&lastHint!=='delete'?(lastHint==='deleteClear'?'double':'tap'):step()==='groupMove'&&!lastGroupReady?'double':gestures[step()]||'tap'
   root.dataset.step=completed?'complete':step()||'';root.dataset.gesture=completed||success||welcome?'tap':gesture;root.dataset.success=String(success);if(photo&&!completed)root.dataset.photoPhase=PHOTO_PHASES[Math.min(photoIndex,4)];else delete root.dataset.photoPhase
   $('#tutorialProgress').textContent=completed?words('練習完成','Practice complete'):words('新手教學 ','Lesson ')+Math.max(1,index+1)+' / '+LESSON_STEPS.length+(photo?' · '+Math.min(photoIndex+1,5)+'/5':'')
   skip.textContent=words('跳過教學','Skip');skip.hidden=completed

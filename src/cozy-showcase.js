@@ -116,7 +116,7 @@ export function furniturePop(progress,index,count){
 }
 export const furnitureScale=q=>.78+.22*q
 export function furnitureLift(q){return .125*(1-Math.min(1,Math.max(0,q)))}
-export function buildShowcaseTimeline(rooms,aspect,sequence,counts,initialPose){
+export function buildShowcaseTimeline(rooms,aspect,sequence,counts,initialPose,portrait=aspect<.9){
  let previous=initialPose||showcaseWholePose(rooms,aspect,-Math.PI/2+.10),cursor=0
  const segments=[],holds={}
  const append=(id,motion,from,to,duration)=>{
@@ -131,7 +131,10 @@ export function buildShowcaseTimeline(rooms,aspect,sequence,counts,initialPose){
   append(id,'pull',end,wide,ROOM_PULL_SECONDS)
   previous=wide
  }
- return {segments,holds,duration:cursor,whole:previous}
+ // End the continuous reveal at a full-house composition suited to the viewport.
+ const hero=showcaseWholePose(rooms,aspect,portrait?.60:-1.05,portrait?.68:.70)
+ append('whole','turn',previous,hero,wideTurnSeconds(previous,hero)+.12)
+ return {segments,holds,duration:cursor,whole:hero}
 }
 // Do not let a slow device silently skip a room's actual reveal shot.
 // A missed hold gets one visible spring frame, then the next frame

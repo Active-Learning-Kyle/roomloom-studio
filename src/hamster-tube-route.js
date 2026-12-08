@@ -1,41 +1,54 @@
 // Shared virtual tunnel topology, rendering and movement. All dimensions are
 // local game-space coordinates; this is not real-world animal care guidance.
-export const TUBE={x:.170,z0:.040,z1:.1015,y0:.078,y1:.239,inner:.044,outer:.0455,track:.027,gateZ:-.012,bedding:.035}
-const R=TUBE.z1-TUBE.z0,half=Math.PI/2,x=TUBE.x,y0=TUBE.y0,y1=TUBE.y1,z0=TUBE.z0,z1=TUBE.z1
-const len=Math.PI*R/2,vertical=y1-y0-2*R,across=2*(x-R)
+export const TUBE={x:.170,z0:.040,z1:-.111,y0:.078,y1:.287,inner:.044,outer:.0455,track:.027,gateZ:-.012,bedding:.035}
+import * as T3 from 'three'
+const V=a=>new T3.Vector3(...a),xs=TUBE.x
 const clamp=(a,b,c)=>Math.max(b,Math.min(c,a))
-const norm=a=>{const n=Math.hypot(...a)||1;return a.map(v=>v/n)}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-const v=(center,tangent,up)=>({center,tangent:norm(tangent),up:norm(up)})
-const pieces=[
- {name:'left-entry-bend',length:len,f:t=>{const a=t*half,s=Math.sin(a),c=Math.cos(a);return v([-x,y0+R*(1-c),z0+R*s],[0,s,c],[0,c,-s])}},
- {name:'left-climb',length:vertical,f:t=>{const a=t*half;return v([-x,y0+R+vertical*t,z1],[0,1,0],[-Math.sin(a),0,-Math.cos(a)])}},
- {name:'left-roof-bend',length:len,f:t=>{const a=t*half,s=Math.sin(a),c=Math.cos(a);return v([-x+R*(1-c),y1-R+R*s,z1],[s,c,0],[-c,s,0])}},
- {name:'roof-crossing',length:across,f:t=>v([-x+R+across*t,y1,z1],[1,0,0],[0,1,0])},
- {name:'right-roof-bend',length:len,f:t=>{const a=t*half,s=Math.sin(a),c=Math.cos(a);return v([x-R+R*s,y1-R*(1-c),z1],[c,-s,0],[s,c,0])}},
- {name:'right-descent',length:vertical,f:t=>{const a=t*half;return v([x,y1-R-vertical*t,z1],[0,-1,0],[Math.cos(a),0,-Math.sin(a)])}},
- {name:'right-exit-bend',length:len,f:t=>{const a=t*half,s=Math.sin(a),c=Math.cos(a);return v([x,y0+R*(1-s),z0+R*c],[0,-c,-s],[0,s,-c])}}
+const norm=a=>{const n=Math.hypot(...a)||1;return a.map(v=>v/n)}
+// Both entrances remain at their established floor locations. The new
+// side-to-back sweep brings the roof crossing behind the village, so the
+// front observation window stays clear. Seven actual, tangent-matched
+// Bezier sections have one shared arc-length route for mesh and movement.
+const side=.215,top=.287,back=-.111,y0=TUBE.y0,z0=TUBE.z0
+const data=[
+ ['left-entry-bend',[[-xs,y0,z0],[-xs,y0,.092],[-side,.096,.098],[-side,.148,.098]]],
+ ['left-climb',[[-side,.148,.098],[-side,.215,.098],[-side,top,.025],[-side,top,-.035]]],
+ ['left-roof-bend',[[-side,top,-.035],[-side,top,-.077],[-.181,top,back],[-.139,top,back]]],
+ ['roof-crossing',[[-.139,top,back],[-.0463,top,back],[.0463,top,back],[.139,top,back]]],
 ]
+const mirror=a=>a.slice().reverse().map(([x,y,z])=>[-x,y,z])
+data.push(['right-roof-bend',mirror(data[2][1])],['right-descent',mirror(data[1][1])],['right-exit-bend',mirror(data[0][1])])
+const pieces=data.map(([name,ps])=>{const curve=new T3.CubicBezierCurve3(...ps.map(V));curve.arcLengthDivisions=160;return {name,curve,length:curve.getLength()}})
 export const TUBE_SEGMENTS=pieces.map(p=>({name:p.name,length:p.length}))
 export const TUBE_LENGTH=pieces.reduce((a,b)=>a+b.length,0)
 export const RAMP_LENGTH=.059
 export const TUBE_TRAVEL_LENGTH=TUBE_LENGTH+2*RAMP_LENGTH
-export const TUBE_GATES=[{x:-x,z:TUBE.gateZ},{x,z:TUBE.gateZ}]
-export const TUBE_OBSTACLES=[{name:'left tunnel mouth',x:[-x-TUBE.outer,-x+TUBE.outer],z:[z0,.148]},{name:'right tunnel mouth',x:[x-TUBE.outer,x+TUBE.outer],z:[z0,.148]}]
+export const TUBE_GATES=[{x:-xs,z:TUBE.gateZ},{x:xs,z:TUBE.gateZ}]
+export const TUBE_OBSTACLES=[{name:'left tunnel mouth',x:[-xs-TUBE.outer,-xs+TUBE.outer],z:[z0,.148]},{name:'right tunnel mouth',x:[xs-TUBE.outer,xs+TUBE.outer],z:[z0,.148]}]
+function rawFrame(distance){
+ let d=clamp(distance,0,TUBE_LENGTH),i=0
+ while(i<pieces.length-1&&d>pieces[i].length){d-=pieces[i].length;i++}
+ const p=pieces[i],u=clamp(d/p.length,0,1),center=p.curve.getPointAt(u),tangent=p.curve.getTangentAt(u).normalize()
+ return {center,tangent,index:i,segment:p.name}
+}
+// Parallel-transported orientation, corrected gently along the whole path
+// so the exiting hamster has the same upright pose as the entering one.
+const N=1400,ups=[],frames=[]
+let up=new T3.Vector3(0,1,0),previous=rawFrame(0).tangent
+for(let i=0;i<=N;i++){const f=rawFrame(i*TUBE_LENGTH/N);up=up.clone().applyQuaternion(new T3.Quaternion().setFromUnitVectors(previous,f.tangent));up.addScaledVector(f.tangent,-up.dot(f.tangent)).normalize();ups.push(up);frames.push(f);previous=f.tangent}
+const end=frames[N].tangent,actual=ups[N],desired=new T3.Vector3(0,1,0),correction=Math.atan2(end.dot(actual.clone().cross(desired)),actual.dot(desired))
 export function tubeFrame(distance){
- let d=clamp(distance,0,TUBE_LENGTH),index=0
- while(index<pieces.length-1&&d>pieces[index].length){d-=pieces[index].length;index++}
- const p=pieces[index],f=p.f(clamp(d/p.length,0,1));return {...f,right:cross(f.up,f.tangent),segment:p.name,index}
+ const d=clamp(distance,0,TUBE_LENGTH),f=rawFrame(d),k=d/TUBE_LENGTH*N,i=Math.min(N-1,Math.floor(k)),t=k-i
+ let u=ups[i].clone().lerp(ups[i+1],t).normalize()
+ u.applyAxisAngle(f.tangent,correction*(d/TUBE_LENGTH));u.addScaledVector(f.tangent,-u.dot(f.tangent)).normalize()
+ return {center:f.center.toArray(),tangent:f.tangent.toArray(),up:u.toArray(),right:u.clone().cross(f.tangent).toArray(),index:f.index,segment:f.segment}
 }
 function ramp(t,rightSide){
- // The track meets the bedding with a smooth slope, and is level at the bore.
  const u=clamp(t,0,1),s=u*u*(3-2*u),z=TUBE.gateZ+(z0-TUBE.gateZ)*u,height=y0-TUBE.track-TUBE.bedding
  const y=TUBE.bedding+height*s,dy=height*6*u*(1-u)/(z0-TUBE.gateZ),tangent=norm([0,dy,1]),up=norm([0,1,-dy])
- return {foot:[rightSide?x:-x,y,z],tangent,up,right:cross(up,tangent),segment:rightSide?'right-ramp':'left-ramp',inside:false}
+ return {foot:[rightSide?xs:-xs,y,z],tangent,up,right:cross(up,tangent),segment:rightSide?'right-ramp':'left-ramp',inside:false}
 }
-// A traversable circuit runs from bedding through one mouth, around the
-// complete connected U-route, through the opposite mouth, back onto bedding.
-// The bedding lane connects both gates, completing the circuit in the cage.
 export function tubeTravelPose(distance,reverse=false){
  const d=clamp(reverse?TUBE_TRAVEL_LENGTH-distance:distance,0,TUBE_TRAVEL_LENGTH)
  let f

@@ -62,7 +62,7 @@ export const adapter=`
     function roomFrame(id,p){
       let count=0
       for(const [k,s] of ordered[id].entries()){
-        const q=furniturePop(p,k,ordered[id].length)
+        const raw=furniturePop(p,k,ordered[id].length),q=reduced?(raw>0?1:0):raw
         if(q>=.999)count++
         if(q===s.lastPop)continue
         s.lastPop=q;s.o.visible=q>0
@@ -120,7 +120,7 @@ export const adapter=`
         lastW=w;lastH=h
         const aspect=Math.max(.25,w/h)
         if(kind==='sequence'){
-          if(!timeline||resized){timeline=buildShowcaseTimeline(doc.rooms,aspect,sequence,counts,initialPose);body.dataset.showcaseDurationMs=String(Math.round(timeline.duration*1000))}
+          if(!timeline||resized){timeline=buildShowcaseTimeline(doc.rooms,aspect,sequence,counts,initialPose,matchMedia('(orientation:portrait)').matches);body.dataset.showcaseDurationMs=String(Math.round(timeline.duration*1000))}
           // A real wall-clock timeline: dropped frames do not extend the
           // entire loading ceremony. Any crossed room is settled exactly.
           const elapsed=startedAt===null?0:Math.max(0,(performance.now()-startedAt)/1000)
@@ -135,7 +135,7 @@ export const adapter=`
             if(lastMotion!==f.motion||body.dataset.showcaseRoom!==id){
               lastMotion=f.motion;body.dataset.showcaseMotion=f.motion;body.dataset.showcaseRoom=id
               body.dataset.showcaseState=f.motion==='hold'?'room':'transition'
-              body.dataset.showcaseTotal=String(counts[id]);body.dataset.showcaseRevealed=String(settled.has(id)?counts[id]:0)
+              body.dataset.showcaseTotal=String(counts[id]||0);body.dataset.showcaseRevealed=String(settled.has(id)?counts[id]:0)
             }
             body.dataset.showcaseProgress=String(Math.round(f.p*100))
             setPose(f.pose,w,h)
@@ -194,7 +194,7 @@ export const adapter=`
       return departure
     },stop(){if(stopped)return;stopped=true;cancelAnimationFrame(raf);control.autoRotate=false;control.enabled=false;restoreCover();previewOwnsFrame=false;size();resolveReady()}}
   }
-  async function playCozyEntrance({signal,onProgress,startPose,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches}={}){
+  async function playCozyEntrance({signal,onProgress,startPose,instant=false,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches}={}){
     if(signal?.aborted){cv.style.opacity='';return}
     await prepareInterior()
     const originalLayers={...layers},destination=doc.rooms.find(r=>r.id==='living')||doc.rooms[0],cfg=ASSEMBLY_TIMING.B
@@ -247,7 +247,7 @@ export const adapter=`
       document.body.dataset.entryCamera=JSON.stringify(p)
     }
     try{
-     cv.style.opacity='';draw();await new Promise(resolve=>{
+     cv.style.opacity='';if(instant)clock=duration;draw();if(!instant)await new Promise(resolve=>{
       const done=()=>{cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);resolve()}
       const tick=now=>{
        if(signal?.aborted){done();return}

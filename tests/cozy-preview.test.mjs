@@ -93,8 +93,8 @@ test('refined public welcome keeps the two entry routes, versioned assets and is
  assert.match(css,/\.cozy-tips\{\s*top:var\(--safe-top\);bottom:auto/)
  assert.match(css,/@media\(orientation:portrait\)/)
  assert.match(css,/@media\(orientation:landscape\) and \(max-height:530px\)/)
- assert.equal(read('docs/cozy-model-preview/welcome.css'),read('src/cozy-preview.css')+'\n'+css)
- const versions=['welcome.css','tips.js','boot.js','editor.js'].map(name=>html.match(new RegExp(name.replace('.','\\.')+'\\?v=([^"]+)'))?.[1])
+ assert.equal(read('docs/cozy-model-preview/welcome-detail26-r2.css'),read('src/cozy-preview.css')+'\n'+css+'\n'+read('src/cozy-hig.css'))
+ const versions=['welcome-detail26-r2.css','tips-detail26-r2.js','boot-detail26-r2.js','editor-detail26-r2.js'].map(name=>html.match(new RegExp(name.replace('.','\\.')+'\\?v=([^"]+)'))?.[1])
  assert.ok(versions[0]&&versions.every(v=>v===versions[0]))
 })
 

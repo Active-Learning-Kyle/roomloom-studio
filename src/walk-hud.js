@@ -94,8 +94,8 @@ export function walkHud(actions) {
   byId('trayAdd').onclick = () => { trayOpen(false); actions.add() }
   options.onclick = () => menuOpen(menu.hidden)
   byId('walkRoom').onclick = () => { trayOpen(false); menuOpen(false); actions.rooms() }
-  byId('showDetails').onclick = () => { if(!editCount)actions.editInteraction?.();document.body.classList.add('detailsOpen'); actions.stop() }
-  let quickId,editCount=0
+  byId('showDetails').onclick = () => { if(interactionChoice){const hadSelection=editCount>0;actions.editInteraction?.();if(!hadSelection)document.body.classList.add('detailsOpen')}else{if(!editCount)actions.editInteraction?.();document.body.classList.add('detailsOpen')}actions.stop() }
+  let quickId,editCount=0,interactionChoice=false
   byId('quickAction').onclick = () => actions.quickAction(quickId)
   byId('clearPick').onclick = actions.clear
   document.addEventListener('pointerdown', e => {
@@ -112,7 +112,8 @@ export function walkHud(actions) {
     handle.querySelector('span').textContent = t('物品')
     byId('trayAdd').textContent = t('＋ 添加物品')
     editCount=count
-    byId('showDetails').textContent = t(count?'属性':'编辑')
+    interactionChoice=!!(interactionItem&&!interactionItem.fixed)
+    byId('showDetails').textContent = t(interactionChoice?(selectionKey.split(',').includes(interactionItem.id)?'取消选取':count?'加入选取':'编辑'):count?'属性':'编辑')
     nav.hidden = !compactLayout.matches
     if (!compactLayout.matches) {
       if (open) trayOpen(false)

@@ -8,7 +8,7 @@ import {safeHamsterPath} from '../src/hamster-motion.js'
 
 test('continuous annular open-bore tunnel, connected direction frames and two real access ramps',()=>{
  const gate=TUBE_GATES.map(p=>[p.x,p.z]);assert.ok(safeHamsterPath(gate[0],gate[1]));assert.ok(safeHamsterPath(gate[1],gate[0]))
- const model=virtualTubeModel(),b=new T.Box3().setFromObject(model);assert.ok(b.min.x>-.263&&b.max.x<.263&&b.max.z<.148&&b.max.y<.2875)
+ const model=virtualTubeModel(),b=new T.Box3().setFromObject(model);assert.ok(b.min.x>-.270&&b.max.x<.270&&b.min.z>-.167&&b.max.z<.167&&b.max.y<.345)
  model.updateMatrixWorld(true);const shell=model.getObjectByName('open-bore acrylic tube')
  for(const d of [0,TUBE_LENGTH]){
   const f=tubeFrame(d),p=new T.Vector3(...f.center),t=new T.Vector3(...f.tangent).multiplyScalar(d===0?1:-1);const origin=p.clone().addScaledVector(t,-.012)
