@@ -11,7 +11,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail26-r2':'18.5'
+const version=detail?'18.5-detail26-r4':'18.5'
 await mkdir(output,{recursive:true})
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -499,19 +499,19 @@ await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:
 await build({entryPoints:['src/cozy-tips.js'],bundle:true,minify:true,format:'iife',outfile:output+'/tips.js',target:'es2020',plugins:[plugin]})
 await build({entryPoints:['src/app.js'],bundle:true,minify:true,format:'iife',outfile:output+'/editor.js',target:'es2020',legalComments:'inline',plugins:[plugin]})
 
-if(detail){const audio=(await readdir('src/audio')).filter(n=>/^garden-breeze-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
+if(detail){const audio=(await readdir('src/audio')).filter(n=>/^cozy-room-friend-theme-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
 // The original home's approved runtime has distinct filenames so its old
 // service-worker cache can never send the previous editor to the new shell.
 // Retain the legacy base stylesheet unchanged; the detail release stylesheet
 // is an explicit versioned asset in docs/cozy-model-preview.
 if(detail){
- const aliases={'editor.js':'editor-detail26-r2.js','boot.js':'boot-detail26-r2.js','tips.js':'tips-detail26-r2.js','welcome.css':'welcome-detail26-r2.css'}
+ const aliases={'editor.js':'editor-detail26-r4.js','boot.js':'boot-detail26-r4.js','tips.js':'tips-detail26-r4.js','welcome.css':'welcome-detail26-r4.css'}
  for(const [a,b] of Object.entries(aliases))await copyFile(output+'/'+a,output+'/'+b)
  let revised=await readFile(output+'/index.html','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r2.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r4.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
  await writeFile(output+'/index.html',revised)
  let worker=await readFile(output+'/sw.js','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r2.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
- worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r2.js?v='+VERSION)")
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r4.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
+ worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r4.js?v='+VERSION)")
  await writeFile(output+'/sw.js',worker)
 }

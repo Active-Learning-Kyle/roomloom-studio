@@ -12,7 +12,7 @@ export function sculptSpec(style,pose){
  const plump=style==='B'?1.12:1.075
  const L=(x,y,z,rx,ry,rz,k,kind)=>blob([x,y,z],[rx,ry,rz],k,kind)
  const shapes=[]
- let ears,eyes,nose,muzzle,whiskers
+ let ears,eyes,nose,muzzle,whiskers,headFrame
  if(pose==='upright'){
   shapes.push(L(0,2.66,-.15,2.18*plump,2.52,1.94*plump,.78),L(0,2.0,.2,2.28*plump,1.88,1.9,.78),L(0,4.78,.35,1.86*plump,1.98,1.7,.95),L(0,5.48,.62,1.73*plump,1.59,1.51,.70),L(0,4.83,1.94,.84,.72,.79,.50))
   for(const s of [-1,1]){
@@ -23,24 +23,32 @@ export function sculptSpec(style,pose){
   eyes=[[-1.12*plump,5.70,1.81],[1.12*plump,5.70,1.81]]
   nose=[0,4.98,2.70];muzzle=[0,4.80,2.63];whiskers=[.71,4.76,2.55]
  }else if(pose==='sleep'){
-  // Whole-body curled sleeping form. Rounded back and hip, head tucked
-  // toward the front paws and into the chest. All lobes weld in the SDF.
-  shapes.push(L(-.12,2.30,-.36,2.38,2.16,2.20,.84),
-    L(-.37,1.65,-.99,2.06,1.48,1.80,.90),
-    L(.15,2.45,.82,1.89,1.78,1.67,.94),
-    L(.33,2.00,1.76,1.46,1.30,1.23,.83),
-    L(.32,1.65,2.28,.82,.65,.62,.66))
-  for(const side of [-1,1]){
-   shapes.push(L(.26+side*.68,1.72,1.98,.97,.86,.91,.61),
-     L(.23+side*.76,.73,1.49,.50,.53,.61,.48),
-     L(.25+side*.64,.32,1.78,.45,.29,.64,.24,'pink'),
-     L(side*1.28,.86,-1.22,.74,.71,.92,.45),
-     L(side*.99,.27,-1.02,.58,.27,.72,.21,'pink'))
-  }
-  shapes.push(L(-.54,1.12,-2.38,.29,.27,.35,.26))
-  ears=[[-1.02,3.82,.94],[1.42,3.82,.99]]
-  eyes=[[-.76,2.38,2.22],[1.30,2.38,2.20]]
-  nose=[.32,1.71,2.91];muzzle=[.32,1.55,2.85];whiskers=[.68,1.63,2.67]
+  // Sculpt the side-lying curl itself, not a rigid rotation of the awake
+  // silhouette. Hip, convex outer spine, shoulder and turned-in head
+  // follow a C in the bedding plane; short paws fold into its inner arc.
+  shapes.push(L(.04,1.27,-1.49,1.58,1.27,1.30,.78),
+    L(-.83,1.40,-.96,1.49,1.40,1.39,.83),
+    L(-1.24,1.43,.08,1.35,1.40,1.46,.85),
+    L(-.82,1.38,1.10,1.32,1.30,1.22,.81),
+    L(.24,1.57,1.33,1.35,1.24,1.20,.79),
+    L(.88,1.33,.89,1.00,1.02,.99,.72),
+    L(1.40,1.10,.52,.67,.58,.70,.55))
+  // Inner belly-side (upper and lower) fore- and hindpaws. Each paw
+  // remains part of the welded SDF, rather than being a detached prop.
+  shapes.push(L(.65,.65,.11,.64,.58,.64,.49),L(1.05,.49,.13,.49,.33,.55,.26,'pink'),
+    L(.95,.96,.23,.66,.49,.50,.43),L(1.50,.87,.04,.40,.29,.43,.21,'pink'),
+    L(.79,.63,-1.57,.76,.59,.79,.49),L(1.24,.48,-1.30,.59,.31,.55,.25,'pink'),
+    L(.96,.93,-1.49,.75,.52,.65,.43),L(1.59,.88,-1.14,.43,.31,.48,.21,'pink'),
+    L(.05,.75,-2.63,.31,.26,.32,.26))
+  const norm=v=>{const n=Math.hypot(...v);return v.map(x=>x/n)}
+  const cruz=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+  const forward=norm([.78,-.22,-.585]),r0=norm(cruz([0,1,0],forward)),u0=norm(cruz(forward,r0)),roll=-Math.PI*62/180
+  const right=r0.map((x,i)=>x*Math.cos(roll)+u0[i]*Math.sin(roll)),up=u0.map((x,i)=>x*Math.cos(roll)-r0[i]*Math.sin(roll))
+  headFrame={right,up,forward}
+  const center=[.42,1.56,1.24],local=(r,u,f)=>center.map((x,i)=>x+r*right[i]+u*up[i]+f*forward[i])
+  ears=[local(-.82,.99,-.31),local(.82,.99,-.31)]
+  eyes=[local(-.78,.19,.64),local(.78,.19,.64)]
+  nose=local(0,0,1.40);muzzle=local(0,-.15,1.34);whiskers=local(.48,-.14,1.20)
  }else{
   shapes.push(L(0,2.30,-.48,2.17*plump,1.99,2.27,.86),L(0,2.49,.58,2.01*plump,1.93,1.72,.87),L(0,2.92,1.53,1.69*plump,1.56,1.44,.81),L(0,2.30,2.73,.87,.70,.71,.61))
   for(const s of [-1,1]){
@@ -51,5 +59,5 @@ export function sculptSpec(style,pose){
   eyes=[[-1.13*plump,3.18,2.66],[1.13*plump,3.18,2.66]]
   nose=[0,2.47,3.43];muzzle=[0,2.30,3.36];whiskers=[.68,2.30,3.19]
  }
- return {shapes,ears,eyes,nose,muzzle,whiskers,pose,style}
+ return {shapes,ears,eyes,nose,muzzle,whiskers,pose,style,headFrame}
 }

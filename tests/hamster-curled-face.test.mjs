@@ -1,22 +1,23 @@
+import {sleepRigPosition,sleepWarp} from '../src/hamster-sleep-rig.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {hamsterSculpt,animateHamsterSculpt,poseHamsterFarewell} from '../src/hamster-sculpt.js'
 const base={behavior:'sleep',phase:'perform',walking:false,x:0,y:0,z:0,heading:0,clock:0,scale:.58,bob:0}
-test('all three real sculpt coats have a rounder independent sleeping mesh and closed eyelids',()=>{
+test('all three real sculpt coats have a lower continuous sleeping mesh and closed eyelids',()=>{
  for(const coat of ['gray','white','gold']){
-  const p=hamsterSculpt(coat);for(let k=0;k<12;k++)animateHamsterSculpt(p,{...base,clock:k*.07},.07)
+  const p=hamsterSculpt(coat);for(let k=0;k<24;k++)animateHamsterSculpt(p,{...base,clock:k*.07},.07)
   const active=p.children.find(o=>o.visible);assert.equal(active.name,'hamster-pose-sleep');assert.equal(p.children.filter(o=>o.visible).length,1)
-  const body=active.getObjectByName('continuous-sculpted-fur-body'),s=new T.Box3().setFromBufferAttribute(body.geometry.attributes.position).getSize(new T.Vector3())
+  const body=active.getObjectByName('continuous-sculpted-fur-body'),s=new T.Box3(),v=new T.Vector3();for(let k=0;k<body.geometry.attributes.position.count;k++)s.expandByPoint(body.getVertexPosition(k,v))
   const old=p.getObjectByName('hamster-pose-quad').getObjectByName('continuous-sculpted-fur-body'),q=new T.Box3().setFromBufferAttribute(old.geometry.attributes.position).getSize(new T.Vector3())
-  assert.ok(s.z/s.x<1.24&&s.z/s.x<q.z/q.x);assert.equal(body.children.filter(o=>o.name==='sleep-eyelid'&&o.visible).length,2)
+  assert.ok(s.getSize(new T.Vector3()).y<q.y*.85,'actual settled body is lower than awake');assert.equal(body.children.filter(o=>o.name==='sleep-eyelid'&&o.visible).length,2)
   assert.ok(active.getObjectByName('sleep-nose-bubble').visible)
  }
 })
 test('breathing bubble stays on actual nose tip, pulses, then bursts briefly on waking',()=>{
- const p=hamsterSculpt('white');for(let k=0;k<12;k++)animateHamsterSculpt(p,{...base,clock:k*.07},.07)
+ const p=hamsterSculpt('white');for(let k=0;k<24;k++)animateHamsterSculpt(p,{...base,clock:k*.07},.07)
  const m=p.getObjectByName('hamster-pose-sleep'),bubble=m.getObjectByName('sleep-nose-bubble'),nose=m.getObjectByName('soft-triangular-nose')
- const tip=nose.position.clone().add(new T.Vector3(0,0,.157).applyQuaternion(nose.quaternion))
+ const tip=sleepRigPosition(new T.Vector3(...m.userData.sleepNoseTip),1)
  assert.ok(bubble.position.distanceTo(tip)<1e-8);let min=100,max=0
  for(let k=0;k<60;k++){animateHamsterSculpt(p,{...base,clock:1+k*.07},.07);min=Math.min(min,bubble.scale.x);max=Math.max(max,bubble.scale.x);assert.ok(bubble.position.distanceTo(tip)<1e-8)}
  assert.ok(max-min>.7);animateHamsterSculpt(p,{...base,behavior:'curious',clock:6},.05);assert.ok(p.userData.motion.sleepPop);assert.ok(!bubble.visible)
@@ -35,4 +36,39 @@ test('each X stroke is sampled from the exact eye surface with a constant small 
    }
   }
  }
+})
+
+test('continuous walking-to-side-rest keeps identity, four-paw skin, ground contact and face attachments',()=>{
+ const p=hamsterSculpt('gray'),quad=p.getObjectByName('hamster-pose-quad').getObjectByName('continuous-sculpted-fur-body'),sleep=p.getObjectByName('hamster-pose-sleep'),skin=sleep.getObjectByName('continuous-sculpted-fur-body')
+ assert.equal(skin.geometry.attributes.position.count,quad.geometry.attributes.position.count)
+ assert.deepEqual(skin.geometry.index.array,quad.geometry.index.array)
+ assert.equal(skin.geometry.morphAttributes.position.length,4)
+ let previous=null,maxStep=0,seen=new Set(),tmp=new T.Vector3(),startBox=new T.Box3(),endBox=new T.Box3()
+ for(let k=0;k<152;k++){
+  const t=k/60,walking=t<.50,d=walking?.03*t:.015
+  animateHamsterSculpt(p,{...base,behavior:walking?'explore':'sleep',phase:walking?'travel':'perform',walking,z:d,stride:d*145,clock:t,scale:1},1/60);p.updateMatrixWorld(true)
+  const body=p.children.find(o=>o.visible).getObjectByName('continuous-sculpted-fur-body'),now=[];let low=Infinity
+  seen.add(p.userData.motion.pose)
+  for(let i=0;i<body.geometry.attributes.position.count;i++){body.getVertexPosition(i,tmp).applyMatrix4(body.matrixWorld);assert.ok(tmp.toArray().every(Number.isFinite));now.push(tmp.clone());low=Math.min(low,tmp.y);if(k===0)startBox.expandByPoint(tmp);if(k===151)endBox.expandByPoint(tmp)}
+  if(previous)for(let i=0;i<now.length;i++)maxStep=Math.max(maxStep,now[i].distanceTo(previous[i]))
+  assert.ok(low>=-.0006,'no skin through ground')
+  previous=now
+ }
+ assert.ok(maxStep<.006,'no large single-frame anatomical jump: '+maxStep)
+ assert.ok(seen.has('quad')&&seen.has('sleep'));assert.ok(endBox.getSize(tmp).y<startBox.getSize(new T.Vector3()).y*.86)
+ const front=sleepWarp(0,2.5,2.7,1),mid=sleepWarp(0,2.3,0,1),back=sleepWarp(0,2.3,-2.7,1)
+ assert.ok((front[0]+back[0])/2-mid[0]>.48,'spine is curved, not a rigid roll')
+ const bubble=sleep.getObjectByName('sleep-nose-bubble');assert.ok(bubble.position.distanceTo(sleepRigPosition(new T.Vector3(...sleep.userData.sleepNoseTip),1))<1e-8)
+ assert.equal(sleep.children.filter(o=>o.name==='sculpted-ear').length,2)
+})
+
+test('sleep deformation remains orientation-preserving at intermediate stages and preserves triangulation',()=>{
+ const p=hamsterSculpt('gray'),a=p.getObjectByName('hamster-pose-sleep').getObjectByName('continuous-sculpted-fur-body').geometry.attributes.position
+ let determinant=Infinity
+ for(let frame=1;frame<=8;frame++)for(let i=0;i<a.count;i+=3){
+  const q=new T.Vector3().fromBufferAttribute(a,i),v=sleepRigPosition(q,frame/8),basis=[]
+  for(let j=0;j<3;j++){const n=q.clone();n.setComponent(j,n.getComponent(j)+.001);basis.push(sleepRigPosition(n,frame/8).sub(v).multiplyScalar(1000))}
+  determinant=Math.min(determinant,basis[0].dot(basis[1].clone().cross(basis[2])))
+ }
+ assert.ok(determinant>.008,'continuous field must not fold over: '+determinant)
 })

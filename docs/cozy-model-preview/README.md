@@ -1,5 +1,5 @@
-# 窩居 · Cozy Room — 18.5 Detail 26.2
+# 窩居 · Cozy Room — 18.5 Detail 26.4
 
-[原住宅正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r2)
+[唯一正式入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r4)
 
-同一套原住宅，維持原已公開 home.glb、walls.glb、home.json，不另換戶型。Detail 26.2 只更新已確認功能及 B 款夢幻遊樂小鎮倉鼠小屋。舊方案及住客儲存鍵不變，保留《庭院微風》公開原創配樂。新版程式和樣式使用版本專屬檔名，離線快取會更新。見 [README](../../README.md)、[CHANGELOG](../../CHANGELOG.md)。
+原已公開 `home.glb`、`walls.glb`、`home.json` 維持原檔，保留 Apple HIG 介面、原始方案與住客儲存鍵。Detail 26.4 合併已確認的 B 款遊樂小鎮連續入睡動畫、手機點按喚醒與最新授權鋼琴配樂。新版程式、音訊與離線快取資源具獨立版本標記，防止載入舊版。新開方案及舊方案相容。請參考 [README](../../README.md)、[CHANGELOG](../../CHANGELOG.md) 與 [配樂授權](audio-LICENSE.md)。

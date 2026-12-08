@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {prepareSleepRig,applySleepRig} from './hamster-sleep-rig.js'
 import {palettes,smoothstep,sculptSpec} from './hamster-sculpt-spec.js'
 import {sculptData} from './hamster-sculpt-data.js'
 const mat=(c,roughness=.87)=>new T.MeshStandardMaterial({color:c,roughness})
@@ -121,15 +122,17 @@ function rollSupport(root,body){
 }
 function anatomy(style,color,pose){
  const spec=sculptSpec(style,pose),root=new T.Group(),body=coloredBody(spec,color);root.add(body);root.updateMatrixWorld(true)
+ const frame=spec.headFrame,HF=frame?new T.Vector3(...frame.forward):null,HR=frame?new T.Vector3(...frame.right):null,HU=frame?new T.Vector3(...frame.up):null
+ const localOrientation=(dir)=>{if(!frame)return new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),dir);const right=HU.clone().cross(dir).normalize(),up=dir.clone().cross(right).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,dir))}
  const eyeMat=new T.MeshStandardMaterial({color:'#180f12',roughness:.17,metalness:.02}),noseMat=mat('#d59a98',.62),fur=mat(palettes[color][0])
  const ell=(name,p,r,m)=>{const o=new T.Mesh(new T.SphereGeometry(1,16,12),m);o.name=name;o.position.set(...p);o.scale.set(...r);o.castShadow=true;o.receiveShadow=true;root.add(o);return o}
  for(let j=0;j<2;j++){
   const side=j?1:-1,e=new T.Mesh(earGeometry(color),new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide}))
-  e.name='sculpted-ear';e.position.set(...spec.ears[j]);e.rotation.set(-.10,side*.24,-side*.30);e.userData.earRest={position:e.position.toArray(),rotation:[e.rotation.x,e.rotation.y,e.rotation.z]};e.castShadow=true;root.add(e)
-  const p=spec.eyes[j],r=style==='B'?.40:.365,dir=new T.Vector3(side*.65,.02,1).normalize()
+  e.name='sculpted-ear';e.position.set(...spec.ears[j]);if(frame){e.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(HR,HU,HF));e.rotateX(-.10);e.rotateY(side*.24);e.rotateZ(-side*.30)}else e.rotation.set(-.10,side*.24,-side*.30);e.userData.earRest={position:e.position.toArray(),rotation:[e.rotation.x,e.rotation.y,e.rotation.z]};e.castShadow=true;root.add(e)
+  const p=spec.eyes[j],r=style==='B'?.40:.365,dir=frame?HF.clone().addScaledVector(HR,side*.68).addScaledVector(HU,.025).normalize():new T.Vector3(side*.65,.02,1).normalize()
   const anchor=facialSurface(body,new T.Vector3(...p),dir)||new T.Vector3(...p)
   const center=anchor.clone().addScaledVector(dir,-.055)
-  const o=ell('glossy-eye',center.toArray(),[r,r*1.03,r*.65],eyeMat);o.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dir)
+  const o=ell('glossy-eye',center.toArray(),[r,r*1.03,r*.65],eyeMat);o.quaternion.copy(localOrientation(dir))
   o.userData.eyeSurface=anchor.toArray();o.userData.eyeDirection=dir.toArray()
   const right=new T.Vector3(1,0,0).applyQuaternion(o.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(o.quaternion)
   const cross=new T.Group();cross.name='farewell-eye-cross';cross.visible=false;cross.userData.eyeSurface=anchor.toArray();cross.userData.eyeDirection=dir.toArray()
@@ -142,11 +145,11 @@ function anatomy(style,color,pose){
  }
  // Project the nose onto the same real facial surface. The bubble's
  // contact point is the actual nose tip and remains fixed under breathing.
- const noseDir=new T.Vector3(0,-.035,1).normalize(),ns=facialSurface(body,new T.Vector3(...spec.nose),noseDir)||new T.Vector3(...spec.nose)
+ const noseDir=frame?HF.clone():new T.Vector3(0,-.035,1).normalize(),ns=facialSurface(body,new T.Vector3(...spec.nose),noseDir)||new T.Vector3(...spec.nose)
  const nosePos=ns.clone().addScaledVector(noseDir,.075),[nx,ny,nz]=nosePos.toArray(),nose=new T.Mesh(new T.SphereGeometry(1,16,12),noseMat)
  const np=nose.geometry.attributes.position
  for(let i=0;i<np.count;i++){const y=np.getY(i);np.setX(i,np.getX(i)*(.76+.24*y));np.setY(i,y)}
- nose.geometry.computeVertexNormals();nose.position.copy(nosePos);nose.scale.set(.29,.22,.16);nose.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),noseDir);nose.name='soft-triangular-nose';root.add(nose)
+ nose.geometry.computeVertexNormals();nose.position.copy(nosePos);nose.scale.set(.29,.22,.16);nose.quaternion.copy(localOrientation(noseDir));nose.name='soft-triangular-nose';root.add(nose)
  const tip=nosePos.clone().addScaledVector(noseDir,.157)
  const sleepingBubble=new T.Group();sleepingBubble.name='sleep-nose-bubble';sleepingBubble.position.copy(tip);sleepingBubble.quaternion.copy(nose.quaternion);sleepingBubble.visible=false;sleepingBubble.userData.noseTip=tip.toArray()
  const bubble=new T.Mesh(new T.SphereGeometry(1,22,16),new T.MeshPhysicalMaterial({color:'#c8e6e5',transparent:true,opacity:.60,roughness:.12,metalness:0,clearcoat:1,depthWrite:false}))
@@ -162,14 +165,24 @@ function anatomy(style,color,pose){
  // The short philtrum and mouth corners remain understated.
  const lineGroups=new Map()
  const line=(points,r,c)=>{const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));if(!lineGroups.has(c))lineGroups.set(c,[]);lineGroups.get(c).push(new T.TubeGeometry(path,6,r,4,false))}
- for(const s of [-1,1]){
+ if(frame){
+  const loc=(r,u,f)=>{const v=nosePos.clone().addScaledVector(HR,r).addScaledVector(HU,u).addScaledVector(HF,f);v.y=Math.max(.12,v.y);return v.toArray()}
+  for(const side of [-1,1]){
+   line([loc(0,-.16,.012),loc(side*.19,-.24,-.04),loc(side*.36,-.20,-.10)],.022,'#9f7773')
+   for(let k=0;k<4;k++)line([loc(side*.40,(k-1.5)*.10-.13,-.18),loc(side*1.05,(k-1.5)*.19-.11,-.04),loc(side*(1.63+k*.08),(k-1.5)*.30-.07,-.12-k*.06)],.017,color==='gray'?'#d7c8b9':'#c9b6a2')
+  }
+ }else for(const s of [-1,1]){
   line([[nx,ny-.16,nz+.012],[nx+s*.22,ny-.27,nz-.02],[nx+s*.42,ny-.21,nz-.12]],.022,'#9f7773')
   const [x,y,z]=spec.whiskers
   for(let k=0;k<5;k++)line([[nx+s*x,y+(k-2)*.12,z],[nx+s*(x+.85),y+(k-2)*.26+.10,z+.23],[nx+s*(x+1.7+k*.08),y+(k-2)*.40+.18,z+.30-.09*k]],.017,color==='gray'?'#d7c8b9':'#c9b6a2')
  }
  // Small sculpted toe score lines on the real, continuous paws.
  const paws=spec.shapes.filter(l=>l.kind==='pink')
- for(const l of paws){const [x,y,z]=l.p,[rx,ry,rz]=l.r;for(let v of [-.19,.04,.26])line([[x+rx*v,y+ry*.85,z+rz*.24],[x+rx*v,y+ry*.70,z+rz*.67]],.012,'#c48e8a')}
+ for(const l of paws){const [x,y,z]=l.p,[rx,ry,rz]=l.r
+  if(frame){if(y<.7)continue;const dir=new T.Vector3(1,0,0)
+   for(const d of [-.23,.03,.27]){const points=[];for(let k=0;k<4;k++){const target=new T.Vector3(x+rx,y+ry*(.42-k*.22),z+rz*d),hit=facialSurface(body,target,dir);if(hit&&Math.abs(hit.x-x)<rx*1.4&&Math.abs(hit.z-z)<rz)points.push(hit.addScaledVector(dir,.017).toArray())}if(points.length>=2)line(points,.014,'#bc837f')}
+  }else for(let v of [-.19,.04,.26])line([[x+rx*v,y+ry*.85,z+rz*.24],[x+rx*v,y+ry*.70,z+rz*.67]],.012,'#c48e8a')
+ }
  for(const [color,lines] of lineGroups){const merged=mergeGeometries(lines);const o=new T.Mesh(merged,mat(color));o.name='fine-anatomy-lines';root.add(o);for(const g of lines)g.dispose()}
  const decorative=[...body.children].filter(o=>['farewell-eye-cross','sleep-nose-bubble','sleep-eyelid','sleep-nose-pop'].includes(o.name));body.remove(...decorative)
  const bounds=new T.Box3().setFromObject(root);body.add(...decorative);root.userData.bounds=[bounds.min.toArray(),bounds.max.toArray()]
@@ -181,7 +194,7 @@ const S=.009 // sub-8 cm quadruped; conservative .047 m navigation radius
 export function hamsterSculpt(color,id='hamster-'+color,ageScale=1){
  const pet=new T.Group();pet.name=id;pet.userData.coat=color;pet.userData.ageScale=ageScale;pet.scale.setScalar(ageScale)
  for(const pose of ['quad','upright','sleep']){
-  const model=anatomy('A',color,pose);model.name='hamster-pose-'+pose;model.scale.setScalar(S);model.visible=pose==='quad'
+  const model=anatomy('A',color,pose==='sleep'?'quad':pose);if(pose==='sleep')prepareSleepRig(model,color);model.name='hamster-pose-'+pose;model.scale.setScalar(S);model.visible=pose==='quad'
   const [lo,hi]=model.userData.bounds;model.position.set(0,-lo[1]*S,-(lo[2]+hi[2])*S*.5)
   // Fixed-size virtual sunflower seed held close to the forepaws only while eating.
   if(pose==='upright'){
@@ -196,46 +209,50 @@ export function animateHamsterSculpt(pet,s,dt){
  const t=s.clock,perform=s.phase==='perform'&&!s.wheelPhase
  const eating=perform&&s.behavior==='eat',drinking=perform&&s.behavior==='drink',resting=!s.walking&&['rest','sleep','nesting'].includes(s.behavior)
  const curious=perform&&(['explore','play','terrace','curious','alert','courtship','dispute'].includes(s.behavior))&&Math.sin(t*2.0+(s.color==='gold'?0:s.color==='white'?1.7:3.4))>.47
- const sleeping=s.behavior==='sleep'&&!s.walking&&!s.tube&&!s.wheelPhase
+ const sleeping=s.behavior==='sleep'&&s.phase==='perform'&&!s.walking&&!s.tube&&!s.wheelPhase
+ const gait=pet.userData.gait=clamp((pet.userData.gait||0)+(s.walking?dt*6:-dt*5),0,1);if(s.walking)pet.userData.gaitPhase=s.stride*2
+ const ready=sleeping&&gait<.035
+ const curl=pet.userData.curl=s.tube||s.wheelPhase?0:clamp((pet.userData.curl||0)+clamp((ready?1:0)-(pet.userData.curl||0),-dt*1.65,dt*.76),0,1)
+ const fullyAsleep=sleeping&&curl>.985
  if(pet.userData.sleepWas&&!sleeping)pet.userData.popAge=0
- pet.userData.sleepWas=sleeping
  if(!sleeping)pet.userData.popAge=Math.min(1,(pet.userData.popAge??1)+Math.max(0,dt))
- const curl=pet.userData.curl=s.tube||s.wheelPhase?0:clamp((pet.userData.curl||0)+clamp((sleeping?1:0)-(pet.userData.curl||0),-dt*3.8,dt*3.0),0,1)
- const desired=(!s.tube&&!sleeping&&(eating||curious))?1:0,old=s.tube?0:pet.userData.rear||0
+ pet.userData.sleepWas=fullyAsleep
+
+ const desired=(!s.tube&&!sleeping&&curl<.0001&&(eating||curious))?1:0,old=s.tube?0:pet.userData.rear||0
  const rear=pet.userData.rear=clamp(old+clamp(desired-old,-dt*2.8,dt*2.8),0,1)
- const curled=curl>=.5,upright=!curled&&rear>=.5,pose=curled?'sleep':upright?'upright':'quad',model=pet.getObjectByName('hamster-pose-'+pose)
+ const curled=curl>.0001,upright=!curled&&rear>=.5,pose=curled?'sleep':upright?'upright':'quad',model=pet.getObjectByName('hamster-pose-'+pose)
  for(const o of pet.children)if(o.name.startsWith('hamster-pose-')){o.visible=o===model;if(o!==model){const b=o.getObjectByName('sleep-nose-bubble'),p=o.getObjectByName('sleep-nose-pop');if(b)b.visible=false;if(p)p.visible=false}}
  // Tuck the legs and head into a genuinely different continuous curled
  // sculpt; a short silhouette blend makes the transition gentle.
  let tilt=curled?0:upright?.63*(1-rear)*2:-.63*rear*2
  if(drinking)tilt+=.16+.025*Math.sin(t*12)
  if(eating&&upright)tilt+=.035*Math.sin(t*12)
- const squish=sleeping?.99:resting?.90:1,oldScale=pet.userData.squash||1
+ const squish=curled?1:resting&&!sleeping?.90:1,oldScale=pet.userData.squash||1
  const h=pet.userData.squash=oldScale+clamp(squish-oldScale,-dt*1.8,dt*1.8)
  const breath=1+(sleeping?.018:.012)*Math.sin(t*(sleeping?2.1:4.2))
- const zBlend=curled?1+.13*(1-(curl-.5)*2):1-.13*Math.min(1,curl*2)
- model.scale.set(S*breath*(curled?1:1+.045*curl),S*h/breath,S*zBlend)
+ const zBlend=1
+ model.scale.set(S*breath,S*h/breath,S*zBlend)
  model.rotation.set(tilt,0,0)
  const [lo,hi]=model.userData.bounds;poseBox.min.fromArray(lo);poseBox.max.fromArray(hi)
  // Maintain a floor contact point through rearing, breathing and drinking;
  // rotate a cached local bound instead of traversing all vertices each tick.
  rotation.makeRotationFromEuler(orientation.set(tilt,0,0));rotation.scale(model.scale);poseBox.applyMatrix4(rotation)
- const c=Math.cos(tilt),sn=Math.sin(tilt),lowest=Math.min(...model.userData.support.map(([z,y])=>y*model.scale.y*c-z*model.scale.z*sn));model.position.set(0,-lowest,-(poseBox.min.z+poseBox.max.z)*.5)
+ const c=Math.cos(tilt),sn=Math.sin(tilt),lowest=Math.min(...model.userData.support.map(([z,y])=>y*model.scale.y*c-z*model.scale.z*sn));model.position.set(0,-lowest,-(poseBox.min.z+poseBox.max.z)*.5);if(curled)applySleepRig(model,curl)
  const body=model.getObjectByName('continuous-sculpted-fur-body')
  if(body?.morphTargetInfluences){
-  if(curled)body.morphTargetInfluences[0]=.5+.5*Math.sin(t*2.1)
-  else if(!upright){const gait=s.walking?Math.sin(s.stride*2):0;body.morphTargetInfluences[0]=Math.max(0,gait);body.morphTargetInfluences[1]=Math.max(0,-gait)}
+  if(!curled&&!upright){const phase=Math.sin(pet.userData.gaitPhase||0)*gait;body.morphTargetInfluences[0]=Math.max(0,phase);body.morphTargetInfluences[1]=Math.max(0,-phase)}
+  else if(curled){}
   else body.morphTargetInfluences[0]=eating?.45+.45*Math.sin(t*11):0
  }
  const seed=model.getObjectByName('hamster-seed');if(seed){seed.visible=eating&&rear>.86;seed.position.y=3.68+.10*Math.sin(t*11)}
- model.traverse(child=>{if(child.name==='farewell-eye-cross')child.visible=false;else if(child.name==='sleep-eyelid')child.visible=sleeping})
- const bubble=model.getObjectByName('sleep-nose-bubble');if(bubble){bubble.visible=sleeping;const pulse=.57+.76*(.5+.5*Math.sin(t*2.1+(s.color==='gray'?.8:1.7)));bubble.scale.setScalar(pulse)}
+ model.traverse(child=>{if(child.name==='farewell-eye-cross')child.visible=false;else if(child.name==='sleep-eyelid')child.visible=curled&&curl>.42})
+ const bubble=model.getObjectByName('sleep-nose-bubble');if(bubble){bubble.visible=fullyAsleep;const pulse=.57+.76*(.5+.5*Math.sin(t*2.1+(s.color==='gray'?.8:1.7)));bubble.scale.setScalar(pulse)}
  const pop=model.getObjectByName('sleep-nose-pop');if(pop){let age=pet.userData.popAge??1;pop.visible=!sleeping&&age<.36;const q=clamp(age/.36,0,1),ease=1-(1-q)**2
   for(const d of pop.children){if(d.name==='sleep-pop-drop'){let a=d.userData.angle,r=.35+.86*ease;d.position.set(Math.cos(a)*r,Math.sin(a)*r+.10,.34+.26*ease);d.scale.setScalar((.055+.055*(1-q))*(1-.55*q));d.material.opacity=.72*(1-q)}else{d.scale.setScalar(.30+.86*ease);d.material.opacity=.52*(1-q)}}
  }
- const blink=sleeping?0:resting?.18:Math.sin(t*1.21+(s.color==='gold'?0:1.8))>.995?.12:1
- for(const e of model.children.filter(o=>o.name==='glossy-eye')){e.visible=!sleeping;e.scale.y=.365*1.03*blink}
- for(const e of model.children.filter(o=>o.name==='eye-catchlight'))e.visible=!sleeping&&blink>.4
+ const closed=curled&&curl>.42,blink=closed?0:resting&&!sleeping?.18:Math.sin(t*1.21+(s.color==='gold'?0:1.8))>.995?.12:1
+ for(const e of model.children.filter(o=>o.name==='glossy-eye')){e.visible=!closed;e.scale.y=.365*1.03*(curled?1:blink)}
+ for(const e of model.children.filter(o=>o.name==='eye-catchlight'))e.visible=!closed&&blink>.4
  pet.scale.setScalar(s.scale||pet.userData.ageScale||1)
  pet.position.set(s.x,s.y+(s.tube?0:Math.max(0,s.bob)),s.z)
  if(s.tube||s.terrain){const f=s.tube||s.terrain,m=new T.Matrix4().makeBasis(new T.Vector3(...f.right),new T.Vector3(...f.up),new T.Vector3(...f.tangent));pet.quaternion.setFromRotationMatrix(m)}else pet.rotation.set(0,s.heading,0)

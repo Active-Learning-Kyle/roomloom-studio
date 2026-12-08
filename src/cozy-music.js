@@ -1,15 +1,15 @@
 // One native media player, independent from plan storage. iOS uses its native
 // playback session rather than a Web Audio graph that can report running while silent.
-export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=77.41664,DEFAULT_MUSIC_VOLUME=.24
-export const MUSIC_TRACK_LABEL='自選配樂 · Selected Theme'
-export const MUSIC_ASSET_VERSION='18.5-detail26-r2'
+export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=58.752472,DEFAULT_MUSIC_VOLUME=.24
+export const MUSIC_TRACK_LABEL='鋼琴配樂 · Piano Theme'
+export const MUSIC_ASSET_VERSION='18.5-detail26-r4'
 export const MOBILE_MUSIC_LEVELS=Object.freeze([0,.12,.24,.5,.75,1])
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0))
 export const nearestMusicLevel=v=>clamp(v)===0?0:MOBILE_MUSIC_LEVELS.slice(1).reduce((a,b)=>Math.abs(b-clamp(v))<Math.abs(a-clamp(v))?b:a)
 export const isAppleTouchMedia=(nav={})=>/iPhone|iPad|iPod/i.test(nav.userAgent||'')||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1)
 export function musicTrack(volume,stepped=false){
  const v=stepped?nearestMusicLevel(volume):1
- return 'garden-breeze-loop'+(v>0&&v<1?'-'+Math.round(v*100):'')+'.mp3'
+ return 'cozy-room-friend-theme-loop'+(v>0&&v<1?'-'+Math.round(v*100):'')+'.mp3'
 }
 export function readMusicPreference(storage){
  try{const p=JSON.parse(storage?.getItem(MUSIC_PREF_KEY)||'null');if(p&&typeof p.enabled==='boolean'&&Number.isFinite(p.volume))return {enabled:p.enabled,volume:clamp(p.volume)}}catch{}
@@ -114,8 +114,8 @@ export function installCozyMusic(t){
  const labels={off:'音樂已關閉',muted:'音量為零',playing:'播放中',retry:'等待點擊播放',error:'音樂載入失敗',loading:'音樂載入中',background:'音樂暫停',ready:'準備播放'}
  function refresh(s){
   const waiting=s.enabled&&s.effectiveVolume>0&&!s.running
-  quick.dataset.waiting=String(waiting&&s.blocked)
-  quick.textContent=waiting&&s.blocked?'♪ '+t('點一下播放音樂'):s.enabled?'♪ '+t('音樂'):'♪̸ '+t('音樂已關閉')
+  quick.dataset.waiting=String(waiting)
+  quick.textContent=waiting?'♪ '+t('點一下播放音樂'):s.enabled?'♪ '+t('音樂'):'♪̸ '+t('音樂已關閉')
   quick.setAttribute('aria-pressed',String(s.enabled))
   quick.title=t(waiting?'點一下播放音樂':s.enabled?'關閉背景音樂':'開啟背景音樂');quick.setAttribute('aria-label',quick.title)
   retry.hidden=!(s.enabled&&s.attempted&&s.blocked);retry.textContent='♪ '+t('點一下播放音樂')
@@ -168,7 +168,13 @@ export function installCozyMusic(t){
   navigator.serviceWorker.register(new URL('sw.js',d.baseURI),{updateViaCache:'none'}).catch(()=>{})
  }
  primeMediaURL(controller.snapshot().asset).then(registerWhenAudioSafe)
- quick.onclick=()=>{const s=controller.snapshot();if(s.enabled&&!s.running&&s.effectiveVolume>0)controller.play(true,s.blocked);else controller.setEnabled(!s.enabled,true)}
+ // Keep the action the visitor actually pressed even if autoplay resolves
+ // between pointer-down and click. A visible Play button must not mute music.
+ let quickIntent=null
+ const quickAction=s=>s.enabled&&!s.running&&s.effectiveVolume>0?'play':s.enabled?'off':'on'
+ quick.addEventListener('pointerdown',()=>{quickIntent=quickAction(controller.snapshot())})
+ quick.addEventListener('pointercancel',()=>{quickIntent=null})
+ quick.onclick=()=>{const s=controller.snapshot(),intent=quickIntent||quickAction(s);quickIntent=null;if(intent==='play'){if(!s.enabled)controller.setEnabled(true,true);else if(!s.running)controller.play(true,s.blocked)}else controller.setEnabled(intent==='on',true)}
  retry.onclick=()=>controller.retry()
  const gesture=e=>{
   if(e.type==='keydown'&&!['Enter',' '].includes(e.key))return

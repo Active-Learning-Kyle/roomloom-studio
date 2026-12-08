@@ -1,7 +1,7 @@
 import {productName,productTitle,BRAND_EN} from './brand.js'
 import {catalogEnglish} from './catalog.js'
 const english = {
-  '自選配樂 · Selected Theme':'Selected Theme',
+  '自選配樂 · Selected Theme':'Selected Theme','鋼琴配樂 · Piano Theme':'Piano Theme',
   '请选取有效的音频文件（不超过 50 MB）':'Choose a valid audio file (up to 50 MB)','编辑记录':'Edit history','选择本机音乐':'Choose local music','恢复内置配乐':'Restore built-in music','本機音樂僅本次使用，不會上傳。':'Local music is used only for this session and is never uploaded.','本機配樂請使用裝置音量鍵。':'Use device volume buttons for your local track.',
   ...catalogEnglish,
   '艺术挂画需要墙面。可选择具体墙面再添加。':'Wall art needs a wall. Pick a specific wall before placing it.',

@@ -118,6 +118,15 @@ export const hamsterObservationCode=`
   cv.addEventListener('pointerup',endCareDrag,true);cv.addEventListener('pointercancel',endCareDrag,true)
   // A tap is not a drag: the orbit remains enabled and touch on a resident
   // triggers an individual reaction only after a small movement threshold.
+  // Use only the visible deforming body, not the hidden standing/sleep rigs,
+  // for a forgiving touch hit area on small displays.
+  function residentBodyPoint(p,view){
+   const pose=p.children.find(x=>x.visible&&x.name.startsWith('hamster-pose-')),skin=pose?.getObjectByName('continuous-sculpted-fur-body')
+   if(!skin)return null
+   const world=new T.Box3().setFromObject(skin,true).getCenter(V()),pt=world.project(view),r=cv.getBoundingClientRect()
+   if(pt.z< -1||pt.z>1)return null
+   return {x:r.left+(pt.x+1)*r.width/2,y:r.top+(1-pt.y)*r.height/2}
+  }
   let residentTap=null
   cv.addEventListener('pointerdown',e=>{if(observation?.phase==='active'&&!carePanel.editSupply&&e.isPrimary&&e.button===0)residentTap={id:e.pointerId,x:e.clientX,y:e.clientY}},true)
   cv.addEventListener('pointercancel',()=>residentTap=null,true)
@@ -126,6 +135,10 @@ export const hamsterObservationCode=`
    if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>9||observation?.phase!=='active'||carePanel.editSupply)return
    careRayAt(e);const pets=observation.root.children.filter(o=>o.userData.coat),hit=careRay.intersectObjects(pets,true).find(h=>{for(let o=h.object;o&&o!==observation.root;o=o.parent)if(!o.visible)return false;return true})
    let pet=hit?.object;while(pet&&!pet.userData.coat)pet=pet.parent
+   if(!pet&&e.pointerType==='touch'){
+    let nearest=15
+    for(const p of pets){if(!p.visible)continue;const screen=residentBodyPoint(p,observationCamera);if(!screen)continue;const d=Math.hypot(screen.x-e.clientX,screen.y-e.clientY);if(d<nearest){nearest=d;pet=p}}
+   }
    if(!pet||!pets.includes(pet))return
    const r=habitatCareCommand(observation.root,'pet',pet.name)
    if(r.ok){const resident=habitatCareSnapshot().state.residents.find(p=>p.id===pet.name);carePanel.reacted(resident?.name||'小住客');paint()}

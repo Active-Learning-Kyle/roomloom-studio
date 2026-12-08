@@ -44,7 +44,7 @@ test('rest is the majority across independent seeded schedules, with real meals 
 import {hamsterSculpt,animateHamsterSculpt,setHamsterFarewellFace,poseHamsterFarewell} from '../src/hamster-sculpt.js'
 test('sleep bubble pulses only while sleeping, and decorative X eyes are hidden on a live resident',()=>{
  const p=hamsterSculpt('white','test-pet'),s={behavior:'sleep',phase:'perform',walking:false,x:0,y:0,z:0,heading:0,clock:0,scale:.6,bob:0}
- animateHamsterSculpt(p,s,.07);const m=p.getObjectByName('hamster-pose-quad'),b=m.getObjectByName('sleep-nose-bubble');assert.ok(b.visible);const q=b.scale.x
+ for(let k=0;k<24;k++)animateHamsterSculpt(p,{...s,clock:k*.07},.07);const m=p.getObjectByName('hamster-pose-sleep'),b=m.getObjectByName('sleep-nose-bubble');assert.ok(b.visible);const q=b.scale.x
  animateHamsterSculpt(p,{...s,clock:1.2},.07);assert.notEqual(b.scale.x,q);let xs=0;m.traverse(o=>{if(o.name==='farewell-eye-cross'&&o.visible)xs++});assert.equal(xs,0)
  animateHamsterSculpt(p,{...s,behavior:'curious',clock:2},.07);assert.equal(b.visible,false)
 })
@@ -67,3 +67,12 @@ test('virtual natural departure waits until a safe floor position, without excee
  assert.deepEqual(advanceCare(s,2,true,()=>true),[p.id])
 })
 
+test('a managed resident walks safely to a rest point and slows before settling',()=>{
+ const s=defaultCare(),m=createSocialHabitat(601,{managed:true,residents:s.residents,layout:s.layout,consume:()=>true});const prev=new Map(),history=new Map();let passed=false
+ for(let k=0;k<1500&&!passed;k++)for(const a of m.advance(.04).agents){
+  const old=prev.get(a.id);prev.set(a.id,a)
+  if(a.behavior==='sleep'&&a.phase==='travel'&&a.walking){const list=history.get(a.id)||[];if(old)list.push(Math.hypot(a.x-old.x,a.z-old.z));history.set(a.id,list);assert.ok(safeHamsterPoint(a.x,a.z,a.radius,habitatObstacles(s.layout)))}
+  if(a.behavior==='sleep'&&a.phase==='perform'&&old?.phase==='travel'){const list=history.get(a.id)||[];if(list.length>5){const peak=Math.max(...list);assert.ok(list.at(-1)<peak*.62);passed=true}}
+ }
+ assert.ok(passed,'normal travel and eased final approach must precede sleep')
+})
