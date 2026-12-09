@@ -74,9 +74,26 @@ export function normalizeLife(state,raw=null){
  }
  return state
 }
-export function beginPairing(state,random=Math.random){
- const reason=state.paused?'paused':lifePairReason(state);if(reason)return {ok:false,reason}
- const options=pairs(state,true),bonded=options.filter(([a,b])=>a.bond===b.id&&b.bond===a.id),[a,b]=pick(bonded.length&&random()<.72?bonded:options,random)
+export function selectedPairReason(state,ids){
+ if(state.paused)return 'paused'
+ if(state.pairing)return 'nesting'
+ if(state.residents.length>=MAX_RESIDENTS)return 'full'
+ if(!pairCareReady(state))return 'care'
+ if(!Array.isArray(ids)||ids.length!==2||ids[0]===ids[1])return 'select-pair'
+ const selected=ids.map(id=>state.residents.find(p=>p.id===id)).map(p=>p&&enrichResident(p))
+ const [a,b]=selected
+ if(!a||!b)return 'select-pair'
+ if(!ageAdult(a)||!ageAdult(b))return 'adults'
+ if(!healthy(a)||!healthy(b))return 'care'
+ if(a.sex===b.sex)return 'same-sex'
+ if(!unrelated(a,b))return 'family'
+ if(Math.max(remainingFor(a,state.day),remainingFor(b,state.day))>1e-7)return 'cooldown'
+ return null
+}
+export function beginPairing(state,random=Math.random,ids=null){
+ const reason=ids!==null?selectedPairReason(state,ids):state.paused?'paused':lifePairReason(state);if(reason)return {ok:false,reason}
+ const options=pairs(state,true),bonded=options.filter(([a,b])=>a.bond===b.id&&b.bond===a.id)
+ const [a,b]=ids!==null?ids.map(id=>enrichResident(state.residents.find(p=>p.id===id))):pick(bonded.length&&random()<.72?bonded:options,random)
  const father=a.sex==='male'?a:b,mother=a.sex==='female'?a:b
  for(const p of state.residents){if(p.id===father.id)p.bond=mother.id;else if(p.id===mother.id)p.bond=father.id;else if([father.id,mother.id].includes(p.bond))p.bond=null}
  state.lastPairOutcome=null;state.pairing={father:father.id,mother:mother.id,phase:'courtship',planned:Math.min(litterRoll(random),MAX_RESIDENTS-state.residents.length),delivered:0,elapsedDays:0,bondDays:0,lastDay:state.day,dueDay:null,waitingSince:null,retryDay:state.day,pendingBaby:null}

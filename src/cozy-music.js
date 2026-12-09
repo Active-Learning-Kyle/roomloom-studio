@@ -2,7 +2,7 @@
 // playback session rather than a Web Audio graph that can report running while silent.
 export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=73.326825,DEFAULT_MUSIC_VOLUME=.24
 export const MUSIC_TRACK_LABEL='鋼琴配樂 · Piano Theme'
-export const MUSIC_ASSET_VERSION='18.5-detail26-r9'
+export const MUSIC_ASSET_VERSION='18.5-detail26-r11'
 export const MOBILE_MUSIC_LEVELS=Object.freeze([0,.12,.24,.5,.75,1])
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0))
 export const nearestMusicLevel=v=>clamp(v)===0?0:MOBILE_MUSIC_LEVELS.slice(1).reduce((a,b)=>Math.abs(b-clamp(v))<Math.abs(a-clamp(v))?b:a)
@@ -17,11 +17,11 @@ export function readMusicPreference(storage){
 }
 export function createMusicController({storage,media,stepped=false,trackURL=name=>name,primeMediaURL=()=>{},resolveMediaURL=url=>url,hidden=()=>false,changed=()=>{},activateSession=()=>{},delay=(f,ms)=>setTimeout(f,ms)}){
  const pref=readMusicPreference(storage)
- let attempted=false,startCount=0,progress=0,lastTime=0,status='ready',error='',playPromise='idle',pending=null,pendingGesture=false,token=0,asset='',mediaURL='',failedMediaURL='',seekAt=0
+ let attempted=false,startCount=0,progress=0,lastTime=0,status='ready',error='',playPromise='idle',pending=null,pendingGesture=false,token=0,asset='',mediaURL='',failedMediaURL='',seekAt=0,restartPending=false,entryRestartCount=0
  const volume=()=>stepped?nearestMusicLevel(pref.volume):pref.volume
  const desired=()=>pref.enabled&&volume()>0&&!hidden()
  const persist=()=>{try{storage?.setItem(MUSIC_PREF_KEY,JSON.stringify(pref))}catch{}}
- const snapshot=()=>({enabled:pref.enabled,volume:pref.volume,effectiveVolume:volume(),stepped,attempted,blocked:status==='retry'||status==='error',backend:'native-media',state:status,context:status==='playing'?'running':media.paused?'suspended':'loading',running:status==='playing'&&desired()&&!media.paused,startCount,sourceAlive:startCount>0,loop:!!media.loop,duration:Number.isFinite(media.duration)?media.duration:0,playSeconds:progress,position:Number(media.currentTime)||0,paused:!!media.paused,muted:!!media.muted,readyState:media.readyState,networkState:media.networkState,playPromise,error,asset,mediaURLKind:mediaURL.startsWith('blob:')?'blob':mediaURL?'network':'none'})
+ const snapshot=()=>({enabled:pref.enabled,volume:pref.volume,effectiveVolume:volume(),stepped,attempted,blocked:status==='retry'||status==='error',backend:'native-media',state:status,context:status==='playing'?'running':media.paused?'suspended':'loading',running:status==='playing'&&desired()&&!media.paused,startCount,entryRestartCount,sourceAlive:startCount>0,loop:!!media.loop,duration:Number.isFinite(media.duration)?media.duration:0,playSeconds:progress,position:Number(media.currentTime)||0,paused:!!media.paused,muted:!!media.muted,readyState:media.readyState,networkState:media.networkState,playPromise,error,asset,mediaURLKind:mediaURL.startsWith('blob:')?'blob':mediaURL?'network':'none'})
  const notify=()=>changed(snapshot())
  function setStatus(v,reason=''){if(status!==v||error!==reason){status=v;error=reason;notify()}}
  function applyVolume(){media.muted=volume()===0;try{media.volume=stepped?1:volume()}catch{}}
@@ -30,7 +30,7 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
   primeMediaURL(next)
   const prepared=resolveMediaURL(next),physical=force&&prepared===failedMediaURL&&prepared!==next?next:prepared
   if(!force&&asset===next&&mediaURL){applyVolume();if(!media.paused||mediaURL===physical)return false}
-  seekAt=Number(media.currentTime)||0;lastTime=0;asset=next;mediaURL=physical
+  seekAt=restartPending?0:Number(media.currentTime)||0;lastTime=0;asset=next;mediaURL=physical
   token++;pending=null;media.pause();media.src=physical;media.loop=true
   applyVolume()
   if(force)try{media.load()}catch{}
@@ -64,6 +64,16 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
   }).finally(()=>{if(id===token)pending=null})
   watch(id);return pending
  }
+ // Entry is a real user gesture. Seek the same native audio element to
+ // the start without creating another player or waiting for the entrance film.
+ function restartForEntry(gesture=true){
+  entryRestartCount++;restartPending=true;seekAt=0;lastTime=0
+  if(desired()&&(media.error||status==='error'||!mediaURL||asset!==trackURL(musicTrack(volume(),stepped))))prepare(!!media.error||status==='error')
+  try{media.currentTime=0;if(media.readyState>0)restartPending=false}catch{}
+  seekAt=0;lastTime=0;notify()
+  if(!desired()){pause();return Promise.resolve(false)}
+  return play(gesture,false,true)
+ }
  function setEnabled(value,gesture=false){pref.enabled=!!value;persist();if(!pref.enabled){pause('off');return Promise.resolve(false)}notify();return play(gesture)}
  function setVolume(value,gesture=false){
   pref.volume=stepped?nearestMusicLevel(value):clamp(value);persist();applyVolume()
@@ -77,7 +87,8 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
  function visibility(){if(hidden())pause('background');else if(pref.enabled&&attempted&&volume()>0)play(false);else{setStatus(!pref.enabled?'off':volume()===0?'muted':'ready');notify()}}
  function preload(){asset=trackURL(musicTrack(volume(),stepped));primeMediaURL(asset);applyVolume();setStatus(!pref.enabled?'off':volume()===0?'muted':'ready');notify()}
  media.addEventListener('loadedmetadata',()=>{
-  if(seekAt>0&&Number.isFinite(media.duration)&&media.duration>0){try{media.currentTime=seekAt%media.duration}catch{}}
+  if(restartPending){try{media.currentTime=0;restartPending=false}catch{}}
+  else if(seekAt>0&&Number.isFinite(media.duration)&&media.duration>0){try{media.currentTime=seekAt%media.duration}catch{}}
   seekAt=0;lastTime=Number(media.currentTime)||0;notify()
  })
  media.addEventListener('timeupdate',()=>{
@@ -96,7 +107,7 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
  })
  media.addEventListener('error',()=>{failedMediaURL=mediaURL;if(desired()&&attempted){playPromise='rejected';setStatus('error','MediaError '+(media.error?.code||0))}})
  function resetSource(){token++;pending=null;media.pause();mediaURL='';asset='';seekAt=0;lastTime=0;preload()}
- return {snapshot,preload,resetSource,play,tryAutoplay:()=>play(false,false,true),retry:()=>play(true,true),setEnabled,setVolume,visibility,pause}
+ return {snapshot,preload,resetSource,play,restartForEntry,tryAutoplay:()=>play(false,false,true),retry:()=>play(true,true),setEnabled,setVolume,visibility,pause}
 }
 export function installCozyMusic(t){
  // The opening HTML boots audio before any model download. The editor reuses
@@ -179,7 +190,7 @@ export function installCozyMusic(t){
  const gesture=e=>{
   if(e.type==='keydown'&&!['Enter',' '].includes(e.key))return
   if(!e.isTrusted||e.type==='pointerup'&&e.pointerType==='mouse'||e.type!=='click'&&navigator.userActivation&&!navigator.userActivation.isActive)return
-  const musicControl=e.target?.closest?.('#cozyMusicQuick,#cozyMusicRetry,#cozyMusicEnabled,#cozyMusicTry,#cozyMusicVolume,#cozyLocalMusic,#cozyLocalChoose,#cozyLocalRestore')
+  const musicControl=e.target?.closest?.('#cozyMusicQuick,#cozyMusicRetry,#cozyMusicEnabled,#cozyMusicTry,#cozyMusicVolume,#cozyLocalMusic,#cozyLocalChoose,#cozyLocalRestore,#enterHome,#cozyTutorialEntry')
   if(musicControl)return
   const state=controller.snapshot();if(state.enabled&&state.effectiveVolume>0&&!state.running)controller.play(true,state.blocked)
  }
@@ -226,7 +237,7 @@ export function installCozyMusic(t){
   queueMicrotask(()=>refresh(controller.snapshot()));return section
  }
  if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa'))window.__cozyMusicQA=()=>controller.snapshot()
- const runtime={settingsPanel,refresh:()=>refresh(controller.snapshot()),setTranslator(next){t=next;refresh(controller.snapshot())}}
+ const runtime={settingsPanel,restartForEntry:()=>controller.restartForEntry(true),refresh:()=>refresh(controller.snapshot()),setTranslator(next){t=next;refresh(controller.snapshot())}}
  window.cozyMusicRuntime=runtime
  return runtime
 }

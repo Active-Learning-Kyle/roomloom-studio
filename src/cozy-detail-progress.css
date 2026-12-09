@@ -808,3 +808,42 @@ body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:calc(var(--
  #hamsterObservation .habitatCare .careInside .careButtons,#hamsterObservation .habitatCare .careInside .careFeedRow{margin-bottom:6px}
  #hamsterObservation .habitatCare .careMeta{margin-bottom:4px}
 }
+
+/* Detail 26.11 — focused resident controls, exact pair and play destinations. */
+#hamsterObservation #careIndividual{grid-column:1/-1;background:#f3e9d8;border:1px solid #d9c6aa;border-radius:16px;padding:10px;margin:8px 0;min-width:0}
+#hamsterObservation #careIndividual[hidden]{display:none!important}
+#hamsterObservation .careIndividualTitle{display:grid;grid-template-columns:16px 1fr auto;align-items:center;gap:8px}
+#hamsterObservation #careSelectedName{font-size:15px;color:#4e4133;overflow-wrap:anywhere}
+#hamsterObservation #careSelectedState{display:block;margin:4px 0 8px;line-height:1.4;color:#705d48}
+#hamsterObservation .careIndividualActions,#hamsterObservation .carePlayRow,#hamsterObservation .carePairRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:5px 0}
+#hamsterObservation .careIndividualActions button,#hamsterObservation .carePlayRow button,#hamsterObservation .carePlayRow select,#hamsterObservation .carePairRow select,#hamsterObservation [data-act=pair-selected],#hamsterObservation [data-act=finish-layout]{min-height:44px;min-width:0;font-size:12px;white-space:normal}
+#hamsterObservation [data-act=hold]{background:#536e58;color:#fff}
+#hamsterObservation [data-act=hold]:disabled{opacity:.55}
+#hamsterObservation .careClearSelection{min-height:38px;font-size:11px;background:transparent;border:0;padding:4px 7px}
+#hamsterObservation #careHeldHint:empty{display:none}
+#hamsterObservation #careHeldHint{color:#72583d;display:block;font-size:12px}
+#hamsterObservation #carePairChooser{grid-column:1/-1;border:1px solid #d8c7ad;border-radius:12px;padding:7px 10px;margin:7px 0;background:#fbf5e9;min-width:0}
+#hamsterObservation #carePairChooser[hidden]{display:none!important}
+#hamsterObservation #carePairChooser summary{min-height:40px;display:flex;align-items:center;font-weight:700;color:#705a43;cursor:pointer}
+#hamsterObservation #carePairChooser summary::before{content:'▸';margin-right:7px}
+#hamsterObservation #carePairChooser[open] summary::before{content:'▾'}
+#hamsterObservation #carePairChooser [data-act=pair-selected]{width:100%;margin-top:7px}
+#hamsterObservation #carePairReason{display:block;line-height:1.4;color:#6c5743}
+#hamsterObservation .careResident{width:100%;min-height:48px;text-align:left;white-space:normal;border:1px solid transparent}
+#hamsterObservation .careResident[data-selected=true]{border-color:#c5a05c;background:#eee1c6}
+#hamsterObservation .careResident span{overflow-wrap:anywhere;white-space:normal}
+#hamsterObservation[data-holding=true] .habitatZoom{visibility:hidden;pointer-events:none}
+#hamsterObservation[data-arranging=true] .habitatTitle strong::after{content:' · ' attr(data-arrange);font-size:10px}
+#hamsterObservation [data-act=finish-layout]{width:100%;margin-top:5px}
+@media(orientation:portrait){
+ #hamsterObservation #careFeedTarget{grid-column:span 2}
+ #hamsterObservation #careIndividual,#hamsterObservation #carePairChooser{margin:2px 0}
+ #hamsterObservation #careIndividual .careIndividualTitle{grid-template-columns:16px minmax(0,1fr) auto}
+ #hamsterObservation #careFeedHint{grid-column:1/-1}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #hamsterObservation .careIndividualActions,#hamsterObservation .carePlayRow,#hamsterObservation .carePairRow{gap:4px}
+ #hamsterObservation #careIndividual,#hamsterObservation #carePairChooser{padding:7px}
+}
+
+#hamsterObservation #carePairFirst,#hamsterObservation #carePairSecond{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}

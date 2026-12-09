@@ -41,7 +41,12 @@ export async function runCozyWelcome(scene,doc,signal,{entrance=true}={}){
    const finish=value=>{for(const id of Object.keys(buttons))$(id).onclick=null;controller.signal.removeEventListener('abort',cancel);resolve(value)}
    const cancel=()=>finish('film')
    if(controller.signal.aborted){cancel();return}
-   for(const [id,value] of Object.entries(buttons))$(id).onclick=()=>finish(value)
+   for(const [id,value] of Object.entries(buttons))$(id).onclick=()=>{
+    // Synchronous in the user's entry gesture; do not wait until the
+    // cinematic has completed, and do not restart on room changes.
+    window.cozyMusicRuntime?.restartForEntry?.()
+    finish(value)
+   }
    controller.signal.addEventListener('abort',cancel,{once:true})
   })
   phase('starting')

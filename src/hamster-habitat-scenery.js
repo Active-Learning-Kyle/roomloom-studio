@@ -7,7 +7,7 @@ export function beddingAndTerraces(g){
  const sand=new T.Color('#d8b781'),cream=new T.Color('#e7cfaa'),warm=new T.Color('#b99670');const baseColor=(x,z)=>{const nest=Math.exp(-((x-.18)**2+(z+.10)**2)*380),pale=Math.exp(-((x+.13)**2+(z+.02)**2)*95),c=sand.clone().lerp(cream,pale*.75).lerp(warm,nest*.68);return c.multiplyScalar(1+.025*Math.sin(x*74+z*43))}
  g.add(surface('three subtle bedding color zones',[-.2375,.2375,-.1275,.1275],28,18,()=>.0354,baseColor))
  const oak=new T.Color('#d5b48d'),honey=new T.Color('#b69771'),edge=new T.Color('#b59a7f')
- g.add(surface('two-level gently sloped oak terrace',[-.094,.094,.006,.127],36,35,(x,z)=>habitatHeight(x,z)+.0006,(x,z)=>{const [a,b]=habitatTerraces(x,z),c=oak.clone().lerp(honey,Math.max(0,b/.017)*.65).lerp(edge,Math.max(0,1-a/.014)*.24);return c.multiplyScalar((Math.floor((z-.006)/.008)%2?.985:1.028)*(1+.018*Math.sin(x*180)))}))
+ g.add(surface('two-level gently sloped oak terrace',[-.123,.123,.001,.133],54,49,(x,z)=>habitatHeight(x,z)+.0006,(x,z)=>{const [a,b]=habitatTerraces(x,z),c=oak.clone().lerp(honey,Math.max(0,b/.026)*.65).lerp(edge,Math.max(0,1-a/.018)*.24);return c.multiplyScalar((Math.floor((z-.006)/.008)%2?.985:1.028)*(1+.018*Math.sin(x*180)))}))
  // Fine plank seams follow the exact walkable height field, not raised barriers.
  const lineMat=new T.LineBasicMaterial({color:'#a88e73',transparent:true,opacity:.42}),pts=[]
  for(let z=.018;z<.123;z+=.008)for(let i=0;i<20;i++){let x=-.087+i*.174/20,X=x+.174/20;pts.push(new T.Vector3(x,habitatHeight(x,z)+.00082,z),new T.Vector3(X,habitatHeight(X,z)+.00082,z))}

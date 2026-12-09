@@ -74,15 +74,45 @@ export function replaceSupplyLayout(state,next){
 export function repairHabitatLayout(raw){
  if(validHabitatLayout(raw))return copyLayout(raw)
  if(!raw||typeof raw!=='object'||Object.keys(SUPPLIES).some(id=>!Number.isFinite(raw[id]))||raw.stored&&!Array.isArray(raw.stored))return copyLayout(DEFAULT_LAYOUT)
- const l=copyLayout(raw);let best=null,bestCost=Infinity
- for(const [id,d] of Object.entries(SUPPLIES)){
-  for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){
-   const r=previewSupply(l,id,l[id]+dx*.01,l.z[id]+dz*.01,l.stored.includes(id))
-   if(!r.ok)continue;const cost=Math.hypot(r.position.x-l[id],r.position.z-l.z[id])
-   if(cost<bestCost){best=r.layout;bestCost=cost}
+ const l=copyLayout(raw),ids=Object.keys(SUPPLIES),active=ids.filter(id=>!l.stored.includes(id)),work=copyLayout(l)
+ // A new fixed facility may invalidate a formerly valid location. Preserve
+ // all unaffected accessories first; only then minimize distance moved.
+ // Search the full legal grid instead of resetting the entire enclosure
+ // when the closest safe spot is more than 3 game centimetres away.
+ for(const id of ids.filter(id=>l.stored.includes(id))){
+  const d=SUPPLIES[id]
+  if(!Number.isFinite(work[id])||work[id]<d.min||work[id]>d.max)work[id]=d.x
+  if(!Number.isFinite(work.z[id])||work.z[id]<-.117||work.z[id]>.116-d.depth)work.z[id]=d.z
+ }
+ const candidates=new Map()
+ for(const id of active){
+  const d=SUPPLIES[id],solo={...copyLayout(work),stored:ids.filter(x=>x!==id)},points=[],seen=new Set()
+  const add=(x,z)=>{
+   const c=copyLayout(solo);c[id]=x;c.z[id]=z
+   if(!validHabitatLayout(c))return
+   const key=x+':'+z;if(seen.has(key))return;seen.add(key)
+   const distance=Math.hypot(x-l[id],z-l.z[id]);points.push({x,z,distance,moved:distance>1e-5?1:0})
+  }
+  add(l[id],l.z[id]);add(d.x,d.z)
+  for(let i=Math.ceil((d.min-d.x)/.01);i<=Math.floor((d.max-d.x)/.01);i++)
+   for(let j=Math.ceil((-.117-d.z)/.01);j<=Math.floor((.116-d.depth-d.z)/.01);j++)add(round(d.x+i*.01),round(d.z+j*.01))
+  points.sort((a,b)=>a.moved-b.moved||a.distance-b.distance);candidates.set(id,points)
+ }
+ let best=null,bestMoved=Infinity,bestCost=Infinity
+ const boxes=[]
+ function search(i,moved,cost){
+  if(moved>bestMoved||moved===bestMoved&&cost>=bestCost)return
+  if(i===active.length){if(validHabitatLayout(work)){best=copyLayout(work);bestMoved=moved;bestCost=cost}return}
+  const id=active[i]
+  for(const p of candidates.get(id)){
+   work[id]=p.x;work.z[id]=p.z
+   const box=supplyBox(work,id);if(boxes.some(o=>intersects(o,box,.006)))continue
+   boxes.push(box);search(i+1,moved+p.moved,cost+p.distance);boxes.pop()
   }
  }
- return best||copyLayout(DEFAULT_LAYOUT)
+ search(0,0,0)
+ if(best)return best
+ const fallback=copyLayout(DEFAULT_LAYOUT);fallback.stored=[...l.stored];return validHabitatLayout(fallback)?fallback:copyLayout(DEFAULT_LAYOUT)
 }
 export function sanitizeCare(raw){
  const base=defaultCare()
@@ -182,7 +212,7 @@ export function completeSnack(state,id){
 export function createCareStore(storage,key=CARE_KEY){
  let raw=null,original=null,readFailed=false
  try{original=storage?.getItem(key)||null;raw=JSON.parse(original||'null')}catch{readFailed=true}
- const state=sanitizeCare(raw);let dirty=!!original&&raw?.auditSchema!==1,elapsed=0,persisted=!!storage&&!readFailed
+ const state=sanitizeCare(raw),migratedLayout=!!original&&!!raw?.layout&&!validHabitatLayout(raw.layout);let dirty=!!original&&(raw?.auditSchema!==1||migratedLayout),elapsed=0,persisted=!!storage&&!readFailed
  const backupKey=key+'.pre26.8'
  const save=()=>{
   if(!dirty)return persisted
@@ -190,6 +220,7 @@ export function createCareStore(storage,key=CARE_KEY){
   try{
    // Retain the exact previous local bytes once before replacing them.
    if(original&&!storage.getItem(backupKey))storage.setItem(backupKey,original)
+   if(migratedLayout&&!storage.getItem(key+'.pre26.11'))storage.setItem(key+'.pre26.11',original)
    storage.setItem(key,JSON.stringify(state));dirty=false;persisted=true;return true
   }catch{persisted=false;return false}
  }

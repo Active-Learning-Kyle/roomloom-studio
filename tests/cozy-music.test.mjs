@@ -62,3 +62,27 @@ test('loading-phase autoplay may reject; the first real gesture recovers, and ch
  await c.setEnabled(false,true);source='blob:private-music';c.resetSource();assert.ok(m.paused)
  await c.setEnabled(true,true);assert.equal(m.src,'blob:private-music');m.advance(.3);assert.equal(c.snapshot().running,true)
 })
+
+test('every home entry rewinds an already-playing native track, continues with one source and preserves volume',async()=>{
+ const m=new MockMedia(),storage=memory(),c=createMusicController({storage,media:m,delay:()=>{}})
+ c.preload();await c.tryAutoplay();m.advance(1);m.currentTime=19.4
+ const source=m.src,plays=m.calls.filter(x=>x[0]==='play').length
+ const first=c.restartForEntry();assert.equal(m.currentTime,0);assert.equal(c.snapshot().entryRestartCount,1);await first
+ m.advance(.4);assert.equal(c.snapshot().running,true);assert.equal(c.snapshot().position,.4)
+ m.currentTime=31;await c.restartForEntry();assert.equal(m.currentTime,0);assert.equal(c.snapshot().entryRestartCount,2)
+ assert.equal(m.src,source);assert.equal(m.calls.filter(x=>x[0]==='play').length,plays);assert.equal(c.snapshot().startCount,1);assert.equal(c.snapshot().volume,.24)
+})
+test('entry unlocks blocked autoplay synchronously but never overrides a saved off or mute preference',async()=>{
+ const m=new MockMedia(),storage=memory(),c=createMusicController({storage,media:m,delay:()=>{}})
+ c.preload();m.reject=true;await c.tryAutoplay();assert.equal(c.snapshot().state,'retry')
+ m.reject=false;const p=c.restartForEntry();assert.equal(m.calls.at(-1)[0],'play');await p;m.advance(.2);assert.equal(c.snapshot().running,true)
+ await c.setEnabled(false,true);const count=m.calls.filter(x=>x[0]==='play').length;m.currentTime=30;await c.restartForEntry();assert.equal(m.currentTime,0);assert.equal(m.calls.filter(x=>x[0]==='play').length,count);assert.equal(readMusicPreference(storage).enabled,false)
+ await c.setEnabled(true,true);await c.setVolume(0,true);const mutedCount=m.calls.filter(x=>x[0]==='play').length;await c.restartForEntry();assert.equal(m.calls.filter(x=>x[0]==='play').length,mutedCount);assert.equal(c.snapshot().effectiveVolume,0)
+})
+test('entry cancels the pending resume seek from a stepped-volume asset switch',async()=>{
+ const m=new MockMedia(),c=createMusicController({storage:memory(),media:m,stepped:true,delay:()=>{}})
+ c.preload();await c.play(true);m.advance(1);m.currentTime=16
+ m.readyState=0;await c.setVolume(.5,true);await c.restartForEntry()
+ m.readyState=4;m.dispatchEvent(new Event('loadedmetadata'))
+ assert.equal(m.currentTime,0);m.advance(.3);assert.equal(c.snapshot().position,.3);assert.equal(c.snapshot().entryRestartCount,1)
+})

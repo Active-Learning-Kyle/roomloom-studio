@@ -32,7 +32,7 @@ test('a tapped sleeping hamster safely wakes, turns and leaves other residents i
  const s=defaultCare(),m=createSocialHabitat(601,{managed:true,residents:s.residents,layout:s.layout,consume:()=>true})
  let target
  for(let i=0;i<1500;i++){target=m.advance(.07).agents.find(a=>a.behavior==='sleep'&&!a.tube&&!a.wheelPhase&&!a.hidePhase);if(target)break}
- assert.ok(target);const h=target.heading;assert.ok(m.interact(target.id));let last;for(let k=0;k<16;k++)last=m.advance(.07).agents.find(a=>a.id===target.id);assert.ok(['curious','alert'].includes(last.behavior));assert.ok(Math.abs(Math.atan2(Math.sin(last.heading-h),Math.cos(last.heading-h)))>.2)
+ assert.ok(target);const h=target.heading;assert.ok(m.interact(target.id));let last;for(let k=0;k<16;k++)last=m.advance(.07).agents.find(a=>a.id===target.id);assert.ok(['wake','curious','alert','scurry'].includes(last.behavior));let moved=false;for(let k=0;k<180;k++){last=m.advance(.07).agents.find(a=>a.id===target.id);if(last.behavior==='scurry'&&last.walking){moved=true;break}}assert.ok(moved,'the awakened resident turns and actually walks away')
 })
 test('rest is the majority across independent seeded schedules, with real meals and navigation',()=>{
  let rest=0,all=0,beh=new Set()

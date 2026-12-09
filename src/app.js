@@ -148,12 +148,22 @@ function close() {
   D.close()
 }
 $('#close').onclick = close
-D.addEventListener('click', (e) => {
-  if (e.target === D) {
-    const b = D.getBoundingClientRect()
-    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
-      close()
-  }
+// A backdrop dismissal must be a deliberate press that began on this
+// dialog's backdrop. A scene placement can open it during pointerdown;
+// the compatible click from that same touch must not close the new dialog.
+function onDialogBackdrop(e) {
+  if (e.target !== D) return false
+  const b = D.getBoundingClientRect()
+  return e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom
+}
+let dialogBackdropPressed=false
+D.addEventListener('pointerdown', e => {dialogBackdropPressed=e.button===0&&onDialogBackdrop(e)})
+D.addEventListener('pointercancel', () => {dialogBackdropPressed=false})
+D.addEventListener('close', () => {dialogBackdropPressed=false})
+D.addEventListener('click', e => {
+  const dismiss=dialogBackdropPressed&&onDialogBackdrop(e)
+  dialogBackdropPressed=false
+  if(dismiss)close()
 })
 const buildId = document.querySelector('meta[name="roomloom-build"]').content
 const releaseVersion = document.querySelector('meta[name="roomloom-release"]').content

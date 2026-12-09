@@ -1,5 +1,6 @@
 import {markLampShade,lampShadeBounds,lampShadeHit} from './lamp-shade.js'
 import {raySupports} from './placement.js'
+import {placementHitNormal,placementRingNormal,alignPlacementMarker} from './placement-marker.js'
 import {downloadedCatalog,catalogEntries,catalogKey,applyCatalogTint} from './catalog.js'
 import {CATALOG_THUMB_KEYS,CATALOG_THUMB_COLS} from './catalog-thumbs-map.js'
 import * as T from 'three'
@@ -1354,13 +1355,16 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     latestHover = e
     if (!hoverFrame) hoverFrame = requestAnimationFrame(() => { hoverFrame = 0; hoverAt(latestHover) })
   }
-  cv.addEventListener('pointerleave', stopHover)
+  cv.addEventListener('pointerleave',()=>{stopHover();if(placementMarker?.visible){placementMarker.visible=false;paint()}})
   function down(e) {
     stopTutorialCamera()
     stopHover()
     if(e.button===2&&mode==='inside'){e.preventDefault();e.stopImmediatePropagation();cv.focus({preventScroll:true});walkControls?.stance?.('crouch');return}
     if (e.button !== 0) return
-    if(placementCallback){const p=placementAt(e);e.preventDefault();e.stopImmediatePropagation();if(p){const done=placementCallback;clearPlacement();done(p)}return}
+    // Select on click, after the pointer gesture has finished. Opening the
+    // catalogue on pointerdown lets the touch's remaining click dismiss or
+    // interact with the new dialog, especially in narrow landscape layouts.
+    if(placementCallback){e.preventDefault();e.stopImmediatePropagation();return}
     cv.focus({ preventScroll: true })
     const locked = document.pointerLockElement === cv
     const bounds = cv.getBoundingClientRect()
@@ -1499,24 +1503,25 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   let placementCallback=null,placementMarker=null
   function clearPlacement(){placementCallback=null;if(placementMarker){placementMarker.removeFromParent();placementMarker.geometry.dispose();placementMarker.material.dispose();placementMarker=null}cv.style.cursor='';paint()}
   function placementAt(e){
-    const furniture=objects(e)[0],wall=hits(e,shells.children.filter(o=>o.visible))[0]
+    // Only mesh faces are placement surfaces; ceiling guide lines are not.
+    const furniture=objects(e)[0],wall=hits(e,shells.children.filter(o=>o.visible)).find(h=>h.object.isMesh&&h.face)
     const supports=raySupports(doc,ray.ray,i=>nodes.get(i.id)?.visible,id=>lifts.get(id)||0)
     const top=supports.find(p=>(!wall||p.distance<=wall.distance+.02)&&(!furniture||p.item.id===furniture.id||p.distance<=furniture.distance+.025))
-    if(top)return {room:top.item.room,mount:'top',target:top.item.id,face:top.face,point:{x:top.x,z:top.z,y:top.plane.y}}
+    if(top)return {room:top.item.room,mount:'top',target:top.item.id,face:top.face,point:{x:top.x,z:top.z,y:top.plane.y+(lifts.get(top.item.id)||0)},normal:placementRingNormal('top').toArray()}
     const p=wall?.point||point(e,0)
     if(!p)return null
     const r=doc.rooms.find(r=>p.x>=r.bounds[0]-.035&&p.x<=r.bounds[2]+.035&&p.z>=r.bounds[1]-.035&&p.z<=r.bounds[3]+.035)
     if(!r)return null
-    const up=wall?.face?.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(wall.object.matrixWorld)).y
-    const mount=p.y>r.height-.12&&up<-.6?'ceiling':p.y>.10&&Math.abs(up??0)<.5?'wall':'floor'
+    const hitNormal=placementHitNormal(wall,ray.ray.direction),up=hitNormal?.y
+    const mount=p.y>r.height-.12&&up<-.6?'ceiling':p.y>.10&&hitNormal&&Math.abs(up)<.5?'wall':'floor'
     if(furniture&&furniture.distance<(wall?.distance??Infinity)-.02&&mount==='floor')return null
-    return {room:r.id,mount,point:{x:p.x,y:p.y,z:p.z}}
+    return {room:r.id,mount,point:{x:p.x,y:p.y,z:p.z},normal:placementRingNormal(mount,hitNormal).toArray()}
   }
   function markPlacement(e){
     const p=placementAt(e)
-    if(!placementMarker){placementMarker=new T.Mesh(new T.RingGeometry(.065,.09,32),new T.MeshBasicMaterial({color:'#b07143',side:T.DoubleSide,depthTest:false}));scene.add(placementMarker)}
+    if(!placementMarker){placementMarker=new T.Mesh(new T.RingGeometry(.065,.09,32),new T.MeshBasicMaterial({color:'#b07143',side:T.DoubleSide,depthTest:true,depthWrite:false}));placementMarker.name='placement-surface-ring';placementMarker.renderOrder=10;scene.add(placementMarker)}
     placementMarker.visible=!!p
-    if(p){placementMarker.position.set(p.point.x,p.point.y+.012,p.point.z);placementMarker.rotation.x=-Math.PI/2}
+    if(p){alignPlacementMarker(placementMarker,p);placementMarker.userData.surface={mount:p.mount,normal:p.normal,point:p.point}}
     paint()
   }
   let lastTap=null
@@ -1577,6 +1582,12 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     cancel(false)
   }
   cv.addEventListener('wheel',stopTutorialCamera,{passive:true})
+  cv.addEventListener('click', e=>{
+    if(!placementCallback)return
+    e.preventDefault();e.stopImmediatePropagation()
+    const p=placementAt(e)
+    if(p){const done=placementCallback;clearPlacement();done(p)}
+  },true)
   cv.addEventListener('pointerdown', down, true)
   cv.addEventListener('pointermove', move, true)
   cv.addEventListener('pointerup', up, true)

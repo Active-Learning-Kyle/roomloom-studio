@@ -43,7 +43,7 @@ test('feeding, drinking, chasing, sleeping, wheel, nest and tube remain continuo
 test('feeding a sleeping pet waits for the uncurl instead of moving its curled body',()=>{
  const s=defaultCare(),id=s.residents[0].id,m=createSocialHabitat(601,{managed:true,residents:s.residents,layout:s.layout,consume:()=>true})
  let a
- for(let i=0;i<1200;i++){a=m.advance(.07).agents.find(p=>p.id===id);if(a.behavior==='sleep'&&a.phase==='perform')break}
+ for(let i=0;i<5000;i++){a=m.advance(.07).agents.find(p=>p.id===id);if(a.behavior==='sleep'&&a.phase==='perform')break}
  assert.equal(a.behavior,'sleep');assert.equal(a.phase,'perform')
  assert.ok(m.feed(id))
  for(let i=0;i<9;i++){const b=m.advance(.07).agents.find(p=>p.id===id);assert.equal(b.behavior,'wake');assert.equal(dist(a,b),0)}

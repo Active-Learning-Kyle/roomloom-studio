@@ -2,7 +2,7 @@
 // the separate fictional calendar, not by movement or rendering.
 import {HAMSTER_RADIUS,BEDDING_Y,HABITAT_STATIONS,safeHamsterPoint,safeHamsterPath} from './hamster-motion.js'
 import {TUBE_GATES,TUBE_TRAVEL_LENGTH,tubeTravelPose} from './hamster-tube-route.js'
-import {habitatFootPose,habitatTier} from './hamster-habitat-terrain.js'
+import {habitatFootPose,habitatTier,PARK_STATIONS,PICKUP_PAD} from './hamster-habitat-terrain.js'
 import {habitatObstacles,displayScale,lifeStage,DEFAULT_LAYOUT,SUPPLIES,supplyPosition,copyLayout} from './hamster-care.js'
 const GAP=.007,BABY_SCALE=.57,MAX_BABIES=2
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
@@ -44,11 +44,11 @@ export function createSocialHabitat(seed=601,options={}){
  const managed=!!options.managed,localCache=new Map();let layout=copyLayout({...DEFAULT_LAYOUT,...options.layout}),obstacles=managed?habitatObstacles(layout):undefined
  const targets={food:{...supplyPosition(layout,'food')},drink:{...supplyPosition(layout,'water'),x:layout.water+.01,z:supplyPosition(layout,'water').z+.031},wheel:{x:-.159,z:-.012}}
  const pointsFor=r=>spots(r,obstacles,localCache),routeTo=(a,b,c)=>pathTo(a,b,c,obstacles,localCache),isSafe=(x,z,r)=>safeHamsterPoint(x,z,r,obstacles)
- let pairing=null,pairSignature='',lastSocial=0;let rng=seed>>>0,clock=0,wheelOwner=null,wheelAngle=0,tubeOwner=null,hideOwner=null,unlocks=0,loopCount=0,fullLoopCount=0,nextBaby=null,turnDirection=0
+ let pairing=null,pairSignature='',lastSocial=0,arranging=false,held=null;let rng=seed>>>0,clock=0,wheelOwner=null,wheelAngle=0,carouselAngle=0,tubeOwner=null,hideOwner=null,unlocks=0,loopCount=0,fullLoopCount=0,nextBaby=null,turnDirection=0
  const random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
  const babyTimes=options.babyTimes??[70+random()*22,190+random()*35]
  nextBaby=babyTimes[0]
- function animal(id,color,role,scale,x,z,heading){return {id,color,role,scale,radius:HAMSTER_RADIUS*scale,x,z,y:habitatFootPose(x,z,heading,scale).y,heading,rng:(random()*4294967296)>>>0,pace:.88+random()*.24,restScale:.8+random()*.55,behavior:'rest',phase:'idle',remain:.6+random()*.45,route:[],hunger:10+random()*6,thirst:8+random()*6,stride:0,blocked:0,wheelPhase:null,hidePhase:null,tubePhase:null,tube:null,tubeDistance:0,tubeLoops:0,fullLoops:0,nextTube:4+random()*5,nextWheel:9+random()*12,nextSocial:12+random()*32,goal:null,partnerId:null,playTrips:0,face:null,partnerLast:null,returnWait:0}}
+ function animal(id,color,role,scale,x,z,heading){return {id,color,role,scale,radius:HAMSTER_RADIUS*scale,x,z,y:habitatFootPose(x,z,heading,scale).y,heading,rng:(random()*4294967296)>>>0,pace:.88+random()*.24,restScale:.8+random()*.55,behavior:'rest',phase:'idle',remain:.6+random()*.45,route:[],hunger:10+random()*6,thirst:8+random()*6,stride:0,blocked:0,wheelPhase:null,hidePhase:null,tubePhase:null,tube:null,tubeDistance:0,tubeLoops:0,fullLoops:0,nextTube:4+random()*5,nextWheel:9+random()*12,nextSocial:12+random()*32,nextPark:28+(id.length%13),parkIndex:id.length%3,lastTouch:-99,visits:{},goal:null,partnerId:null,playTrips:0,face:null,partnerLast:null,returnWait:0}}
  const pendingPlacement=new Map()
  const agents=managed?[]:[animal('hamster-gray','gray','father',1,-.140,-.012,.28),animal('hamster-white','white','mother',1,.140,-.012,-.4)]
  const alive=()=>agents,available=a=>agents.filter(p=>p!==a)
@@ -64,6 +64,7 @@ export function createSocialHabitat(seed=601,options={}){
   if(t&&t!==agent)for(const p of TUBE_GATES)peers.push(ghost(p,t))
   if(managed&&!t&&!allowTube)for(const p of TUBE_GATES)if(dist(agent,p)>=agent.radius+.027+GAP)peers.push(ghost(p,{radius:.027}))
   const h=agents.find(p=>p.id===hideOwner);if(h&&h!==agent)peers.push(ghost(hideGate,h))
+  const holding=held&&agents.find(p=>p.id===held.id);if(holding&&holding!==agent&&held.pad&&dist(agent,held.pad)>=sep(agent,holding))peers.push(ghost(held.pad,holding))
   return peers
  }
  function canOccupy(a,p,peers=navigationPeers(a)){return isSafe(p.x,p.z,a.radius)&&peers.every(q=>dist(p,q)>=sep(a,q))}
@@ -88,15 +89,47 @@ export function createSocialHabitat(seed=601,options={}){
   const edge=Math.hypot(Math.max(0,Math.abs(point.x-p.x)-d.half),Math.max(0,Math.abs(point.z-p.z)-d.depth))
   return edge<=a.radius+(a.snack&&kind==='eat'?.008:.020)
  }
+ function startRoute(agent,target,behavior){
+  if(!floorFree(agent))return false
+  const peers=navigationPeers(agent),route=routeTo(agent,target,peers)
+  if(!route||!route.length)return false
+  if(['travel','align'].includes(agent.phase))cancelTravel(agent)
+  agent.goal={...target};agent.route=route;agent.behavior=behavior;agent.phase='travel';agent.blocked=0;agent.face=null;agent.partnerId=null
+  return true
+ }
+ function parkRoute(a,which){
+  const p=PARK_STATIONS[which];if(!p)return false
+  if(startRoute(a,p,which)){a.requestedPark=null;a.nextPark=clock+85+rand(a)*65;return true}
+  a.nextPark=clock+6;return false
+ }
+ function scurry(a){
+  const peers=navigationPeers(a),from={x:a.x,z:a.z},places=pointsFor(a.radius).filter(p=>dist(p,from)>.052&&dist(p,from)<.16&&canOccupy(a,p,peers))
+  places.sort((p,q)=>dist(q,from)-dist(p,from))
+  for(const p of places.slice(0,22))if(startRoute(a,p,'scurry')){a.scurryPending=false;return true}
+  a.scurryPending=false;return false
+ }
+ function holdRoute(a){
+  const h=held;if(!h||h.id!==a.id)return false
+  for(const p of [{...PICKUP_PAD},{x:-.035,z:.088},{x:.035,z:.088},{x:0,z:.078}]){
+   if(startRoute(a,p,'pickup')){h.pad={...p};h.status='approach';return true}
+  }
+  held=null;return false
+ }
  function choose(agent){
   if(agent.behavior==='sleep'&&agent.phase==='perform'){waking(agent);return}
+  if(held?.id===agent.id&&held.status==='waking'){if(holdRoute(agent))return}
+  if(agent.scurryPending&&!agent.snack){if(scurry(agent))return}
+  if(agent.requestedPark&&!agent.snack){const which=agent.requestedPark;agent.requestedPark=null;if(parkRoute(agent,which))return}
   const r=()=>rand(agent),peers=navigationPeers(agent),safePoints=pointsFor(agent.radius).filter(p=>canOccupy(agent,p,peers))
   if(!safePoints.length){agent.phase='idle';agent.remain=.5;return}
   const bonded=managed&&pairing?.phase==='courtship'&&[pairing.father,pairing.mother].includes(agent.id)
   const nesting=managed&&pairing?.phase==='nesting'&&pairing.mother===agent.id
   let behavior=agent.hunger>22?'eat':agent.thirst>25?'drink':phaseWeights[Math.floor(r()*phaseWeights.length)]
   if(!tubeOwner&&!wheelOwner&&!hideOwner&&agent.hunger<25&&agent.thirst<27){const tubeDue=clock>=agent.nextTube,wheelDue=clock>=agent.nextWheel;if(tubeDue&&wheelDue)behavior=managed?'tube':r()<.50?'tube':'wheel';else if(tubeDue)behavior='tube';else if(wheelDue)behavior='wheel'}
-  if(managed&&agent.hunger<21&&agent.thirst<24&&behavior!=='tube'&&behavior!=='wheel'&&!bonded&&!nesting&&!agent.snack&&(clock<agent.nextSocial||!available(agent).some(p=>floorFree(p)&&p.behavior!=='sleep'))&&r()<.82){agent.behavior='sleep';agent.face=null;agent.route=[];agent.remain=(28+r()*24)*agent.restScale;
+  if(managed&&!bonded&&!nesting&&!agent.snack&&agent.hunger<21&&agent.thirst<24&&!['tube','wheel'].includes(behavior)&&clock>=agent.nextPark){
+   const order=Object.keys(PARK_STATIONS),which=order[agent.parkIndex++%order.length];if(parkRoute(agent,which))return
+  }
+  if(managed&&agent.hunger<21&&agent.thirst<24&&behavior!=='tube'&&behavior!=='wheel'&&!bonded&&!nesting&&!agent.snack&&(clock<agent.nextSocial||!available(agent).some(p=>floorFree(p)&&p.behavior!=='sleep'))&&r()<.91){agent.behavior='sleep';agent.face=null;agent.route=[];agent.remain=(34+r()*30)*agent.restScale;
    const restSpots=safePoints.filter(p=>dist(p,agent)>.024&&dist(p,agent)<.069&&habitatTier(p.x,p.z)===habitatTier(agent.x,agent.z)&&TUBE_GATES.every(g=>dist(p,g)>agent.radius+.031)).sort((a,b)=>dist(a,agent)-dist(b,agent))
    for(const p of restSpots){const route=routeTo(agent,p,peers);if(route){agent.goal={...p};agent.route=route;agent.phase='travel';agent.blocked=0;return}}
    agent.phase='perform';return}
@@ -159,6 +192,8 @@ export function createSocialHabitat(seed=601,options={}){
   a.route=[]
   if(a.tubePhase==='returning'){finishReturn(a,true);return}
   a.phase='perform'
+  if(a.behavior==='pickup'&&held?.id===a.id){held.status='ready';a.remain=Infinity;a.behavior='held';return}
+  if(Object.hasOwn(PARK_STATIONS,a.behavior)){a.visits[a.behavior]=(a.visits[a.behavior]||0)+1;a.remain=2.5+rand(a)*3;if(a.behavior==='bridge')a.face=0;return}
   if(a.behavior==='tube'&&tubeOwner===a.id){a.tubePhase='aligning';a.tubeDistance=0;a.tube=null;return}
   if(a.behavior==='hide'&&hideOwner===a.id){a.hidePhase='aligning';a.hideProgress=0;return}
   if(a.behavior==='wheel'&&wheelOwner===a.id){a.wheelPhase='boarding';a.start={x:a.x,z:a.z,y:a.y};a.remain=.7;return}
@@ -174,7 +209,7 @@ export function createSocialHabitat(seed=601,options={}){
   else if(a.behavior==='drink'){a.face=Math.atan2(targets.drink.x-a.x,targets.drink.z-a.z);if(!managed||options.consume?.('water',2,false,a.id)){a.thirst=0;a.remain=1.3+rand(a)*1.5}else{a.behavior='rest';a.remain=2;a.thirst=20}}
   else if(a.behavior==='nesting'){a.face=Math.atan2(hideGate.x-a.x,hideGate.z-a.z);a.remain=4+rand(a)*3}
   else if(a.behavior==='courtship'){const p=agents.find(q=>q.id===a.partnerId);a.face=p?Math.atan2(p.x-a.x,p.z-a.z):a.heading;a.remain=2.4+rand(a)*1.6}
-  else if(a.behavior==='sleep')a.remain=(28+rand(a)*24)*a.restScale
+  else if(a.behavior==='sleep')a.remain=(34+rand(a)*30)*a.restScale
   else if(a.behavior==='rest')a.remain=(2+rand(a)*4)*a.restScale
   else if(a.behavior==='terrace')a.remain=1.2+rand(a)*3.8
   else if(a.behavior==='play')a.remain=.65+rand(a)*.5
@@ -192,14 +227,14 @@ export function createSocialHabitat(seed=601,options={}){
   if(d<1e-8){a.route.shift();if(!a.route.length)arrival(a);return false}
   const angle=Math.atan2(dx,dz),turn=wrap(angle-a.heading);turnTo(a,angle,dt*6)
   if(Math.abs(turn)>.34)return false
-  const speed=(a.behavior==='play'?.092:.064)*(a.role==='baby'?.78:1)*a.pace*(a.route.length===1?clamp(d/.024,.30,1):1),step=Math.min(d,dt*speed),p={x:a.x+dx/d*step,z:a.z+dz/d*step}
+  const speed=(['play','scurry'].includes(a.behavior)?.092:.064)*(a.role==='baby'?.78:1)*a.pace*(a.route.length===1?clamp(d/.024,.30,1):1),step=Math.min(d,dt*speed),p={x:a.x+dx/d*step,z:a.z+dz/d*step}
   if(!canOccupy(a,p)){
    a.blocked+=dt
    if(a.blocked>.75){
     if(a.tubePhase==='returning'){a.returnWait+=a.blocked;a.blocked=0;const r=routeTo(a,a.goal,navigationPeers(a));if(r)a.route=r;else if(a.returnWait>14)finishReturn(a,false);else{a.tubePhase='return-wait';a.remain=.35}}
     else if((a.behavior==='eat'||a.behavior==='drink')&&a.goal){
      const r=routeTo(a,a.goal,navigationPeers(a));if(r){a.route=r;a.blocked=0}else cancelTravel(a)
-    }else cancelTravel(a)
+    }else {if(held?.id===a.id&&a.behavior==='pickup')held=null;cancelTravel(a)}
    }
    return false
   }
@@ -247,7 +282,7 @@ export function createSocialHabitat(seed=601,options={}){
   if(a.hidePhase)return updateHide(a,dt)
   if(a.tubePhase)return updateTube(a,dt)
   if(a.wheelPhase)return updateWheel(a,dt)
-  if(a.touchQueued){a.touchQueued=false;wake(a,'curious',true)}
+  if(a.touchQueued){a.touchQueued=false;a.scurryPending=true;wake(a,'curious',true)}
   if(a.phase==='travel')return walk(a,dt)
   if(a.phase==='align'){
    if(!supplyContact(a,a.behavior,a)){cancelTravel(a);return false}
@@ -255,6 +290,14 @@ export function createSocialHabitat(seed=601,options={}){
    return false
   }
   if(a.phase==='perform'&&a.face!=null)turnTo(a,a.face,dt*5)
+  if(a.behavior==='carousel'&&a.phase==='perform'&&a.remain>0){
+   const center=PARK_STATIONS.carousel,theta=(a.rideAngle||0)+dt*.62,r=.012
+   const p={x:center.x+Math.sin(theta)*r,z:center.z+Math.cos(theta)*r}
+   // Move only as far as a regular walking step; the floor is the very
+   // same surface used by the model. No ride-controlled teleport.
+   const gap=dist(a,p),step=Math.min(gap,dt*.034),next=gap>1e-8?{x:a.x+(p.x-a.x)*step/gap,z:a.z+(p.z-a.z)*step/gap}:p
+   if(canOccupy(a,next)&&safeHamsterPath([a.x,a.z],[next.x,next.z],a.radius,obstacles)){const angle=Math.atan2(next.x-a.x,next.z-a.z);turnTo(a,angle,dt*6);a.x=next.x;a.z=next.z;a.stride+=step*135/a.scale;if(gap<.004)a.rideAngle=theta;carouselAngle+=dt*.31;a.remain-=dt;return step>1e-8}
+  }
   const p=['play','courtship'].includes(a.behavior)&&a.partnerId&&agents.find(p=>p.id===a.partnerId)
   if(p&&a.phase==='perform')turnTo(a,Math.atan2(p.x-a.x,p.z-a.z),dt*4)
   a.remain-=dt;if(a.remain<=0)choose(a);return false
@@ -280,24 +323,45 @@ export function createSocialHabitat(seed=601,options={}){
  function syncResidents(residents){
   if(!managed)return
   const ids=new Set(residents.map(p=>p.id))
-  for(let k=agents.length-1;k>=0;k--)if(!ids.has(agents[k].id)){const a=agents[k];if(wheelOwner===a.id)wheelOwner=null;if(tubeOwner===a.id)tubeOwner=null;if(hideOwner===a.id)hideOwner=null;agents.splice(k,1)}
+  for(let k=agents.length-1;k>=0;k--)if(!ids.has(agents[k].id)){const a=agents[k];if(held?.id===a.id)held=null;if(wheelOwner===a.id)wheelOwner=null;if(tubeOwner===a.id)tubeOwner=null;if(hideOwner===a.id)hideOwner=null;agents.splice(k,1)}
   for(const p of residents){
    let a=agents.find(q=>q.id===p.id);if(!a){if((pendingPlacement.get(p.id)||0)<=clock){if(insert(p,true))pendingPlacement.delete(p.id);else pendingPlacement.set(p.id,clock+.8)}continue}
    a.sex=p.sex;a.bond=p.bond;a.lifeStage=lifeStage(p);a.role=a.lifeStage==='young'?'baby':p.role==='resident'?'adult':p.role
    const target=displayScale(p),scale=Math.abs(target-a.scale)<.012?target:a.scale+Math.sign(target-a.scale)*.008
-   if(Math.abs(target-a.scale)>.0001&&!a.tubePhase&&!a.hidePhase&&!a.wheelPhase){
+   if(!arranging&&!held&&Math.abs(target-a.scale)>.0001&&!a.tubePhase&&!a.hidePhase&&!a.wheelPhase){
     const r=HAMSTER_RADIUS*scale,probe={...a,radius:r}
     if(scale<a.scale||isSafe(a.x,a.z,r)&&navigationPeers(a).every(q=>dist(a,q)>=sep(probe,q))){a.scale=scale;a.radius=r}
    }
   }
  }
+ function relocationPlan(next){
+  const obs=habitatObstacles(next),plan=new Map(),fixed=agents.filter(a=>!floorFree(a)),free=agents.filter(floorFree),settled=[...fixed.filter(a=>a.y<.145)]
+  for(const a of free)if(safeHamsterPoint(a.x,a.z,a.radius,obs)){settled.push(a);plan.set(a.id,{x:a.x,z:a.z})}
+  for(const a of free.filter(p=>!plan.has(p.id))){
+   let best=null,cost=Infinity
+   for(let x=-.198;x<=.199;x+=.006)for(let z=-.098;z<=.099;z+=.006){
+    const p={x,z};if(!safeHamsterPoint(x,z,a.radius,obs)||settled.some(q=>dist(p,q)<sep(a,q)+.001)||TUBE_GATES.some(g=>dist(p,g)<a.radius+.027+GAP))continue
+    const d=dist(p,a);if(d<cost){cost=d;best=p}
+   }
+   if(!best)return null
+   plan.set(a.id,best);settled.push({...a,...best})
+  }
+  return plan
+ }
+ function canLayout(next){if(arranging)return !!relocationPlan(next);const obs=habitatObstacles(next);return !agents.some(a=>floorFree(a)&&!safeHamsterPoint(a.x,a.z,a.radius,obs))}
  function applyLayout(next){
-  if(!managed)return false
-  const obs=habitatObstacles(next)
-  // Never move an accessory onto a hamster or a reserved floor gate.
-  if(agents.some(a=>!a.tubePhase&&!a.wheelPhase&&!a.hidePhase&&!safeHamsterPoint(a.x,a.z,a.radius,obs)))return false
+  if(!managed||!canLayout(next))return false
+  const obs=habitatObstacles(next),plan=arranging?relocationPlan(next):null
   layout=copyLayout(next);obstacles=obs;localCache.clear();Object.assign(targets.food,supplyPosition(layout,'food'));Object.assign(targets.drink,{x:layout.water+.01,z:supplyPosition(layout,'water').z+.031})
-  for(const a of agents)if(['travel','align'].includes(a.phase)&&!a.tubePhase&&!a.hidePhase&&!a.wheelPhase)cancelTravel(a)
+  for(const a of agents)if(floorFree(a)){
+   const p=plan?.get(a.id),moved=p&&dist(a,p)>1e-7
+   if(moved){Object.assign(a,p);a.y=habitatFootPose(a.x,a.z,a.heading,a.scale).y}
+   if(['travel','align'].includes(a.phase)){
+    const route=a.phase==='travel'&&a.goal&&routeTo(a,a.goal,navigationPeers(a))
+    if(route?.length&&a.behavior!=='eat'&&a.behavior!=='drink'){a.route=route;a.blocked=0}
+    else cancelTravel(a)
+   }
+  }
   return true
  }
  function floorFree(a){return a&&!a.tubePhase&&!a.wheelPhase&&!a.hidePhase}
@@ -308,7 +372,29 @@ export function createSocialHabitat(seed=601,options={}){
   return true
  }
  function ripple(a){for(const peer of available(a))if(floorFree(peer)&&dist(a,peer)<.14&&['sleep','rest'].includes(peer.behavior))wake(peer,'alert',true)}
- function interact(id){const a=agents.find(p=>p.id===id);if(!a)return false;wake(a,'curious',true);ripple(a);return true}
+ function interact(id){
+  const a=agents.find(p=>p.id===id);if(!a||arranging||held||clock-a.lastTouch<3)return false
+  a.lastTouch=clock;a.scurryPending=true
+  if(a.behavior==='sleep'&&a.phase==='perform'){waking(a)}else {wake(a,'curious',true);a.remain=.55+rand(a)*.35}
+  ripple(a);return true
+ }
+ function requestPark(id,which){
+  const a=agents.find(p=>p.id===id);if(!managed||!a||arranging||held||!PARK_STATIONS[which]||!floorFree(a)||a.snack||pairing&&[pairing.father,pairing.mother].includes(id))return false
+  if(a.behavior==='sleep'&&a.phase==='perform'){a.requestedPark=which;waking(a);return true}
+  return parkRoute(a,which)
+ }
+ function requestHold(id){
+  const a=agents.find(p=>p.id===id);if(!managed||!a||held||arranging||!floorFree(a)||a.snack||pairing&&[pairing.father,pairing.mother].includes(id))return false
+  held={id,status:'waking',pad:null}
+  if(a.behavior==='sleep'&&a.phase==='perform'){waking(a);return true}
+  return holdRoute(a)
+ }
+ function releaseHold(){
+  if(!held)return false
+  const a=agents.find(p=>p.id===held.id);held=null
+  if(a){if(a.phase==='travel'||a.behavior==='pickup')cancelTravel(a);a.behavior='rest';a.phase='perform';a.remain=1.2;a.face=null}
+  return true
+ }
  function setPairing(next){
   const signature=next?next.father+':'+next.mother+':'+next.phase:''
   pairing=next
@@ -334,12 +420,12 @@ export function createSocialHabitat(seed=601,options={}){
  function clearSnackExcept(id){for(const a of agents)if(a.snack&&a.id!==id){a.snack=false;if(floorFree(a)&&a.behavior==='eat'&&['travel','align'].includes(a.phase))cancelTravel(a)}}
  function feed(id){const a=agents.find(p=>p.id===id);if(!a||a.snack)return false;a.snack=true;a.hunger=Math.max(a.hunger,25);if(floorFree(a)){if(a.behavior==='sleep'&&a.phase==='perform'){waking(a)}else if(a.behavior!=='wake'){if(['travel','align'].includes(a.phase))cancelTravel(a);a.phase='idle';a.remain=0}}return true}
  if(managed)syncResidents(options.residents||[])
- return {syncResidents,applyLayout,insertResident:p=>managed&&insert(p),insertResidentNearNest:p=>managed&&insert(p,false,true),feed,clearSnackExcept,interact,setPairing,pairReady,nestReady,canLayout(next){const obs=habitatObstacles(next);return !agents.some(a=>!a.tubePhase&&!a.wheelPhase&&!a.hidePhase&&!safeHamsterPoint(a.x,a.z,a.radius,obs))},canDepart(id){const a=agents.find(p=>p.id===id);return !a||floorFree(a)},advance(dt,metabolicDt=dt){
-  metabolicDt=clamp(metabolicDt||0,0,.8);dt=clamp(dt||0,0,.08);clock+=dt;spawnIfReady();socialMoment();pairReady()
+ return {syncResidents,applyLayout,canLayout,beginArrange(){if(held)return false;arranging=true;return true},endArrange(){arranging=false;return true},requestPark,requestHold,releaseHold,get held(){return held&&{...held}},insertResident:p=>managed&&insert(p),insertResidentNearNest:p=>managed&&insert(p,false,true),feed,clearSnackExcept,interact,setPairing,pairReady,nestReady,canDepart(id){const a=agents.find(p=>p.id===id);return !a||floorFree(a)},advance(dt,metabolicDt=dt){
+  metabolicDt=clamp(metabolicDt||0,0,.8);dt=clamp(dt||0,0,.08);if(arranging||held?.status==='ready'){dt=0;metabolicDt=0};clock+=dt;spawnIfReady();if(dt>0){socialMoment();pairReady()}
   const active=[]
   for(const a of alive()){
-   const walking=update(a,dt,metabolicDt),terrain=!a.tube&&!a.wheelPhase&&!a.hidePhase?habitatFootPose(a.x,a.z,a.heading,a.scale):null;if(terrain)a.y=terrain.y;active.push({id:a.id,color:a.color,role:a.role,sex:a.sex,bond:a.bond,snack:!!a.snack,lifeStage:a.lifeStage,scale:a.scale,radius:a.radius,x:a.x,y:a.y,z:a.z,heading:a.heading,behavior:a.behavior,phase:a.phase,wheelPhase:a.wheelPhase,hidePhase:a.hidePhase,terrain,tubePhase:a.tubePhase,tube:a.tube,tubeDistance:a.tubeDistance,tubeLoops:a.tubeLoops,fullLoops:a.fullLoops,partnerId:a.partnerId,playTrips:a.playTrips,walking,stride:a.stride,bob:a.tube?0:walking?.0012*a.scale*Math.sin(a.stride*2):.0006*a.scale*Math.sin(clock*3),clock})
+   const walking=dt>0?update(a,dt,metabolicDt):false,terrain=!a.tube&&!a.wheelPhase&&!a.hidePhase?habitatFootPose(a.x,a.z,a.heading,a.scale):null;if(terrain)a.y=terrain.y;active.push({id:a.id,color:a.color,role:a.role,sex:a.sex,bond:a.bond,snack:!!a.snack,lifeStage:a.lifeStage,scale:a.scale,radius:a.radius,x:a.x,y:a.y,z:a.z,heading:a.heading,behavior:a.behavior,phase:a.phase,wheelPhase:a.wheelPhase,hidePhase:a.hidePhase,terrain,tubePhase:a.tubePhase,tube:a.tube,tubeDistance:a.tubeDistance,tubeLoops:a.tubeLoops,fullLoops:a.fullLoops,partnerId:a.partnerId,playTrips:a.playTrips,visits:{...a.visits},walking,stride:a.stride,bob:a.tube?0:walking?.0012*a.scale*Math.sin(a.stride*2):.0006*a.scale*Math.sin(clock*3),clock})
   }
-  return {agents:active,wheelAngle,wheelOwner,tubeOwner,hideOwner,loopCount,fullLoopCount,unlocks,clock}
+  return {agents:active,held:held&&{...held},arranging,carouselAngle,wheelAngle,wheelOwner,tubeOwner,hideOwner,loopCount,fullLoopCount,unlocks,clock}
  }}
 }

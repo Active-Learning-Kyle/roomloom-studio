@@ -10,10 +10,7 @@ export const HABITAT_OBSTACLES=[
  {name:'food bowl',x:[.038,.112],z:[-.145,-.074]},
  {name:'wood hide',x:[.133,.222],z:[-.129,-.070]},
  {name:'water bottle base',x:[-.075,-.025],z:[-.127,-.075]},
- {name:'carousel west pier',x:[-.066,-.0525],z:[.138,.153]},
- {name:'carousel east pier',x:[.0525,.066],z:[.138,.153]},
- {name:'decorative sweet shop',x:[-.122,-.070],z:[.111,.151]},
- {name:'sandbox rim',x:[.068,.126],z:[.104,.151]},...TUBE_OBSTACLES
+ ...TUBE_OBSTACLES
 ]
 export function safeHamsterPoint(x,z,radius=HAMSTER_RADIUS,obstacles=HABITAT_OBSTACLES){
  const margin=radius+.003

@@ -35,7 +35,7 @@
       <h3>家具與裝飾庫</h3>
       <ul>
         <li>家具、燈具、掛畫、植物與各類裝飾品，可依分類及樣式挑選。</li>
-        <li>先選擇地面、牆面、天花板或家具表面，再添加物品。</li>
+        <li>先選擇地面、牆面、天花板或家具表面，再添加物品；放置圓圈會貼合實際表面。</li>
         <li>使用多角度照片建立可編輯的近似 3D 物件，在本機處理照片。</li>
         <li>保存個人方案、收納暫時不用的物品，隨時修改。</li>
       </ul>
@@ -55,14 +55,18 @@
 
 ![倉鼠小屋的遊樂設施、跑輪、連通管道、食水與餵食照料面板](assets/screenshots/cozy-room-hamster-care.webp)
 
-- **觀察與互動：** 每位小住客都有獨立作息，會睡覺、醒來、喝水、探索、跑輪與玩耍；輕點可以引起注意。指定餵食會讓牠自然起身，走到食盆才吃。
-- **照料與布置：** 補充食水、留意健康，使用俯視布置預覽安全位置，再確認、取消或收納用品。固定的遊樂設施與閉環管道保留。
-- **成長與家庭：** 觀察住客的年齡、性別、毛色、健康及生命紀錄；符合條件的成年住客可組成家庭，最多同時十位住客。
-- **時間由你掌握：** 可選 0.5×、1×、2×、5×、10× 或暫停；成長、資源與冷卻使用同一虛擬時間。離開觀察或離線時暫停，不因離線受到懲罰。
+- **個體觀察與互動：** 點住客或從名單選取，顯示金色選取環、年齡、性別、健康和活動；牠會自然醒來、轉頭及沿安全路線跑開。指定餵食會讓牠到達食盆才吃。
+- **真正可遊玩的設施：** 連續雙層坡道連接旋轉花園、高架觀景台及沙地。每位住客可自主遊玩，也可引導前往；保留原跑輪、巢屋及閉環管道。
+- **捧起觀察：** 住客先走到安全前方，再走上虛擬手掌。鏡頭自然靠近，可輕輕摸摸，沿原路放回；持有期間虛擬生命時間暫停。
+- **照料與布置：** 補充食水、留意健康。編輯時先暫時安置住客，預覽安全位置，確認或取消後完成佈置，讓每位住客安全回到小屋。
+- **成長與家庭：** 隨機配對或指定兩位合適成年住客，驗證性別、親緣、健康、冷卻及容量；保留虛擬成長、生命紀錄，同時最多十位住客。
+- **時間由你掌握：** 0.5×、1×、2×、5×、10× 或暫停；生命與資源共用虛擬時間，離開觀察或離線時暫停。
 
-![遊戲內住客名冊示例：不同生命階段、健康、活動、家庭關係與生命紀錄](assets/screenshots/cozy-room-hamster-residents.webp)
+| 指定個體／指定配對 | 手上觀察與互動 |
+| :---: | :---: |
+| [![四位虛擬住客中指定兩位合適成年住客](assets/screenshots/cozy-room-hamster-pair.webp)](assets/screenshots/cozy-room-hamster-pair.webp) | [![小住客自然捧起後的近距離觀察](assets/screenshots/cozy-room-hamster-hold.webp)](assets/screenshots/cozy-room-hamster-hold.webp) |
 
-[觀看實際倉鼠入睡動畫（MP4）](assets/videos/detail26-4-hamster-walk-to-sleep.mp4)
+實際操作錄影：[走向遊樂設施](assets/videos/detail26-11-hamster-walk-to-play.mp4) · [捧起、互動及放回](assets/videos/detail26-11-hamster-palm-return.mp4) · [入睡動畫](assets/videos/detail26-4-hamster-walk-to-sleep.mp4)。
 
 > 倉鼠小世界採用虛構遊戲規則，不是現實動物飼養或繁殖指南。
 
@@ -72,9 +76,11 @@
 
 | 手機直屏 · 照料 | 手機直屏 · 布置 |
 | :---: | :---: |
-| <a href="assets/screenshots/cozy-room-mobile-care.webp"><img src="assets/screenshots/cozy-room-mobile-care.webp" width="280" alt="手機直屏倉鼠餵食完成及照料面板"></a> | <a href="assets/screenshots/cozy-room-mobile-arrange.webp"><img src="assets/screenshots/cozy-room-mobile-arrange.webp" width="280" alt="手機直屏俯視安全位置格點、預覽與確認放置"></a> |
+| <a href="assets/screenshots/cozy-room-mobile-care.webp"><img src="assets/screenshots/cozy-room-mobile-care.webp" width="280" alt="手機直屏個體選擇及互動面板"></a> | <a href="assets/screenshots/cozy-room-mobile-arrange.webp"><img src="assets/screenshots/cozy-room-mobile-arrange.webp" width="280" alt="手機直屏俯視安全位置格點、預覽與確認放置"></a> |
 
-![手機橫屏倉鼠小屋，場景與照料面板並排](assets/screenshots/cozy-room-mobile-landscape.webp)
+| 手機直屏 · 手上觀察 | 手機橫屏 · 手上觀察 |
+| :---: | :---: |
+| <a href="assets/screenshots/cozy-room-mobile-hold.webp"><img src="assets/screenshots/cozy-room-mobile-hold.webp" width="280" alt="直屏捧起倉鼠、輕輕摸摸及放回小屋"></a> | [![橫屏捧起住客，場景及照料面板並排](assets/screenshots/cozy-room-mobile-landscape.webp)](assets/screenshots/cozy-room-mobile-landscape.webp) |
 
 <sub>以上皆為實際遊戲畫面，部分為展示操作或遊戲內住客狀態的截圖；家具庫圖片為局部截取。</sub>
 
@@ -98,11 +104,11 @@
 
 ### 伴著鋼琴曲生活
 
-已授權的鋼琴配樂預設開啟，可在設定中調整音量、關閉音樂。若瀏覽器禁止有聲自動播放，首次正常操作即可啟動或使用音樂按鈕重試。
+已授權的鋼琴配樂預設開啟，每次從開始頁進入小屋時由歌曲開頭播放；房間或視角切換不會打斷。可在設定中調整音量、關閉音樂，已關閉的偏好會保留。若瀏覽器禁止有聲自動播放，首次正常操作即可啟動或使用音樂按鈕重試。
 
 ## 保存與隱私
 
-- 家居方案、住客進度與設定保存在自己的瀏覽器，舊存檔可相容升級。
+- 家居方案、住客進度與設定保存在自己的瀏覽器，舊存檔可相容升級；若既有用品與新的倉鼠坡道衝突，只調整衝突用品，並保留遷移前的存檔。
 - 換裝置或清除網站資料前，請先匯出備份。
 - 完整資源快取後支援離線遊玩；照片物件在本機處理，不會將原始照片上傳伺服器。
 
@@ -113,7 +119,9 @@
 - Three views: 3D overview, 2D floor plan and first-person experience.
 - Furniture library, precise placement, resizing, recoloring and local photo-based approximate objects.
 - Interactive household objects, lighting, piano soundtrack and a guided tutorial.
-- Hamster care, safe habitat arrangement, fictional family life and adjustable game time.
+- Select individual hamsters, inspect their status, guide them along connected play ramps, hold them in a virtual palm and return them safely.
+- Hamster care, collision-aware arrangement, selected or automatic compatible pairing, fictional family life and adjustable game time.
+- Placement markers follow the selected surface. The piano track restarts on each home entry while respecting saved music preferences.
 - Desktop and mobile layouts, Chinese and English, browser-local saves and offline support after caching.
 
 **[Play Cozy Room →](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)**

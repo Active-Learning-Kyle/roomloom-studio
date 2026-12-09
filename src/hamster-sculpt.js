@@ -208,7 +208,7 @@ const poseBox=new T.Box3(),rotation=new T.Matrix4(),orientation=new T.Euler()
 export function animateHamsterSculpt(pet,s,dt){
  const t=s.clock,perform=s.phase==='perform'&&!s.wheelPhase
  const eating=perform&&s.behavior==='eat',drinking=perform&&s.behavior==='drink',resting=!s.walking&&['rest','sleep','nesting'].includes(s.behavior)
- const curious=perform&&(['explore','play','terrace','curious','alert','courtship','dispute'].includes(s.behavior))&&Math.sin(t*2.0+(s.color==='gold'?0:s.color==='white'?1.7:3.4))>.47
+ const curious=perform&&(['explore','play','terrace','bridge','curious','alert','courtship','dispute'].includes(s.behavior))&&Math.sin(t*2.0+(s.color==='gold'?0:s.color==='white'?1.7:3.4))>.47
  const sleeping=s.behavior==='sleep'&&s.phase==='perform'&&!s.walking&&!s.tube&&!s.wheelPhase
  const gait=pet.userData.gait=clamp((pet.userData.gait||0)+(s.walking?dt*6:-dt*5),0,1);if(s.walking)pet.userData.gaitPhase=s.stride*2
  const ready=sleeping&&gait<.035
@@ -227,6 +227,7 @@ export function animateHamsterSculpt(pet,s,dt){
  let tilt=curled?0:upright?.63*(1-rear)*2:-.63*rear*2
  if(drinking)tilt+=.16+.025*Math.sin(t*12)
  if(eating&&upright)tilt+=.035*Math.sin(t*12)
+ if(perform&&s.behavior==='sandpit'&&!s.walking&&!curled)tilt+=.065+.045*Math.sin(t*11)
  const squish=curled?1:resting&&!sleeping?.90:1,oldScale=pet.userData.squash||1
  const h=pet.userData.squash=oldScale+clamp(squish-oldScale,-dt*1.8,dt*1.8)
  const breath=1+(sleeping?.018:.012)*Math.sin(t*(sleeping?2.1:4.2))
@@ -240,7 +241,7 @@ export function animateHamsterSculpt(pet,s,dt){
  const c=Math.cos(tilt),sn=Math.sin(tilt),lowest=Math.min(...model.userData.support.map(([z,y])=>y*model.scale.y*c-z*model.scale.z*sn));model.position.set(0,-lowest,-(poseBox.min.z+poseBox.max.z)*.5);if(curled)applySleepRig(model,curl)
  const body=model.getObjectByName('continuous-sculpted-fur-body')
  if(body?.morphTargetInfluences){
-  if(!curled&&!upright){const phase=Math.sin(pet.userData.gaitPhase||0)*gait;body.morphTargetInfluences[0]=Math.max(0,phase);body.morphTargetInfluences[1]=Math.max(0,-phase)}
+  if(!curled&&!upright){const phase=perform&&s.behavior==='sandpit'&&!s.walking?.32*Math.sin(t*11):Math.sin(pet.userData.gaitPhase||0)*gait;body.morphTargetInfluences[0]=Math.max(0,phase);body.morphTargetInfluences[1]=Math.max(0,-phase)}
   else if(curled){}
   else body.morphTargetInfluences[0]=eating?.45+.45*Math.sin(t*11):0
  }

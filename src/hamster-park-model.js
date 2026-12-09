@@ -3,7 +3,7 @@
 // Nothing here uses a reference photo as a texture or a flat image as a model.
 import * as T from 'three'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
-import {habitatHeight} from './hamster-habitat-terrain.js'
+import {habitatHeight,PARK_STATIONS} from './hamster-habitat-terrain.js'
 import {TUBE,TUBE_LENGTH,tubeFrame} from './hamster-tube-route.js'
 const C={cream:'#ebd1ac',ivory:'#f9e5c5',shell:'#e1bd91',gold:'#c69b55',paleGold:'#e8c586',rose:'#cd8fa2',lav:'#a98ccf',blue:'#8dabc6',mint:'#b9c8a9',peach:'#e6b195',floor:'#d7b99f',dark:'#876c55',roof:'#aa8698',leaf:'#8ba77c',leaf2:'#658d62',pink:'#e4baca',white:'#fff1db'}
 const materials=new Map()
@@ -369,25 +369,88 @@ export function parkEnclosure(){
  for(const x of [-264,264])for(const z of [-158,158])straight(mm,opaque(C.shell),[x,25,z],[x,306,z],1.45,'slender rounded corner detail')
  return mm
 }
+// The central play park is not a decorative mezzanine. Every visible deck
+// follows the very same height field and station coordinates the locomotion
+// planner uses. All rails/pillars are on the outer rim, not across a route.
+function playPatch(parent,name,x,z,rx,rz,style='disc'){
+ const g=G(name,parent),N=48,R=5,meshPositions=[],meshIndices=[],colors=[]
+ function point(u,a){const px=x+rx*u*Math.cos(a),pz=z+rz*u*Math.sin(a);return [px,habitatHeight(px*.001,pz*.001)*1000+.81,pz]}
+ for(let i=0;i<=R;i++)for(let j=0;j<=N;j++){
+  const a=j/N*Math.PI*2,u=i/R,p=point(u,a);meshPositions.push(...p)
+  const col=new T.Color(style==='sand'?(i===R?'#b1b498':j%3?'#e4c698':'#dfbe8e'):style==='lookout'?(i===R?C.gold:j%8<4?'#b3c4cf':'#d7e1dc'):i===R?C.gold:j%8<4?C.ivory:C.rose);colors.push(col.r,col.g,col.b)
+  if(i<R&&j<N){const k=i*(N+1)+j;meshIndices.push(k,k+1,k+N+1,k+1,k+N+2,k+N+1)}
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(meshPositions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(meshIndices);geo.computeVertexNormals();M(g,geo,material('#ffffff',{vertexColors:true,side:T.DoubleSide}),0,0,0,'actual walkable station surface')
+ return g
+}
+function connectedPlayPark(mm){
+ const park=G('connected two-level play park',mm)
+ // Broad climb along the central lane. Use gentle sampled slopes, not
+ // discrete stairs or suspended steps. Wooden tread bands are flush.
+ const positions=[],indices=[],colors=[],NX=24,NZ=44
+ for(let i=0;i<=NZ;i++)for(let j=0;j<=NX;j++){let x=-101+j/NX*202,z=2+i/NZ*109;positions.push(x,habitatHeight(x*.001,z*.001)*1000+.59,z);const col=new T.Color(i%4===0?'#bfa284':j%6<3?'#ecdfc7':'#dec6a8');colors.push(col.r,col.g,col.b);if(i<NZ&&j<NX){const k=i*(NX+1)+j;indices.push(k,k+NX+1,k+1,k+1,k+NX+1,k+NX+2)}}
+ const deck=new T.BufferGeometry();deck.setAttribute('position',new T.Float32BufferAttribute(positions,3));deck.setAttribute('color',new T.Float32BufferAttribute(colors,3));deck.setIndex(indices);deck.computeVertexNormals();M(park,deck,material('#ffffff',{vertexColors:true,side:T.DoubleSide}),0,0,0,'continuous walkable oak ramp and upper promenade')
+ const station=name=>({x:PARK_STATIONS[name].x*1000,z:PARK_STATIONS[name].z*1000})
+ const c=station('carousel'),b=station('bridge'),s=station('sandpit')
+ const carousel=playPatch(park,'walkable carousel flower plaza',c.x,c.z,32,26)
+ // Open canopy, cantilevered from the outer edge so the real animal can
+ // pass underneath and turn around. Spinning roof never intersects it.
+ const rotor=G('park-carousel-rotor',carousel);rotor.position.set(c.x,158,c.z)
+ conicalCanopy(rotor,0,0,0,36,18,Array.from({length:12},(_,i)=>i%2?C.ivory:C.rose),C.rose,false)
+ torus(rotor,gold,0,0,0,36.2,.7,'y','brass carousel trim')
+ for(let k=0;k<12;k++){let a=k*Math.PI/6;bead(rotor,glow,35.7*Math.cos(a),-2.1,35.7*Math.sin(a),.92)}
+ flatten(rotor)
+ const support=G('carousel supported roof arch',carousel)
+ for(const x of [c.x-32,c.x+32]){straight(support,opaque(C.ivory),[x,35,137],[x,153,137],2.2);slab(support,opaque(C.shell),x,35,137,9,10,3,2);straight(support,gold,[x,153,137],[x,158,c.z],1.6)}
+ straight(support,gold,[c.x-32,158,c.z],[c.x+32,158,c.z],1.25)
+ flatten(support)
+ const bridge=playPatch(park,'walkable upper lookout landing',b.x,b.z,28,24,'lookout')
+ // Decorative back railing actually rests on posts at the outer rim, far
+ // beyond the legal centre positions. Leave the middle front pickup open.
+ for(const [a,d] of [[-108,-47],[47,108]]){
+  let pts=[];for(let x=a;x<=d+.01;x+=9){const y=habitatHeight(x*.001,.133)*1000;straight(bridge,opaque(C.ivory),[x,35,137],[x,y+20,137],1.25);bead(bridge,gold,x,y+20,137,.94);pts.push([x,y+20,137])}
+  if(pts.length>1)line(bridge,opaque(C.ivory),pts,1.3)
+ }
+ // Upper viewing pavilion, with two rim-supported curved braces.
+ const gazebo=G('open upper lookout pavilion with supported arched canopy',bridge)
+ const viewRoof=conicalCanopy(gazebo,b.x,183,b.z,36,24,Array.from({length:10},(_,i)=>i%2?C.ivory:C.blue),C.blue,false);viewRoof.scale.z=.75
+ for(const x of [-108,108]){
+  straight(gazebo,opaque(C.cream),[x,35,137],[x,154,137],2.2)
+  const base=slab(gazebo,opaque(C.shell),x,35,137,10,11,3.2,3);lantern(gazebo,x,139,137,.56)
+  line(gazebo,opaque(C.ivory),[[x,150,137],[x*.78,177,137],[x*.37,183,b.z+15],[x*.20,183,b.z]],2.45)
+  line(gazebo,gold,[[x,150,137],[x*.78,178,137],[x*.37,184,b.z+15],[x*.20,184,b.z]],.65)
+ }
+ straight(gazebo,opaque(C.cream),[-22,183,b.z],[22,183,b.z],1.7);flatten(gazebo)
+ const sand=playPatch(park,'walkable open sand garden',s.x,s.z,32,28,'sand')
+ // Flattened embossed paw tiles are surface markings, not barriers.
+ for(let k=0;k<5;k++){const a=k*2*Math.PI/5,px=s.x+18*Math.cos(a),pz=s.z+17*Math.sin(a),py=habitatHeight(px*.001,pz*.001)*1000+.9;let f=G('inlaid flower marker',sand);f.position.set(px,py,pz);f.rotation.x=-Math.PI/2;paw(f,0,0,0,2.5,opaque(C.shell))}
+ // Rear-boundary architectural trim adds the old carnival character, but
+ // none of these miniature arches pretends to be an inaccessible path.
+ const marker=G('cream carnival skyline and clock landmark',mm)
+ const clock=clockTower(marker);clock.position.set(11,35,-149);clock.scale.set(1.13,1.24,.66)
+ for(const [x,col] of [[-94,C.lav],[87,C.blue]]){const roof=conicalCanopy(marker,x,132,-150,30,19,[col,C.ivory,col,C.ivory,col,C.ivory],col,false);roof.scale.z=.45;for(const a of [-18,18])straight(marker,opaque(C.shell),[x+a,35,-153],[x+a,132,-153],2.2)}
+ // Decorative rear skyline, with molded, floor-supported rear columns
+ // and pastel relief. This is outside the walking route, not a fake deck.
+ for(const [x,col] of [[-94,C.lav],[87,C.blue]]){
+  for(const a of [-23,23]){straight(marker,opaque(C.ivory),[x+a,35,-153],[x+a,130,-153],2.0);slab(marker,opaque(C.shell),x+a,35,-153,8,8,2.8,2)}
+  extrude(marker,archWall(44,27,29,23),opaque(C.ivory),x,105,-154,2.4,.55,'rear carnival arched frieze')
+  archTrim(marker,gold,x,105,-151,29,23,1.0)
+  lantern(marker,x-24,86,-149,.54);lantern(marker,x+24,86,-149,.54)
+ }
+ // Keep support and plant details against the enclosure, not inside play.
+ for(const x of [-215,215]){flowerBox(marker,x,35,150,26,Math.floor(x+400));lantern(marker,x,35,140,.72)}
+ flatten(marker)
+ return park
+}
 export function carnivalPark(){
  const mm=G('Dream Carnival Village — approved B');mm.scale.setScalar(.001)
- pave(mm);backPromenade(mm)
- clockTower(mm);tentPavilion(mm)
- cottage(mm,-25,116,-125,43,35,47,C.rose,C.ivory,'rose-roof arched cottage')
- cottage(mm,69,116,-109,48,38,49,C.blue,C.ivory,'blue-roof arched cottage')
- // Smaller nursery at the original real play coordinates, with the hollow
- // doorway centered on the motion path. No wall is painted onto a cube.
- const nursery=cottage(mm,177,35,-100,86,64,63,C.lav,C.cream,'nursery — walk-in arch at existing nest')
- // A scalloped pastel pavilion stands above the lower nursery, reference B.
- const nurseryTop=G('upper pavilion nursery',mm);nurseryTop.position.set(127,116,-121);nurseryTop.scale.set(1.10,1.13,1.06)
- ellipseSlab(nurseryTop,opaque(C.shell),0,0,0,27,20,3)
- const roof=conicalCanopy(nurseryTop,0,35,0,28,18,Array.from({length:10},(_,i)=>[C.mint,C.ivory,C.rose,C.lav,C.ivory][i%5]),C.rose,false);roof.scale.z=.78
- for(const x of [-20,20]){straight(nurseryTop,gold,[x,3,10],[x,34,10],.85);straight(nurseryTop,opaque(C.ivory),[x,4,-12],[x,35,-12],1.2)}
- ellipseSlab(nurseryTop,opaque(C.pink),0,4,0,15,10,3,'nursery cushion');flowerBox(nurseryTop,0,1,20,24,411);flatten(nurseryTop)
- tower(mm);carousel(mm);maze(mm);edgeFurniture(mm);pod(mm)
- miniatureShop(mm);sandboxGarden(mm)
+ pave(mm);connectedPlayPark(mm)
+ cottage(mm,177,35,-100,86,64,63,C.lav,C.cream,'nursery — walk-in arch at existing nest')
+ pod(mm)
+ // True tunnel, wheel, bowl and water station are constructed by the
+ // enclosure. The accessible play deck is open, with a clear front gate.
  const trees=G('Carnival garden flower and foliage sculptures',mm)
- for(const [x,y,z,r,seed] of [[-237,72,-129,15,111],[-108,115,-136,18,219],[-46,120,-139,13,881],[36,116,-139,17,391],[91,116,-138,16,29],[151,116,-138,17,992],[250,111,-134,15,321],[205,109,-36,11,902],[-225,35,131,13,941],[-66,36,145,11,33],[65,36,145,11,29],[231,37,133,17,458]])topiary(trees,x,y,z,r,seed)
+ for(const [x,y,z,r,seed] of [[-237,35,-129,13,111],[250,35,-134,13,321],[-225,35,145,10,941],[231,37,145,12,458]])topiary(trees,x,y,z,r,seed)
  flatten(trees)
  return mm
 }
