@@ -13,7 +13,7 @@ test('illustrative two-locus traits are inherited from both parents and white ma
  let n=0;const g=inheritGenes(a.genes,b.genes,()=>[0,0,.99,.99][n++]);assert.equal(coatFromGenes(g),'gold')
 })
 test('pairing waits for an actual bonding display, nest time and a safe placement before one new baby',()=>{
- for(const seed of seeds){const s=defaultCare();s.autoPair=false;s.speed='fast';const m=createSocialHabitat(seed,{managed:true,residents:s.residents,layout:s.layout,consume:()=>true})
+ for(const seed of seeds){const s=defaultCare();s.autoPair=false;s.speed='2x';const m=createSocialHabitat(seed,{managed:true,residents:s.residents,layout:s.layout,consume:()=>true})
   assert.ok(beginPairing(s,()=>.3).ok);assert.equal(s.residents.length,2);assert.equal(lifePairReason(s),'nesting')
   let court=0,nest=false,born=false,young
   for(let i=0;i<2200;i++){const {snap,event}=step(s,m);if(snap.agents.filter(a=>a.behavior==='courtship').length===2)court++;if(s.pairing?.phase==='nesting')nest=true;for(const a of snap.agents)if(!a.tube&&!a.wheelPhase&&!a.hidePhase)assert.ok(safeHamsterPoint(a.x,a.z,a.radius,habitatObstacles(s.layout)));if(event?.stage==='birth'){young=event.resident;born=true;break}}
@@ -21,12 +21,12 @@ test('pairing waits for an actual bonding display, nest time and a safe placemen
  }
 })
 test('old resident save preserves identity, age, lifespan, colour and adds genetics without offline birth',()=>{
- const original=defaultCare();const raw={...original,residents:original.residents.map(({sex,genes,bond,parents,...p})=>({...p,age:6,life:35})),autoPair:undefined,pairing:undefined}
- const s=createCareStore({getItem:()=>JSON.stringify(raw),setItem(){}}).state;assert.equal(s.residents[0].age,6);assert.equal(s.residents[0].life,35);assert.equal(s.autoPair,false);assert.equal(s.residents[0].sex,'male');assert.equal(s.residents[1].sex,'female');assert.ok(beginPairing(s).ok);const before=JSON.stringify(s);advancePairing(s,999,false,true,()=>true);assert.equal(JSON.stringify(s),before)
+ const original=defaultCare();const raw={...original,clockSchema:undefined,residents:original.residents.map(({sex,genes,bond,parents,...p})=>({...p,age:6,life:35})),autoPair:undefined,pairing:undefined}
+ const s=createCareStore({getItem:()=>JSON.stringify(raw),setItem(){}}).state;assert.equal(s.residents[0].age,39);assert.equal(s.residents[0].life,186);assert.equal(s.autoPair,false);assert.equal(s.residents[0].sex,'male');assert.equal(s.residents[1].sex,'female');assert.ok(beginPairing(s).ok);const before=JSON.stringify(s);advancePairing(s,999,false,true,()=>true);assert.equal(JSON.stringify(s),before)
 })
 test('siblings and their direct parents cannot be paired; compatible partners and capacity are respected',()=>{
- const s=defaultCare();const a=enrichResident({id:'child1',age:8,color:'gray',sex:'male',parents:['oldA','oldB']}),b=enrichResident({id:'child2',age:8,color:'white',sex:'female',parents:['oldA','oldB']});s.residents=[a,b];assert.equal(pairs(s).length,0);assert.equal(lifePairReason(s),'partners');assert.ok(inviteUnrelated(s,()=>.99).ok);assert.ok(pairs(s).length>0)
- while(s.residents.length<10)s.residents.push(enrichResident({id:'extra'+s.residents.length,color:'gray',age:6}));assert.equal(beginPairing(s).reason,'full')
+ const s=defaultCare();const a=enrichResident({id:'child1',age:38,color:'gray',sex:'male',parents:['oldA','oldB']}),b=enrichResident({id:'child2',age:38,color:'white',sex:'female',parents:['oldA','oldB']});s.residents=[a,b];assert.equal(pairs(s).length,0);assert.equal(lifePairReason(s),'partners');assert.ok(inviteUnrelated(s,()=>.99).ok);assert.ok(pairs(s).length>0)
+ while(s.residents.length<10)s.residents.push(enrichResident({id:'extra'+s.residents.length,color:'gray',age:36}));assert.equal(beginPairing(s).reason,'full')
 })
 test('a tapped sleeping hamster safely wakes, turns and leaves other residents independent',()=>{
  const s=defaultCare(),m=createSocialHabitat(601,{managed:true,residents:s.residents,layout:s.layout,consume:()=>true})

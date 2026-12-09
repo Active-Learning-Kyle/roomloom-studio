@@ -1,79 +1,197 @@
 // Local, fictional game rules. No elapsed wall-clock/offline aging.
-import {HABITAT_OBSTACLES,HABITAT_STATIONS,safeHamsterPoint,safeHamsterPath} from './hamster-motion.js'
+import {HABITAT,HABITAT_OBSTACLES,HABITAT_STATIONS,safeHamsterPoint,safeHamsterPath} from './hamster-motion.js'
+import {habitatHeight} from './hamster-habitat-terrain.js'
 import {TUBE_GATES} from './hamster-tube-route.js'
-import {enrichResident,normalizeLife} from './hamster-life.js'
-export const CARE_KEY='cozy.habitat.care.v1',MAX_RESIDENTS=10,ADULT_DAY=4,SENIOR_DAY=24,BIRTH_COOLDOWN=.30
-export const SPEEDS={gentle:300,normal:90,fast:30}
-export const SUPPLIES={food:{name:'食盆',x:.075,z:-.111,half:.037,min:.035,max:.095},water:{name:'水瓶',x:-.055,z:-.108,half:.025,min:-.055,max:.015},toy:{name:'木質玩具',x:.005,z:-.116,half:.012,min:-.005,max:.025}}
-export const DEFAULT_LAYOUT=Object.freeze(Object.fromEntries(Object.entries(SUPPLIES).map(([id,s])=>[id,s.x])))
+import {enrichResident,normalizeLife,pairCooldown,pairs,lifePairReason,inviteUnrelated} from './hamster-life.js'
+import {CLOCK_SCHEMA,ADULT_DAY,SENIOR_DAY,MONTH_DAYS,MAX_RESIDENTS,SPEEDS,normalizeSpeed,virtualDays,ageFromLegacy,newVirtualVitals,lifeStage,RESCUE_DAYS,LOSS_GAP_DAYS,stableNumber,pairCareReady,finite} from './hamster-clock.js'
+export {ADULT_DAY,SENIOR_DAY,MAX_RESIDENTS,SPEEDS,lifeStage,MONTH_DAYS}
+export const CARE_KEY='cozy.habitat.care.v1',BIRTH_COOLDOWN=MONTH_DAYS
+export const SUPPLIES={food:{name:'食盆',x:.075,z:-.111,half:.037,depth:.037,min:-.185,max:.185},water:{name:'水瓶',x:-.055,z:-.108,half:.0215,depth:.026,min:-.196,max:.196},toy:{name:'木質玩具',x:.005,z:-.116,half:.012,depth:.012,min:-.208,max:.208}}
+export const DEFAULT_LAYOUT=Object.freeze({...Object.fromEntries(Object.entries(SUPPLIES).map(([id,s])=>[id,s.x])),z:Object.freeze(Object.fromEntries(Object.entries(SUPPLIES).map(([id,s])=>[id,s.z]))),stored:Object.freeze([])})
+export const copyLayout=l=>({...Object.fromEntries(Object.keys(SUPPLIES).map(id=>[id,l[id]])),z:{...DEFAULT_LAYOUT.z,...l.z},stored:[...(l.stored||[])]})
+export const supplyPosition=(l,id)=>({x:l[id],z:l.z?.[id]??SUPPLIES[id].z,stored:l.stored?.includes(id)||false})
+const available=(s,id,n=0)=>!s.layout.stored?.includes(id)&&s[id]>=n
+export const careReady=pairCareReady
+export const shortage=s=>!available(s,'food',.05)||!available(s,'water',.05)
+export const remainingCooldown=pairCooldown
+const bounded=(v,lo,hi,fallback)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):fallback
+export const residentVitals=p=>({...p,health:bounded(p.health,0,100,100),shortageDays:bounded(p.shortageDays,0,1000,0),cooldownUntil:Math.max(0,finite(p.cooldownUntil)),frail:!!p.frail,snackReadyDay:Math.max(0,finite(p.snackReadyDay))})
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),round=n=>Math.round(n*1000)/1000
-export const lifeStage=p=>p.age<ADULT_DAY?'young':p.age<SENIOR_DAY?'adult':'senior'
 export const displayScale=p=>lifeStage(p)==='young'?.33+.23*(p.age/ADULT_DAY):lifeStage(p)==='senior'?.56:.58
-export const defaultCare=()=>normalizeLife({version:1,day:0,speed:'normal',food:80,water:80,nextId:1,nextBirth:0,layout:{...DEFAULT_LAYOUT},residents:[
- {id:'hamster-gray',name:'灰灰',color:'gray',age:16,life:27,role:'father'},
- {id:'hamster-white',name:'雪球',color:'white',age:15,life:28,role:'mother'}
-],records:[]})
+export const defaultCare=()=>normalizeLife({version:1,clockSchema:CLOCK_SCHEMA,auditSchema:1,guideSeen:false,paused:false,pendingSnack:null,lastSnackOutcome:null,layoutRepaired:false,day:0,speed:'1x',food:80,water:80,nextId:1,activeSeconds:0,lastLossDay:-LOSS_GAP_DAYS,layout:copyLayout(DEFAULT_LAYOUT),residents:[
+ {id:'hamster-gray',name:'灰灰',color:'gray',age:82,life:158,role:'father'},
+ {id:'hamster-white',name:'雪球',color:'white',age:77,life:170,role:'mother'}
+].map(residentVitals),records:[]})
+const fixed=HABITAT_OBSTACLES.filter(o=>!['food bowl','water bottle base'].includes(o.name))
+const obstacleNames={food:'food bowl',water:'water bottle base',toy:'wood chew toy'}
+function supplyBox(layout,id){
+ const d=SUPPLIES[id],p=supplyPosition(layout,id)
+ return {name:obstacleNames[id],x:[p.x-d.half,p.x+d.half],z:[p.z-d.depth,p.z+d.depth]}
+}
 export function habitatObstacles(layout=DEFAULT_LAYOUT){
- const fixed=HABITAT_OBSTACLES.filter(o=>!['food bowl','water bottle base'].includes(o.name))
- return [...fixed,{name:'food bowl',x:[layout.food-.037,layout.food+.037],z:[-.145,-.074]},{name:'water bottle base',x:[layout.water-.025,layout.water+.025],z:[-.127,-.075]},{name:'wood chew toy',x:[layout.toy-.012,layout.toy+.012],z:[-.128,-.104]}]
+ return [...fixed,...Object.keys(SUPPLIES).filter(id=>!supplyPosition(layout,id).stored).map(id=>supplyBox(layout,id))]
 }
+const intersects=(a,b,gap=.004)=>a.x[0]<b.x[1]+gap&&a.x[1]>b.x[0]-gap&&a.z[0]<b.z[1]+gap&&a.z[1]>b.z[0]-gap
 export function validHabitatLayout(candidate){
- if(!candidate)return false
- for(const [id,s] of Object.entries(SUPPLIES))if(!Number.isFinite(candidate[id])||candidate[id]<s.min-.0001||candidate[id]>s.max+.0001)return false
- const entries=Object.entries(SUPPLIES)
- for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){
-  const [a,A]=entries[i],[b,B]=entries[j];if(Math.abs(candidate[a]-candidate[b])<A.half+B.half+.006-.0001)return false
+ if(!candidate||typeof candidate!=='object'||candidate.stored&&(!Array.isArray(candidate.stored)||candidate.stored.some(id=>!SUPPLIES[id])||new Set(candidate.stored).size!==candidate.stored.length))return false
+ const boxes=[]
+ for(const [id,s] of Object.entries(SUPPLIES)){
+  const p=supplyPosition(candidate,id)
+  if(!Number.isFinite(p.x)||!Number.isFinite(p.z)||p.x<s.min-.0001||p.x>s.max+.0001||p.z<-.117-.0001||p.z>.116-s.depth+.0001)return false
+  if(p.stored)continue
+  const b=supplyBox(candidate,id)
+  // All accessories sit on the flat bedding, not the sloped terrace or walls.
+  if(Math.max(...b.x.flatMap(x=>b.z.map(z=>habitatHeight(x,z))),habitatHeight(p.x,p.z))>.038)return false
+  if(boxes.some(o=>intersects(b,o,.006))||fixed.some(o=>intersects(b,o,.001)))return false
+  boxes.push(b)
  }
- // The full-size legacy path remains clear. Structural equipment is fixed.
  const obs=habitatObstacles(candidate)
- return safeHamsterPath([TUBE_GATES[0].x,TUBE_GATES[0].z],[TUBE_GATES[1].x,TUBE_GATES[1].z],.045,obs)
+ // Preserve the original full-size tunnel return corridor, and access
+ // to the wheel and nest; do not dismantle fixed structures.
+ const left=[TUBE_GATES[0].x,TUBE_GATES[0].z],right=[TUBE_GATES[1].x,TUBE_GATES[1].z]
+ return safeHamsterPath(left,right,.045,obs)&&safeHamsterPath(left,[-.159,-.012],.045,obs)&&safeHamsterPath(right,[.177,-.018],.045,obs)
 }
-export function moveSupply(state,id,x){
- if(!SUPPLIES[id]||!Number.isFinite(x))return {ok:false,reason:'blocked'}
- const s=SUPPLIES[id],next={...state.layout,[id]:round(clamp(Math.round((x-s.x)/.01)*.01+s.x,s.min,s.max))}
+export function previewSupply(layout,id,x,z=undefined,stored=false){
+ if(!SUPPLIES[id]||!Number.isFinite(x)||z!==undefined&&!Number.isFinite(z))return {ok:false,reason:'blocked'}
+ const s=SUPPLIES[id],next=copyLayout(layout)
+ next[id]=round(clamp(Math.round((x-s.x)/.01)*.01+s.x,s.min,s.max))
+ next.z[id]=z===undefined?supplyPosition(layout,id).z:round(clamp(Math.round((z-s.z)/.01)*.01+s.z,-.117,.116-s.depth))
+ next.stored=next.stored.filter(k=>k!==id);if(stored)next.stored.push(id)
+ const onFloor=stored||z===undefined||x>=s.min-.005&&x<=s.max+.005&&z>=-.122&&z<=.121-s.depth
+ const ok=onFloor&&validHabitatLayout(next)
+ return {ok,reason:ok?null:'blocked',layout:next,position:supplyPosition(next,id)}
+}
+export function moveSupply(state,id,x,z,stored=false){
+ const result=previewSupply(state.layout,id,x,z,stored)
+ if(!result.ok)return result
+ if(JSON.stringify(result.layout)===JSON.stringify(copyLayout(state.layout)))return {ok:false,reason:'edge'}
+ state.layout=result.layout;return result
+}
+export function replaceSupplyLayout(state,next){
  if(!validHabitatLayout(next))return {ok:false,reason:'blocked'}
- if(next[id]===state.layout[id])return {ok:false,reason:'edge'}
- state.layout=next;return {ok:true,layout:next}
+ state.layout=copyLayout(next);return {ok:true,layout:state.layout}
+}
+export function repairHabitatLayout(raw){
+ if(validHabitatLayout(raw))return copyLayout(raw)
+ if(!raw||typeof raw!=='object'||Object.keys(SUPPLIES).some(id=>!Number.isFinite(raw[id]))||raw.stored&&!Array.isArray(raw.stored))return copyLayout(DEFAULT_LAYOUT)
+ const l=copyLayout(raw);let best=null,bestCost=Infinity
+ for(const [id,d] of Object.entries(SUPPLIES)){
+  for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){
+   const r=previewSupply(l,id,l[id]+dx*.01,l.z[id]+dz*.01,l.stored.includes(id))
+   if(!r.ok)continue;const cost=Math.hypot(r.position.x-l[id],r.position.z-l.z[id])
+   if(cost<bestCost){best=r.layout;bestCost=cost}
+  }
+ }
+ return best||copyLayout(DEFAULT_LAYOUT)
 }
 export function sanitizeCare(raw){
  const base=defaultCare()
  if(raw?.version!==1||!Array.isArray(raw.residents))return base
- let ids=new Set()
- const residents=raw.residents.filter(p=>p&&typeof p.id==='string'&&!ids.has(p.id)&&['gray','white','gold'].includes(p.color)&&Number.isFinite(p.age)&&Number.isFinite(p.life)&&p.age>=0&&p.life>=SENIOR_DAY&&p.age<p.life&&(ids.add(p.id),true)).slice(0,MAX_RESIDENTS).map(p=>enrichResident({id:p.id.slice(0,64),name:String(p.name||'小豆').slice(0,22),color:p.color,age:p.age,life:clamp(p.life,SENIOR_DAY,60),role:['father','mother'].includes(p.role)?p.role:'resident',sex:p.sex,genes:p.genes,parents:p.parents,bond:p.bond}))
- const records=Array.isArray(raw.records)?raw.records.filter(r=>r&&typeof r.name==='string'&&Number.isFinite(r.age)).slice(-80).map(r=>({name:r.name.slice(0,22),age:round(r.age),stage:['young','adult','senior'].includes(r.stage)?r.stage:'senior',day:Math.max(0,Number(r.day)||0)})):[]
- return normalizeLife({...base,residents,records,day:Math.max(0,Number(raw.day)||0),speed:Object.hasOwn(SPEEDS,raw.speed)?raw.speed:'normal',food:clamp(Number.isFinite(raw.food)?raw.food:80,0,100),water:clamp(Number.isFinite(raw.water)?raw.water:80,0,100),nextId:Math.max(1,Math.floor(Number(raw.nextId)||1),...residents.map(p=>(Number(p.id.match(/baby-(\d+)$/)?.[1])||0)+1)),nextBirth:Math.max(0,Number(raw.nextBirth)||0),layout:validHabitatLayout(raw.layout)?{...raw.layout}:{...DEFAULT_LAYOUT}},raw)
+ const modern=raw.clockSchema===CLOCK_SCHEMA,day=Math.max(0,finite(raw.day))*(modern?1:5)
+ const oldLeft=Number.isFinite(raw.nextBirthAt)?clamp(raw.nextBirthAt-finite(raw.activeSeconds),0,30):clamp((finite(raw.nextBirth)-finite(raw.day))/1.65*30,0,30)
+ const ages=n=>modern?n:ageFromLegacy(n),ids=new Set()
+ const residents=raw.residents.filter(p=>p&&typeof p.id==='string'&&!ids.has(p.id.slice(0,64))&&p.id.length>0&&['gray','white','gold'].includes(p.color)&&Number.isFinite(p.age)&&Number.isFinite(p.life)&&p.age>=0&&p.life>p.age&&(ids.add(p.id.slice(0,64)),true)).slice(0,MAX_RESIDENTS).map(p=>residentVitals(enrichResident({id:p.id.slice(0,64),name:String(p.name||'小豆').slice(0,22),color:p.color,age:ages(p.age),life:Math.max(ages(p.age)+.00001,ages(p.life)),role:['father','mother'].includes(p.role)?p.role:'resident',sex:p.sex,genes:p.genes,parents:p.parents,grandparents:p.grandparents,bond:p.bond,health:p.health,shortageDays:modern?p.shortageDays:finite(p.shortageSeconds)*.2,cooldownUntil:modern?p.cooldownUntil:day+(p.age>=4?oldLeft:0),frail:p.frail,snackReadyDay:modern?p.snackReadyDay:0})))
+ const records=Array.isArray(raw.records)?raw.records.filter(r=>r&&typeof r.name==='string'&&Number.isFinite(r.age)).slice(-80).map(r=>({name:r.name.slice(0,22),...(typeof r.id==='string'?{id:r.id.slice(0,64),parents:Array.isArray(r.parents)?r.parents.filter(x=>typeof x==='string').slice(0,2):[],grandparents:Array.isArray(r.grandparents)?r.grandparents.filter(x=>typeof x==='string').slice(0,4):[]}:{}),age:round(ages(r.age)),stage:['young','adult','senior'].includes(r.stage)?r.stage:'senior',cause:['shortage','frail'].includes(r.cause)?r.cause:'age',day:Math.max(0,finite(r.day))*(modern?1:5)})):[]
+ const historicalIds=[...residents,...records].flatMap(p=>[p.id,...(p.parents||[]),...(p.grandparents||[])])
+ const boundedNextId=Number.isSafeInteger(raw.nextId)&&raw.nextId>0&&raw.nextId<Number.MAX_SAFE_INTEGER-100?raw.nextId:1
+ const pending=raw.pendingSnack&&residents.some(p=>p.id===raw.pendingSnack.id)?{id:raw.pendingSnack.id,day:clamp(finite(raw.pendingSnack.day,day),0,day)}:null
+ const snackOut=raw.lastSnackOutcome
+ const lastSnackOutcome=snackOut&&typeof snackOut.id==='string'&&['fed','cancelled','food','space'].includes(snackOut.reason)&&Number.isFinite(snackOut.day)?{id:snackOut.id,day:clamp(snackOut.day,0,day),reason:snackOut.reason,gain:clamp(finite(snackOut.gain),0,8)}:null
+ return normalizeLife({...base,residents,records,day,lastSnackOutcome,layoutRepaired:!!raw.layoutRepaired||!!raw.layout&&!validHabitatLayout(raw.layout),guideSeen:!!raw.guideSeen,paused:!!raw.paused,pendingSnack:pending,speed:normalizeSpeed(raw.speed),food:clamp(finite(raw.food,80),0,100),water:clamp(finite(raw.water,80),0,100),nextId:Math.max(1,boundedNextId,...historicalIds.map(id=>{const n=Number(String(id).match(/^hamster-baby-(\d+)$/)?.[1]);return Number.isSafeInteger(n)&&n>0&&n<Number.MAX_SAFE_INTEGER-100?n+1:1})),activeSeconds:bounded(raw.activeSeconds,0,1e10,0),lastLossDay:modern?bounded(raw.lastLossDay,-LOSS_GAP_DAYS,day,-LOSS_GAP_DAYS):day-LOSS_GAP_DAYS,layout:repairHabitatLayout(raw.layout)},raw)
 }
+// Single-arrival helper retained for offline simulation fixtures. Live
+// pairing always uses the transactional litter state machine in hamster-life.
 export function birthReason(state){
  if(state.residents.length>=MAX_RESIDENTS)return 'full'
  if(state.residents.filter(p=>lifeStage(p)==='adult').length<2)return 'adults'
- if(state.day+1e-8<state.nextBirth)return 'cooldown'
- return null
+ return lifePairReason(state)
 }
 export function addResident(state,random=Math.random,canPlace=()=>true){
  const reason=birthReason(state);if(reason)return {ok:false,reason}
- const r=random(),id=state.nextId,color=r<.12?'gold':r<.56?'white':'gray',p={id:'hamster-baby-'+id,name:(color==='gold'?'金豆':color==='white'?'奶糖':'芝麻')+' '+id,color,age:0,life:32+Math.floor(random()*8),role:'resident'}
+ const [a,b]=pairs(state,true)[0],r=random(),id=state.nextId,color=r<.12?'gold':r<.56?'white':'gray',p={id:'hamster-baby-'+id,name:(color==='gold'?'金豆':color==='white'?'奶糖':'芝麻')+' '+id,color,age:0,role:'resident',...newVirtualVitals(id,random)}
  if(!canPlace(p))return {ok:false,reason:'space'}
- const resident=enrichResident(p);state.nextId++;state.residents.push(resident);state.nextBirth=state.day+BIRTH_COOLDOWN;return {ok:true,resident}
+ const resident=residentVitals(enrichResident(p));state.nextId++;state.residents.push(resident)
+ for(const q of state.residents.filter(q=>q.id===a.id||q.id===b.id))q.cooldownUntil=state.day+MONTH_DAYS
+ return {ok:true,resident}
 }
-export function adoptResident(state,random=Math.random,canPlace=()=>true){
- if(state.residents.length>=2)return {ok:false,reason:'adopt'}
- const n=state.nextId,color=random()<.5?'gray':'white',p={id:'hamster-baby-'+n,name:(color==='gray'?'灰豆':'雪球')+' '+n,color,age:5,life:34+Math.floor(random()*6),role:'resident'}
- if(!canPlace(p))return {ok:false,reason:'space'}
- const resident=enrichResident(p);state.nextId++;state.residents.push(resident);return {ok:true,resident}
+export function adoptResident(state,random=Math.random,canPlace=()=>true){if(state.residents.length>=2)return {ok:false,reason:'adopt'};return inviteUnrelated(state,random,canPlace)}
+// The calendar is the sole authority for resource use. The scene's
+// normal eating/drinking animations represent this budget; an explicitly
+// requested snack can debit an extra amount only on actual arrival.
+export function dailyUsage(state){
+ const units=state.residents.reduce((n,p)=>n+(lifeStage(p)==='young'?.45+.55*clamp(p.age/ADULT_DAY,0,1):lifeStage(p)==='senior'?.8:1),0)
+ return {food:units*.45,water:units*.60}
+}
+function ageStep(state,days,canDepart,departed){
+ state.day+=days
+ if(state.pendingSnack&&state.day-state.pendingSnack.day>=12){state.lastSnackOutcome={id:state.pendingSnack.id,day:state.day,reason:'space',gain:0};state.pendingSnack=null}
+ const integrated=age=>age<=ADULT_DAY?.45*age+.275*age*age/ADULT_DAY:.725*ADULT_DAY+Math.min(age-ADULT_DAY,SENIOR_DAY-ADULT_DAY)+.8*Math.max(0,age-SENIOR_DAY)
+ const units=state.residents.reduce((n,p)=>n+integrated(p.age+days)-integrated(p.age),0)
+ const usage={food:units*.45,water:units*.60}
+ for(const id of ['food','water'])if(!state.layout.stored?.includes(id))state[id]=Math.max(0,state[id]-usage[id])
+ const missing=shortage(state)
+ for(const p of state.residents){
+  if(!Number.isFinite(p.health))p.health=100
+  if(!Number.isFinite(p.shortageDays))p.shortageDays=0
+  const offset=stableNumber(p.id)*6,grace=RESCUE_DAYS+offset-(p.frail&&p.age<ADULT_DAY?3:0)
+  if(missing){const before=p.shortageDays;p.shortageDays+=days;const beyond=Math.max(0,p.shortageDays-grace)-Math.max(0,before-grace);p.health=Math.max(0,p.health-beyond*(p.frail&&p.age<ADULT_DAY?5.8:4.2+offset*.18))}
+  else{p.shortageDays=0;p.health=Math.min(100,p.health+days*(p.frail&&p.age<ADULT_DAY?2.5:4))}
+  // Age always advances on the same calendar, even when a resident is ill.
+  // Care changes health/survival, not the definition of a game day.
+  p.age+=days
+  if(Math.abs(p.age-ADULT_DAY)<1e-8)p.age=ADULT_DAY;if(Math.abs(p.age-SENIOR_DAY)<1e-8)p.age=SENIOR_DAY
+  const ageEnd=p.age>=p.life,careEnd=p.health<=0
+  if(!ageEnd&&!careEnd)continue
+  if(state.day-state.lastLossDay<LOSS_GAP_DAYS-1e-8||!canDepart(p.id)){p.age=Math.min(p.age,p.life-.00001);continue}
+  state.lastLossDay=state.day
+  state.records.push({id:p.id,parents:[...(p.parents||[])],grandparents:[...(p.grandparents||[])],name:p.name,age:round(Math.min(p.age,p.life)),stage:lifeStage(p),cause:careEnd?(p.frail&&p.age<ADULT_DAY?'frail':'shortage'):'age',day:round(state.day)})
+  departed.push(p.id)
+ }
+ if(departed.length){if(departed.includes(state.pendingSnack?.id))state.pendingSnack=null;state.residents=state.residents.filter(p=>!departed.includes(p.id));for(const p of state.residents)if(departed.includes(p.bond))p.bond=null;state.records=state.records.slice(-80)}
 }
 export function advanceCare(state,seconds,active,canDepart=()=>true){
- if(!active||!Number.isFinite(seconds)||seconds<=0)return []
- const days=Math.min(seconds,2)/SPEEDS[state.speed];state.day+=days
- const departed=[]
- for(const p of state.residents){p.age+=days;if(p.age>=p.life){if(!canDepart(p.id)){p.age=p.life-.00001;continue}const r={name:p.name,age:round(p.life),stage:'senior',day:round(state.day)};departed.push(p.id);state.records.push(r)}}
- if(departed.length){state.residents=state.residents.filter(p=>!departed.includes(p.id));for(const p of state.residents)if(departed.includes(p.bond))p.bond=null;state.records=state.records.slice(-80)}
+ if(!active||state.paused||!Number.isFinite(seconds)||seconds<=0)return []
+ const dt=Math.min(seconds,2),d=virtualDays(dt,state.speed),steps=Math.max(1,Math.ceil(d/.1)),departed=[]
+ state.activeSeconds=(state.activeSeconds||0)+dt
+ for(let i=0;i<steps;i++)ageStep(state,d/steps,canDepart,departed)
  return departed
 }
-export function fillSupply(state,id){if(id!=='food'&&id!=='water')return false;state[id]=100;return true}
-export function consumeSupply(state,id,amount=3){if(!['food','water'].includes(id)||state[id]<amount)return false;state[id]=Math.max(0,state[id]-amount);return true}
+export function fillSupply(state,id){if(!['food','water'].includes(id)||state.layout.stored?.includes(id))return false;state[id]=100;return true}
+export function consumeSupply(state,id,amount=3){if(!['food','water'].includes(id)||!Number.isFinite(amount)||amount<=0||!available(state,id,amount))return false;state[id]=Math.max(0,state[id]-amount);return true}
+export const SNACK_COST=5,SNACK_COOLDOWN=2
+export function snackReason(state,id){
+ const p=state.residents.find(p=>p.id===id)
+ if(!p)return 'resident'
+ if(state.pendingSnack)return 'snack-pending'
+ if(p.snackReadyDay>state.day+1e-8)return 'snack-cooldown'
+ if(!available(state,'food',SNACK_COST))return 'food'
+ return null
+}
+export function requestSnack(state,id){const reason=snackReason(state,id);if(reason)return {ok:false,reason};state.pendingSnack={id,day:state.day};state.lastSnackOutcome=null;return {ok:true}}
+export function cancelSnack(state){if(!state.pendingSnack)return {ok:false,reason:'resident'};const id=state.pendingSnack.id;state.pendingSnack=null;state.lastSnackOutcome={id,day:state.day,reason:'cancelled',gain:0};return {ok:true,id}}
+export function completeSnack(state,id){
+ if(state.paused||state.pendingSnack?.id!==id)return {ok:false,reason:'snack-pending'}
+ const p=state.residents.find(p=>p.id===id)
+ state.pendingSnack=null
+ if(!p||p.snackReadyDay>state.day+1e-8||!consumeSupply(state,'food',SNACK_COST)){state.lastSnackOutcome={id,day:state.day,reason:'food',gain:0};return {ok:false,reason:'food'}}
+ p.snackReadyDay=state.day+SNACK_COOLDOWN
+ p.health=bounded(p.health,0,100,100);const before=p.health
+ if(available(state,'water',.05))p.health=Math.min(100,p.health+8)
+ state.lastSnackOutcome={id,day:state.day,reason:'fed',gain:p.health-before};return {ok:true,healthGain:p.health-before}
+}
 export function createCareStore(storage,key=CARE_KEY){
- let raw;try{raw=JSON.parse(storage?.getItem(key)||'null')}catch{}
- const state=sanitizeCare(raw);let dirty=false,elapsed=0,persisted=true
- const save=()=>{if(!dirty)return persisted;if(!storage){persisted=false;return false}try{storage.setItem(key,JSON.stringify(state));dirty=false;persisted=true}catch{persisted=false}return persisted}
- return {state,save,get saved(){return persisted},changed(immediate=true){dirty=true;return immediate?save():true},tick(dt,active,canDepart){if(!active)return [];const departed=advanceCare(state,dt,true,canDepart);elapsed+=dt;dirty=true;if(elapsed>=5||departed.length){elapsed=0;save()}return departed}}
+ let raw=null,original=null,readFailed=false
+ try{original=storage?.getItem(key)||null;raw=JSON.parse(original||'null')}catch{readFailed=true}
+ const state=sanitizeCare(raw);let dirty=!!original&&raw?.auditSchema!==1,elapsed=0,persisted=!!storage&&!readFailed
+ const backupKey=key+'.pre26.8'
+ const save=()=>{
+  if(!dirty)return persisted
+  if(!storage||readFailed&&original===null){persisted=false;return false}
+  try{
+   // Retain the exact previous local bytes once before replacing them.
+   if(original&&!storage.getItem(backupKey))storage.setItem(backupKey,original)
+   storage.setItem(key,JSON.stringify(state));dirty=false;persisted=true;return true
+  }catch{persisted=false;return false}
+ }
+ return {state,save,get saved(){return persisted},changed(immediate=true){dirty=true;return immediate?save():true},tick(dt,active,canDepart){if(!active||state.paused)return [];const departed=advanceCare(state,dt,true,canDepart);elapsed+=dt;dirty=true;if(elapsed>=5||departed.length){elapsed=0;save()}return departed}}
 }

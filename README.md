@@ -19,13 +19,22 @@
 | 家居布置 | 挑選家具、掛畫及藝術品；移動、旋轉、調整尺寸與材質色彩，支援多選與整組拖動。 |
 | 三種視圖 | 在 3D 鳥瞰、2D 平面及室內體驗之間自由切換。 |
 | 沉浸生活 | 開關門、燈、電器與日夜模式；走近家具坐下、躺下或休息。 |
-| 倉鼠小屋 | 探索遊樂小鎮、觀察住客的作息與成長，補充食水、調整用品、輕點與牠們互動。 |
+| 倉鼠小屋 | 觀察獨立小住客的日常生活、成長與家庭；照料食水、互動餵食、布置用品及調整虛擬時間。 |
 | 相片物件 | 上傳多角度照片，在本機建立可編輯的近似 3D 物件。 |
 | 個人方案 | 保存、撤銷、重做、匯出備份及分享方案；完整資源快取後支援離線。 |
 
 ![倉鼠遊樂小鎮](assets/screenshots/detail26-original-habitat.webp)
 
-倉鼠小世界是虛擬遊戲玩法，並非現實飼養指南。
+### 倉鼠小世界
+
+走近並看向倉鼠籠，選擇「觀察倉鼠」。首次進入先閱讀簡短玩法引導，按開始後才推進遊戲時間。
+
+- **照料：** 補充食物與飲水、輕點喚醒小住客；指定餵食會讓牠自然起身、沿安全路線走到食盆，停下再吃，抵達後才扣除食物。食水不足會提醒玩家補給。
+- **布置：** 俯視選擇用品位置，預覽合法格點，再確認、取消、撤銷或收納取回；固定遊樂設施與完整管道保留。
+- **住客：** 觀察不同毛色、性別、年齡、健康和獨立作息。健康成年住客可配對，幼鼠成長、個體衰老與告別都有生命紀錄；最多同時十位住客，可在符合條件時邀請新住客。
+- **遊戲時間：** 0.5×、1×、2×、5×、10× 或暫停。成長、冷卻與資源使用統一虛擬日曆；離開觀察、背景或離線時暫停，不因離線受到懲罰。
+
+以上都是虛擬遊戲規則，並非現實倉鼠飼養或繁殖指南。
 
 ## 如何開始
 
@@ -47,7 +56,7 @@
 
 ## 保存與隱私
 
-方案與倉鼠遊戲資料保存在自己的瀏覽器。換裝置或清除網站資料前，請先匯出備份。照片物件在本機處理，不會將原始照片上傳到伺服器。
+方案與倉鼠遊戲資料保存在自己的瀏覽器，保留既有方案與住客進度。新版會在覆寫上一版倉鼠資料前保存本地原始備份。換裝置或清除網站資料前，請先匯出備份。照片物件在本機處理，不會將原始照片上傳到伺服器。
 
 ## 開發與授權
 
@@ -67,7 +76,8 @@ python -m http.server 8000 --directory docs
 
 - Switch between 3D, 2D floor plan, and first-person views.
 - Edit furniture, colors, dimensions, and placement; save or export your layouts.
-- Explore the live hamster habitat, care for residents, and watch their daily routines.
+- Explore the live hamster playground, refill shared supplies, watch residents walk to their bowl, and safely rearrange accessories.
+- Follow each resident’s fictional life cycle and family, with adjustable or paused game time. Time stops outside observation and offline.
 - Follow the interactive tutorial and enjoy the piano soundtrack with adjustable volume.
 
 [Play Cozy Room](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/) on desktop or mobile. Your plans stay in your browser. See the [changelog](CHANGELOG.md) for updates and [build notes](docs/cozy-model-preview/README.md) for development.
