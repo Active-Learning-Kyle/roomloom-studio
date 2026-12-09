@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
 test('the approved design is compiled into the actual private editor, not a static mockup',()=>{
- const html=read('docs/cozy-model-preview/index.html'),css=read('docs/cozy-model-preview/welcome-detail26-r13.css')
+ const html=read('docs/cozy-model-preview/index.html'),css=read('docs/cozy-model-preview/welcome-detail26-r14.css')
  assert.match(html,/data-design="hig"/)
  for(const id of ['enterHome','cozyTutorialEntry','liveProgress','higEntryLead','higEntryStatus','walkNav','inspector','draftBar'])assert.equal(html.match(new RegExp('id="'+id+'"','g')).length,1)
  assert.match(css,/cozy-hig|Detail 25/)
  assert.match(read('src/cozy-hig.css'),/#tutorialNext|tutorialNav/)
  assert.match(css,/#careBirthHint/)
- assert.match(html,/style-detail26-r13\.css\?v=18\.5-detail26-r13/)
+ assert.match(html,/style-detail26-r14\.css\?v=18\.5-detail26-r14/)
 })
 test('all settings actions remain reachable and closing the settings modal uses a labelled action',()=>{
  const build=read('tools/build-cozy-preview.mjs'),app=read('src/app.js')
@@ -48,4 +48,10 @@ test('touch selection allows a slightly longer double gesture without accepting 
  assert.equal(tapIntent(prev,'table','',11,10,720,680).intent,'edit')
  assert.equal(tapIntent(prev,'rug','',11,10,720,680).intent,'interact')
  assert.equal(tapIntent(prev,'table','',11,10,720).intent,'interact')
+})
+
+test('both welcome entry text labels are centered independently of their icons',()=>{
+ const css=read('src/cozy-hig.css'),rule=css.match(/html\[data-design=hig\] body\.cozyWelcome #enterHome\{([^}]+)\}/)?.[1]
+ assert.ok(rule);assert.match(rule,/justify-content:center/);assert.match(rule,/padding-inline:42px/);assert.doesNotMatch(rule,/flex-start/)
+ assert.match(css,/#cozyTutorialEntry\{[^}]*grid-template-columns:minmax\(0,1fr\) auto minmax\(0,1fr\)/);assert.match(css,/#cozyTutorialEntry span\{grid-column:2;justify-self:center/);assert.match(read('src/cozy-detail-progress.css'),/#enterHome svg\{position:absolute;right:15px/)
 })

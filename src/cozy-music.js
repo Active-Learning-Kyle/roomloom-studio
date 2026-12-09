@@ -2,7 +2,7 @@
 // playback session rather than a Web Audio graph that can report running while silent.
 export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=73.326825,DEFAULT_MUSIC_VOLUME=.24
 export const MUSIC_TRACK_LABEL='鋼琴配樂 · Piano Theme'
-export const MUSIC_ASSET_VERSION='18.5-detail26-r13'
+export const MUSIC_ASSET_VERSION='18.5-detail26-r14'
 export const MOBILE_MUSIC_LEVELS=Object.freeze([0,.12,.24,.5,.75,1])
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0))
 export const nearestMusicLevel=v=>clamp(v)===0?0:MOBILE_MUSIC_LEVELS.slice(1).reduce((a,b)=>Math.abs(b-clamp(v))<Math.abs(a-clamp(v))?b:a)
@@ -64,14 +64,19 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
   }).finally(()=>{if(id===token)pending=null})
   watch(id);return pending
  }
- // Entry is a real user gesture. Seek the same native audio element to
- // the start without creating another player or waiting for the entrance film.
+ // Entry always starts a new playback of the same native audio element.
+ // Cancel a pending lobby/autoplay attempt, pause, rewind, and call play()
+ // synchronously in the entry gesture even if the track was already playing.
+ // Never reuse the ordinary resume shortcut for an entry restart.
  function restartForEntry(gesture=true){
   entryRestartCount++;restartPending=true;seekAt=0;lastTime=0
+  token++;pending=null;pendingGesture=false;playPromise='idle'
+  media.pause()
   if(desired()&&(media.error||status==='error'||!mediaURL||asset!==trackURL(musicTrack(volume(),stepped))))prepare(!!media.error||status==='error')
-  try{media.currentTime=0;if(media.readyState>0)restartPending=false}catch{}
-  seekAt=0;lastTime=0;notify()
+  try{media.currentTime=0;if(media.readyState>0&&Math.abs(Number(media.currentTime)||0)<.05)restartPending=false}catch{}
+  seekAt=0;lastTime=0
   if(!desired()){pause();return Promise.resolve(false)}
+  setStatus('ready');notify()
   return play(gesture,false,true)
  }
  function setEnabled(value,gesture=false){pref.enabled=!!value;persist();if(!pref.enabled){pause('off');return Promise.resolve(false)}notify();return play(gesture)}

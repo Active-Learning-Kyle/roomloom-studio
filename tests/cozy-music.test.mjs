@@ -63,14 +63,14 @@ test('loading-phase autoplay may reject; the first real gesture recovers, and ch
  await c.setEnabled(true,true);assert.equal(m.src,'blob:private-music');m.advance(.3);assert.equal(c.snapshot().running,true)
 })
 
-test('every home entry rewinds an already-playing native track, continues with one source and preserves volume',async()=>{
+test('every home entry pauses, rewinds and explicitly replays an already-playing native track while preserving its source and volume',async()=>{
  const m=new MockMedia(),storage=memory(),c=createMusicController({storage,media:m,delay:()=>{}})
  c.preload();await c.tryAutoplay();m.advance(1);m.currentTime=19.4
  const source=m.src,plays=m.calls.filter(x=>x[0]==='play').length
- const first=c.restartForEntry();assert.equal(m.currentTime,0);assert.equal(c.snapshot().entryRestartCount,1);await first
+ const first=c.restartForEntry();assert.equal(m.currentTime,0);assert.equal(c.snapshot().entryRestartCount,1);assert.deepEqual(m.calls.slice(-2).map(x=>x[0]),['pause','play']);await first
  m.advance(.4);assert.equal(c.snapshot().running,true);assert.equal(c.snapshot().position,.4)
  m.currentTime=31;await c.restartForEntry();assert.equal(m.currentTime,0);assert.equal(c.snapshot().entryRestartCount,2)
- assert.equal(m.src,source);assert.equal(m.calls.filter(x=>x[0]==='play').length,plays);assert.equal(c.snapshot().startCount,1);assert.equal(c.snapshot().volume,.24)
+ assert.equal(m.src,source);assert.equal(m.calls.filter(x=>x[0]==='play').length,plays+2);assert.equal(c.snapshot().startCount,1);assert.equal(c.snapshot().volume,.24)
 })
 test('entry unlocks blocked autoplay synchronously but never overrides a saved off or mute preference',async()=>{
  const m=new MockMedia(),storage=memory(),c=createMusicController({storage,media:m,delay:()=>{}})
@@ -85,4 +85,18 @@ test('entry cancels the pending resume seek from a stepped-volume asset switch',
  m.readyState=0;await c.setVolume(.5,true);await c.restartForEntry()
  m.readyState=4;m.dispatchEvent(new Event('loadedmetadata'))
  assert.equal(m.currentTime,0);m.advance(.3);assert.equal(c.snapshot().position,.3);assert.equal(c.snapshot().entryRestartCount,1)
+})
+
+test('entry also restarts a paused track rather than resuming its old position',async()=>{
+ const m=new MockMedia(),c=createMusicController({storage:memory(),media:m,delay:()=>{}})
+ c.preload();await c.tryAutoplay();m.advance(.3);m.currentTime=27;m.pause()
+ const start=c.restartForEntry();assert.equal(m.currentTime,0);assert.equal(m.calls.at(-1)[0],'play');await start
+ m.advance(.24);assert.equal(c.snapshot().position,.24);assert.equal(c.snapshot().running,true)
+})
+test('entry invalidates a still-pending lobby autoplay and starts from zero before that promise settles',async()=>{
+ const m=new MockMedia(),c=createMusicController({storage:memory(),media:m,delay:()=>{}});let settle
+ m.play=()=>{m.calls.push(['play']);m.paused=false;return new Promise(r=>settle=r)}
+ c.preload();const old=c.tryAutoplay(),oldResolve=settle;m.currentTime=9.8
+ const entry=c.restartForEntry(),entryResolve=settle;assert.notEqual(oldResolve,entryResolve);assert.equal(m.currentTime,0);assert.deepEqual(m.calls.slice(-2).map(x=>x[0]),['pause','play'])
+ oldResolve();assert.equal(await old,false);entryResolve();assert.equal(await entry,true);m.advance(.3);assert.equal(c.snapshot().running,true);assert.equal(c.snapshot().position,.3)
 })
