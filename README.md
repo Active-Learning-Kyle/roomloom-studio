@@ -53,7 +53,15 @@
 
 走近倉鼠籠並看向它，選擇「觀察倉鼠」。新玩家從有食盆、水壺及柔軟墊料的空籠開始，透過四個操作指引建立自己的小樂園。觀察、佈置、互動三個主要模式讓畫面以 3D 世界為主；食水快捷入口永遠容易找到，配對、遊戲時間及生命紀錄集中在住客頁。
 
-![自由搭配小屋與跑輪後的倉鼠小世界](assets/screenshots/cozy-room-catalog-world.webp)
+![奶油圓角底座、透明亞克力下翻門和雙弧形支撐腳的倉鼠小屋](assets/screenshots/cozy-room-acrylic-enclosure.webp)
+
+- **全景亞克力外殼：** 無欄杆的透明整片板材、清楚的磨邊門縫、圓角奶油底座及兩組帶防滑腳墊的弧形支撐腳；正面透明門向下翻開，原有捧起與放回互動保持不變。
+
+[![亞克力下翻門實際 3D 模型](assets/screenshots/cozy-room-acrylic-door.webp)](assets/screenshots/cozy-room-acrylic-door.webp)
+
+<sub>上方兩張為已確認的新外殼實際 3D 模型渲染，籠內布置示範可自由更換。</sub>
+
+![正式遊戲內新版亞克力小屋、照料快捷卡與觀察模式](assets/screenshots/cozy-room-catalog-world.webp)
 
 - **自由佈置：** 七類各三款 3D 選擇：墊料、小屋、跑輪、遊樂設施、沙浴區、食盆及水壺。選款、預覽合法位置、確認／取消、撤銷。食水固定保留且可獨立更換外觀。
 - **生活與照料：** 住客自然睡覺、探索及進食；局部挖掘讓墊料產生凹陷和顆粒位移。混合糧包與水壺的補給動作和資源量同步。
@@ -77,7 +85,7 @@
 | :---: | :---: |
 | <a href="assets/screenshots/cozy-room-catalog-portrait.webp"><img src="assets/screenshots/cozy-room-catalog-portrait.webp" width="280" alt="手機直屏物品庫與確認放置"></a> | [![手機橫屏手上觀察](assets/screenshots/cozy-room-catalog-landscape.webp)](assets/screenshots/cozy-room-catalog-landscape.webp) |
 
-<sub>以上皆為實際遊戲畫面，部分為展示操作或遊戲內住客狀態的截圖；家具庫圖片為局部截取。</sub>
+<sub>以上為實際遊戲操作截圖；新外殼另展示實際 3D 模型渲染。家具庫圖片為局部截取。</sub>
 
 ## 快速開始
 

@@ -1,5 +1,5 @@
 import {customLayout,hasFeature} from './hamster-catalog.js'
-import {syncCatalogVisuals,deformBedding} from './hamster-catalog-models.js'
+import {syncCatalogVisuals,deformBedding,ensureDropDoor} from './hamster-catalog-models.js'
 import * as T from 'three'
 import {BED_MEASURED,closetWallX,bedWallX,bedWallZ,measuredDetailBeams,DETAIL_BEAMS,SCREEN_METRICS,SCREEN_ID,CAGE_ID,RACK_SIZE,CAGE_SIZE,VANITY_SIZE,BOX_SIZE,VANITY_PARTS,VANITY_MIRROR_SIZE,BED_OVERHEAD_SIZE} from './home-detail-layout.js'
 import {createSocialHabitat} from './hamster-social-motion.js'
@@ -115,7 +115,7 @@ function wheelModel(g){
 }
 export function hamsterCageModel(){
  const g=group(CAGE_ID),[w,d,h]=CAGE_SIZE,m=white(),frame=mat('#d3d6d2'),glass=clear(.15),tube=clear(.24),bedding=mat('#d8b98d')
- g.add(parkEnclosure())
+ g.add(parkEnclosure());ensureDropDoor(g)
  block(g,bedding,0,.027,0,.526,.016,.310,'bedding surface')
  beddingAndTerraces(g)
  const rand=randomSeed(706),dummy=new T.Object3D(),shavings=new T.InstancedMesh(new T.BoxGeometry(.0065,.0018,.0035),mat('#ffffff'),2200)

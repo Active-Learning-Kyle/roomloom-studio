@@ -1,3 +1,4 @@
+import {premiumAcrylicEnclosure} from './hamster-acrylic-enclosure.js'
 // Original miniature amusement-park architecture, designed from the approved
 // Cozy Room concept B. All dimensions below are in local game millimetres.
 // Nothing here uses a reference photo as a texture or a flat image as a model.
@@ -354,21 +355,7 @@ function pod(parent){
  // cap detail lies outside the traversable clear path
  lathe(g,gold,[[0,0],[4,0],[4,.8],[2.3,2],[1,4],[0,5.5]],0,337,-111,'capsule crown');bead(g,gold,0,343.4,-111,2)
 }
-export function parkEnclosure(){
- const mm=G('Carnival Village enclosure');mm.scale.setScalar(.001)
- const base=opaque(C.cream)
- slab(mm,base,0,0,0,551,337,17,25,'beveled cream molded base')
- ringFrame(mm,opaque(C.shell),550,336,24,15,6.4,11,'rounded gold-beige tray rim')
- ringFrame(mm,base,550,336,24,305,8.0,11,'rounded upper frame')
- ringFrame(mm,gold,546,332,22,316,1.6,1.3,'fine gold perimeter inlay')
- for(const x of [-229,229])for(const z of [-126,126])slab(mm,opaque(C.shell),x,-1,z,37,29,4.5,8,'rounded molded foot')
- // Low-opacity flat side glazing; actual front remains ray-transparent.
- const glassFront=box(mm,glass,0,164,165,502,274,1.25,'transparent front');glassFront.renderOrder=3
- box(mm,glass,0,164,-165,502,274,1.2,'clear rear panel')
- for(const x of [-272,272])box(mm,glass,x,164,0,1.25,274,288,'clear side glazing')
- for(const x of [-264,264])for(const z of [-158,158])straight(mm,opaque(C.shell),[x,25,z],[x,306,z],1.45,'slender rounded corner detail')
- return mm
-}
+export function parkEnclosure(){return premiumAcrylicEnclosure()}
 // The central play park is not a decorative mezzanine. Every visible deck
 // follows the very same height field and station coordinates the locomotion
 // planner uses. All rails/pillars are on the outer rim, not across a route.

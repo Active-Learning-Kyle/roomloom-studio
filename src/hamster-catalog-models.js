@@ -1,3 +1,4 @@
+import {makeAcrylicDropDoor} from './hamster-acrylic-enclosure.js'
 import * as T from 'three'
 import {CATALOG,customLayout,hasTerrace,hasTube,hasFeature} from './hamster-catalog.js'
 import {carnivalWheel} from './hamster-park-model.js'
@@ -45,17 +46,7 @@ export function buildCatalogSample(id,style=0){let g=G(null,'catalog sample');if
  return g}
 const refs=new WeakMap()
 const legacyNames=['bedding surface','three subtle bedding color zones','wood-shavings','Dream Carnival Village — approved B','complete-hollow-tunnel','pastel wheel with carved hub, solid tread and marquee lights']
-export function ensureDropDoor(root){
- let door=root.getObjectByName('habitat-drop-door');if(door)return door
- const frame=root.children.find(o=>o.name==='Carnival Village enclosure'),original=frame?.getObjectByName('transparent front');if(original)original.visible=false
- const g=G(root,'habitat-front-frame'),m=mat(cream),gl=mat('#f0e9db',{transparent:true,opacity:.055,depthWrite:false,side:T.DoubleSide}),brass=mat(gold),w=.194,h=.167,z=.165
- for(const x of [-.177,.177])box(g,gl,x,.164,z,.156,.274,.0015,'fixed side panes');box(g,gl,0,.252,z,.198,.103,.0015,'fixed upper pane')
- door=G(g,'habitat-drop-door');door.position.set(0,.036,z);box(door,gl,0,h/2,0,w,h,.0018)
- for(const x of [-w/2,w/2])box(door,brass,x,h/2,0,.004,h,.005)
- for(let y=0;y<=h+.0001;y+=h/12)box(door,m,0,y,.001,w,.0028,.004)
- box(door,brass,0,h-.010,.003,.029,.006,.006,'front latch')
- for(const x of [-.07,.07]){let c=cy(g,brass,x,.036,z,.004,.018);c.rotation.z=Math.PI/2}return door
-}
+export function ensureDropDoor(root){return makeAcrylicDropDoor(root)}
 export function setDropDoor(root,f){const door=ensureDropDoor(root);door.rotation.x=Math.max(0,Math.min(1,f))*Math.PI*.5;return door}
 export function syncCatalogVisuals(root,layout,preview=false){
  ensureDropDoor(root);const custom=customLayout(layout),key=JSON.stringify(layout.catalog||null);let r=refs.get(root)
