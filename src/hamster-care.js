@@ -1,3 +1,4 @@
+import {CATALOG,MODULES,initialCatalog,copyCatalog,customLayout,hasTube,hasTerrace,modulePoint,moduleBox,styleIndex,customTunnel,facilityAnchor,tunnelWalls} from './hamster-catalog.js'
 // Local, fictional game rules. No elapsed wall-clock/offline aging.
 import {HABITAT,HABITAT_OBSTACLES,HABITAT_STATIONS,safeHamsterPoint,safeHamsterPath} from './hamster-motion.js'
 import {habitatHeight} from './hamster-habitat-terrain.js'
@@ -8,7 +9,7 @@ export {ADULT_DAY,SENIOR_DAY,MAX_RESIDENTS,SPEEDS,lifeStage,MONTH_DAYS}
 export const CARE_KEY='cozy.habitat.care.v1',BIRTH_COOLDOWN=MONTH_DAYS
 export const SUPPLIES={food:{name:'食盆',x:.075,z:-.111,half:.037,depth:.037,min:-.185,max:.185},water:{name:'水瓶',x:-.055,z:-.108,half:.0215,depth:.026,min:-.196,max:.196},toy:{name:'木質玩具',x:.005,z:-.116,half:.012,depth:.012,min:-.208,max:.208}}
 export const DEFAULT_LAYOUT=Object.freeze({...Object.fromEntries(Object.entries(SUPPLIES).map(([id,s])=>[id,s.x])),z:Object.freeze(Object.fromEntries(Object.entries(SUPPLIES).map(([id,s])=>[id,s.z]))),stored:Object.freeze([])})
-export const copyLayout=l=>({...Object.fromEntries(Object.keys(SUPPLIES).map(id=>[id,l[id]])),z:{...DEFAULT_LAYOUT.z,...l.z},stored:[...(l.stored||[])]})
+export const copyLayout=l=>({...Object.fromEntries(Object.keys(SUPPLIES).map(id=>[id,l[id]])),z:{...DEFAULT_LAYOUT.z,...l.z},stored:[...(l.stored||[])],...(l.catalog?{catalog:copyCatalog(l.catalog)}:{})})
 export const supplyPosition=(l,id)=>({x:l[id],z:l.z?.[id]??SUPPLIES[id].z,stored:l.stored?.includes(id)||false})
 const available=(s,id,n=0)=>!s.layout.stored?.includes(id)&&s[id]>=n
 export const careReady=pairCareReady
@@ -29,10 +30,47 @@ function supplyBox(layout,id){
  return {name:obstacleNames[id],x:[p.x-d.half,p.x+d.half],z:[p.z-d.depth,p.z+d.depth]}
 }
 export function habitatObstacles(layout=DEFAULT_LAYOUT){
- return [...fixed,...Object.keys(SUPPLIES).filter(id=>!supplyPosition(layout,id).stored).map(id=>supplyBox(layout,id))]
+ return [...(customLayout(layout)?[...(hasTube(layout)?fixed.filter(o=>!['wheel stand','wood hide'].includes(o.name)):[]),...(customTunnel(layout)?tunnelWalls(customTunnel(layout)):[]),...['house','wheel'].filter(id=>layout.catalog.items[id]).map(id=>moduleBox(id,layout.catalog.items[id]))]:fixed),...Object.keys(SUPPLIES).filter(id=>!supplyPosition(layout,id).stored).map(id=>supplyBox(layout,id))]
 }
 const intersects=(a,b,gap=.004)=>a.x[0]<b.x[1]+gap&&a.x[1]>b.x[0]-gap&&a.z[0]<b.z[1]+gap&&a.z[1]>b.z[0]-gap
+export function emptyHabitatLayout(){const l=copyLayout(DEFAULT_LAYOUT);l.catalog=initialCatalog();l.stored=['toy'];l.food=-.18;l.z.food=.065;l.water=.185;l.z.water=-.095;return l}
+function validCustom(l){
+ if(!l.catalog||l.catalog.version!==1||!l.catalog.items||typeof l.catalog.items!=='object'||Array.isArray(l.catalog.items)||Object.keys(l.catalog.items).some(id=>!MODULES.includes(id))||!Array.isArray(l.stored)||l.stored.some(id=>id!=='toy'))return false
+ if(!['bedding','food','water'].every(id=>[0,1,2].includes(l.catalog[id])))return false
+ const boxes=[]
+ for(const id of ['food','water','toy']){const p=supplyPosition(l,id),s=SUPPLIES[id];if(!Number.isFinite(p.x)||!Number.isFinite(p.z)||p.x<s.min||p.x>s.max||p.z<-.117||p.z>.116-s.depth)return false;if(!p.stored)boxes.push(supplyBox(l,id))}
+ for(const [id,p] of Object.entries(l.catalog.items)){
+  const spec=CATALOG[id];if(![0,1,2].includes(p.style)||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false
+  if(spec.fixed){const a=facilityAnchor(p.style);if(Math.abs(p.x-a[0])>.001||Math.abs(p.z-a[1])>.001)return false;if(p.style===1)boxes.push({name:'local tunnel',x:[p.x-.047,p.x+.047],z:[p.z-.037,p.z+.037]});continue}
+  if(Math.abs(p.x)+spec.half>.224||Math.abs(p.z)+spec.depth>.135)return false
+  const b=moduleBox(id,p);if(b.z[1]>.047&&b.x[0]<.070&&b.x[1]>-.070)return false
+  boxes.push(b)
+ }
+ for(let i=0;i<boxes.length;i++){if(boxes.slice(0,i).some(b=>intersects(b,boxes[i],.005)))return false}
+ if(hasTerrace(l)&&boxes.some(b=>b.x[0]<.123&&b.x[1]>-.123&&b.z[1]>.012&&b.z[0]<.133))return false
+ const obs=habitatObstacles(l),r=.027,front=[0,.086]
+ if(!safeHamsterPoint(...front,r,obs))return false
+ if(hasTube(l)&&boxes.some(b=>fixed.filter(x=>!['wheel stand','wood hide'].includes(x.name)).some(x=>intersects(b,x,.002))))return false
+ const goals=[{...supplyPosition(l,'food'),reach:.105},{...supplyPosition(l,'water'),reach:.085}]
+ if(l.catalog.items.house){const p=l.catalog.items.house;goals.push({x:p.x,z:p.z+.08,reach:.027})}
+ if(l.catalog.items.wheel){const p=l.catalog.items.wheel;goals.push({x:p.x,z:p.z+.084,reach:.035})}
+ if(hasTube(l))for(const p of TUBE_GATES)goals.push({...p,reach:.025})
+ const local=customTunnel(l);const nodes=[front];if(local){for(let x=local.x-.080;x<=local.x+.081;x+=.020)if(safeHamsterPoint(x,local.z,r,obs))nodes.push([x,local.z]);goals.push({x:local.x,z:local.z,reach:.018})}for(let x=-.18;x<=.181;x+=.024)for(let z=-.096;z<=.0961;z+=.024)if(safeHamsterPoint(x,z,r,obs))nodes.push([x,z])
+ const queue=[front],seen=new Set([front]);while(queue.length){const a=queue.shift();for(const b of nodes)if(!seen.has(b)&&Math.hypot(b[0]-a[0],b[1]-a[1])<.039&&safeHamsterPath(a,b,r,obs)){seen.add(b);queue.push(b)}}
+ return seen.size>=18&&goals.every(g=>[...seen].some(p=>Math.hypot(p[0]-g.x,p[1]-g.z)<=g.reach))
+}
+export function previewCatalog(layout,id,style,x,z,remove=false){
+ if(!customLayout(layout)||!CATALOG[id]||!Number.isInteger(style)||style<0||style>2)return {ok:false,reason:'blocked'}
+ const next=copyLayout(layout),c=next.catalog,s=CATALOG[id]
+ if(!MODULES.includes(id))c[id]=style
+ else if(remove)delete c.items[id]
+ else {const prior=modulePoint(next,id);const a=s.fixed?facilityAnchor(style):s.anchor;c.items[id]={x:s.fixed?a[0]:round(Number.isFinite(x)?x:prior.x),z:s.fixed?a[1]:round(Number.isFinite(z)?z:prior.z),style}}
+ const ok=validCustom(next)
+ return {ok,reason:ok?null:'blocked',layout:next,position:MODULES.includes(id)?c.items[id]:null}
+}
+export function catalogSlots(layout,id,style){if(!MODULES.includes(id))return [];const spec=CATALOG[id];if(spec.fixed){const a=facilityAnchor(style);return previewCatalog(layout,id,style,...a).ok?[a]:[];}const out=[spec.anchor];for(let x=-.18;x<=.181;x+=.04)for(let z=-.09;z<=.092;z+=.035)out.push([round(x),round(z)]);return out.filter(([x,z])=>previewCatalog(layout,id,style,x,z).ok)}
 export function validHabitatLayout(candidate){
+ if(customLayout(candidate))return validCustom(candidate)
  if(!candidate||typeof candidate!=='object'||candidate.stored&&(!Array.isArray(candidate.stored)||candidate.stored.some(id=>!SUPPLIES[id])||new Set(candidate.stored).size!==candidate.stored.length))return false
  const boxes=[]
  for(const [id,s] of Object.entries(SUPPLIES)){
@@ -54,6 +92,7 @@ export function validHabitatLayout(candidate){
 export function previewSupply(layout,id,x,z=undefined,stored=false){
  if(!SUPPLIES[id]||!Number.isFinite(x)||z!==undefined&&!Number.isFinite(z))return {ok:false,reason:'blocked'}
  const s=SUPPLIES[id],next=copyLayout(layout)
+ if(customLayout(layout)&&['food','water'].includes(id))return {ok:false,reason:'blocked'}
  next[id]=round(clamp(Math.round((x-s.x)/.01)*.01+s.x,s.min,s.max))
  next.z[id]=z===undefined?supplyPosition(layout,id).z:round(clamp(Math.round((z-s.z)/.01)*.01+s.z,-.117,.116-s.depth))
  next.stored=next.stored.filter(k=>k!==id);if(stored)next.stored.push(id)
@@ -73,6 +112,7 @@ export function replaceSupplyLayout(state,next){
 }
 export function repairHabitatLayout(raw){
  if(validHabitatLayout(raw))return copyLayout(raw)
+ if(customLayout(raw)){let l=emptyHabitatLayout(),c=copyCatalog(raw.catalog);if(c){for(const id of ['bedding','food','water'])l.catalog[id]=c[id];for(const [id,p] of Object.entries(c.items)){const r=previewCatalog(l,id,p.style,p.x,p.z);if(r.ok)l=r.layout}}return l}
  if(!raw||typeof raw!=='object'||Object.keys(SUPPLIES).some(id=>!Number.isFinite(raw[id]))||raw.stored&&!Array.isArray(raw.stored))return copyLayout(DEFAULT_LAYOUT)
  const l=copyLayout(raw),ids=Object.keys(SUPPLIES),active=ids.filter(id=>!l.stored.includes(id)),work=copyLayout(l)
  // A new fixed facility may invalidate a formerly valid location. Preserve
@@ -127,7 +167,7 @@ export function sanitizeCare(raw){
  const pending=raw.pendingSnack&&residents.some(p=>p.id===raw.pendingSnack.id)?{id:raw.pendingSnack.id,day:clamp(finite(raw.pendingSnack.day,day),0,day)}:null
  const snackOut=raw.lastSnackOutcome
  const lastSnackOutcome=snackOut&&typeof snackOut.id==='string'&&['fed','cancelled','food','space'].includes(snackOut.reason)&&Number.isFinite(snackOut.day)?{id:snackOut.id,day:clamp(snackOut.day,0,day),reason:snackOut.reason,gain:clamp(finite(snackOut.gain),0,8)}:null
- return normalizeLife({...base,residents,records,day,lastSnackOutcome,layoutRepaired:!!raw.layoutRepaired||!!raw.layout&&!validHabitatLayout(raw.layout),guideSeen:!!raw.guideSeen,paused:!!raw.paused,pendingSnack:pending,speed:normalizeSpeed(raw.speed),food:clamp(finite(raw.food,80),0,100),water:clamp(finite(raw.water,80),0,100),nextId:Math.max(1,boundedNextId,...historicalIds.map(id=>{const n=Number(String(id).match(/^hamster-baby-(\d+)$/)?.[1]);return Number.isSafeInteger(n)&&n>0&&n<Number.MAX_SAFE_INTEGER-100?n+1:1})),activeSeconds:bounded(raw.activeSeconds,0,1e10,0),lastLossDay:modern?bounded(raw.lastLossDay,-LOSS_GAP_DAYS,day,-LOSS_GAP_DAYS):day-LOSS_GAP_DAYS,layout:repairHabitatLayout(raw.layout)},raw)
+ return normalizeLife({...base,...(raw.legacyLayout&&validHabitatLayout(raw.legacyLayout)&&!customLayout(raw.legacyLayout)?{legacyLayout:copyLayout(raw.legacyLayout)}:{}),...(raw.customLayoutBackup&&validHabitatLayout(raw.customLayoutBackup)&&customLayout(raw.customLayoutBackup)?{customLayoutBackup:copyLayout(raw.customLayoutBackup)}:{}),residents,records,day,lastSnackOutcome,layoutRepaired:!!raw.layoutRepaired||!!raw.layout&&!validHabitatLayout(raw.layout),guideSeen:!!raw.guideSeen,paused:!!raw.paused,pendingSnack:pending,speed:normalizeSpeed(raw.speed),food:clamp(finite(raw.food,80),0,100),water:clamp(finite(raw.water,80),0,100),nextId:Math.max(1,boundedNextId,...historicalIds.map(id=>{const n=Number(String(id).match(/^hamster-baby-(\d+)$/)?.[1]);return Number.isSafeInteger(n)&&n>0&&n<Number.MAX_SAFE_INTEGER-100?n+1:1})),activeSeconds:bounded(raw.activeSeconds,0,1e10,0),lastLossDay:modern?bounded(raw.lastLossDay,-LOSS_GAP_DAYS,day,-LOSS_GAP_DAYS):day-LOSS_GAP_DAYS,layout:repairHabitatLayout(raw.layout)},raw)
 }
 // Single-arrival helper retained for offline simulation fixtures. Live
 // pairing always uses the transactional litter state machine in hamster-life.
@@ -209,10 +249,11 @@ export function completeSnack(state,id){
  if(available(state,'water',.05))p.health=Math.min(100,p.health+8)
  state.lastSnackOutcome={id,day:state.day,reason:'fed',gain:p.health-before};return {ok:true,healthGain:p.health-before}
 }
+export function giveHeldSnack(state,id){const reason=snackReason(state,id);if(reason)return {ok:false,reason};const p=state.residents.find(p=>p.id===id);if(!consumeSupply(state,'food',SNACK_COST))return {ok:false,reason:'food'};p.snackReadyDay=state.day+SNACK_COOLDOWN;const before=p.health;if(available(state,'water',.05))p.health=Math.min(100,p.health+8);state.lastSnackOutcome={id,day:state.day,reason:'fed',gain:p.health-before};return {ok:true}}
 export function createCareStore(storage,key=CARE_KEY){
  let raw=null,original=null,readFailed=false
  try{original=storage?.getItem(key)||null;raw=JSON.parse(original||'null')}catch{readFailed=true}
- const state=sanitizeCare(raw),migratedLayout=!!original&&!!raw?.layout&&!validHabitatLayout(raw.layout);let dirty=!!original&&(raw?.auditSchema!==1||migratedLayout),elapsed=0,persisted=!!storage&&!readFailed
+ const state=sanitizeCare(raw);if(!original&&!readFailed){state.layout=emptyHabitatLayout();state.autoPair=false}const migratedLayout=!!original&&!!raw?.layout&&!validHabitatLayout(raw.layout);let dirty=!!original&&(raw?.auditSchema!==1||migratedLayout),elapsed=0,persisted=!!storage&&!readFailed
  const backupKey=key+'.pre26.8'
  const save=()=>{
   if(!dirty)return persisted

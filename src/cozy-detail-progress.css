@@ -832,7 +832,7 @@ body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:calc(var(--
 #hamsterObservation .careResident{width:100%;min-height:48px;text-align:left;white-space:normal;border:1px solid transparent}
 #hamsterObservation .careResident[data-selected=true]{border-color:#c5a05c;background:#eee1c6}
 #hamsterObservation .careResident span{overflow-wrap:anywhere;white-space:normal}
-#hamsterObservation[data-holding=true] .habitatZoom{visibility:hidden;pointer-events:none}
+#hamsterObservation[data-holding=true]:not([data-hand-ready=true]) .habitatZoom{visibility:hidden;pointer-events:none}
 #hamsterObservation[data-arranging=true] .habitatTitle strong::after{content:' · ' attr(data-arrange);font-size:10px}
 #hamsterObservation [data-act=finish-layout]{width:100%;margin-top:5px}
 @media(orientation:portrait){

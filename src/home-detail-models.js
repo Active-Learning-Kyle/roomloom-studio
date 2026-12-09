@@ -1,8 +1,10 @@
+import {customLayout,hasFeature} from './hamster-catalog.js'
+import {syncCatalogVisuals,deformBedding} from './hamster-catalog-models.js'
 import * as T from 'three'
 import {BED_MEASURED,closetWallX,bedWallX,bedWallZ,measuredDetailBeams,DETAIL_BEAMS,SCREEN_METRICS,SCREEN_ID,CAGE_ID,RACK_SIZE,CAGE_SIZE,VANITY_SIZE,BOX_SIZE,VANITY_PARTS,VANITY_MIRROR_SIZE,BED_OVERHEAD_SIZE} from './home-detail-layout.js'
 import {createSocialHabitat} from './hamster-social-motion.js'
 import {HABITAT_STATIONS} from './hamster-motion.js'
-import {createCareStore,defaultCare,addResident,adoptResident,moveSupply,previewSupply,replaceSupplyLayout,supplyPosition,copyLayout,fillSupply,consumeSupply,requestSnack,cancelSnack,completeSnack,CARE_KEY,DEFAULT_LAYOUT,lifeStage,SPEEDS} from './hamster-care.js'
+import {createCareStore,previewCatalog,emptyHabitatLayout,giveHeldSnack,defaultCare,addResident,adoptResident,moveSupply,previewSupply,replaceSupplyLayout,supplyPosition,copyLayout,fillSupply,consumeSupply,requestSnack,cancelSnack,completeSnack,CARE_KEY,DEFAULT_LAYOUT,lifeStage,SPEEDS} from './hamster-care.js'
 import {virtualTubeModel} from './hamster-tube-model.js'
 import {speedMultiplier,supplyAccessible} from './hamster-clock.js'
 import {beginPairing,advancePairing,inviteUnrelated,cancelPairing} from './hamster-life.js'
@@ -144,7 +146,7 @@ export function hamsterCageModel(){
 }
 let liveCare,lifeActivity={}
 const accessoryCache=new WeakMap()
-function accessoryRefs(root){let refs=accessoryCache.get(root);if(!refs){refs={pellets:Array.from({length:14},(_,i)=>root.getObjectByName('care-pellet-'+i)),water:root.getObjectByName('care-water-fill'),ride:root.getObjectByName('park-carousel-rotor'),wheel:root.getObjectByName('lavender-wheel')};accessoryCache.set(root,refs)}return refs}
+function accessoryRefs(root){let refs=accessoryCache.get(root);if(!refs){refs={pellets:Array.from({length:14},(_,i)=>root.getObjectByName('care-pellet-'+i)),water:root.getObjectByName('care-water-fill'),ride:root.getObjectByName('park-carousel-rotor'),wheel:root.getObjectByName('custom habitat catalogue')?.visible?root.getObjectByName('catalog-wheel-rotor'):root.getObjectByName('lavender-wheel')};accessoryCache.set(root,refs)}return refs}
 function careStore(){
  if(!liveCare){let storage;try{storage=typeof window!=='undefined'?window.localStorage:null}catch{}liveCare=createCareStore(storage)}
  return liveCare
@@ -158,8 +160,9 @@ function managedMotion(root,store){
  return root.userData.hamsterMotion
 }
 function applyCareAccessories(root,state){
+ syncCatalogVisuals(root,root.userData.catalogPreview||state.layout);if(root.userData.catalogGraphChanged){accessoryCache.delete(root);delete root.userData.catalogGraphChanged;root.traverse(o=>o.layers.mask|=root.layers.mask)}
  for(const id of ['food','water','toy']){applySupplyPose(root,id,supplyPosition(state.layout,id))}
- const amount=id=>{const e=root.userData.careRefills?.[id];return e?Math.min(state[id],e.before+(100-e.before)*Math.min(1,e.time/(id==='food'?1.2:1.05))):state[id]}
+ const amount=id=>state[id]
  const refs=accessoryRefs(root),pelletCount=Math.ceil(amount('food')/100*14);for(let k=0;k<14;k++){const o=refs.pellets[k];if(o)o.visible=k<pelletCount}
  const w=refs.water;if(w){const f=Math.max(.001,amount('water')/100);w.visible=amount('water')>0;w.scale.y=f;w.position.y=.065+(w.userData.fillHeight??.11)*.5*f}
 }
@@ -168,7 +171,7 @@ export function flushHabitatCare(){return careStore().save()}
 export function habitatCareCommand(root,action,value){
  if(!root)return {ok:false,reason:'space'}
  const store=careStore(),s=store.state,m=managedMotion(root,store);let result
- if(action==='birth'){if(m.held)return {ok:false,reason:'holding'};result=beginPairing(s,Math.random,value??null);if(result.ok)m.setPairing(s.pairing)}
+ if(action==='birth'){if(!hasFeature(s.layout,'house'))return {ok:false,reason:'shelter'};if(m.held)return {ok:false,reason:'holding'};result=beginPairing(s,Math.random,value??null);if(result.ok)m.setPairing(s.pairing)}
  else if(action==='cancel-pair'){result=cancelPairing(s);m.setPairing(s.pairing)}
  else if(action==='guide-seen'){s.guideSeen=true;s.layoutRepaired=false;result={ok:true}}
  else if(action==='ack-layout-repair'){s.layoutRepaired=false;result={ok:true}}
@@ -180,8 +183,17 @@ export function habitatCareCommand(root,action,value){
  else if(action==='hold')result={ok:m.requestHold(value),reason:'space'}
  else if(action==='release')result={ok:m.releaseHold(),reason:'holding'}
  else if(action==='arrange-start'){result={ok:m.beginArrange(),reason:'holding'};if(result.ok)root.userData.arrangingPets=true}
- else if(action==='arrange-end'){m.endArrange();root.userData.arrangingPets=false;result={ok:true}}
- else if(action==='fill'){const before=s[value];if(root.userData.careRefills?.[value]||before>=99.5)return {ok:false,reason:'filled'};result={ok:fillSupply(s,value),reason:'stored'};if(result.ok)beginRefillEffect(root,value,before)}
+ else if(action==='arrange-end'){m.endArrange();root.userData.catalogPreview=null;root.userData.arrangingPets=false;result={ok:true}}
+ else if(action==='switch-layout'){
+  if(m.held||!root.userData.arrangingPets||Object.keys(root.userData.careRefills||{}).length)return {ok:false,reason:'holding'}
+  if(customLayout(s.layout)){if(!s.legacyLayout)return {ok:false,reason:'blocked'};s.customLayoutBackup=copyLayout(s.layout);s.layout=copyLayout(s.legacyLayout)}
+  else{s.legacyLayout=copyLayout(s.layout);s.layout=s.customLayoutBackup?copyLayout(s.customLayoutBackup):emptyHabitatLayout()}
+  root.userData.catalogPreview=null;delete root.userData.hamsterMotion;const motion=managedMotion(root,store);motion.beginArrange();result={ok:true}
+ }
+ else if(action==='catalog-preview'){result=previewCatalog(s.layout,value.id,value.style,value.x,value.z,value.remove);if(result.ok&&!m.canLayout(result.layout))result={...result,ok:false,reason:'occupied'};return result}
+ else if(action==='catalog-draft'){root.userData.catalogPreview=value||null;applyCareAccessories(root,s);return {ok:true}}
+ else if(action==='hand-snack'){if(!m.held||m.held.id!==value)return {ok:false,reason:'holding'};result=giveHeldSnack(s,value)}
+ else if(action==='fill'){const before=s[value];if(root.userData.careRefills?.[value]||before>=99.5)return {ok:false,reason:'filled'};result={ok:['food','water'].includes(value)&&!s.layout.stored?.includes(value),reason:'stored'};if(result.ok)beginRefillEffect(root,value,before)}
  else if(action==='feed'){if(m.held)return {ok:false,reason:'holding'};result=requestSnack(s,value)}
  else if(action==='cancel-feed'){result=cancelSnack(s);if(result.ok)m.clearSnackExcept(null)}
  else if(action==='preview'){
@@ -191,12 +203,13 @@ export function habitatCareCommand(root,action,value){
  }else if(action==='layout-replace'){
   const old=s.layout;result=replaceSupplyLayout(s,value)
   if(result.ok&&!m.applyLayout(s.layout)){s.layout=old;result={ok:false,reason:'occupied'}}
+  if(result.ok)root.userData.catalogPreview=null
  }else if(action==='move'){
   const old=s.layout;result=moveSupply(s,value.id,value.x,value.z,value.stored)
   if(result.ok&&!m.applyLayout(s.layout)){s.layout=old;result={ok:false,reason:'occupied'}}
  }else if(action==='speed'&&Object.hasOwn(SPEEDS,value)){s.speed=value;result={ok:true}}
  else result={ok:false,reason:'blocked'}
- if(result.ok){if(s.layout.stored?.includes('food')&&s.pendingSnack){cancelSnack(s);m.clearSnackExcept(null)}store.changed();updateHamster(root,0,false)}
+ if(result.ok){if(s.layout.stored?.includes('food')&&s.pendingSnack){cancelSnack(s);m.clearSnackExcept(null)}store.changed();if(action==='hand-snack')applyCareAccessories(root,s);else updateHamster(root,0,false)}
  return result
 }
 // A soft, non-graphic farewell. The translucent miniature rises and the
@@ -246,7 +259,7 @@ export function updateHamster(root,dt,activeCare=false,calendarDt=dt){
  if(managed){motion=managedMotion(root,store);activeCare=!!activeCare&&!store.state.paused&&!motion.held&&!root.userData.arrangingPets;root.userData.careActive=activeCare;departed=store.tick(calendarDt,activeCare,id=>motion.canDepart(id));motion.syncResidents(store.state.residents);motion.setPairing(store.state.pairing);const pending=store.state.pendingSnack;if(activeCare){motion.clearSnackExcept(pending?.id);if(pending)motion.feed(pending.id)}else if(dt>0||!pending)motion.clearSnackExcept(null);applyCareAccessories(root,store.state)}
  else if(!root.userData.hamsterMotion?.advance){const seed=Number.isInteger(root.userData.hamsterSeed)?root.userData.hamsterSeed:601;root.userData.hamsterMotion=createSocialHabitat(seed)}
  let state=root.userData.hamsterMotion.advance(dt,managed?(activeCare?calendarDt*speedMultiplier(store.state.speed):0):dt)
- if(managed){const s=store.state,event=advancePairing(s,calendarDt,activeCare,s.pairing?.phase==='nesting'?motion.nestReady():motion.pairReady(),p=>motion.insertResidentNearNest(p))
+ if(managed){const s=store.state,event=advancePairing(s,calendarDt,activeCare&&(hasFeature(s.layout,'house')||!!s.pairing),s.pairing?.phase==='nesting'?motion.nestReady():motion.pairReady(),p=>motion.insertResidentNearNest(p))
   if(event){store.changed();motion.setPairing(s.pairing);if(event.stage==='birth'){newBaby=event.resident.id;state=motion.advance(0)}}
   else if(s.pairing&&activeCare)store.changed(false)
   pairHeart(root,state.agents,root.userData.arrangingPets?null:s.pairing)
@@ -255,11 +268,11 @@ export function updateHamster(root,dt,activeCare=false,calendarDt=dt){
  for(const pet of [...root.children].filter(o=>o.userData.coat&&!ids.has(o.name))){if(managed&&departed.includes(pet.name))beginFarewell(root,pet);else finishPet(root,pet)}
  for(const agent of state.agents){let pet=root.children.find(o=>o.name===agent.id&&o.userData.coat)
   if(!pet){pet=hamsterSculpt(agent.color,agent.id,agent.scale);pet.userData.newborn=true;if(agent.id===newBaby)pet.userData.birthAnimation=0;root.add(pet)}
-  animateHamsterSculpt(pet,agent,dt);pet.visible=!root.userData.arrangingPets
+  animateHamsterSculpt(pet,agent.dig?{...agent,y:agent.y-.010*agent.dig,behavior:'sandpit'}:agent,dt);pet.visible=!root.userData.arrangingPets
   if(pet.userData.birthAnimation!==undefined){const q=Math.min(1,pet.userData.birthAnimation+Math.max(0,dt)/1.6);pet.userData.birthAnimation=q;pet.scale.multiplyScalar(.28+.72*q*q*(3-2*q));if(q===1)delete pet.userData.birthAnimation}
  }
  tickFarewells(root,dt)
- if(managed)tickRefillEffects(root,store.state,dt)
+ if(managed){const old=[store.state.food,store.state.water],had=Object.keys(root.userData.careRefills||{}).length;tickRefillEffects(root,store.state,dt);if(old[0]!==store.state.food||old[1]!==store.state.water)store.changed(had>Object.keys(root.userData.careRefills||{}).length);if(customLayout(store.state.layout))deformBedding(root,state.agents)}
  if(managed)lifeActivity=Object.fromEntries(state.agents.map(p=>[p.id,p.snack?'snack':p.behavior]))
  const refs=accessoryRefs(root),ride=refs.ride;if(ride&&!reducedMotion())ride.rotation.y=state.carouselAngle||0
  const wheel=refs.wheel;if(wheel)wheel.rotation.z=-state.wheelAngle

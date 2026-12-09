@@ -49,24 +49,23 @@
 
 ![室內體驗，靠近沙發出現坐下及躺下操作](assets/screenshots/cozy-room-interior.webp)
 
-### 04　經營可愛的倉鼠小世界
+### 04　打造自己的倉鼠小世界
 
-走近倉鼠籠並看向它，選擇「觀察倉鼠」。這裡是一個可以旋轉、縮放、照料和布置的迷你遊樂小鎮。
+走近倉鼠籠並看向它，選擇「觀察倉鼠」。新玩家從有食盆、水壺及柔軟墊料的空籠開始，透過四個操作指引建立自己的小樂園。觀察、佈置、互動三個主要模式讓畫面以 3D 世界為主；食水快捷入口永遠容易找到，配對、遊戲時間及生命紀錄集中在住客頁。
 
-![倉鼠小屋的遊樂設施、跑輪、連通管道、食水與餵食照料面板](assets/screenshots/cozy-room-hamster-care.webp)
+![自由搭配小屋與跑輪後的倉鼠小世界](assets/screenshots/cozy-room-catalog-world.webp)
 
-- **個體觀察與互動：** 點住客或從名單選取，顯示金色選取環、年齡、性別、健康和活動；牠會自然醒來、轉頭及沿安全路線跑開。指定餵食會讓牠到達食盆才吃。
-- **真正可遊玩的設施：** 連續雙層坡道連接旋轉花園、高架觀景台及沙地。每位住客可自主遊玩，也可引導前往；保留原跑輪、巢屋及閉環管道。
-- **捧起觀察：** 住客先走到安全前方，再走上虛擬手掌。鏡頭自然靠近，可輕輕摸摸，沿原路放回；持有期間虛擬生命時間暫停。
-- **照料與布置：** 補充食水、留意健康。編輯時先暫時安置住客，預覽安全位置，確認或取消後完成佈置，讓每位住客安全回到小屋。
-- **成長與家庭：** 隨機配對或指定兩位合適成年住客，驗證性別、親緣、健康、冷卻及容量；保留虛擬成長、生命紀錄，同時最多十位住客。
-- **時間由你掌握：** 0.5×、1×、2×、5×、10× 或暫停；生命與資源共用虛擬時間，離開觀察或離線時暫停。
+- **自由佈置：** 七類各三款 3D 選擇：墊料、小屋、跑輪、遊樂設施、沙浴區、食盆及水壺。選款、預覽合法位置、確認／取消、撤銷。食水固定保留且可獨立更換外觀。
+- **生活與照料：** 住客自然睡覺、探索及進食；局部挖掘讓墊料產生凹陷和顆粒位移。混合糧包與水壺的補給動作和資源量同步。
+- **親密互動：** 前方笼門由上向下翻開成一座小橋，住客走向手掌後捧起；近景可環視、縮放、輕摸、餵一小口並放回，生命時間暫停。
+- **成長與家庭：** 個體狀態、健康、指定配對、虛擬成長及生命紀錄保持相容。虛擬時間可調或暫停；離開觀察或離線時不推進。
+- **保留原遊樂園：** 舊玩家原有布置依然保留，也可以在佈置頁選擇建立自由布置，之後返回已保存的原遊樂園，不必重置住客或食水。
 
-| 指定個體／指定配對 | 手上觀察與互動 |
+| 物品分類、選款與放置預覽 | 手上近距離互動 |
 | :---: | :---: |
-| [![四位虛擬住客中指定兩位合適成年住客](assets/screenshots/cozy-room-hamster-pair.webp)](assets/screenshots/cozy-room-hamster-pair.webp) | [![小住客自然捧起後的近距離觀察](assets/screenshots/cozy-room-hamster-hold.webp)](assets/screenshots/cozy-room-hamster-hold.webp) |
+| [![選擇小屋並預覽安全位置](assets/screenshots/cozy-room-catalog-arrange.webp)](assets/screenshots/cozy-room-catalog-arrange.webp) | [![手掌上的小住客](assets/screenshots/cozy-room-catalog-palm.webp)](assets/screenshots/cozy-room-catalog-palm.webp) |
 
-實際操作錄影：[走向遊樂設施](assets/videos/detail26-11-hamster-walk-to-play.mp4) · [捧起、互動及放回](assets/videos/detail26-11-hamster-palm-return.mp4) · [入睡動畫](assets/videos/detail26-4-hamster-walk-to-sleep.mp4)。
+既有遊樂園實際錄影：[走向遊樂設施](assets/videos/detail26-11-hamster-walk-to-play.mp4) · [之前的捧起與放回](assets/videos/detail26-11-hamster-palm-return.mp4) · [入睡動畫](assets/videos/detail26-4-hamster-walk-to-sleep.mp4)。
 
 > 倉鼠小世界採用虛構遊戲規則，不是現實動物飼養或繁殖指南。
 
@@ -74,13 +73,9 @@
 
 直屏操作採用觸控面板，橫屏讓場景與操作並排。桌面版及手機版共享同一套家居和生活功能。
 
-| 手機直屏 · 照料 | 手機直屏 · 布置 |
+| 手機直屏 · 自由佈置 | 手機橫屏 · 手上觀察 |
 | :---: | :---: |
-| <a href="assets/screenshots/cozy-room-mobile-care.webp"><img src="assets/screenshots/cozy-room-mobile-care.webp" width="280" alt="手機直屏個體選擇及互動面板"></a> | <a href="assets/screenshots/cozy-room-mobile-arrange.webp"><img src="assets/screenshots/cozy-room-mobile-arrange.webp" width="280" alt="手機直屏俯視安全位置格點、預覽與確認放置"></a> |
-
-| 手機直屏 · 手上觀察 | 手機橫屏 · 手上觀察 |
-| :---: | :---: |
-| <a href="assets/screenshots/cozy-room-mobile-hold.webp"><img src="assets/screenshots/cozy-room-mobile-hold.webp" width="280" alt="直屏捧起倉鼠、輕輕摸摸及放回小屋"></a> | [![橫屏捧起住客，場景及照料面板並排](assets/screenshots/cozy-room-mobile-landscape.webp)](assets/screenshots/cozy-room-mobile-landscape.webp) |
+| <a href="assets/screenshots/cozy-room-catalog-portrait.webp"><img src="assets/screenshots/cozy-room-catalog-portrait.webp" width="280" alt="手機直屏物品庫與確認放置"></a> | [![手機橫屏手上觀察](assets/screenshots/cozy-room-catalog-landscape.webp)](assets/screenshots/cozy-room-catalog-landscape.webp) |
 
 <sub>以上皆為實際遊戲畫面，部分為展示操作或遊戲內住客狀態的截圖；家具庫圖片為局部截取。</sub>
 
@@ -119,7 +114,8 @@
 - Three views: 3D overview, 2D floor plan and first-person experience.
 - Furniture library, precise placement, resizing, recoloring and local photo-based approximate objects.
 - Interactive household objects, lighting, piano soundtrack and a guided tutorial.
-- Select individual hamsters, inspect their status, guide them along connected play ramps, hold them in a virtual palm and return them safely.
+- Start a new habitat with essential supplies, choose from seven groups of three models, and arrange the enclosure. Existing carnival layouts remain recoverable.
+- Observe burrowing and daily life, refill supplies, open the fold-down gate, hold a resident, orbit and zoom, pet or give a virtual snack, then return them.
 - Hamster care, collision-aware arrangement, selected or automatic compatible pairing, fictional family life and adjustable game time.
 - Placement markers follow the selected surface. The piano track restarts on each home entry while respecting saved music preferences.
 - Desktop and mobile layouts, Chinese and English, browser-local saves and offline support after caching.

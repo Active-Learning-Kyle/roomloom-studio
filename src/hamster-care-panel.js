@@ -1,3 +1,7 @@
+import * as T from 'three'
+import {CATALOG,MODULES,customLayout,hasFeature,hasTerrace,modulePoint,customTunnel} from './hamster-catalog.js'
+import {catalogSlots} from './hamster-care.js'
+import {buildCatalogSample} from './hamster-catalog-models.js'
 import {lifeStage,SUPPLIES,MAX_RESIDENTS,SPEEDS,copyLayout,supplyPosition,previewSupply,shortage,remainingCooldown,ADULT_DAY,MONTH_DAYS,snackReason,SNACK_COST} from './hamster-care.js'
 import {remainingFor} from './hamster-clock.js'
 import {lifePairReason,pairAdvice,inviteReason,selectedPairReason} from './hamster-life.js'
@@ -23,14 +27,37 @@ const reasonCopy={paused:'已暫停遊戲時間',filled:'已補滿，稍候再�
 Object.assign(reasonCopy,{'select-pair':'選擇兩位不同住客。','same-sex':'需要一雄一雌。',family:'同一家族不可配對。','gentle-wait':'請稍等，讓牠休息一下。',holding:'先將住客放回小屋。'})
 const activityText={scurry:'跑開探索',pickup:'走向手掌',held:'捧起觀察中',carousel:'旋轉花園',bridge:'高架觀景台',sandpit:'沙地遊樂區',snack:'餵食排隊中',sleep:'睡覺',rest:'休息',eat:'吃東西',drink:'喝水',wheel:'跑輪',tube:'探索管道',play:'追逐玩耍',explore:'探索',courtship:'相互認識',nesting:'築巢',alert:'留意動靜',curious:'好奇',dispute:'小小爭執',terrace:'探索平台',hide:'躲藏'}
 Object.assign(copy,{'睡覺':'Sleeping','休息':'Resting','吃東西':'Eating','喝水':'Drinking','跑輪':'Running','探索管道':'Exploring tunnels','追逐玩耍':'Playing chase','探索':'Exploring','相互認識':'Bonding','築巢':'Nesting','留意動靜':'Alert','好奇':'Curious','小小爭執':'Brief squabble','探索平台':'On a terrace','躲藏':'Hiding'})
+const thumbs=new Map();let thumbRenderer;
+function thumbnail(id,style){const key=id+style;if(thumbs.has(key))return thumbs.get(key);try{thumbRenderer??=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:false});thumbRenderer.setSize(140,105);const scene=new T.Scene();scene.background=new T.Color('#eee5d7');scene.add(new T.HemisphereLight('#fff9ed','#917b67',2.6));let sun=new T.DirectionalLight('#fff1db',2.4);sun.position.set(-1,2,1);scene.add(sun);const model=buildCatalogSample(id,style);scene.add(model);const b=new T.Box3().setFromObject(model),c=b.getCenter(new T.Vector3()),sz=b.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y,sz.z)*2.1,cam=new T.PerspectiveCamera(36,140/105,.001,10);cam.position.copy(c).add(new T.Vector3(.8,.69,1.1).normalize().multiplyScalar(r));cam.lookAt(c);thumbRenderer.render(scene,cam);let url=thumbRenderer.domElement.toDataURL('image/png');thumbs.set(key,url);return url}catch{return ''}}
+Object.assign(copy,{'觀察':'Watch','互動':'Interact','先放置一間小屋。':'Place a shelter first.','選擇款式，再預覽並確認。':'Choose a style, preview, and confirm.','移除設施':'Remove item','完成動作，繼續':'Action complete, continue','略過指引':'Skip guide','選擇一位住客':'Choose a resident','掘洞':'Burrowing','手上餵一口':'Feed on palm','自由布置':'Free arrangement','加入跑輪，讓住客活動。':'Add a wheel for your residents.','點上方食物及飲水補給。':'Refill food and water above.','點住客，認識牠的互動選項。':'Tap a resident to explore interactions.'})
+Object.assign(reasonCopy,{shelter:'先放置一間小屋。'})
+activityText.burrow='掘洞';activityText.tunnel='探索隧道';copy['探索隧道']='Explore tunnel'
 const stageText={young:'幼年',adult:'成年',senior:'老年'}
 export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSelect}){
  const tr=s=>language()==='en'?(copy[s]||s):s
  const el=document.createElement('div');el.setAttribute('role','region');el.className='habitatCare';el.hidden=true;el.setAttribute('aria-label','Hamster care')
  el.innerHTML='<div class="careTabs" role="tablist"><button id="careTabCare" data-tab="care" role="tab" aria-controls="carePageCare"></button><button id="careTabLayout" data-tab="layout" role="tab" aria-controls="carePageLayout"></button><button id="careTabResidents" data-tab="residents" role="tab" aria-controls="carePageResidents"></button></div><div class="careMeta"><span id="careDay"></span><label class="careSpeedInline"><span id="careSpeedLabel"></span><select id="careSpeed" aria-label="遊戲時間倍率"><option value="0.5x">0.5×</option><option value="1x">1×</option><option value="2x">2×</option><option value="5x">5×</option><option value="10x">10×</option></select></label><button id="careClockButton" data-act="pause-clock" type="button"></button><span id="careSaved"></span></div><div class="careInside"><section id="careGuide" hidden aria-labelledby="careGuideTitle"><small id="careGuideKicker"></small><h3 id="careGuideTitle"></h3><ol><li id="careGuideObserve"></li><li id="careGuideArrange"></li><li id="careGuideResidents"></li></ol><p id="careGuidePause"></p><p id="careGuideRepair" hidden></p></section><div id="careWarning" role="status" hidden><span id="careWarningText"></span><button data-act="retrieve" hidden></button></div><section id="carePageCare" data-page="care" role="tabpanel" aria-labelledby="careTabCare"><div class="careMeters"><div><label id="careFoodLabel"></label><strong id="careFoodValue"></strong><progress id="careFood" max="100" aria-labelledby="careFoodLabel"></progress></div><div><label id="careWaterLabel"></label><strong id="careWaterValue"></strong><progress id="careWater" max="100" aria-labelledby="careWaterLabel"></progress></div></div><div class="careButtons"><button data-act="fill-food"></button><button data-act="fill-water"></button></div><label id="careFeedLabel" for="careFeedTarget"></label><div class="careFeedRow"><select id="careFeedTarget"></select><button data-act="feed"></button></div><small id="careFeedHint"></small><section id="careIndividual" class="careIndividual" hidden><div class="careIndividualTitle"><i id="careSelectedDot" class="careCoat"></i><b id="careSelectedName"></b><button data-act="clear-selection" class="careClearSelection"></button></div><small id="careSelectedState"></small><div class="careIndividualActions"><button data-act="hello"></button><button data-act="hold"></button></div><div class="carePlayRow"><select id="carePlayStation"></select><button data-act="park"></button></div><small id="careHeldHint" role="status"></small></section><details id="carePairChooser" class="carePairChooser"><summary></summary><div class="carePairRow"><select id="carePairFirst"></select><select id="carePairSecond"></select></div><small id="carePairReason" role="status"></small><button data-act="pair-selected" class="carePrimary"></button></details><button data-act="birth" class="carePrimary"></button><small id="careBirthHint"></small><button data-act="cancel-pair" hidden></button><button data-act="auto-pair" aria-pressed="false"></button><button data-act="adopt" hidden></button></section><section id="carePageLayout" data-page="layout" role="tabpanel" aria-labelledby="careTabLayout" hidden><p id="careArrangeHint"></p><div class="careSupplyChoices"><button data-supply="food"></button><button data-supply="water"></button><button data-supply="toy"></button></div><div class="carePlacementFeedback"><div id="carePlacementStatus" role="status"></div><button data-act="next-slot"></button></div><div class="carePlacementActions"><button data-act="confirm" class="carePrimary"></button><button data-act="cancel"></button><button data-act="store"></button><button data-act="undo-layout"></button></div><small id="careFixedHint"></small><button data-act="finish-layout" class="carePrimary"></button></section><section id="carePageResidents" data-page="residents" role="tabpanel" aria-labelledby="careTabResidents" hidden><div id="careRoster" class="careRoster"></div><p id="careTimeHint"></p><button data-act="replay-guide"></button><details id="careHistory"><summary></summary><div id="careRecords"></div></details></section><small class="careFoot"></small></div><div class="careGuideFooter" hidden><button data-act="start-guide" class="carePrimary"></button></div><output id="careNotice" role="status" aria-live="polite"></output>'
  host.append(el)
- const $=id=>el.querySelector('#'+id),q=s=>el.querySelector(s),buttons=[...el.querySelectorAll('[data-tab]')]
- let tab='care',supply='food',visible=false,guideOpen=false,staticLang='',rosterSignature='',historySignature='',feedSignature='',noticeTimer=0,draft=null,undo=[],slotCache=null,selectedId='',pairSignature=''
+ const nav=el.querySelector('.careTabs'),hud=document.createElement('div');hud.className='careQuickHud';hud.hidden=true;nav.hidden=true;host.append(nav,hud)
+ const find=s=>el.querySelector(s)||hud.querySelector(s)||nav.querySelector(s)||host.querySelector(s)
+ const $=id=>find('#'+id),q=find;
+ // Move secondary functions into Residents and keep quick care in the world.
+ const meters=q('.careMeters'),fill=q('.careButtons');hud.append(meters,fill,$('careWarning'))
+ for(const [i,id] of ['food','water'].entries()){const b=q('[data-act=fill-'+id+']'),m=meters.firstElementChild;const action=document.createElement('small');action.className='quickAction';b.append(m,action)}meters.hidden=true
+ const residentsPage=$('carePageResidents'),mainPage=$('carePageCare'),interaction=document.createElement('section');interaction.id='carePageInteract';interaction.dataset.page='interact';interaction.setAttribute('role','tabpanel');interaction.hidden=true;mainPage.after(interaction)
+ interaction.append($('careFeedLabel'),q('.careFeedRow'),$('careFeedHint'),$('careIndividual'))
+ const tip=document.createElement('p');tip.id='careInteractionTip';interaction.prepend(tip)
+ const hand=document.createElement('button');hand.dataset.act='hand-snack';hand.className='carePrimary';hand.hidden=true;q('.careIndividualActions').insertBefore(hand,q('[data-act=hold]'))
+ for(const node of [$('carePairChooser'),q('[data-act=birth]'),$('careBirthHint'),q('[data-act=cancel-pair]'),q('[data-act=auto-pair]'),q('[data-act=adopt]')])residentsPage.append(node)
+ residentsPage.prepend(q('.careMeta'))
+ const residentTab=q('[data-tab=residents]');residentTab.dataset.tab='interact';residentTab.id='careTabInteract';residentTab.setAttribute('aria-controls','carePageInteract');$('carePageResidents').setAttribute('aria-labelledby','habitatResidents');interaction.setAttribute('aria-labelledby','careTabInteract')
+ const topResident=host.querySelector('#habitatResidents');topResident.dataset.tab='residents'
+ const buttons=[...nav.querySelectorAll('[data-tab]')],catalog=document.createElement('div');catalog.className='careCatalog';catalog.hidden=true;q('.careSupplyChoices').after(catalog)
+ const switcher=document.createElement('button');switcher.dataset.act='switch-layout';$('carePageLayout').append(switcher);
+ const tutor=document.createElement('div');tutor.className='careTutor';tutor.hidden=true;tutor.innerHTML='<strong></strong><button data-act="guide-next"></button><button data-act="guide-skip"></button>';el.prepend(tutor)
+ const guideSkip=document.createElement('button');guideSkip.dataset.act='guide-skip';q('.careGuideFooter').prepend(guideSkip)
+ 
+ let tab='care',supply='food',visible=false,guideOpen=false,staticLang='',rosterSignature='',historySignature='',feedSignature='',noticeTimer=0,draft=null,undo=[],slotCache=null,selectedId='',pairSignature='',categoryStyle=0,catalogSig='',tutorialStep=0
  const feed=$('careFeedTarget'),speed=$('careSpeed'),inside=q('.careInside')
  const formatName=p=>language()==='en'?String(p.name).replace(/^([^ ]+)/,name=>copy[name]||name):p.name
  const daysLabel=n=>Math.max(0,Math.ceil(n))+tr('虛擬天')
@@ -38,35 +65,52 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
  function notice(s,ok=true){const n=$('careNotice');setText(n,tr(s));n.dataset.ok=String(ok);n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true},2700)}
  function sayResult(result,success){if(result.ok){if(success)notice(success)}else notice(reasonCopy[result.reason]||reasonCopy.blocked,false);render(true);return result}
  function run(action,value,success){return sayResult(command(action,value),success)}
- function notifyLayout(){onLayout?.(visible&&!guideOpen&&tab==='layout'?supply:null,draft)}
+ function notifyLayout(){onLayout?.(visible&&!guideOpen&&tab==='layout'?supply:null,draft);if(customLayout(read().state.layout))command('catalog-draft',visible&&tab==='layout'&&draft?.layout&&(!draft.position||Math.abs(draft.position.x)<.30&&Math.abs(draft.position.z)<.20)?draft.layout:null)}
  function syncPages(){
-  $('careGuide').hidden=!guideOpen;q('.careGuideFooter').hidden=!guideOpen;q('.careMeta').hidden=guideOpen;el.dataset.guide=String(guideOpen)
+  $('careGuide').hidden=!guideOpen;q('.careGuideFooter').hidden=!guideOpen;q('.careMeta').hidden=guideOpen;el.dataset.guide=String(guideOpen);host.dataset.careView=guideOpen?'guide':tab;el.dataset.view=guideOpen?'guide':tab;hud.hidden=!visible||guideOpen;nav.hidden=!visible||guideOpen
   for(const b of buttons){const yes=b.dataset.tab===tab;b.setAttribute('aria-selected',String(yes));b.dataset.active=String(yes);b.disabled=guideOpen;b.tabIndex=yes?0:-1}
   for(const p of el.querySelectorAll('[data-page]'))p.hidden=guideOpen||p.dataset.page!==tab
   q('.careFoot').hidden=guideOpen
  }
- function setTab(next){if(guideOpen)return;if(next!=='care'&&read().held){notice('先將住客放回小屋。',false);return}const cancel=next!==tab&&!!draft;if(next!==tab){draft=null;slotCache=null}tab=next;if(tab!=='care')$('carePairChooser').open=false;syncPages();inside.scrollTop=0;notifyLayout();render(true);if(cancel)notice('已取消未確認的布置')}
- function setSupply(id){if(id!==supply){draft=null;slotCache=null}supply=id;notifyLayout();render(true)}
- function openGuide(){guideOpen=true;draft=null;slotCache=null;tab='care';syncPages();inside.scrollTop=0;notifyLayout();render(true)}
- function startGuide(){const r=command('guide-seen',true);if(!r.ok)return;guideOpen=false;setTab('care');q('[data-act=pause-clock]').focus({preventScroll:true})}
+ function setTab(next){if(guideOpen)return;if(next==='layout'&&read().refilling?.length){notice('正在補給');return}if(next!=='care'&&read().held){notice('先將住客放回小屋。',false);return}const cancel=next!==tab&&!!draft;if(next!==tab){draft=null;slotCache=null}tab=next;if(next==='care'&&!read().held){selectedId='';onSelect?.('')}if(next==='layout'&&customLayout(read().state.layout)&&!CATALOG[supply]){supply='house';categoryStyle=0}if(tab!=='care')$('carePairChooser').open=false;syncPages();inside.scrollTop=0;notifyLayout();render(true);requestAnimationFrame(()=>host.dispatchEvent(new Event('care-view-change')));if(cancel)notice('已取消未確認的布置')}
+ function setSupply(id){if(id!==supply){draft=null;slotCache=null}supply=id;const l=read().state.layout;if(customLayout(l))categoryStyle=MODULES.includes(id)?l.catalog.items[id]?.style??0:l.catalog[id]??0;catalogSig='';notifyLayout();render(true)}
+ function catalogPosition(l=read().state.layout){return MODULES.includes(supply)?modulePoint(l,supply):{x:0,z:0,stored:false}}
+ function itemPosition(l=read().state.layout){return customLayout(l)?catalogPosition(l):supplyPosition(l,supply)}
+ function renderCatalog(s,lang){
+  const custom=customLayout(s.layout);catalog.hidden=!custom;q('.careSupplyChoices').hidden=custom;if(!custom)return;
+  const sig=JSON.stringify([supply,categoryStyle,s.layout.catalog,lang]);if(sig===catalogSig)return;catalogSig=sig;catalog.replaceChildren();
+  const cats=document.createElement('div');cats.className='catalogCategories';for(const [id,data] of Object.entries(CATALOG)){const b=document.createElement('button');b.dataset.supply=id;b.dataset.active=String(id===supply);b.textContent=lang==='en'?data.en:data.zh;cats.append(b)}catalog.append(cats)
+  const grid=document.createElement('div');grid.className='catalogStyles';for(let i=0;i<3;i++){const b=document.createElement('button');b.dataset.style=String(i);b.dataset.active=String(i===categoryStyle);const img=document.createElement('img');img.alt='';img.src=thumbnail(supply,i);const name=document.createElement('b');name.textContent=(lang==='en'?CATALOG[supply].english:CATALOG[supply].styles)[i];b.append(img,name);grid.append(b)}catalog.append(grid)
+  setText($('careArrangeHint'),tr('選擇款式，再預覽並確認。'))
+  setText($('careFixedHint'),lang==='en'?'Food and water are permanent; items must leave a clear route.':'食盆及水壺固定保留；布置必須留出安全通道。')
+ }
+ function chooseStyle(i){categoryStyle=i;slotCache=null;catalogSig='';const p=itemPosition(),l=read().state.layout;if(MODULES.includes(supply)){let a=command('catalog-preview',{id:supply,style:i,x:p.x,z:p.z});if(!a.ok){const first=slots()[0];if(first)a=command('catalog-preview',{id:supply,style:i,x:first.x,z:first.z})}draft=a}else draft=command('catalog-preview',{id:supply,style:i});notifyLayout();render(true)}
+ 
+ function openGuide(){tutorialStep=0;guideOpen=true;draft=null;slotCache=null;tab='care';syncPages();inside.scrollTop=0;notifyLayout();render(true)}
+ function startGuide(){guideOpen=false;if(customLayout(read().state.layout)){tutorialStep=1;setTab('layout');setSupply('house')}else{command('guide-seen',true);setTab('care')}}
+ function finishGuide(){tutorialStep=0;guideOpen=false;command('guide-seen',true);setTab('care')}
+ function nextGuide(){if(tutorialStep===1){tutorialStep=2;setSupply('wheel')}else if(tutorialStep===2){tutorialStep=3;setTab('care')}else if(tutorialStep===3){tutorialStep=4;setTab('interact')}else finishGuide();render(true)}
+ 
  function slots(){
   if(!visible||guideOpen||tab!=='layout')return []
-  const l=read().state.layout,k=supply+JSON.stringify(l);if(slotCache?.key===k)return slotCache.slots
+  const l=read().state.layout,k=supply+categoryStyle+JSON.stringify(l);if(slotCache?.key===k)return slotCache.slots
+  if(customLayout(l)){const list=catalogSlots(l,supply,categoryStyle).map(([x,z])=>({x,z})).filter(p=>command('catalog-preview',{id:supply,style:categoryStyle,...p}).ok);slotCache={key:k,slots:list};return list}
   const out=[],seen=new Set()
   for(let x=-.205;x<=.205;x+=.01)for(let z=-.116;z<=.11;z+=.01){const r=previewSupply(l,supply,x,z);if(!r.ok)continue;const p=r.position,key=p.x+':'+p.z;if(seen.has(key))continue;seen.add(key);if(command('preview',{id:supply,x:p.x,z:p.z,stored:false}).ok)out.push(p)}
   slotCache={key:k,slots:out};return out
  }
- function alternativeSlots(){const p=supplyPosition(read().state.layout,supply);return slots().filter(v=>p.stored||Math.abs(v.x-p.x)>.0001||Math.abs(v.z-p.z)>.0001)}
+ function alternativeSlots(){const p=itemPosition();return slots().filter(v=>p.stored||Math.abs(v.x-p.x)>.0001||Math.abs(v.z-p.z)>.0001)}
  function draftStatus(){
-  const s=read().state,p=supplyPosition(s.layout,supply),n=alternativeSlots().length
+  const s=read().state,p=itemPosition(s.layout),n=alternativeSlots().length
+  if(customLayout(s.layout)){const move=MODULES.includes(supply),exists=!!s.layout.catalog.items[supply];setText($('carePlacementStatus'),tr(draft?(draft.ok?'預覽有效，可確認':'預覽無效，請換位置'):'選擇款式，再預覽並確認。'));$('carePlacementStatus').dataset.ok=String(!draft||draft.ok);q('[data-act=confirm]').disabled=!draft?.ok;q('[data-act=cancel]').disabled=!draft;q('[data-act=store]').hidden=!move;q('[data-act=store]').disabled=!exists||!!draft;setText(q('[data-act=store]'),tr('移除設施'));q('[data-act=undo-layout]').disabled=!undo.length||!!draft;const next=q('[data-act=next-slot]');next.hidden=!move||CATALOG[supply].fixed;next.disabled=!n;setText(next,tr('安全位置')+' ›');return}q('[data-act=store]').hidden=false;q('[data-act=next-slot]').hidden=false
   setText($('carePlacementStatus'),tr(draft?(draft.ok?(draft.position?.stored&&supply!=='toy'?'收納後不能使用這項補給，請放回地面。':'預覽有效，可確認'):reasonCopy[draft.reason]||'預覽無效，請換位置'):!n?'暫無安全位置，返回觀察讓住客走開。':p.stored?'從收納取出：點選綠色位置':'尚未修改位置'))
   $('carePlacementStatus').dataset.ok=String(!draft||draft.ok)
-  q('[data-act=confirm]').disabled=!draft?.ok;q('[data-act=cancel]').disabled=!draft;q('[data-act=store]').disabled=p.stored||!!draft?.position?.stored;q('[data-act=undo-layout]').disabled=!undo.length||!!draft
+  q('[data-act=confirm]').disabled=!draft?.ok;q('[data-act=cancel]').disabled=!draft;q('[data-act=store]').disabled=supply!=='toy'||p.stored||!!draft?.position?.stored;q('[data-act=undo-layout]').disabled=!undo.length||!!draft
   const next=q('[data-act=next-slot]');setText(next,tr('安全位置')+' ›');next.title=tr('選擇下一個安全位置');next.setAttribute('aria-label',tr('選擇下一個安全位置'));next.disabled=!n
  }
- function propose(x,z,stored=false){if(guideOpen||tab!=='layout')return null;const next=command('preview',{id:supply,x,z,stored});if(next.ok&&JSON.stringify(next.layout)===JSON.stringify(copyLayout(read().state.layout))){draft=null;notifyLayout();draftStatus();return null}if(draft&&JSON.stringify([draft.ok,draft.reason,draft.position])===JSON.stringify([next.ok,next.reason,next.position]))return draft;draft=next;notifyLayout();draftStatus();return draft}
+ function propose(x,z,stored=false){if(guideOpen||tab!=='layout')return null;const l=read().state.layout,next=customLayout(l)?(MODULES.includes(supply)?command('catalog-preview',{id:supply,style:categoryStyle,x,z,remove:stored}):null):command('preview',{id:supply,x,z,stored});if(!next)return null;if(next.ok&&JSON.stringify(next.layout)===JSON.stringify(copyLayout(read().state.layout))){draft=null;notifyLayout();draftStatus();return null}if(draft&&JSON.stringify([draft.ok,draft.reason,draft.position])===JSON.stringify([next.ok,next.reason,next.position]))return draft;draft=next;notifyLayout();draftStatus();return draft}
  function nextSlot(){
-  const p=draft?.position||supplyPosition(read().state.layout,supply),list=alternativeSlots().slice().sort((a,b)=>a.z-b.z||a.x-b.x)
+  const p=draft?.position||itemPosition(),list=alternativeSlots().slice().sort((a,b)=>a.z-b.z||a.x-b.x)
   if(!list.length)return notice('暫無安全位置，返回觀察讓住客走開。',false)
   const idx=list.findIndex(v=>Math.abs(v.x-p.x)<.0001&&Math.abs(v.z-p.z)<.0001),v=list[(idx+1)%list.length];propose(v.x,v.z);notice('已選安全位置，請確認。')
  }
@@ -76,7 +120,7 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
   const held=read().held;if(held&&held.id!==id)return;const valid=read().state.residents.some(p=>p.id===id);selectedId=valid?id:''
   if(selectedId&&[...feed.options].some(o=>o.value===selectedId))feed.value=selectedId
   onSelect?.(selectedId)
-  if(openCare&&tab!=='care')setTab('care')
+  if(openCare&&tab!=='interact')setTab('interact')
   render(true)
   if(openCare&&selectedId)requestAnimationFrame(()=>{const n=$('careIndividual');if(n&&!n.hidden)n.scrollIntoView({block:'nearest',behavior:'auto'})})
  }
@@ -85,7 +129,7 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
   const card=$('careIndividual');card.hidden=!p
   if(p){$('careSelectedDot').className='careCoat '+p.color;setText($('careSelectedName'),formatName(p));setText($('careSelectedState'),tr(p.sex==='male'?'雄':'雌')+' · '+tr(stageText[lifeStage(p)])+' · '+Math.floor(p.age)+tr('虛擬天')+' · '+tr('健康')+' '+Math.round(p.health??100)+'% · '+tr(activityText[activity[p.id]]||'休息'))}
   const holding=!!held,own=p&&held?.id===p.id
-  q('[data-act=park]').disabled=holding||!p;const hello=q('[data-act=hello]');hello.disabled=!p||holding&&!(own&&held.status==='held');setText(hello,tr(own&&held.status==='held'?'輕輕摸摸':'輕聲呼喚'))
+  q('[data-act=park]').disabled=holding||!p;hand.hidden=!(own&&held?.status==='held');hand.disabled=!!snackReason(s,selectedId);setText(hand,tr('手上餵一口'));q('.carePlayRow').hidden=holding||customLayout(s.layout)&&!hasTerrace(s.layout)&&!hasFeature(s.layout,'sand')&&!customTunnel(s.layout);if(customLayout(s.layout)){const allowed=Object.entries({bridge:'高架觀景台',sandpit:'沙地遊樂區',tunnel:'探索隧道'}).filter(([id])=>id==='bridge'?hasTerrace(s.layout):id==='tunnel'?!!customTunnel(s.layout):hasFeature(s.layout,'sand'));const old=$('carePlayStation').value;if([...$('carePlayStation').options].map(o=>o.value).join()!==allowed.map(a=>a[0]).join()){$('carePlayStation').replaceChildren(...allowed.map(([id,l])=>new Option(tr(l),id)));if(allowed.some(a=>a[0]===old))$('carePlayStation').value=old}}tip.hidden=!!p;setText(tip,tr('選擇一位住客'));const hello=q('[data-act=hello]');hello.disabled=!p||holding&&!(own&&held.status==='held');setText(hello,tr(own&&held.status==='held'?'輕輕摸摸':'輕聲呼喚'))
   const hold=q('[data-act=hold]');hold.disabled=!p||holding&&!own;setText(hold,tr(own?(held.status==='held'?'放回小屋':held.status==='returning'?'正在捧起／放回…':held.status==='approach'||held.status==='waking'?'取消捧起':'放回小屋'):'捧起觀察'))
   if(held?.status==='returning'||held?.status==='lifting')hold.disabled=true
   q('[data-act=clear-selection]').disabled=holding
@@ -101,14 +145,14 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
   a.disabled=b.disabled=holding
   const reason=selectedPairReason(s,[a.value,b.value])
   setText($('carePairReason'),tr(reason?(reasonCopy[reason]||reasonCopy.blocked):'指定配對就緒'))
-  q('[data-act=pair-selected]').disabled=holding||!!reason
+  q('[data-act=pair-selected]').disabled=holding||!!reason||!hasFeature(s.layout,'house')
   q('[data-act=birth]').disabled=holding||q('[data-act=birth]').disabled
   $('carePairChooser').hidden=!s.residents.length
  }
  function renderStatic(lang){
   if(lang===staticLang)return;staticLang=lang
   el.setAttribute('aria-label',tr('倉鼠小屋'))
-  for(const [key,label] of Object.entries({care:'照料',layout:'佈置',residents:'住客'}))setText(q('[data-tab='+key+']'),tr(label))
+  for(const [key,label] of Object.entries({care:'觀察',layout:'佈置',interact:'互動'}))setText(q('[data-tab='+key+']'),tr(label))
   for(const [key,label] of Object.entries({birth:'隨機配對','pair-selected':'指定配對','clear-selection':'取消選取',hello:'輕聲呼喚',hold:'捧起觀察',park:'引導遊玩','finish-layout':'完成佈置',adopt:'邀請新住客','cancel-pair':'取消本次配對',retrieve:'前往布置取回','replay-guide':'玩法提示','start-guide':'開始觀察'}))setText(q('[data-act='+key+']'),tr(label))
   for(const [id,label] of Object.entries({careGuideKicker:'從這裡開始',careGuideTitle:'歡迎來到倉鼠小屋',careGuideObserve:'點住客或從名單選取，查看個體、引導遊玩或捧起觀察。',careGuideArrange:'布置時住客暫時休息；按完成佈置，牠們安全返回。',careGuideResidents:'照料食水，或選兩位合適成年住客進行指定配對。',careGuidePause:'時間目前已暫停，準備好再開始。',careGuideRepair:'已修復舊佈置的通道，其他用品盡量保留。',careFoodLabel:'食物',careWaterLabel:'飲水',careFeedLabel:'選一隻小住客',careSpeedLabel:'倍率',careArrangeHint:'地面俯視 · 選用品，拖曳或點綠色位置。'}))setText($(id),tr(label))
   setText(q('#carePairChooser summary'),tr('指定配對'));$('carePairFirst').setAttribute('aria-label',tr('第一位住客'));$('carePairSecond').setAttribute('aria-label',tr('第二位住客'));const play=$('carePlayStation'),prior=play.value;play.replaceChildren(...Object.entries({carousel:'旋轉花園',bridge:'高架觀景台',sandpit:'沙地遊樂區'}).map(([id,label])=>new Option(tr(label),id)));if(prior)play.value=prior;play.setAttribute('aria-label',tr('選擇遊樂設施'));setText($('careGuidePause'),tr('時間目前已暫停，準備好再開始。')+' '+tr('開始後可暫停時間或關閉自動配對。'));setText($('careFixedHint'),tr('綠色可放置；紅色代表碰撞或通道被擋。')+' '+tr('固定設施與管道不能移動')+' '+tr('布置時住客暫時休息，回到觀察會安全返回。'))
@@ -130,7 +174,9 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
   if(!visible)return
   const {state:s,saved,activity={},refilling=[]}=read(),lang=language(),held=read().held;renderStatic(lang)
   $('careGuideRepair').hidden=!s.layoutRepaired
-  if(guideOpen){$('careWarning').hidden=true;return}
+  if(guideOpen){host.dataset.tutorial='false';$('careWarning').hidden=true;setText(guideSkip,tr('略過指引'));if(customLayout(s.layout)){setText(q('[data-act=start-guide]'),lang==='en'?'Start arranging':'開始布置');setText($('careGuideTitle'),lang==='en'?'Build your little world':'打造你的小小世界');setText($('careGuideObserve'),lang==='en'?'Food and water are already here. Choose a shelter first.':'食盆與水壺已備好，先選一間小屋。');setText($('careGuideArrange'),lang==='en'?'Choose bedding and play equipment.':'選擇喜歡的墊料及設施。')}return}
+  host.dataset.tutorial=String(!!tutorialStep);tutor.hidden=!tutorialStep;const goal=tutorialStep===1?!!s.layout.catalog?.items.house:tutorialStep===2?!!s.layout.catalog?.items.wheel:tutorialStep===3?s.food>=99&&s.water>=99:!!selectedId;
+  if(tutorialStep){setText(tutor.querySelector('strong'),tutorialStep+'/4 · '+tr(['先放置一間小屋。','加入跑輪，讓住客活動。','點上方食物及飲水補給。','點住客，認識牠的互動選項。'][tutorialStep-1]));setText(tutor.querySelector('[data-act=guide-next]'),tr('完成動作，繼續'));tutor.querySelector('[data-act=guide-next]').disabled=!goal;setText(tutor.querySelector('[data-act=guide-skip]'),tr('略過指引'))}
   const paused=s.paused||tab==='layout'||!!held||$('carePairChooser').open,clock=$('careClockButton')
   setText($('careDay'),tr('遊戲日')+' '+s.day.toFixed(1));setText($('careSaved'),(paused?tr('暫停中')+' · ':'')+tr(saved?'已自動保存':'暫時無法保存'))
   setText(clock,s.paused?'▶':'Ⅱ');clock.title=tr(s.paused?'繼續時間':'暫停時間');clock.setAttribute('aria-label',clock.title);clock.setAttribute('aria-pressed',String(s.paused));clock.disabled=tab==='layout'||!!held
@@ -138,14 +184,14 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
   const warn=$('careWarning'),stored=s.layout.stored?.find(id=>id==='food'||id==='water'),missing=shortage(s),low=s.food<20||s.water<20,recover=!missing&&s.residents.some(p=>(p.health??100)<100)
   warn.hidden=!stored&&!missing&&!low&&!recover;setText($('careWarningText'),tr(stored?'食盆或水瓶已收納，取回後才可使用。':!s.residents.length&&(missing||low)?'空小屋：先補充食水，再邀請住客。':missing?'缺少食水！住客需要照料，健康會逐步下降。':low?'補給不足，請補充食水。':'正在恢復健康'));warn.dataset.urgent=String(missing);q('[data-act=retrieve]').hidden=!stored||tab==='layout'
   for(const id of ['food','water']){
-   const busy=refilling.includes(id),b=q('[data-act=fill-'+id+']');b.disabled=s.layout.stored?.includes(id)||s[id]>=99.5||busy;setText(b,tr(busy?'正在補給':id==='food'?'補充飼料':'補水'))
+   const busy=refilling.includes(id),b=q('[data-act=fill-'+id+']');b.disabled=s.layout.stored?.includes(id)||s[id]>=99.5||busy;setText(b.querySelector('.quickAction'),tr(busy?'正在補給':id==='food'?'補充飼料':'補水'))
    const k=id[0].toUpperCase()+id.slice(1),v=s[id]<.05?0:Math.ceil(s[id]);$('care'+k).value=s[id];setText($('care'+k+'Value'),v+'%')
   }
   const birth=lifePairReason(s),advice=pairAdvice(s),pair=s.pairing,a=pair&&s.residents.find(p=>p.id===pair.father),b=pair&&s.residents.find(p=>p.id===pair.mother)
   const adv={empty:'空小屋：可以邀請新住客',growth:'等待幼鼠長大',health:'先照料健康',family:'同一家族，需新住客',partners:'無合適伴侶，可邀請新住客',full:'滿員，離世後空出名額',care:'缺食水'}
   let text=pair?(a&&b?formatName(a)+' ♥ '+formatName(b)+' · ':'')+(pair.phase==='courtship'?tr('正在相互認識'):pair.waitingSince!==null?tr('待安全位置'):pair.delivered>0?tr('正在迎接幼鼠'):tr('回小屋築巢'))+' · '+tr('此胎')+' '+pair.delivered+'/'+pair.planned+(pair.phase==='nesting'&&pair.dueDay>s.day?' · '+daysLabel(pair.dueDay-s.day):''):birth==='cooldown'?tr('冷卻')+' · '+daysLabel(remainingCooldown(s)):birth?tr(adv[advice]||'尋找合適伴侶'):tr('可繁衍')
   const outcome=s.lastPairOutcome;if(!pair&&outcome&&s.day-outcome.day<=2)text=tr(({complete:'本次配對結束',cancelled:'配對已取消',space:'沒有安全位置，已結束本次配對',care:'補給或健康不足，已結束本次配對'})[outcome.reason])+' · '+tr('已出生')+' '+outcome.delivered+' · '+text
-  if(s.paused)text=tr('暫停中')+' · '+text;setText($('careBirthHint'),text+' · '+s.residents.length+'/'+MAX_RESIDENTS);q('[data-act=birth]').disabled=!!birth||s.paused;q('[data-act=cancel-pair]').hidden=!pair
+  if(s.paused)text=tr('暫停中')+' · '+text;setText($('careBirthHint'),text+' · '+s.residents.length+'/'+MAX_RESIDENTS);q('[data-act=birth]').disabled=!!birth||s.paused||!hasFeature(s.layout,'house');q('[data-act=cancel-pair]').hidden=!pair
   const empty=!s.residents.length;for(const node of [$('careFeedLabel'),q('.careFeedRow'),$('careFeedHint'),q('[data-act=birth]'),q('[data-act=auto-pair]')])node.hidden=empty
   const adoption=inviteReason(s);q('[data-act=adopt]').hidden=adoption==='adopt';q('[data-act=adopt]').disabled=!!adoption
   const auto=q('[data-act=auto-pair]');auto.setAttribute('aria-pressed',String(s.autoPair));setText(auto,tr('自動配對')+' · '+(lang==='en'?(s.autoPair?'On':'Off'):(s.autoPair?'開啟':'關閉')))
@@ -157,15 +203,20 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
   let feedHint=pending?tr(s.paused?'暫停中，繼續後會前往食盆。':'餵食已排隊，抵達食盆才扣 5%。'):sr==='snack-cooldown'?tr('餵食冷卻')+' · '+daysLabel(person.snackReadyDay-s.day):tr('額外餵食抵達才扣 5%，食水充足可補少量健康。')
   if(!pending&&out&&s.day-out.day<2)feedHint=tr(out.reason==='fed'?'餵食完成':out.reason==='cancelled'?'已取消餵食，沒有扣除食物。':out.reason==='space'?'待食盆有安全位置再試。':'餵食未完成，請補給後重試。')+(out.gain>0?' · '+tr('健康恢復')+' +'+Math.round(out.gain)+'%':'')
   setText($('careFeedHint'),feedHint);selectedStatus(s,activity,held,lang)
-  if(tab==='layout'){for(const [id,data] of Object.entries(SUPPLIES)){const b=q('[data-supply='+id+']');setText(b,tr(data.name)+(s.layout.stored?.includes(id)?' · '+tr('已收納'):''));b.dataset.active=String(id===supply);b.setAttribute('aria-pressed',String(id===supply))}draftStatus()}
+  if(tab==='layout'){renderCatalog(s,lang);switcher.hidden=customLayout(s.layout)&&!s.legacyLayout;setText(switcher,lang==='en'?(customLayout(s.layout)?'Restore saved carnival layout':'Keep carnival & start free layout'):(customLayout(s.layout)?'返回已保存的遊樂園布置':'保留遊樂園，開始自由布置'));if(!customLayout(s.layout))for(const [id,data] of Object.entries(SUPPLIES)){const b=q('[data-supply='+id+']');setText(b,tr(data.name)+(s.layout.stored?.includes(id)?' · '+tr('已收納'):''));b.dataset.active=String(id===supply);b.setAttribute('aria-pressed',String(id===supply))}draftStatus()}
   if(tab==='residents')renderRoster(s,activity,lang,force)
  }
- el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return
+ function click(e){const b=e.target.closest('button');if(!b||b.disabled)return
   if(b.dataset.resident){selectResident(b.dataset.resident,true);return}
-  if(b.dataset.tab)setTab(b.dataset.tab)
+  if(b.dataset.tab){setTab(b.dataset.tab);if(b.dataset.tab==='interact'&&!selectedId&&feed.value)selectResident(feed.value)}
+  if(b.dataset.style!==undefined)chooseStyle(Number(b.dataset.style))
   if(b.dataset.supply)setSupply(b.dataset.supply)
   const a=b.dataset.act
   if(a==='start-guide')startGuide()
+  if(a==='guide-next')nextGuide()
+  if(a==='guide-skip')finishGuide()
+  if(a==='switch-layout'){draft=null;undo=[];slotCache=null;const r=command('switch-layout');if(r.ok){onLayout?.(null,null);supply=customLayout(read().state.layout)?'house':'food';categoryStyle=0;catalogSig='';notifyLayout();render(true);notice('已移動用品')}else sayResult(r)}
+  if(a==='hand-snack')run('hand-snack',selectedId,'已餵食')
   if(a==='replay-guide')openGuide()
   if(a==='pause-clock'){const pause=!read().state.paused;run('pause-clock',pause,pause?'已暫停遊戲時間':'已繼續遊戲時間')}
   if(a==='retrieve'){const id=read().state.layout.stored?.find(id=>id==='food'||id==='water');if(id){setTab('layout');setSupply(id)}}
@@ -185,10 +236,11 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
   if(a==='next-slot')nextSlot()
   if(a==='confirm')commit()
   if(a==='cancel'){draft=null;notifyLayout();render(true);notice('已取消預覽')}
-  if(a==='store'){const p=supplyPosition(read().state.layout,supply);propose(p.x,p.z,true)}
+  if(a==='store'){const p=itemPosition();propose(p.x,p.z,true)}
   if(a==='undo-layout')undoLayout()
- })
+ }
+ el.addEventListener('click',click);nav.addEventListener('click',click);hud.addEventListener('click',click);topResident.addEventListener('click',()=>setTab('residents'));
  q('.careTabs').addEventListener('keydown',e=>{if(guideOpen||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();e.stopPropagation();const i=buttons.findIndex(b=>b.dataset.tab===tab),n=e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowLeft'?2:1))%3;setTab(buttons[n].dataset.tab);buttons[n].focus()})
  $('carePairChooser').addEventListener('toggle',()=>render(true));feed.addEventListener('change',()=>selectResident(feed.value));feed.addEventListener('click',()=>{if(!selectedId&&feed.value)selectResident(feed.value)});$('carePairFirst').addEventListener('change',()=>render(true));$('carePairSecond').addEventListener('change',()=>render(true));speed.addEventListener('change',()=>run('speed',speed.value,'已調整時間速度'))
- return {element:el,show(){visible=true;el.hidden=false;selectedId='';onSelect?.('');draft=null;undo=[];slotCache=null;$('carePairChooser').open=false;guideOpen=!read().state.guideSeen;tab='care';syncPages();inside.scrollTop=0;notifyLayout();render(true);$('careNotice').hidden=true;if(!guideOpen&&read().state.layoutRepaired){notice('已修復舊佈置的通道，其他用品盡量保留。');command('ack-layout-repair',true)}},hide(){draft=null;selectedId='';onSelect?.('');visible=false;guideOpen=false;slotCache=null;el.hidden=true;clearTimeout(noticeTimer);notifyLayout()},render,selectResident,get selectedId(){return selectedId},reacted(name){notice(formatName({name})+' · '+tr('已注意到你'))},focusStart(){if(guideOpen)q('[data-act=start-guide]').focus({preventScroll:true})},get guideOpen(){return guideOpen},get clockAllowed(){return visible&&!guideOpen&&tab!=='layout'&&!read().held&&!read().state.paused&&!$('carePairChooser').open},get editSupply(){return visible&&!guideOpen&&tab==='layout'?supply:null},get draft(){return draft},get position(){return supplyPosition(read().state.layout,supply)},nudge(dx,dz){const p=draft?.position||supplyPosition(read().state.layout,supply);return propose(p.x+dx,p.z+dz)},propose,cancelPreview(){draft=null;notifyLayout();render(true)},slots}
+ return {element:el,show(){visible=true;el.hidden=false;selectedId='';onSelect?.('');draft=null;undo=[];slotCache=null;$('carePairChooser').open=false;guideOpen=!read().state.guideSeen;tutorialStep=0;catalogSig='';supply=customLayout(read().state.layout)?'house':'food';tab='care';syncPages();inside.scrollTop=0;notifyLayout();render(true);$('careNotice').hidden=true;if(!guideOpen&&read().state.layoutRepaired){notice('已修復舊佈置的通道，其他用品盡量保留。');command('ack-layout-repair',true)}},hide(){draft=null;selectedId='';onSelect?.('');visible=false;guideOpen=false;tutorialStep=0;slotCache=null;el.hidden=true;nav.hidden=true;hud.hidden=true;clearTimeout(noticeTimer);notifyLayout()},render,selectResident,get selectedId(){return selectedId},get view(){return guideOpen?'guide':tab},reacted(name){notice(formatName({name})+' · '+tr('已注意到你'))},focusStart(){if(guideOpen)q('[data-act=start-guide]').focus({preventScroll:true})},get guideOpen(){return guideOpen},get clockAllowed(){return visible&&!guideOpen&&!tutorialStep&&tab!=='layout'&&!read().held&&!read().state.paused&&!$('carePairChooser').open},get editSupply(){return visible&&!guideOpen&&tab==='layout'?supply:null},get draft(){return draft},get position(){return itemPosition()},nudge(dx,dz){const p=draft?.position||itemPosition();return propose(p.x+dx,p.z+dz)},propose,cancelPreview(){draft=null;notifyLayout();render(true)},slots}
 }

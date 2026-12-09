@@ -1,0 +1,1457 @@
+/* An independent, cream-toned welcome. All editor chrome stays hidden until
+   the same live renderer finishes the opening. */
+body.cozyWelcome{background:#f4f0e9!important;color:#5e4435;overflow:hidden}
+body.cozyWelcome>header,body.cozyWelcome #editorRail,body.cozyWelcome #browser{display:none!important}
+body.cozyWelcome>main{display:block!important;height:100dvh!important}
+body.cozyWelcome #stage{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;min-width:0!important;overflow:hidden!important;background:#eee9e2!important;--hero-left:3vw;--hero-right:39vw;--hero-top:84px;--hero-bottom:30px}
+body.cozyWelcome #stage>:not(canvas):not(#cozyWelcome):not(#cozyFilm){display:none!important}
+body.cozyWelcome #stage>canvas{position:absolute!important;inset:0;width:100%;height:100%;pointer-events:none!important}
+body.cozyWelcome[data-cover-active="true"] #stage>canvas{inset:var(--hero-top) var(--hero-right) var(--hero-bottom) var(--hero-left);width:calc(100% - var(--hero-left) - var(--hero-right));height:calc(100% - var(--hero-top) - var(--hero-bottom));border-radius:0;box-shadow:none}
+body.cozyWelcome #stage>canvas:not(#bootModel):not(#coverDissolve){opacity:0}
+body.cozyWelcome[data-cover-native="true"] #stage>canvas:not(#bootModel):not(#coverDissolve),body.cozyWelcome[data-phase="starting"] #stage>canvas:not(#bootModel):not(#coverDissolve),body.cozyWelcome[data-phase="building"] #stage>canvas:not(#bootModel):not(#coverDissolve),body.cozyWelcome[data-phase="flight"] #stage>canvas:not(#bootModel):not(#coverDissolve),body.cozyWelcome[data-phase="done"] #stage>canvas:not(#bootModel):not(#coverDissolve){opacity:1}
+#bootModel{z-index:3;opacity:1;transition:opacity .4s ease;pointer-events:none}
+body[data-cover-native="true"] #bootModel,body:is([data-phase="starting"],[data-phase="building"],[data-phase="flight"],[data-phase="done"]) #bootModel{opacity:0}
+#coverDissolve{z-index:4;pointer-events:none;opacity:0}
+#cozyWelcome,#cozyFilm{display:none}
+body.cozyWelcome #cozyWelcome{display:block;position:absolute;inset:0;z-index:10;pointer-events:none;color:#6b4c39;opacity:1;transition:opacity .32s ease}
+body.cozyWelcome:is([data-phase="starting"],[data-phase="building"],[data-phase="flight"],[data-phase="done"]) #cozyWelcome{opacity:0;visibility:hidden;transition:opacity .32s ease,visibility 0s .33s}
+.cozy-brand{position:absolute;top:max(20px,env(safe-area-inset-top));left:max(28px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px}
+.cozy-brand img{height:54px;width:54px;border-radius:12px;object-fit:cover}
+.cozy-brand b{display:block;font-size:30px;font-weight:750;letter-spacing:.10em;line-height:1.1;color:#694a36}
+.cozy-brand span{display:block;font:500 10px/1.7 Georgia,serif;letter-spacing:.22em;color:#977963}
+.cozy-hero-label{position:absolute;left:var(--hero-left);width:calc(100% - var(--hero-left) - var(--hero-right));bottom:var(--hero-bottom);text-align:center;display:flex;align-items:center;justify-content:center;gap:7px;letter-spacing:.06em;font-size:11px;color:#937e6b}
+.cozy-hero-label span{font-size:13px;font-weight:650;color:#84664f}.cozy-hero-label i{width:4px;height:4px;border-radius:50%;background:#b3977d}
+.cozy-enter{position:absolute;left:65%;right:6%;top:37%;text-align:left;transform:translateY(-30%);pointer-events:auto}
+.cozy-overline{margin:0 0 10px;color:#aa8c74;font:500 11px/1.2 Georgia,serif;letter-spacing:.22em}
+.cozy-enter h1{margin:0 0 24px;font-size:clamp(25px,3.4vw,46px);font-weight:600;line-height:1.24;letter-spacing:.01em;color:#5c4030}
+#enterHome{width:100%;min-height:58px;display:flex;justify-content:center;align-items:center;gap:13px;padding:13px 18px;background:#a77a5c;color:#fffaf2;border:0;border-radius:14px;font-size:19px;font-weight:650;letter-spacing:.05em;box-shadow:0 6px 18px #79543722;pointer-events:auto;transition:background .18s,transform .18s}
+#enterHome:enabled:hover{background:#94684c}#enterHome:enabled:active{transform:scale(.985)}
+#enterHome svg{width:22px;height:22px}#enterHome:disabled{background:#d5c4b5;color:#fffdf7;box-shadow:none;cursor:wait}
+#cozyTutorialEntry{display:block;margin:7px auto 0;padding:6px 10px;min-height:35px;border:0;background:transparent;box-shadow:none;color:#80634e;font-size:14px;pointer-events:auto}
+#cozyTutorialEntry:disabled{opacity:.4}
+#cozyTutorialEntry{font-size:14px;min-height:42px;margin-top:5px;color:#80634e;font-weight:550}
+#coverProgress{margin:9px 0 0}body[data-phase="entry"] #coverProgress{display:none}
+#liveProgress{--actual-progress:0;width:100%}.download-track{height:3px;border-radius:3px;background:#dfd3c4;overflow:hidden}.download-track i{display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(var(--actual-progress));background:#ac8564;transition:transform .2s}
+.download-meta{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.025em;color:#8c7968;margin-top:5px}
+.cozy-tips{position:absolute;left:65%;right:6%;bottom:max(30px,env(safe-area-inset-bottom));min-height:95px;padding:16px 0 0;border-top:1px solid #dacbbb;display:flex;align-items:center;gap:15px}
+.cozy-tip-text{flex:1;min-width:0}.cozy-tip-kicker{display:flex;align-items:center;gap:6px;text-transform:uppercase;color:#99816a;font-size:10px;letter-spacing:.14em}.cozy-tip-kicker i{display:block;width:6px;height:6px;transform:rotate(45deg);background:#bc9a7e}
+.cozy-tip-text h2{font-size:15px;font-weight:650;color:#77573f;margin:5px 0 3px;line-height:1.25}.cozy-tip-text p{margin:0;line-height:1.5;font-size:12px;color:#8b7764}
+.cozy-tip-visual{width:116px;height:66px;flex:0 0 116px;background:#f9f5ed95;border:1px solid #e1d5c5;border-radius:10px;display:grid;place-items:center;overflow:hidden}
+.tip-steps,.tip-group{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:100%;padding:5px}
+.tip-control{font-size:11px;line-height:1.15;min-height:22px;min-width:22px;padding:5px 4px;border-radius:6px;color:#806a55;background:#fffdf8;border:1px solid #d8c8b7;white-space:nowrap}
+.tip-control.chosen{color:#fffaf3;border-color:#a77858;background:#aa7b60;box-shadow:0 0 0 2px #e9cdb4}
+.tip-pointer{position:absolute;bottom:3px;right:9px;width:22px;height:26px;filter:drop-shadow(1px 2px 2px #79553935)}
+.tip-group i{font-style:normal;border:1.5px solid #ad805d;background:#e8cdb4;color:#785d48;font-size:13px;text-align:center;padding:9px 10px;border-radius:6px}.tip-group b{position:absolute;top:5px;left:7px;font-size:9px;color:#a4795d}
+.tip-keys{text-align:center;line-height:1.5}.tip-keys kbd{display:inline-block;font:600 13px/20px system-ui;background:#fffefa;border:1px solid #d7c5ae;border-bottom:2px solid #be9e7e;border-radius:4px;min-width:20px;margin:1px 2px;color:#8f6a50}
+.tip-joystick{width:46px;height:46px;border:2px solid #baa38d;border-radius:50%;background:#ece5d8;position:relative}.tip-joystick i{position:absolute;left:16px;top:6px;width:22px;height:22px;background:#c09778;border:2px solid #fff7e9;border-radius:50%}.tip-joystick span{position:absolute;right:-15px;top:-4px;color:#986d50;font-size:18px}
+.tip-joystick .tip-pointer{right:-10px;bottom:-5px}
+body.cozyWelcome:is([data-phase="building"],[data-phase="flight"]) #cozyFilm{display:block;position:absolute;inset:0;z-index:10;pointer-events:none;color:#7f6752}
+.cozy-film-brand{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;display:flex;gap:8px;align-items:center}.cozy-film-brand img{width:35px;height:35px;border-radius:8px}.cozy-film-brand b{font-size:18px;letter-spacing:.05em}.cozy-film-brand small{display:block;font:9px Georgia,serif;letter-spacing:.12em;color:#aa917c}
+#skip{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(13px,env(safe-area-inset-top));pointer-events:auto;border:0;background:#fffaf2d9;color:#856750;min-height:41px;border-radius:12px;padding:0 14px;font-size:13px}
+#cozyFilm p{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));text-align:center;letter-spacing:.08em;font-size:13px;color:#8f7967}
+#cozyFail{position:absolute;inset:25% 8% auto;background:#fffaf0;border-radius:14px;padding:22px;text-align:center;pointer-events:auto;z-index:20}
+#cozyFail[hidden],#bootModel[hidden],#coverDissolve[hidden],#skip[hidden]{display:none!important}
+body:not(.cozyWelcome) #cozyWelcome,body:not(.cozyWelcome) #cozyFilm{display:none!important}
+.cozy-brand:focus-within,#enterHome:focus-visible,#cozyTutorialEntry:focus-visible{outline:2px solid #b38a67;outline-offset:4px}
+@media(orientation:portrait){
+ body.cozyWelcome #stage{--hero-left:1vw;--hero-right:1vw;--hero-top:88px;--hero-bottom:clamp(268px,35dvh,316px)}
+ .cozy-brand{top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);gap:9px}
+ .cozy-brand img{width:48px;height:48px}.cozy-brand b{font-size:27px}.cozy-brand span{font-size:9px}
+ .cozy-hero-label{bottom:calc(var(--hero-bottom) + 2px);font-size:10px}
+ .cozy-enter{left:8%;right:8%;top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 104px);transform:none;text-align:center}
+ .cozy-overline{margin-bottom:3px;font-size:9px}.cozy-enter h1{margin-bottom:12px;font-size:25px}
+ #enterHome{min-height:52px;border-radius:13px;font-size:18px}#cozyTutorialEntry{min-height:40px;font-size:13px}
+ .cozy-tips{left:5%;right:5%;bottom:max(10px,env(safe-area-inset-bottom));height:91px;min-height:0;padding:10px 0 0;gap:12px}
+ .cozy-tip-visual{width:112px;flex-basis:112px;height:64px}.cozy-tip-text h2{font-size:14px}.cozy-tip-text p{font-size:12px}
+ body[data-phase="loading"] .cozy-enter h1{margin-bottom:8px}
+ body[data-phase="loading"] .cozy-enter{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 99px)}
+ body[data-phase="loading"] #cozyTutorialEntry{opacity:.5}
+  body[data-phase="loading"] #coverProgress{margin-top:7px}
+}
+@media(orientation:portrait) and (max-height:680px){
+ body.cozyWelcome #stage{--hero-top:66px;--hero-bottom:252px}
+ .cozy-brand img{width:39px;height:39px}.cozy-brand b{font-size:24px}.cozy-brand{top:12px}.cozy-enter h1{font-size:21px;margin-bottom:8px}
+ .cozy-enter{bottom:92px}#enterHome{min-height:45px}#cozyTutorialEntry{min-height:37px;font-size:12px}
+ .cozy-tips{height:79px;padding-top:8px;bottom:8px}.cozy-tip-visual{height:55px;flex-basis:101px;width:101px}
+ .cozy-tip-text p{font-size:11px}.cozy-tip-text h2{font-size:13px}
+ body[data-phase="loading"] .cozy-enter{bottom:88px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome #stage{--hero-top:53px;--hero-left:2vw;--hero-right:46vw;--hero-bottom:14px}
+ .cozy-brand{left:20px;top:10px;gap:8px}.cozy-brand img{width:38px;height:38px}.cozy-brand b{font-size:22px}.cozy-brand span{font-size:8px}
+ .cozy-enter{left:58%;right:4%;top:clamp(24px,12vh,60px);transform:none;text-align:center}.cozy-enter h1{margin-bottom:8px;font-size:24px}.cozy-overline{margin-bottom:3px;font-size:9px}
+ #enterHome{min-height:43px;font-size:15px}#cozyTutorialEntry{min-height:38px;font-size:13px}
+ .cozy-tips{left:58%;right:4%;bottom:max(9px,env(safe-area-inset-bottom));height:84px;min-height:0;padding-top:9px;gap:9px}.cozy-tip-visual{width:102px;flex-basis:102px;height:56px}
+ .cozy-tip-text h2{font-size:13px}.cozy-tip-text p{font-size:11px}
+ body[data-phase="loading"] #cozyTutorialEntry{opacity:.5}
+}
+@media(prefers-reduced-motion:reduce){body.cozyWelcome #cozyWelcome,#bootModel,#enterHome{transition:none}}
+
+/* The guide overlays the real scene or modal without intercepting gestures. */
+#tutorialGuide.cozy-guided{color:#684a36}
+#tutorialGuide.cozy-guided .tutorialCard{width:min(290px,calc(100vw - 24px));border:0;border-radius:17px;background:#fffaf2ed;padding:13px 15px 12px;box-shadow:0 8px 32px #51352124,0 0 0 1px #e5d8c6;backdrop-filter:blur(8px);pointer-events:none}
+#tutorialGuide.cozy-guided .tutorialCard.welcomeCard{width:min(330px,calc(100vw - 36px));padding:20px;pointer-events:auto}
+#tutorialGuide.cozy-guided .tutorialHead{gap:6px}.cozy-guided .tutorialBadge{color:#bb8d69;background:#f6e5d5;width:27px;height:27px;border-radius:9px;display:grid;place-items:center;font-size:15px}
+#tutorialGuide.cozy-guided #tutorialProgress{font-size:11px;color:#a07b5d;letter-spacing:.02em}.cozy-guided #tutorialSkip{font-size:11px;min-height:34px;padding:6px 5px}
+#tutorialGuide.cozy-guided .tutorialDots{gap:3px;margin:4px 0}.cozy-guided .tutorialDots i{height:3px}.cozy-guided .tutorialDots i.done{background:#bd9a77}
+#tutorialGuide.cozy-guided .tutorialMessage h2{font-size:18px;color:#6e4c36;margin:9px 0 5px;line-height:1.3}.cozy-guided .tutorialMessage p{color:#866d57;font-size:13px;line-height:1.48;min-height:0}
+.cozy-guided .tutorialNav{display:flex;justify-content:space-between;gap:7px;margin-top:10px}
+.cozy-guided .tutorialNav button{min-height:38px;border:0;padding:6px 10px;border-radius:9px;font-size:12px;pointer-events:auto}
+.cozy-guided #tutorialPrev{color:#93745d;background:#f2e9db}.cozy-guided #tutorialNext{color:#fffaf4;background:#a97b5c;flex:1;font-weight:650}
+.cozy-guided #tutorialNext:disabled{background:#ede4d7;color:#a18c78;opacity:1}.cozy-guided #tutorialPrev:disabled{opacity:.4}
+.cozy-guided #tutorialSkip,.cozy-guided #tutorialDone{pointer-events:auto}
+.cozy-guided #tutorialDone{background:#a77a5d;border-radius:10px;min-height:42px}
+.cozy-guided .tutorialCard.welcomeCard .tutorialMessage h2{font-size:23px}
+.cozy-guided .tutorialRing{border:2px solid #bd8b66;box-shadow:0 0 0 4px #fff9ec99,0 0 15px #cc986677;border-radius:12px}
+.cozy-guided .tutorialHand{filter:drop-shadow(1px 3px 3px #6c462447);width:57px;height:73px}
+.cozy-guided .tutorialHand svg{width:46px;height:51px;transform:rotate(-12deg)}
+.cozy-guided .tutorialHand span{font-size:10px;background:#fff9ed}
+.cozy-guided[data-gesture="double"] .tutorialHand{animation:cozyDouble 1.7s infinite ease-in-out}
+@keyframes cozyDouble{0%,100%{transform:translateY(6px)}20%,46%{transform:translateY(-8px)}33%,60%{transform:translateY(0)}}
+@media(pointer:coarse),(max-width:820px){#tutorialGuide.cozy-guided .tutorialCard{width:min(275px,calc(100vw - 24px));padding:10px 12px}.cozy-guided .tutorialMessage h2{font-size:17px!important}.cozy-guided .tutorialMessage p{font-size:12px}.cozy-guided .tutorialNav button{min-height:38px}}
+@media(orientation:landscape) and (max-height:500px){#tutorialGuide.cozy-guided .tutorialCard{width:min(260px,35vw);padding:8px 10px}.cozy-guided .tutorialMessage h2{font-size:15px!important;margin-top:5px!important}.cozy-guided .tutorialMessage p{font-size:11px;line-height:1.35}.cozy-guided .tutorialNav{margin-top:6px}.cozy-guided .tutorialNav button{min-height:32px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.cozy-guided .tutorialHand,.cozy-guided .tutorialRing{animation:none!important}}
+
+.tip-shot{width:100%;height:100%;position:relative;padding:2px;display:grid;place-items:center}
+.tip-shot img{display:block;width:100%;height:100%;object-fit:contain;border-radius:6px}
+.tip-shot .tip-pointer{width:20px;height:23px;right:7px;bottom:2px}
+
+#loadingTips[data-tip="precision"] .tip-pointer{right:25%;bottom:7px}
+#loadingTips[data-tip="views"] .tip-pointer{left:24%;right:auto;bottom:6px}
+#loadingTips[data-tip="group"] .tip-pointer{right:16%;bottom:8px}
+
+/* Real photo workflow. Confirmation stays in the existing dialog and keeps
+   the generated preview and selected dimensions alive through cancellation. */
+.cozyPhotoReview{padding:10px 12px;border:1px solid #d9c5b2;border-radius:12px;background:#f7eee1}
+.cozyPhotoReview[hidden],#cozyPhotoPlace[hidden],#cozyPhotoExample[hidden]{display:none!important}
+#cozyPhotoExample{color:#875e43;background:#fffaf1;border-color:#d3b99e}
+#cozyPhotoBuilder .photoConfirm{margin-top:4px}
+#cozyPhotoBuilder .photoConfirm button{min-height:42px}
+#tutorialGuide[data-step="photo"] #tutorialProgress{font-size:10px}
+#tutorialGuide[data-step="photo"] .tutorialMessage p{max-width:100%}
+@media(orientation:landscape) and (max-height:500px){
+ #cozyPhotoBuilder{gap:7px}
+ #cozyPhotoBuilder .photoStudio canvas{max-height:143px}
+ #tutorialGuide[data-step="photo"] .tutorialCard{width:min(238px,34vw);padding:8px 10px}
+}
+
+/* Actual loading and the agreed full processing ritual are distinct.
+   Only after the six room turns does the welcome expose its two actions. */
+body.cozyWelcome[data-phase="loading"] :is(#enterHome,#cozyTutorialEntry),
+body.cozyWelcome[data-phase="processing"] :is(#enterHome,#cozyTutorialEntry){display:none!important}
+body.cozyWelcome[data-phase="processing"] #coverProgress{display:none}
+body.cozyWelcome[data-phase="processing"] .cozy-enter{pointer-events:none}
+body.cozyWelcome[data-phase="processing"] #cozyStartHeading{font-size:clamp(20px,2.6vw,33px);font-weight:550}
+body.cozyWelcome[data-phase="entry"] #cozyTutorialEntry{animation:cozyActionIn .45s ease both}
+body.cozyWelcome[data-phase="entry"] #enterHome{animation:cozyActionIn .45s ease both}
+@keyframes cozyActionIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+body.cozyWelcome[data-cover-interactive="true"] #stage>canvas:not(#bootModel):not(#coverDissolve){pointer-events:auto!important;touch-action:none;cursor:grab}
+body.cozyWelcome[data-cover-interactive="true"] #stage>canvas:not(#bootModel):not(#coverDissolve):active{cursor:grabbing}
+body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:11px;font-weight:400;color:#8f7965}
+/* Single scene notice: the welcome and operation feedback use one slot,
+   the same cream card, and one set of font sizes and fade timings. */
+body:not(.cozyWelcome) #stage #toast.cozyNotice{
+ position:absolute;box-sizing:border-box;width:min(440px,calc(100% - 28px));max-width:calc(100% - 28px);
+ min-height:116px;padding:18px 24px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;
+ text-align:center;color:#634934;background:#fff9eff5;border:1px solid #e2d2bf;border-radius:21px;
+ box-shadow:0 12px 40px #46321d2b;z-index:26;pointer-events:none;overflow-wrap:anywhere;
+ line-height:1.28;opacity:1
+}
+body:not(.cozyWelcome) #stage #toast.cozyNotice:not([data-ui-position]){
+ top:36%!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important
+}
+body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeTitle{
+ display:block;font-size:clamp(29px,2.65vw,36px);font-weight:750;letter-spacing:.025em;line-height:1.25
+}
+body:not(.cozyWelcome) #stage #toast.cozyNotice[data-notice-length="long"] .cozyNoticeTitle{font-size:22px;line-height:1.43;font-weight:650}
+body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeDetail{font-size:19px;color:#775c47;line-height:1.4}
+body:not(.cozyWelcome) #stage #toast.cozyNotice.placementError{
+ background:#fff5ee;color:#8a4234;border-color:#dbac9c
+}
+body:not(.cozyWelcome) #stage #toast.cozyNotice[data-notice-phase="appear"]{animation:cozyNoticeIn .25s ease both}
+body:not(.cozyWelcome) #stage #toast.cozyNotice[data-notice-phase="fade"]{animation:cozyNoticeOut 1s ease both}
+@keyframes cozyNoticeIn{from{opacity:0}to{opacity:1}}
+@keyframes cozyNoticeOut{from{opacity:1}to{opacity:0}}
+@media(pointer:coarse),(max-width:820px){
+ body:not(.cozyWelcome) #stage #toast.cozyNotice{width:min(365px,calc(100% - 32px));min-height:106px;padding:16px 19px;border-radius:18px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeTitle{font-size:32px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice[data-notice-length="long"] .cozyNoticeTitle{font-size:20px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeDetail{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body:not(.cozyWelcome) #stage #toast.cozyNotice{width:min(355px,calc(100% - 26px));min-height:98px;padding:13px 20px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeTitle{font-size:30px}
+ body:not(.cozyWelcome) #stage #toast.cozyNotice .cozyNoticeDetail{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){body:not(.cozyWelcome) #stage #toast.cozyNotice{animation:none!important}}
+@media(orientation:portrait){
+ body.cozyWelcome .cozy-enter{min-height:142px}
+ body.cozyWelcome[data-phase="processing"] .cozy-enter{text-align:center;display:flex;flex-direction:column;justify-content:center}
+ body.cozyWelcome[data-phase="processing"] #cozyStartHeading{font-size:23px}
+}
+@media(orientation:portrait) and (max-height:680px){body.cozyWelcome .cozy-enter{min-height:126px}}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome[data-phase="processing"] .cozy-enter{top:32%;transform:translateY(-35%)}
+}
+@media(prefers-reduced-motion:reduce){#enterHome,#cozyTutorialEntry{animation:none!important}}
+
+/* Guide decorations never capture clicks or touch events. */
+#tutorialGuide .tutorialRing,#tutorialGuide .tutorialHand,#tutorialGuide .tutorialHand *{pointer-events:none!important}
+
+
+/* Keep the actual action and the explicit Continue button readable. */
+#tutorialGuide.cozy-guided .tutorialCard{width:min(330px,calc(100vw - 24px))}
+#tutorialGuide.cozy-guided .tutorialMessage h2{font-size:20px}
+#tutorialGuide.cozy-guided .tutorialMessage p{font-size:14px;line-height:1.5}
+#tutorialGuide.cozy-guided #tutorialNext:not(:disabled){min-height:43px;font-size:13px}
+#tutorialGuide[data-success="true"] #tutorialNext{background:#8e684c;box-shadow:0 2px 6px #54331630}
+@media(pointer:coarse),(max-width:820px){#tutorialGuide.cozy-guided .tutorialCard{width:min(285px,calc(100vw - 24px))}#tutorialGuide.cozy-guided .tutorialMessage p{font-size:13px}}
+@media(orientation:landscape) and (max-height:500px){#tutorialGuide.cozy-guided .tutorialCard{width:min(262px,35vw)}#tutorialGuide.cozy-guided .tutorialMessage p{font-size:12px}#tutorialGuide.cozy-guided #tutorialNext:not(:disabled){min-height:36px;font-size:12px}}
+
+/* One visual instrument throughout the real download and five-room reveal. */
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #coverProgress{display:block!important;width:100%;margin-top:13px}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{pointer-events:none}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:clamp(23px,2.8vw,37px);font-weight:600;margin-bottom:12px}
+#liveProgress .download-track{height:8px;border-radius:999px;background:#ded1c1;overflow:visible;position:relative;box-shadow:inset 0 1px 2px #77583f16}
+#liveProgress .download-track i{border-radius:999px;background:linear-gradient(90deg,#d0a886,#b78564 65%,#a36a4b);box-shadow:0 1px 3px #8c5e3820;transition:transform .28s ease}
+#liveProgress .download-marker{position:absolute;top:50%;left:clamp(9px,var(--progress-offset,0%),calc(100% - 9px));transform:translate(-50%,-50%);width:21px;height:21px;border-radius:50%;background:#b08465;color:#fff9ee;border:2px solid #fff5e9;box-shadow:0 1px 6px #8a654c38;display:grid;place-items:center;transition:left .28s ease;pointer-events:none}
+.download-marker svg{width:12px;height:12px}
+#liveProgress .download-meta{margin-top:11px;font-size:12px;color:#8b725e;letter-spacing:.02em}
+#livePercent{font-variant-numeric:tabular-nums;color:#966d52;font-weight:650}
+#cozyPendingHero{display:none}
+body.cozyWelcome[data-phase="loading"] .cozy-hero-label{visibility:hidden}
+body.cozyWelcome[data-phase="loading"] #bootModel{display:none!important}
+@media(orientation:portrait){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 104px);display:flex;flex-direction:column;justify-content:center;min-height:142px;text-align:center}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:24px;margin-bottom:7px}
+}
+@media(orientation:portrait) and (max-height:680px){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{bottom:92px;min-height:126px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:20px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{top:30%;transform:translateY(-35%)}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:22px;line-height:1.22;margin-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){#liveProgress .download-track i,#liveProgress .download-marker{transition:none}}
+
+/* One cohesive title-screen layout: actual home in a generous scene
+   viewport, top operating tips, and a bottom action / preparation dock.
+   No ornamental copy, arbitrary UI cards, or duplicated model data. */
+body.cozyWelcome #stage{
+ --safe-top:max(14px,env(safe-area-inset-top));
+ --safe-bottom:max(14px,env(safe-area-inset-bottom));
+ --hero-left:max(4.2vw,env(safe-area-inset-left));
+ --hero-right:max(4.2vw,env(safe-area-inset-right));
+ --hero-top:calc(var(--safe-top) + 98px);
+ --hero-bottom:calc(var(--safe-bottom) + 118px);
+ --frame-radius:20px
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"]) #stage{background:#f5f0e8!important}
+/* The same physical frame is occupied by the lightweight model cover
+   and the real interactive renderer. Never enlarge the canvas at handoff. */
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"]) #cozyWelcome::before{
+ content:"";position:absolute;inset:var(--hero-top) var(--hero-right) var(--hero-bottom) var(--hero-left);
+ border:1px solid #d8cbbc;border-radius:var(--frame-radius);
+ box-shadow:0 10px 30px #70533c12;pointer-events:none
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyWelcome::before{
+ background:radial-gradient(ellipse at 50% 45%,#f6f2eb 0%,#f0e9df 42%,#e9e1d7 100%)
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"])[data-cover-active="true"] #stage>canvas{
+ border-radius:var(--frame-radius)
+}
+body.cozyWelcome .cozy-brand{
+ top:var(--safe-top);left:var(--hero-left);transform:none;gap:10px
+}
+body.cozyWelcome .cozy-brand img{width:54px;height:54px}
+body.cozyWelcome .cozy-brand b{font-size:28px}
+body.cozyWelcome .cozy-brand span{font-size:10px}
+body.cozyWelcome .cozy-tips{
+ top:var(--safe-top);bottom:auto;left:0;right:0;margin-inline:auto;
+ width:min(520px,calc(100% - 390px));height:82px;min-height:0;
+ box-sizing:border-box;padding:9px 13px;gap:13px;
+ background:#faf6ef;border:1px solid #e0d6c8;border-radius:13px;
+ box-shadow:0 3px 12px #70533308
+}
+body.cozyWelcome .cozy-tip-visual{
+ width:98px;flex-basis:98px;height:59px;border-radius:8px;
+ background:#efe9e0;border:1px solid #ded3c5
+}
+body.cozyWelcome .cozy-tip-text{
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 9px
+}
+body.cozyWelcome .cozy-tip-kicker{
+ color:#8d7968;font-size:11px;letter-spacing:0;white-space:nowrap;
+ border-right:1px solid #d9ccbd;padding-right:9px
+}
+body.cozyWelcome .cozy-tip-kicker i{display:none}
+body.cozyWelcome .cozy-tip-text h2{
+ margin:0;font-size:14px;font-weight:650;line-height:1.3;color:#5f4637
+}
+body.cozyWelcome .cozy-tip-text p{
+ grid-column:1/-1;margin:0;font-size:13px;line-height:1.4;color:#786655
+}
+body.cozyWelcome #loadingTips:has(#tipTitle:empty){visibility:hidden}
+/* Frame-filling real model artwork while the actual geometry downloads. */
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{
+ display:flex;position:absolute;inset:var(--hero-top) var(--hero-right) var(--hero-bottom) var(--hero-left);
+ align-items:center;justify-content:center;box-sizing:border-box;padding:clamp(16px,2.1vw,34px);
+ pointer-events:none;overflow:hidden;border-radius:var(--frame-radius)
+}
+#cozyPendingHero picture,#cozyPendingHero img{
+ display:block;width:100%;height:100%;object-fit:contain;max-width:100%
+}
+#cozyPendingHero img{animation:cozyCoverBreathe 4.8s ease-in-out infinite}
+@keyframes cozyCoverBreathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) .cozy-hero-label{display:none}
+body.cozyWelcome .cozy-hero-label{
+ bottom:calc(var(--hero-bottom) + 11px);left:0;right:0;width:max-content;max-width:calc(100% - var(--hero-left) - var(--hero-right) - 12px);
+ height:28px;margin-inline:auto;padding:0 10px;gap:6px;letter-spacing:0;
+ background:#fbf7efd9;border:1px solid #d8ccbd90;border-radius:999px;
+ font-size:12px;color:#766759;pointer-events:none
+}
+body.cozyWelcome .cozy-hero-label span{font-size:12px;font-weight:500;color:#766759}
+body.cozyWelcome .cozy-hero-label #coverHint:empty{display:none}
+body.cozyWelcome .cozy-hero-label .cover-orbit-icon{display:none;width:17px;height:17px;flex:0 0 17px;color:#92765f}
+body.cozyWelcome[data-phase="entry"] .cozy-hero-label .cover-orbit-icon{display:block}
+body.cozyWelcome[data-phase="entry"] .cozy-hero-label #coverRoomLabel{display:none}
+body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:12px;font-weight:500;color:#766759}
+/* Wide displays: actions share the same horizontal dock beneath the full
+   model. During loading the title and the single progress bar share it. */
+body.cozyWelcome .cozy-enter,
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+ left:var(--hero-left);right:var(--hero-right);top:auto;
+ bottom:var(--safe-bottom);width:auto;height:calc(var(--hero-bottom) - var(--safe-bottom) - 12px);
+ min-height:0;transform:none;box-sizing:border-box;padding:0 7px;
+ display:grid;grid-template-columns:auto minmax(170px,222px) minmax(126px,148px);gap:clamp(12px,2vw,30px);justify-content:center;align-items:center;text-align:left
+}
+body.cozyWelcome .cozy-enter h1,
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{
+ font-size:clamp(24px,2.05vw,33px);font-weight:620;letter-spacing:0;
+ line-height:1.3;margin:0;color:#594336;text-wrap:balance
+}
+body.cozyWelcome #enterHome{
+ position:relative;min-height:53px;width:100%;margin:0;border-radius:12px;
+ background:#8c644b;color:#fffaf2;box-shadow:0 3px 9px #6b493022;
+ font-size:17px;font-weight:600;letter-spacing:.025em
+}
+body.cozyWelcome #enterHome:enabled:hover{background:#7f583f}
+body.cozyWelcome #enterHome svg{position:absolute;right:15px;width:19px;height:19px}
+body.cozyWelcome #cozyTutorialEntry{
+ width:100%;min-height:53px;display:flex;align-items:center;justify-content:center;
+ gap:7px;margin:0;border:1px solid #cebdab;border-radius:12px;
+ background:#f9f5ed;color:#795d48;box-shadow:none;font-size:14px;
+ font-weight:550;letter-spacing:0
+}
+body.cozyWelcome #cozyTutorialEntry svg{width:17px;height:17px}
+body.cozyWelcome #cozyTutorialEntry:enabled:hover{background:#fffaf1;border-color:#ae947d}
+body.cozyWelcome #cozyTutorialEntry:enabled:active{transform:scale(.985)}
+body.cozyWelcome[data-phase="entry"] :is(#enterHome,#cozyTutorialEntry){animation:cozyActionIn .32s ease both}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+ display:flex;justify-content:center;gap:clamp(20px,3vw,40px)
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:clamp(22px,1.7vw,28px);white-space:nowrap}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #coverProgress{width:min(42vw,480px);margin:0;flex:none}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #liveProgress .download-meta{margin-top:12px;font-size:13px}
+/* First real frame fades into exactly the same frame as the static cover.
+   No progress reset or artificial delay. */
+body.cozyWelcome[data-phase="processing"][data-cover-native="true"] #stage>canvas:not(#bootModel):not(#coverDissolve),
+body.cozyWelcome[data-phase="processing"][data-cover-native="true"] .cozy-hero-label{animation:cozyNativeReveal .38s ease-out both}
+@keyframes cozyNativeReveal{from{opacity:0}to{opacity:1}}
+@media(orientation:portrait){
+ body.cozyWelcome #stage{
+  --safe-top:max(10px,env(safe-area-inset-top));--safe-bottom:max(10px,env(safe-area-inset-bottom));
+  --hero-left:max(12px,env(safe-area-inset-left));--hero-right:max(12px,env(safe-area-inset-right));
+  --hero-top:calc(var(--safe-top) + 132px);--hero-bottom:calc(var(--safe-bottom) + 166px);
+  --frame-radius:16px
+ }
+ body.cozyWelcome .cozy-brand{left:max(16px,env(safe-area-inset-left));gap:9px}
+ body.cozyWelcome .cozy-brand img{width:43px;height:43px}
+ body.cozyWelcome .cozy-brand b{font-size:25px}
+ body.cozyWelcome .cozy-brand span{font-size:9px}
+ body.cozyWelcome .cozy-tips{
+  top:calc(var(--safe-top) + 55px);width:calc(100% - 24px);max-width:520px;
+  height:68px;gap:9px;padding:6px 10px;border-radius:11px
+ }
+ body.cozyWelcome .cozy-tip-visual{width:74px;flex-basis:74px;height:51px}
+ body.cozyWelcome .cozy-tip-text{gap:3px 7px}
+ body.cozyWelcome .cozy-tip-kicker{font-size:10px;padding-right:7px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:13px}
+ body.cozyWelcome .cozy-tip-text p{font-size:12px;line-height:1.4}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{padding:10px 8px}
+ body.cozyWelcome .cozy-hero-label{bottom:calc(var(--hero-bottom) + 8px);height:24px;font-size:11px}
+ body.cozyWelcome .cozy-hero-label span,body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:11px}
+ body.cozyWelcome .cozy-enter,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+  left:0;right:0;bottom:var(--safe-bottom);width:min(360px,calc(100% - 36px));
+  margin-inline:auto;height:calc(var(--hero-bottom) - var(--safe-bottom) - 9px);
+  display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0;text-align:center
+ }
+ body.cozyWelcome .cozy-enter h1,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{
+  font-size:24px;line-height:1.25;margin:0 0 3px
+ }
+ body.cozyWelcome #enterHome{min-height:49px;font-size:16px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:41px;font-size:13px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{gap:15px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #coverProgress{width:100%;max-width:340px}
+}
+@media(orientation:portrait) and (max-height:680px){
+ body.cozyWelcome #stage{
+  --hero-top:calc(var(--safe-top) + 118px);--hero-bottom:calc(var(--safe-bottom) + 144px);
+  --frame-radius:14px
+ }
+ body.cozyWelcome .cozy-brand img{width:36px;height:36px}
+ body.cozyWelcome .cozy-brand b{font-size:22px}
+ body.cozyWelcome .cozy-tips{top:calc(var(--safe-top) + 45px);height:65px}
+ body.cozyWelcome .cozy-tip-visual{width:64px;flex-basis:64px;height:46px}
+ body.cozyWelcome .cozy-tip-text p{font-size:11.5px}
+ body.cozyWelcome .cozy-enter,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{gap:6px}
+ body.cozyWelcome .cozy-enter h1,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{font-size:21px;margin:0}
+ body.cozyWelcome #enterHome{min-height:44px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:39px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{gap:14px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome #stage{
+  --safe-top:max(7px,env(safe-area-inset-top));--safe-bottom:max(8px,env(safe-area-inset-bottom));
+  --hero-left:max(12px,env(safe-area-inset-left));--hero-right:43vw;
+  --hero-top:calc(var(--safe-top) + 72px);--hero-bottom:calc(var(--safe-bottom) + 8px);--frame-radius:14px
+ }
+ body.cozyWelcome .cozy-brand{left:max(14px,env(safe-area-inset-left))}
+ body.cozyWelcome .cozy-brand img{width:36px;height:36px}
+ body.cozyWelcome .cozy-brand b{font-size:21px}
+ body.cozyWelcome .cozy-brand span{font-size:8px}
+ body.cozyWelcome .cozy-tips{width:min(410px,calc(100% - 268px));height:62px;padding:5px 9px;gap:9px}
+ body.cozyWelcome .cozy-tip-visual{width:62px;flex-basis:62px;height:45px}
+ body.cozyWelcome .cozy-tip-text{gap:3px 6px}
+ body.cozyWelcome .cozy-tip-kicker{font-size:10px;padding-right:6px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:12px}
+ body.cozyWelcome .cozy-tip-text p{font-size:11px;line-height:1.35}
+ body.cozyWelcome .cozy-hero-label{left:var(--hero-left);right:var(--hero-right);bottom:calc(var(--hero-bottom) + 7px);height:23px}
+ body.cozyWelcome .cozy-hero-label span,body.cozyWelcome[data-cover-interactive="true"] .cozy-hero-label #coverHint{font-size:11px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{padding:10px}
+ body.cozyWelcome .cozy-enter,
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+  left:auto;right:max(4vw,env(safe-area-inset-right));top:var(--hero-top);bottom:var(--hero-bottom);
+  width:min(36vw,330px);height:auto;display:flex;flex-direction:column;justify-content:center;
+  align-items:stretch;gap:9px;text-align:left;padding:0
+ }
+ body.cozyWelcome .cozy-enter h1,body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{
+  font-size:clamp(19px,3vw,26px);white-space:normal;line-height:1.28;margin:0 0 6px
+ }
+ body.cozyWelcome #enterHome{min-height:44px;font-size:15px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:39px;font-size:13px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #coverProgress{width:100%}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #liveProgress .download-meta{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ #cozyPendingHero img,
+ body.cozyWelcome[data-phase="processing"][data-cover-native="true"] #stage>canvas:not(#bootModel):not(#coverDissolve),
+ body.cozyWelcome[data-phase="processing"][data-cover-native="true"] .cozy-hero-label,
+ body.cozyWelcome[data-phase="entry"] :is(#enterHome,#cozyTutorialEntry){animation:none!important}
+}
+
+/* Approved game lobby C */
+/* C: a warm, unified game lobby. The hint belongs to the stage itself,
+   rather than a little floating card above it. */
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"]) #stage{background:#f3ede2!important}
+body.cozyWelcome #stage{
+ --hero-left:max(3.6vw,env(safe-area-inset-left));--hero-right:max(3.6vw,env(safe-area-inset-right));
+ --hero-top:calc(var(--safe-top) + 153px);--hero-bottom:calc(var(--safe-bottom) + 107px);
+ --frame-radius:24px
+}
+body.cozyWelcome .cozy-brand{left:var(--hero-left);top:var(--safe-top)}
+body.cozyWelcome .cozy-brand img{width:48px;height:48px}
+body.cozyWelcome .cozy-brand b{font-size:26px}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"]) #cozyWelcome::before{
+ top:calc(var(--safe-top) + 62px);bottom:var(--safe-bottom);background:transparent;
+ border:1px solid #cfc1ad;border-radius:24px;box-shadow:0 12px 32px #725b401a
+}
+body.cozyWelcome .cozy-tips{
+ left:calc(var(--hero-left) + 26px);right:auto;top:calc(var(--safe-top) + 73px);
+ margin:0;width:min(720px,calc(100% - var(--hero-left) - var(--hero-right) - 52px));
+ height:78px;gap:16px;justify-content:flex-start
+}
+body.cozyWelcome .cozy-tip-visual{width:130px;flex-basis:130px;height:72px}
+body.cozyWelcome .cozy-tip-text h2{font-size:22px;color:#513e30}
+body.cozyWelcome .cozy-tip-text p{font-size:16px;color:#72604f}
+body.cozyWelcome #cozyPendingHero{padding:8px 18px}
+body.cozyWelcome .cozy-hero-label{
+ bottom:calc(var(--hero-bottom) + 10px);background:#fffaf0d9;border-color:#cdbca7;
+ color:#725d49
+}
+body.cozyWelcome .cozy-enter,body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+ left:var(--hero-left);right:var(--hero-right);bottom:var(--safe-bottom);width:auto;
+ height:calc(var(--hero-bottom) - var(--safe-bottom) - 1px);
+ border-top:1px solid #cfc1ae;border-radius:0 0 23px 23px;
+ background:#fbf6ed;box-sizing:border-box;padding:0 26px;
+ display:grid;grid-template-columns:auto minmax(170px,230px) minmax(128px,152px);
+ justify-content:center;align-items:center;gap:clamp(13px,2vw,30px);text-align:left
+}
+body.cozyWelcome .cozy-enter h1{font-size:clamp(25px,2.3vw,33px);font-weight:650;color:#584333}
+body.cozyWelcome #enterHome{min-height:54px;border-radius:999px;background:#8b6348;box-shadow:0 4px 10px #60402721}
+body.cozyWelcome #cozyTutorialEntry{min-height:54px;border-radius:999px;background:#fffaf2;border-color:#cbb7a2}
+@media(orientation:portrait){
+ body.cozyWelcome #stage{
+  --hero-left:12px;--hero-right:12px;--hero-top:calc(var(--safe-top) + 158px);
+  --hero-bottom:calc(var(--safe-bottom) + 166px);--frame-radius:19px
+ }
+ body.cozyWelcome .cozy-brand{left:max(16px,env(safe-area-inset-left));top:var(--safe-top)}
+ body.cozyWelcome .cozy-brand img{width:43px;height:43px}
+ body.cozyWelcome .cozy-brand b{font-size:25px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"]) #cozyWelcome::before{top:calc(var(--safe-top) + 54px);bottom:var(--safe-bottom);border-radius:19px}
+ body.cozyWelcome .cozy-tips{
+  left:calc(var(--hero-left) + 12px);right:calc(var(--hero-right) + 12px);
+  top:calc(var(--safe-top) + 66px);width:auto;height:82px;gap:11px;
+  justify-content:flex-start
+ }
+ body.cozyWelcome .cozy-tip-visual{width:92px;flex-basis:92px;height:66px}
+ body.cozyWelcome .cozy-tip-text{flex:1 1 auto}
+ body.cozyWelcome .cozy-tip-text h2{font-size:19px}
+ body.cozyWelcome .cozy-tip-text p{font-size:14px;text-wrap:balance}
+ body.cozyWelcome #cozyPendingHero{padding:6px 6px}
+ body.cozyWelcome .cozy-hero-label{bottom:calc(var(--hero-bottom) + 8px)}
+ body.cozyWelcome .cozy-enter,body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+  left:var(--hero-left);right:var(--hero-right);bottom:var(--safe-bottom);
+  height:calc(var(--hero-bottom) - var(--safe-bottom) - 1px);width:auto;
+  border-radius:0 0 18px 18px;padding:9px 12px;
+  display:flex;flex-direction:column;justify-content:center;gap:8px
+ }
+ body.cozyWelcome .cozy-enter h1{font-size:23px;margin:0 0 3px;text-align:center}
+ body.cozyWelcome #enterHome{min-height:48px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:40px}
+}
+@media(orientation:portrait) and (max-height:680px){
+ body.cozyWelcome #stage{--hero-top:calc(var(--safe-top) + 148px);--hero-bottom:calc(var(--safe-bottom) + 143px)}
+ body.cozyWelcome .cozy-brand img{width:36px;height:36px}
+ body.cozyWelcome .cozy-brand b{font-size:22px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"]) #cozyWelcome::before{top:calc(var(--safe-top) + 45px)}
+ body.cozyWelcome .cozy-tips{top:calc(var(--safe-top) + 55px);height:84px;gap:9px;left:calc(var(--hero-left) + 9px);right:calc(var(--hero-right) + 9px)}
+ body.cozyWelcome .cozy-tip-visual{width:77px;flex-basis:77px;height:58px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:17.5px}
+ body.cozyWelcome .cozy-tip-text p{font-size:13px}
+ body.cozyWelcome .cozy-enter,body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{padding:5px 9px;gap:6px}
+ body.cozyWelcome .cozy-enter h1{font-size:21px;margin:0}
+ body.cozyWelcome #enterHome{min-height:44px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:36px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome #stage{
+  --hero-left:max(12px,env(safe-area-inset-left));--hero-right:43vw;
+  --hero-top:calc(var(--safe-top) + 84px);--hero-bottom:calc(var(--safe-bottom) + 8px);--frame-radius:16px
+ }
+ body.cozyWelcome .cozy-brand{left:max(14px,env(safe-area-inset-left));top:calc(var(--safe-top) + 7px)}
+ body.cozyWelcome .cozy-brand img{width:36px;height:36px}
+ body.cozyWelcome .cozy-brand b{font-size:21px}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"],[data-phase="entry"]) #cozyWelcome::before{
+  top:var(--hero-top);bottom:var(--hero-bottom);border-radius:16px
+ }
+ body.cozyWelcome .cozy-tips{
+  left:0;right:0;margin-inline:auto;top:var(--safe-top);
+  width:min(450px,calc(100% - 252px));height:75px;gap:10px
+ }
+ body.cozyWelcome .cozy-tip-visual{width:92px;flex-basis:92px;height:62px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:17px}
+ body.cozyWelcome .cozy-tip-text p{font-size:13.5px}
+ body.cozyWelcome .cozy-enter,body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{
+  left:auto;right:max(4vw,env(safe-area-inset-right));top:var(--hero-top);bottom:var(--hero-bottom);
+  width:min(36vw,330px);height:auto;border:0;background:transparent;display:flex;flex-direction:column;
+  justify-content:center;gap:9px;padding:0;border-radius:0;text-align:left
+ }
+ body.cozyWelcome .cozy-enter h1{font-size:clamp(19px,3vw,26px);text-align:left}
+ body.cozyWelcome #enterHome{min-height:44px;font-size:15px}
+ body.cozyWelcome #cozyTutorialEntry{min-height:39px;font-size:13px}
+}
+@media(orientation:landscape) and (max-width:660px){
+ body.cozyWelcome .cozy-tip-visual{width:74px;flex-basis:74px;height:53px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:16px}
+ body.cozyWelcome .cozy-tip-text p{font-size:12.5px}
+}
+
+body.cozyWelcome .cozy-tips{background:transparent;border:0;box-shadow:none;padding:0}
+body.cozyWelcome .cozy-tip-kicker{display:none}
+body.cozyWelcome .cozy-tip-text{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+body.cozyWelcome .cozy-tip-text p{line-height:1.4}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{display:flex;flex-direction:row;align-items:center}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #cozyStartHeading{white-space:normal}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) #coverProgress{margin:0;min-width:150px}
+body.cozyWelcome[data-phase="entry"] .cozy-enter h1{max-width:460px}
+@media(orientation:portrait),(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]) .cozy-enter{flex-direction:column;justify-content:center}
+}
+#operationHint{position:absolute;z-index:6;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;max-width:calc(100% - 24px);border:1px solid #d8d1c3;background:#fffaf0e8;color:#594333;border-radius:12px;font-size:13px;line-height:1.25;box-shadow:0 2px 8px #45342710}
+#operationHint span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#926b50;color:#fff;font-weight:700;flex:0 0 20px}
+#operationHint b{font-weight:550}
+#operationHint.groupSelected{background:#e8f3e2;color:#304f37;border-color:#92ac83}
+#stageModes{display:none}
+.richCatalog{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.richCatalog button{display:flex;flex-direction:column;gap:4px;padding:8px;align-items:flex-start;text-align:left;min-width:0}
+.richCatalog button b{font-size:13px;font-weight:550}
+.richCatalog button small{color:#8a7c70;font-size:10px}
+.catalogThumb{display:block;width:100%;aspect-ratio:144/105;background-image:url(catalog-thumbs.webp?v=18.5-detail10);background-size:600% 500%;border-radius:6px;background-color:#f0ebe2}
+#dialogBody>.catalogThumb{width:130px;margin:auto}
+#dialogBody input[type=search]{width:100%;box-sizing:border-box;margin:6px 0}
+#dialogBody .photoAngles{display:flex;flex-wrap:wrap;gap:4px}
+#newHome[hidden]{display:none!important}
+@media(pointer:coarse),(max-width:820px){
+ body:not(.cozyWelcome) #stageModes{display:flex;position:absolute;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:17;max-width:calc(100% - 18px);white-space:nowrap}
+ #stageModes #modes{display:flex;padding:3px;background:#f9f8edec;border:1px solid #d7d7cd;border-radius:13px}
+ #stageModes #modes button{font-size:13px;padding:8px 11px;min-height:34px}
+ body:not(.cozyWelcome) #operationHint{top:calc(max(6px,env(safe-area-inset-top)) + 45px);font-size:12px;padding:5px 9px;max-width:calc(100% - 18px)}
+ body:not(.cozyWelcome) #walkNav:not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 83px)}
+ body:not(.cozyWelcome) #browser:not([data-ui-position]),body:not(.cozyWelcome) :is(#itemTray,#walkMenu):not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 132px);max-height:calc(100% - 148px)}
+ .richCatalog{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #stage:has(#operationHint.groupSelected) #crumb{display:none}
+}
+@media (orientation:landscape) and (max-height:530px){
+ body:not(.cozyWelcome) #stageModes{left:10px;transform:none}
+ body:not(.cozyWelcome) #operationHint{left:auto;right:10px;transform:none;top:6px;max-width:calc(100% - 300px)}
+ body:not(.cozyWelcome) #walkNav:not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 47px)}
+ body:not(.cozyWelcome) #browser:not([data-ui-position]),body:not(.cozyWelcome) :is(#itemTray,#walkMenu):not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 94px);max-height:calc(100% - 110px)}
+}
+#placementCancel{position:absolute;left:50%;transform:translateX(-50%);bottom:72px;z-index:22;background:#8b6348;color:white;border-radius:999px;padding:10px 20px;box-shadow:0 4px 12px #62463138}
+#placementCancel[hidden]{display:none}
+#dialogBody .photoAngles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#dialogBody .photoAngle{font-size:13px;padding-inline:4px;min-height:38px}
+#operationHint{width:max-content;box-sizing:border-box}
+@media(pointer:coarse),(max-width:820px){
+ #stancePad #crouch{width:76px!important;min-width:76px;height:48px;border-radius:26px;white-space:nowrap;line-height:1.15;font-size:12px;padding:0 5px}
+ body:not(.cozyWelcome) #walkNav:not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 88px)}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body:not(.cozyWelcome) #walkNav:not([data-ui-position]){top:calc(max(6px,env(safe-area-inset-top)) + 47px)}
+}
+/* Make the group gesture unmistakable in the tutorial. This cue has no
+   pointer hit region, so dragging still starts on the real stool mesh. */
+#tutorialGuide[data-step="groupMove"][data-gesture="drag"] .tutorialRing{border-color:#7b9969;box-shadow:0 0 0 5px #e2f0d699,0 0 22px #425b3860}
+#tutorialGuide[data-step="groupMove"] .tutorialHand.gestureDrag span{background:#f6f9ec;color:#395137;border-color:#a6b89a}
+#tutorialGuide[data-step="delete"] .tutorialRing{border-color:#bd7459}
+/* The teaching card follows the target rather than living in a distant corner. */
+#tutorialGuide.cozy-guided .tutorialCard{width:min(390px,calc(100vw - 24px));padding:15px 18px 13px}
+#tutorialGuide.cozy-guided .tutorialMessage h2{font-size:22px;line-height:1.3}
+#tutorialGuide.cozy-guided .tutorialMessage p{font-size:16px;line-height:1.45;color:#695140}
+#tutorialGuide.cozy-guided #tutorialProgress,#tutorialGuide.cozy-guided #tutorialSkip{font-size:13px}
+#tutorialGuide.cozy-guided .tutorialNav button{font-size:14px;min-height:41px}
+#tutorialGuide.cozy-guided .tutorialHand{width:69px;height:88px;transform-origin:25px 4px;animation:cozyPreciseTap 1.4s ease-in-out infinite}
+#tutorialGuide.cozy-guided .tutorialHand svg{width:58px;height:63px;transform:none}
+#tutorialGuide.cozy-guided .tutorialHand span{font-size:12px;padding:4px 6px}
+#tutorialGuide.cozy-guided .tutorialHand.gestureDrag{animation:cozyPreciseDrag 1.65s ease-in-out infinite}
+#tutorialGuide.cozy-guided[data-gesture="double"] .tutorialHand{animation:cozyPreciseDouble 1.55s ease-in-out infinite}
+@keyframes cozyPreciseTap{0%,100%{transform:translateY(0)}45%{transform:translateY(3px)}60%{transform:translateY(0)}}
+@keyframes cozyPreciseDouble{0%,100%{transform:translateY(0)}22%,52%{transform:translateY(3px)}35%,67%{transform:translateY(0)}}
+@keyframes cozyPreciseDrag{0%,100%{transform:translate(0,0)}50%{transform:translate(24px,-10px)}}
+@media(pointer:coarse),(max-width:820px){
+ #tutorialGuide.cozy-guided .tutorialCard{width:min(322px,calc(100vw - 24px));padding:12px 14px}
+ #tutorialGuide.cozy-guided .tutorialMessage h2{font-size:19px!important}
+ #tutorialGuide.cozy-guided .tutorialMessage p{font-size:15px}
+ #tutorialGuide.cozy-guided .tutorialNav button{font-size:13px;min-height:38px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ #tutorialGuide.cozy-guided .tutorialCard{width:min(320px,42vw);padding:9px 12px}
+ #tutorialGuide.cozy-guided .tutorialMessage h2{font-size:17px!important}
+ #tutorialGuide.cozy-guided .tutorialMessage p{font-size:13px;line-height:1.35}
+ #tutorialGuide.cozy-guided .tutorialNav button{min-height:34px;font-size:12px}
+ #tutorialGuide.cozy-guided .tutorialNav{margin-top:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ #tutorialGuide.cozy-guided .tutorialHand,#tutorialGuide.cozy-guided .tutorialHand.gestureDrag{animation:none!important}
+}
+.richCatalog button{background:#fcfaf5;border-color:#ded6c7;min-height:0}
+.richCatalog button:hover{background:#f7f0e5;border-color:#bda589}
+.catalogThumb{aspect-ratio:180/132;background-color:#f0ebe2}
+.richCatalog button b{font-size:14px;line-height:1.35;color:#544333;font-weight:600}
+.richCatalog button small{color:#8a7766}
+/* Tutorial spotlight: a subtle neutral dim behind the card and the exact
+   bright hotspot. No pointer events are added, so the real UI stays usable. */
+#tutorialGuide.cozy-guided .tutorialSpotlight{position:fixed;z-index:1;pointer-events:none!important;border-radius:12px;box-shadow:0 0 0 200vmax rgba(28,30,29,.27);background:transparent}
+#tutorialGuide.cozy-guided .tutorialSpotlight[hidden]{display:none}
+#tutorialGuide.cozy-guided .tutorialRing{z-index:3}
+#tutorialGuide.cozy-guided .tutorialCard{z-index:4}
+#tutorialGuide.cozy-guided .tutorialHand{z-index:5}
+#tutorialGuide.cozy-guided .tutorialHand.fromAbove svg{transform:rotate(180deg)}
+#tutorialGuide.cozy-guided .tutorialHand.fromAbove span{position:absolute;top:-26px;left:0}
+@media(prefers-reduced-motion:reduce){#tutorialGuide.cozy-guided .tutorialSpotlight{transition:none}}
+
+/* Approved brand opening: editorial typography + lightweight illustrated
+   furniture diorama, only until the real 3D showcase owns the canvas. */
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyWelcome{
+ background:radial-gradient(ellipse at 48% 30%,#fff8eb 0%,#f8eadb 69%,#f0dfcd 100%)
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyWelcome::before,
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #loadingTips{display:none}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{
+ inset:clamp(68px,9vh,100px) 0 clamp(120px,13vh,148px);border:0;border-radius:0;padding:0 4vw;
+ display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;align-items:center;gap:clamp(3px,1.2vh,16px)
+}
+.cozyLaunchCopy{text-align:center;color:#5b3e29;position:relative;z-index:1}
+.cozyLaunchCopy h2{margin:0;font:750 clamp(28px,4.6vw,68px)/1.16 system-ui,sans-serif;letter-spacing:-.045em;text-wrap:balance}
+.cozyLaunchCopy p{margin:clamp(9px,1.7vh,20px) 0 0;font:500 clamp(13px,1.55vw,22px)/1.45 system-ui,sans-serif;letter-spacing:.055em;color:#805f47}
+#cozyPendingHero .cozyLaunchArt{min-width:0;min-height:0;width:min(76vw,1050px);height:100%;max-height:100%;object-fit:contain;animation:cozyLaunchFloat 4.8s ease-in-out infinite;filter:drop-shadow(0 12px 14px #68452c0d)}
+@keyframes cozyLaunchFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) .cozy-enter{
+ left:50%;right:auto;top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(400px,calc(100% - 48px));height:auto;min-height:0;
+ display:flex;flex-direction:column;align-items:center;gap:9px;justify-content:center;text-align:center;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none
+}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyStartHeading{font-size:clamp(16px,1.7vw,22px);font-weight:600;margin:0;color:#69492f}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #coverProgress{width:100%;max-width:100%;padding:0}
+body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #liveProgress .download-meta{font-size:11px}
+@media(orientation:portrait){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{inset:clamp(84px,12vh,130px) 0 140px;padding:0 5vw;grid-template-rows:auto minmax(0,1fr);align-content:center;gap:15px}
+ .cozyLaunchCopy h2{font-size:clamp(30px,8.1vw,47px)}.cozyLaunchCopy p{font-size:clamp(13px,3.6vw,17px);letter-spacing:0}
+ #cozyPendingHero .cozyLaunchArt{width:100%;max-width:580px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) #cozyPendingHero{inset:58px 4vw 76px;grid-template-columns:1fr 1.35fr;grid-template-rows:1fr;gap:12px;padding:0}
+ .cozyLaunchCopy h2{font-size:clamp(25px,4.3vw,40px)}.cozyLaunchCopy p{font-size:13px}
+ #cozyPendingHero .cozyLaunchArt{width:100%;height:100%}
+ body.cozyWelcome:is([data-phase="loading"],[data-phase="processing"]:not([data-cover-native="true"])) .cozy-enter{bottom:12px;gap:3px}
+}
+@media(prefers-reduced-motion:reduce){#cozyPendingHero .cozyLaunchArt{animation:none}}
+
+/* Prominent, centered tips above the live model, without covering it. */
+@media(orientation:landscape) and (min-height:531px){
+ body.cozyWelcome #stage{--hero-top:calc(var(--safe-top) + 176px)}
+ body.cozyWelcome .cozy-tips{
+  left:50%;right:auto;transform:translateX(-50%);top:calc(var(--safe-top) + 70px);
+  width:min(900px,calc(100% - 2 * var(--hero-left) - 32px));height:99px;gap:21px;justify-content:center
+ }
+ body.cozyWelcome .cozy-tip-visual{width:158px;flex-basis:158px;height:86px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:clamp(23px,1.7vw,32px)}
+ body.cozyWelcome .cozy-tip-text p{font-size:clamp(16px,1.22vw,21px)}
+}
+@media(orientation:portrait){
+ body.cozyWelcome .cozy-tips{justify-content:center;gap:12px}
+ body.cozyWelcome .cozy-tip-visual{width:103px;flex-basis:103px;height:73px}
+ body.cozyWelcome .cozy-tip-text h2{font-size:20px}
+ body.cozyWelcome .cozy-tip-text p{font-size:14.5px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body.cozyWelcome .cozy-tips{left:calc(var(--hero-left) + (100% - var(--hero-left) - var(--hero-right))/2);right:auto;transform:translateX(-50%);justify-content:center;width:calc(100% - var(--hero-left) - var(--hero-right) - 18px)}
+ body.cozyWelcome .cozy-tip-text h2{font-size:16px}
+ body.cozyWelcome .cozy-tip-text p{font-size:12px}
+}
+
+/* Center the complete visual-plus-copy group, not just its wide container. */
+body.cozyWelcome #loadingTips .cozy-tip-text{flex:0 1 auto;width:auto;max-width:100%;text-align:left}
+body.cozyWelcome #loadingTips{justify-content:center}
+@media(orientation:landscape) and (min-height:531px){
+ body.cozyWelcome #loadingTips{width:max-content;max-width:calc(100% - var(--hero-left) - var(--hero-right) - 32px)}
+}
+
+/* Desktop look and stance teach actual mouse buttons, never touch gestures. */
+#tutorialGuide.cozy-guided .tutorialHand[data-input-icon^="mouse-"]{width:133px;height:88px;transform-origin:25px 14px}
+#tutorialGuide.cozy-guided .tutorialHand[data-input-icon^="mouse-"] svg{display:block;width:58px;height:63px;transform:none}
+#tutorialGuide.cozy-guided .tutorialHand[data-input-icon^="mouse-"] span{white-space:nowrap;position:relative;margin-left:-13px}
+
+/* The draft toolbar must not cover day/night and other top-row controls
+   after changing from portrait to landscape. Respect customized anchors. */
+@media (orientation:landscape) and (max-height:530px){
+ body:not(.cozyWelcome):not(.walkFullscreen):not(.detailsOpen) #draftBar:not([data-ui-position]):not([hidden]){
+  top:calc(max(6px,env(safe-area-inset-top)) + 96px);right:12px;left:auto;transform:none
+ }
+}
+
+/* Phone layout: separate the navigation row, help row and bottom mode dock.
+   Desktop intentionally keeps its existing header and side panels. */
+body.cozyCompactHud:not(.cozyWelcome) #stage{
+ --cozy-safe-top:max(8px,env(safe-area-inset-top));--cozy-safe-bottom:max(8px,env(safe-area-inset-bottom));
+ --cozy-safe-left:max(8px,env(safe-area-inset-left));--cozy-safe-right:max(8px,env(safe-area-inset-right));
+ --cozy-dock-height:44px;--cozy-lower:calc(var(--cozy-safe-bottom) + 52px)
+}
+body.cozyCompactHud:not(.cozyWelcome) #walkNav{
+ top:var(--cozy-safe-top)!important;bottom:auto!important;left:var(--cozy-safe-left)!important;right:var(--cozy-safe-right)!important;transform:none!important;
+ gap:6px;align-items:center;z-index:19
+}
+body.cozyCompactHud:not(.cozyWelcome) #walkNav .glassPill{height:44px;min-width:0;padding:0 9px;gap:5px;white-space:nowrap}
+body.cozyCompactHud:not(.cozyWelcome) #walkRoom b{max-width:24vw}
+body.cozyCompactHud:not(.cozyWelcome) #compactTools{gap:5px;flex-shrink:0}
+body.cozyCompactHud:not(.cozyWelcome) #compactTools button{width:44px;height:44px}
+body.cozyCompactHud:not(.cozyWelcome) #operationHint{
+ top:calc(var(--cozy-safe-top) + 50px)!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;
+ max-width:calc(100% - var(--cozy-safe-left) - var(--cozy-safe-right));min-height:30px;padding:5px 10px;white-space:normal;line-height:1.25;font-size:12px;z-index:15
+}
+body.cozyCompactHud:not(.cozyWelcome) #stageModes{
+ top:auto!important;bottom:var(--cozy-safe-bottom)!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ width:max-content;max-width:calc(100% - var(--cozy-safe-left) - var(--cozy-safe-right));z-index:20
+}
+body.cozyCompactHud:not(.cozyWelcome) #stageModes #modes{border-radius:15px;min-height:44px;box-shadow:0 3px 14px #382b1b22}
+body.cozyCompactHud:not(.cozyWelcome) #stageModes #modes button{min-height:36px;padding:8px 12px}
+body.cozyCompactHud:not(.cozyWelcome) #toolbar:not([data-ui-position]){bottom:var(--cozy-lower);right:var(--cozy-safe-right)}
+body.cozyCompactHud:not(.cozyWelcome) #stancePad:not([data-ui-position]),body.cozyCompactHud:not(.cozyWelcome) #moveHint:not([data-ui-position]){bottom:var(--cozy-lower);top:auto}
+body.cozyCompactHud:not(.cozyWelcome) #selectionBar:not([data-ui-position]){bottom:calc(var(--cozy-lower) + 57px);max-width:calc(100% - var(--cozy-safe-left) - var(--cozy-safe-right))}
+body.cozyCompactHud:not(.cozyWelcome) #precisionControl:not([data-ui-position]){top:calc(var(--cozy-safe-top) + 89px)}
+body.cozyCompactHud:not(.cozyWelcome) #precisionFeedback:not([data-ui-position]){top:calc(var(--cozy-safe-top) + 131px)}
+body.cozyCompactHud:not(.cozyWelcome) #placementCancel{bottom:calc(var(--cozy-lower) + 57px)}
+body.cozyCompactHud:not(.cozyWelcome) #browser:not([data-ui-position]),body.cozyCompactHud:not(.cozyWelcome) :is(#itemTray,#walkMenu):not([data-ui-position]){
+ top:calc(var(--cozy-safe-top) + 89px);max-height:calc(100% - var(--cozy-safe-top) - var(--cozy-lower) - 98px);overflow:auto
+}
+body.cozyCompactHud:not(.cozyWelcome) #inspector:not([data-ui-position]){
+ bottom:var(--cozy-lower);max-height:calc(100% - var(--cozy-safe-top) - var(--cozy-lower) - 88px)
+}
+body.cozyCompactHud:not(.cozyWelcome) #draftBar:not([hidden]){
+ position:absolute!important;left:var(--cozy-float-x,12px)!important;top:var(--cozy-float-y,100px)!important;right:auto!important;bottom:auto!important;transform:none!important;
+ width:max-content;max-width:calc(100% - var(--cozy-safe-left) - var(--cozy-safe-right));min-width:0;padding:5px 7px;gap:5px;display:flex;align-items:center;flex-wrap:wrap;
+ border:1px solid #d6c9b8;border-radius:15px;background:#fffaf0f5;box-shadow:0 5px 18px #4b39242a;z-index:18
+}
+body.cozyCompactHud:not(.cozyWelcome) #draftBar .editButtonRow{gap:4px}
+body.cozyCompactHud:not(.cozyWelcome) #draftBar .editButtonRow button{min-width:37px;min-height:38px;padding:5px 7px}
+body.cozyCompactHud:not(.cozyWelcome) #draftBar .editButtonRow button.primary{min-width:49px}
+body.cozyCompactHud:not(.cozyWelcome) #draftBar #draftStatus{font-size:11px;white-space:nowrap;overflow:visible;text-overflow:clip}
+body.cozyCompactHud:not(.cozyWelcome) #draftBar .draftDiscard{font-size:12px;min-height:38px;padding:4px 5px}
+body.cozyCompactHud:not(.cozyWelcome) #draftBar.cozyFloatHidden,body.cozyCompactHud:not(.cozyWelcome).detailsOpen #draftBar{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+@media(max-width:370px){
+ body.cozyCompactHud:not(.cozyWelcome) #walkNav .glassPill{padding:0 7px;gap:4px}
+ body.cozyCompactHud:not(.cozyWelcome) #compactTools button{width:39px}
+ body.cozyCompactHud:not(.cozyWelcome) #draftBar #draftStatus{flex-basis:100%}
+}
+@media(orientation:landscape){
+ body.cozyCompactHud:not(.cozyWelcome) #inspector:not([data-ui-position]){
+  top:calc(var(--cozy-safe-top) + 89px)!important;bottom:var(--cozy-lower)!important;max-height:none!important
+ }
+ body.cozyCompactHud:not(.cozyWelcome) #stageModes{bottom:var(--cozy-safe-bottom)!important}
+}
+
+.cozySafeBounds{display:none;pointer-events:none;position:absolute;visibility:hidden}
+body.cozyCompactHud:not(.cozyWelcome) .cozySafeBounds{display:block;inset:var(--cozy-safe-top) var(--cozy-safe-right) var(--cozy-safe-bottom) var(--cozy-safe-left)}
+body.cozyCompactHud:not(.cozyWelcome) #precisionControl:not([data-ui-position]){top:calc(var(--cozy-safe-top) + 96px)}
+body.cozyCompactHud:not(.cozyWelcome) #precisionFeedback:not([data-ui-position]){top:calc(var(--cozy-safe-top) + 138px)}
+body.cozyCompactHud:not(.cozyWelcome) #toolbar:not([data-ui-position]){left:auto;right:var(--cozy-safe-right);transform:none;width:max-content}
+
+#nearAction{position:absolute;z-index:16;max-width:calc(100% - 24px);padding:7px 10px 9px;background:#fff9eff4;border:1px solid #e1ceb9;border-radius:15px;box-shadow:0 6px 20px #422d212b;text-align:center;pointer-events:auto;color:#6d4e38}
+#nearAction[hidden]{display:none!important}
+#nearAction small{display:block;font-size:11px;color:#987b63;margin-bottom:5px}
+#nearAction div{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+#nearAction button{min-width:70px;min-height:40px;background:#9b795b;color:#fffaf1;border:1px solid #8c6a50;border-radius:11px;padding:6px 12px;font-size:14px;touch-action:manipulation}
+#nearAction button:active{background:#75553f}
+/* Dedicated, read-only habitat observation. Preserve the editor DOM state. */
+body.cozyHabitatFocus #stage>:not(canvas):not(#hamsterObservation),body.cozyHabitatFocus header,body.cozyHabitatFocus #editorRail,body.cozyHabitatFocus #browser,body.cozyHabitatFocus #inspector{visibility:hidden!important;pointer-events:none!important}
+body.cozyHamsterObservation #stage{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:100!important;overflow:hidden!important;background:#e9e2d7}
+body.cozyHamsterObservation #stage>canvas{width:100%!important;height:100%!important;touch-action:none!important}
+#hamsterObservation{position:absolute;inset:0;z-index:105;pointer-events:none;color:#654b38;font-family:inherit;--obsTop:max(15px,env(safe-area-inset-top));--obsBottom:max(15px,env(safe-area-inset-bottom));--obsSide:max(17px,env(safe-area-inset-left))}
+#hamsterObservation[hidden]{display:none!important}
+#hamsterObservation .habitatTop{position:absolute;top:var(--obsTop);left:var(--obsSide);right:max(17px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:12px}
+#hamsterObservation button{pointer-events:auto;min-height:44px;touch-action:manipulation;color:#654b38;border:1px solid #e4d6c4;background:#fffbf2f5;border-radius:15px;font:inherit;box-shadow:0 4px 16px #8f765316;cursor:pointer}
+#leaveHabitat{display:flex;align-items:center;gap:9px;padding:8px 15px;font-size:15px!important;white-space:nowrap}
+#leaveHabitat span{font-size:23px;line-height:1}
+#hamsterObservation .habitatTitle{position:absolute;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;text-align:center;gap:3px;white-space:nowrap}
+#hamsterObservation .habitatTitle small{letter-spacing:3px;font-size:10px;color:#a38870;font-weight:650}
+#hamsterObservation .habitatTitle strong{font-weight:650;font-size:25px;letter-spacing:.06em}
+#habitatResidents{border:1px solid #dfd2c0;border-radius:22px;background:#fffbf2df;padding:10px 12px;display:flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap}
+#habitatResidents .residentDot{width:7px;height:7px;border-radius:50%;background:#8eaa84;box-shadow:0 0 0 3px #99ac8b25}
+#hamsterObservation .habitatBottom{position:absolute;bottom:var(--obsBottom);left:var(--obsSide);right:max(17px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;gap:14px}
+#habitatGesture{padding:10px 14px;border-radius:22px;color:#78634d;background:#fffaf0df;font-size:13px;line-height:1.3;white-space:normal;text-align:center}
+#hamsterObservation .habitatZoom{display:flex;gap:6px;opacity:1}
+#hamsterObservation .habitatZoom button{width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:21px;line-height:1}
+#hamsterObservation[data-phase]:not([data-phase=active]) .habitatZoom{visibility:hidden}
+#hamsterObservation button:focus-visible{outline:3px solid #c09e79;outline-offset:3px}
+@media(max-width:600px) and (orientation:portrait){#hamsterObservation .habitatTop{align-items:flex-start;gap:7px}#hamsterObservation .habitatTitle{top:55px}#hamsterObservation .habitatTitle strong{font-size:23px}#leaveHabitat{font-size:13px!important;padding:8px 10px}#habitatResidents{padding:10px;font-size:12px}#hamsterObservation .habitatBottom{flex-direction:column;gap:8px}#habitatGesture{font-size:12px;padding:7px 10px}}
+@media(max-height:520px) and (orientation:landscape){#hamsterObservation{--obsTop:max(9px,env(safe-area-inset-top));--obsBottom:max(8px,env(safe-area-inset-bottom))}#hamsterObservation .habitatTitle strong{font-size:19px}#hamsterObservation .habitatTitle small{font-size:9px}#hamsterObservation .habitatZoom button{width:42px;height:42px}#hamsterObservation .habitatBottom{justify-content:space-between}#habitatGesture{font-size:11px;padding:7px 9px}}
+/* One optional welcome music toggle; normal controls live in Settings. */
+#cozyMusicQuick{pointer-events:auto;position:absolute;z-index:22;top:max(14px,env(safe-area-inset-top));right:max(17px,env(safe-area-inset-right));width:42px;height:42px;border:1px solid #d9c8b4;border-radius:50%;background:#fff9efcf;color:#8f6c4b;font-size:22px;cursor:pointer;touch-action:manipulation}
+#cozyMusicRetry[hidden]{display:none!important}
+#cozyMusicRetry{position:fixed;z-index:85;left:50%;transform:translateX(-50%);top:max(97px,calc(env(safe-area-inset-top) + 97px));padding:8px 13px;min-height:40px;border:1px solid #d7bf9d;background:#fff9f0;color:#78593c;border-radius:22px;box-shadow:0 4px 16px #8e705426;font-size:13px;white-space:nowrap}
+body.cozyWelcome #cozyMusicRetry,body.cozyHabitatFocus #cozyMusicRetry,body.tutorialActive #cozyMusicRetry{visibility:hidden;pointer-events:none}
+.cozyMusicSettings{padding:14px 15px;background:#f9f3e8;border:1px solid #e5d7c5;border-radius:14px;margin:10px 0;color:#6b503b;display:grid;gap:9px}
+.cozyMusicHeading{display:flex;justify-content:space-between;align-items:center;gap:8px}.cozyMusicHeading>div{display:flex;flex-direction:column;gap:3px}.cozyMusicHeading b{font-size:15px}.cozyMusicHeading small{font-size:11px;color:#8d765f}
+.musicSwitch{position:relative;display:inline-flex;width:46px;height:27px;flex:0 0 46px;cursor:pointer}.musicSwitch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.musicSwitch span{position:relative;display:block;flex:none;width:46px;height:27px;border-radius:15px;background:#c9bbab;pointer-events:none;transition:background .18s}.musicSwitch span:after{content:'';position:absolute;left:3px;top:3px;background:white;width:21px;height:21px;border-radius:50%;box-shadow:0 1px 4px #60483244;transition:transform .18s}.musicSwitch input:checked+span{background:#81966f}.musicSwitch input:checked+span:after{transform:translateX(19px)}.musicSwitch input:focus-visible+span{outline:2px solid #a98769;outline-offset:3px}
+.cozyVolumeRow{display:grid;grid-template-columns:auto minmax(70px,1fr) 42px;align-items:center;gap:10px;font-size:13px}.cozyVolumeRow input{width:100%;min-width:0;accent-color:#9b795b}.cozyVolumeRow span{text-align:right}#cozyMusicStatus{font-size:11px;color:#a28c74}
+
+#cozyMusicPlayer{display:none}
+.cozyMusicFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#cozyMusicStatus{color:#745b45;font-size:12px;min-width:0}
+#cozyMusicStatus[data-state=error],#cozyMusicStatus[data-state=retry]{color:#9e4e28}
+#cozyMusicVolumeHint{color:#745b45;font-size:11px;line-height:1.45}
+#cozyMusicTry{flex:0 0 auto;min-height:38px;padding:7px 10px;border:1px solid #d8c4a8;border-radius:9px;background:#fffaf2;color:#725237;font-size:12px;font-weight:600;touch-action:manipulation}
+#cozyMusicTry[hidden]{display:none!important}
+#cozyMusicTry:focus-visible,#cozyMusicQuick:focus-visible,#cozyMusicRetry:focus-visible{outline:3px solid #9b795b;outline-offset:3px}
+/* The visible switch stays compact, but its actual touch target is 44px tall. */
+.musicSwitch{height:44px;align-items:center;touch-action:manipulation}
+#cozyMusicTry,#cozyMusicQuick,#cozyMusicRetry{min-height:44px}
+#cozyMusicQuick{width:44px;height:44px}
+
+/* Keep transient stale projected controls out of the way until the new viewport settles. */
+body.cozyHudRelayout #draftBar, body.cozyHudRelayout .sceneHandles, body.cozyHudRelayout .sceneAction, body.cozyHudRelayout #nearAction{visibility:hidden!important;pointer-events:none!important}
+
+/* CSS reacts to the orientation before a slow JS/WebGL frame can relayout. */
+@media(orientation:landscape){
+ body.cozyCompactHud[data-cozy-hud-orientation=portrait] #draftBar,
+ body.cozyCompactHud[data-cozy-hud-orientation=portrait] .sceneHandles,
+ body.cozyCompactHud[data-cozy-hud-orientation=portrait] .sceneAction,
+ body.cozyCompactHud[data-cozy-hud-orientation=portrait] #nearAction{visibility:hidden!important;pointer-events:none!important}
+}
+@media(orientation:portrait){
+ body.cozyCompactHud[data-cozy-hud-orientation=landscape] #draftBar,
+ body.cozyCompactHud[data-cozy-hud-orientation=landscape] .sceneHandles,
+ body.cozyCompactHud[data-cozy-hud-orientation=landscape] .sceneAction,
+ body.cozyCompactHud[data-cozy-hud-orientation=landscape] #nearAction{visibility:hidden!important;pointer-events:none!important}
+}
+body.cozyCompactHud:not(.cozyWelcome) #draftBar{
+ left:clamp(8px,var(--cozy-float-x,12px),max(8px,calc(100% - var(--cozy-float-w,194px) - 8px)))!important;
+ top:clamp(8px,var(--cozy-float-y,100px),max(8px,calc(100% - var(--cozy-float-h,50px) - 8px)))!important
+}
+
+
+/* Detail 23 private: no moving draft toast; history opens on explicit request. */
+#draftToggle{position:relative}
+#draftToggle[hidden],#draftBar.cozyFloatHidden{display:none!important}
+#draftToggle i{display:none;width:8px;height:8px;border-radius:50%;background:#bf8b52;position:absolute;right:5px;top:5px;border:1px solid #fff}
+#draftToggle[data-dirty=true] i{display:block}
+#draftToggle[aria-expanded=true]{background:#dce9de;color:#24513d}
+body.cozyCompactHud:not(.cozyWelcome) #walkOptions{display:none!important}
+body.cozyCompactHud:not(.cozyWelcome) #compactTools{gap:4px}
+body.cozyCompactHud:not(.cozyWelcome) #compactTools button{width:39px;min-width:39px;height:44px;flex:0 0 39px}
+body.cozyCompactHud:not(.cozyWelcome) #compactTools #language{font-size:12px;font-weight:650}
+body.cozyCompactHud:not(.cozyWelcome) #walkNav .glassPill{padding:0 7px;gap:3px}
+body.cozyCompactHud:not(.cozyWelcome) #walkRoom b{max-width:min(18vw,82px);overflow:hidden;text-overflow:ellipsis}
+body.cozyCompactHud:not(.cozyWelcome) #walkNav #itemsHandle{min-width:0}
+@media(max-width:370px){
+ body.cozyCompactHud:not(.cozyWelcome) #walkNav{gap:4px}
+ body.cozyCompactHud:not(.cozyWelcome) #walkNav .glassPill{padding:0 6px;gap:3px}
+ body.cozyCompactHud:not(.cozyWelcome) #compactTools button{width:34px;min-width:34px;flex-basis:34px}
+ body.cozyCompactHud:not(.cozyWelcome) #compactTools #fullscreen{display:none}
+}
+body:not(.cozyCompactHud) header #plans{margin:0}
+
+.cozyMusicLocal{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px}.cozyMusicLocal button{min-height:39px}.cozyMusicLocal small{flex-basis:100%;font-size:11px;color:#837768}.cozyMusicLocal [hidden]{display:none!important}
+
+/* Portrait keeps the full room name even while the draft indicator is visible. Fullscreen remains available in Settings. */
+@media(max-width:520px){body.cozyCompactHud:not(.cozyWelcome) #compactTools #fullscreen{display:none}}
+
+/* The desktop previously relied on its inspector/header only. The explicit
+   draft chip now has a reachable panel even with no object selected. */
+body:not(.cozyCompactHud):not(.cozyWelcome) #draftBar:not([hidden]):not(.cozyFloatHidden){
+ display:flex;align-items:center;gap:10px;position:absolute;right:12px;top:52px;left:auto;bottom:auto;transform:none;z-index:25;
+ padding:8px 10px;background:#fffaf0f5;border:1px solid #d6c9b8;border-radius:12px;box-shadow:0 5px 18px #4b39242a;max-width:calc(100% - 24px)
+}
+
+#cozyMusicQuick[data-waiting=true]{width:auto;padding:0 11px;min-width:44px;font-size:12px;font-weight:650;white-space:nowrap}
+/* Cozy Room hamster care: generous targets, restrained cream & sage. */
+#hamsterObservation .habitatCare{pointer-events:auto;position:absolute;right:var(--obsSide);top:calc(var(--obsTop) + 62px);bottom:calc(var(--obsBottom) + 52px);width:300px;max-height:600px;display:flex;flex-direction:column;background:#fffaf1f2;border:1px solid #e3d3bc;border-radius:22px;box-shadow:0 9px 35px #866e4c20;overflow:visible;color:#654b38}
+#hamsterObservation .habitatCare[hidden],#hamsterObservation .habitatCare [hidden]{display:none!important}
+.habitatCare .careTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:9px 9px 5px}
+#hamsterObservation .careTabs button,#hamsterObservation .careSupplyChoices button{min-height:38px;border-radius:12px;font-size:13px;padding:5px;box-shadow:none;background:#f2eadb}
+#hamsterObservation .careTabs button[data-active=true],#hamsterObservation .careSupplyChoices button[data-active=true]{background:#b28d6c;color:white;border-color:#b28d6c}
+.habitatCare .careInside{padding:4px 14px 12px;overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+.habitatCare .careMeta{display:flex;justify-content:space-between;color:#987e64;font-size:11px;margin:2px 0 12px}
+.habitatCare .careMeters{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:10px}
+.habitatCare .careMeters>div{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:13px;gap:5px}
+.habitatCare progress{grid-column:1/-1;width:100%;height:7px;accent-color:#8da88b;appearance:none}
+.habitatCare progress::-webkit-progress-bar{background:#e8dfd0;border-radius:6px}
+.habitatCare progress::-webkit-progress-value{background:#8da88b;border-radius:6px}
+.habitatCare .careButtons,.habitatCare .careFeedRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.habitatCare label{font-size:12px;color:#8b715a}
+.habitatCare select{min-width:0;min-height:42px;border:1px solid #dfd2bf;border-radius:12px;padding:8px;background:#fffdf8;color:#654b38;font:inherit;font-size:13px}
+#hamsterObservation .habitatCare button{font-size:13px;padding:7px 9px;min-width:0}
+#hamsterObservation .habitatCare .carePrimary{width:100%;background:#ab8160;color:white;border-color:#ab8160;font-size:15px;font-weight:650}
+#careBirthHint{display:block;text-align:center;color:#92775d;margin:5px 0}
+#hamsterObservation .habitatCare [data-act=adopt]{width:100%;margin-top:7px}
+.habitatCare .careSupplyChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.habitatCare .careMoveRow{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;gap:7px;margin:8px 0 12px}
+#hamsterObservation .careMoveRow button{font-size:20px}
+.habitatCare .careRoster{display:grid;gap:5px;max-height:210px;overflow:auto;margin-bottom:10px}
+.habitatCare .careResident{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:6px;padding:8px;background:#f3ecdf;border-radius:10px;font-size:12px}
+.habitatCare .careCoat{width:14px;height:14px;border-radius:50%;background:#7d7b77;border:1px solid #c7baa8}
+.habitatCare .careCoat.white{background:#fffdf7}.habitatCare .careCoat.gold{background:#dbb069}
+.habitatCare .careResident span{color:#8b745d;font-size:11px}
+#careSpeed{width:100%;margin:5px 0}
+.habitatCare p,.habitatCare small{font-size:12px;line-height:1.45;color:#937a61}
+.habitatCare p{margin:7px 0}.habitatCare summary{font-size:13px;padding:8px 0;cursor:pointer}
+#careRecords{max-height:140px;overflow:auto;font-size:12px;color:#8c775f;line-height:1.65}
+.habitatCare .careFoot{display:block;text-align:center;margin-top:9px;font-size:10px}
+#careNotice{pointer-events:none;position:absolute;left:0;right:0;top:-44px;background:#f8f2e6;border:1px solid #dfd2bf;box-shadow:0 4px 15px #59412514;color:#4f7055;border-radius:13px;text-align:center;padding:9px;font-size:12px;z-index:3}
+#careNotice[data-ok=false]{color:#925f49}
+body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:calc(var(--obsSide) + 320px)}
+@media(orientation:portrait){
+ #hamsterObservation .habitatCare{top:auto;left:var(--obsSide);right:var(--obsSide);bottom:var(--obsBottom);width:auto;height:clamp(195px,34dvh,280px);max-height:none;border-radius:18px}
+ #hamsterObservation .habitatTitle{top:52px}
+ #hamsterObservation .habitatCare .careInside{padding:2px 11px 9px}
+ #hamsterObservation .habitatCare .careMeta{margin-bottom:6px}
+ #hamsterObservation .habitatCare .careTabs{padding:5px 7px 4px}
+ #hamsterObservation .habitatCare .careTabs button{min-height:35px}
+ #hamsterObservation .habitatCare .careButtons,#hamsterObservation .habitatCare .careFeedRow{margin-bottom:7px}
+ #hamsterObservation .habitatCare .careMeters{margin-bottom:6px}
+ body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:var(--obsSide);bottom:calc(var(--obsBottom) + clamp(195px,34dvh,280px) + 8px);flex-direction:row;justify-content:space-between;gap:6px}
+ #hamsterObservation #habitatGesture{font-size:10px;padding:6px 8px;max-width:48%}
+ #hamsterObservation .habitatZoom button{width:40px;height:40px;min-height:40px}
+ #hamsterObservation #careNotice{top:0;transform:translateY(-110px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #hamsterObservation .habitatCare{top:calc(var(--obsTop) + 50px);bottom:var(--obsBottom);width:245px;border-radius:16px}
+ #hamsterObservation .habitatCare .careInside{padding:3px 10px 9px}
+ #hamsterObservation .habitatCare .careTabs{padding:6px 6px 2px}
+ #hamsterObservation .habitatCare .careMeta{margin-bottom:6px}
+ body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:calc(var(--obsSide) + 260px)}
+}
+/* Mobile care stays in one compact dock; all primary controls remain tappable. */
+@media(orientation:portrait){
+ #hamsterObservation .habitatCare{height:clamp(225px,34dvh,280px)}
+ body.cozyHamsterObservation #hamsterObservation .habitatBottom{bottom:calc(var(--obsBottom) + clamp(225px,34dvh,280px) + 8px)}
+ #hamsterObservation .habitatCare .careTabs button{min-height:44px}
+ .habitatCare [data-page=care]:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .habitatCare [data-page=care] .careMeters,.habitatCare [data-page=care] .careButtons,#careBirthHint,.habitatCare [data-act=adopt]{grid-column:1/-1}
+ .habitatCare [data-page=care] .careMeters,.habitatCare [data-page=care] .careButtons{margin:0}
+ .habitatCare [data-page=care] .careFeedRow{display:contents}
+ #careFeedLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #hamsterObservation .habitatCare .carePrimary{font-size:12px;white-space:normal}
+ #careBirthHint{margin:0}
+ .habitatCare .careFoot{margin-top:5px}
+ #hamsterObservation #careNotice{top:-55px;transform:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #hamsterObservation .habitatCare .careTabs button{min-height:42px}
+ #hamsterObservation #careNotice{position:fixed;left:var(--obsSide);right:calc(var(--obsSide) + 260px);top:calc(var(--obsTop) + 52px)}
+}
+/* Results occupy spare space below the title, never the resident counter,
+   tab strip, or zoom controls. The compact dock keeps eligibility legible. */
+#hamsterObservation #careNotice{position:fixed;left:var(--obsSide);right:calc(var(--obsSide) + 320px);top:calc(var(--obsTop) + 62px);bottom:auto;max-width:370px;margin:0 auto;transform:none}
+@media(orientation:portrait){
+ #hamsterObservation .habitatCare{height:clamp(235px,36dvh,295px)}
+ body.cozyHamsterObservation #hamsterObservation .habitatBottom{bottom:calc(var(--obsBottom) + clamp(235px,36dvh,295px) + 8px)}
+ #hamsterObservation #careNotice{left:var(--obsSide);right:var(--obsSide);top:calc(var(--obsTop) + 112px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #hamsterObservation #careNotice{right:calc(var(--obsSide) + 260px);top:calc(var(--obsTop) + 50px)}
+ #hamsterObservation .habitatCare .careInside .careButtons,#hamsterObservation .habitatCare .careInside .careFeedRow{margin-bottom:6px}
+ #hamsterObservation .habitatCare .careMeta{margin-bottom:4px}
+}
+
+/* Detail 26.11 — focused resident controls, exact pair and play destinations. */
+#hamsterObservation #careIndividual{grid-column:1/-1;background:#f3e9d8;border:1px solid #d9c6aa;border-radius:16px;padding:10px;margin:8px 0;min-width:0}
+#hamsterObservation #careIndividual[hidden]{display:none!important}
+#hamsterObservation .careIndividualTitle{display:grid;grid-template-columns:16px 1fr auto;align-items:center;gap:8px}
+#hamsterObservation #careSelectedName{font-size:15px;color:#4e4133;overflow-wrap:anywhere}
+#hamsterObservation #careSelectedState{display:block;margin:4px 0 8px;line-height:1.4;color:#705d48}
+#hamsterObservation .careIndividualActions,#hamsterObservation .carePlayRow,#hamsterObservation .carePairRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:5px 0}
+#hamsterObservation .careIndividualActions button,#hamsterObservation .carePlayRow button,#hamsterObservation .carePlayRow select,#hamsterObservation .carePairRow select,#hamsterObservation [data-act=pair-selected],#hamsterObservation [data-act=finish-layout]{min-height:44px;min-width:0;font-size:12px;white-space:normal}
+#hamsterObservation [data-act=hold]{background:#536e58;color:#fff}
+#hamsterObservation [data-act=hold]:disabled{opacity:.55}
+#hamsterObservation .careClearSelection{min-height:38px;font-size:11px;background:transparent;border:0;padding:4px 7px}
+#hamsterObservation #careHeldHint:empty{display:none}
+#hamsterObservation #careHeldHint{color:#72583d;display:block;font-size:12px}
+#hamsterObservation #carePairChooser{grid-column:1/-1;border:1px solid #d8c7ad;border-radius:12px;padding:7px 10px;margin:7px 0;background:#fbf5e9;min-width:0}
+#hamsterObservation #carePairChooser[hidden]{display:none!important}
+#hamsterObservation #carePairChooser summary{min-height:40px;display:flex;align-items:center;font-weight:700;color:#705a43;cursor:pointer}
+#hamsterObservation #carePairChooser summary::before{content:'▸';margin-right:7px}
+#hamsterObservation #carePairChooser[open] summary::before{content:'▾'}
+#hamsterObservation #carePairChooser [data-act=pair-selected]{width:100%;margin-top:7px}
+#hamsterObservation #carePairReason{display:block;line-height:1.4;color:#6c5743}
+#hamsterObservation .careResident{width:100%;min-height:48px;text-align:left;white-space:normal;border:1px solid transparent}
+#hamsterObservation .careResident[data-selected=true]{border-color:#c5a05c;background:#eee1c6}
+#hamsterObservation .careResident span{overflow-wrap:anywhere;white-space:normal}
+#hamsterObservation[data-holding=true]:not([data-hand-ready=true]) .habitatZoom{visibility:hidden;pointer-events:none}
+#hamsterObservation[data-arranging=true] .habitatTitle strong::after{content:' · ' attr(data-arrange);font-size:10px}
+#hamsterObservation [data-act=finish-layout]{width:100%;margin-top:5px}
+@media(orientation:portrait){
+ #hamsterObservation #careFeedTarget{grid-column:span 2}
+ #hamsterObservation #careIndividual,#hamsterObservation #carePairChooser{margin:2px 0}
+ #hamsterObservation #careIndividual .careIndividualTitle{grid-template-columns:16px minmax(0,1fr) auto}
+ #hamsterObservation #careFeedHint{grid-column:1/-1}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #hamsterObservation .careIndividualActions,#hamsterObservation .carePlayRow,#hamsterObservation .carePairRow{gap:4px}
+ #hamsterObservation #careIndividual,#hamsterObservation #carePairChooser{padding:7px}
+}
+
+#hamsterObservation #carePairFirst,#hamsterObservation #carePairSecond{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+
+/* Detail 25 — approved Cozy Room HIG study, using the real scene and original controls.
+   All layout changes are scoped to the private preview. */
+:root[data-design=hig]{--hig-bg:#f7f2e9;--hig-paper:#fff9f1;--hig-ink:#43382d;--hig-muted:#6a5748;--hig-wood:#78563e;--hig-sage:#3f604c;--hig-line:#d8caba;--hig-shadow:0 6px 24px #43382d19;color-scheme:light}
+html[data-design=hig] body{color:var(--hig-ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK TC",sans-serif}
+html[data-design=hig] button:focus-visible,html[data-design=hig] select:focus-visible,html[data-design=hig] input:focus-visible,html[data-design=hig] summary:focus-visible{outline:3px solid #466d58!important;outline-offset:3px}
+html[data-design=hig] button.primary{background:var(--hig-wood);color:#fff;border-color:var(--hig-wood)}
+html[data-design=hig] button.primary:hover{background:#664632}
+html[data-design=hig] .higEntryEyebrow,html[data-design=hig] #higEntryLead,html[data-design=hig] #higEntryStatus{display:none}
+html[data-design=hig] body.cozyWelcome #stage{--safe-top:max(16px,env(safe-area-inset-top));--safe-bottom:max(22px,env(safe-area-inset-bottom));--hero-left:max(28px,env(safe-area-inset-left));--entry-width:324px;--hero-right:calc(var(--entry-width) + 48px + max(18px,env(safe-area-inset-right)));--hero-top:calc(var(--safe-top) + 104px);--hero-bottom:calc(var(--safe-bottom) + 100px);--frame-radius:20px;background:radial-gradient(ellipse at 45% 32%,#fffaf2,#f2e9dc)!important}
+html[data-design=hig] body.cozyWelcome #cozyWelcome{background:transparent}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #cozyWelcome::before{display:block;inset:calc(var(--hero-top) - 39px) var(--hero-right) calc(var(--hero-bottom) - 86px) var(--hero-left);border:1px solid var(--hig-line);border-radius:var(--frame-radius);background:transparent;box-shadow:none}
+html[data-design=hig] body.cozyWelcome .cozy-brand{top:var(--safe-top);left:var(--hero-left);gap:10px}
+html[data-design=hig] body.cozyWelcome .cozy-brand b{color:var(--hig-ink)}
+html[data-design=hig] body.cozyWelcome #loadingTips{display:flex;visibility:visible;position:absolute;top:auto;bottom:calc(var(--hero-bottom) - 85px);left:calc(var(--hero-left) + 1px);right:var(--hero-right);transform:none;width:auto;max-width:none;height:84px;margin:0;padding:11px 16px;gap:14px;justify-content:flex-start;border:0;border-top:1px solid var(--hig-line);border-radius:0 0 var(--frame-radius) var(--frame-radius);background:var(--hig-paper);box-shadow:none;overflow:hidden}
+html[data-design=hig] body.cozyWelcome #loadingTips:has(#tipTitle:empty){visibility:hidden}
+html[data-design=hig] body.cozyWelcome #loadingTips .cozy-tip-visual{width:94px;height:61px;flex:0 0 94px;border:1px solid var(--hig-line);border-radius:9px}
+html[data-design=hig] body.cozyWelcome #loadingTips .cozy-tip-text{flex:1;min-width:0;gap:3px}
+html[data-design=hig] body.cozyWelcome #loadingTips h2{font-size:18px;color:var(--hig-ink);line-height:1.25}
+html[data-design=hig] body.cozyWelcome #loadingTips p{font-size:15px;color:var(--hig-muted);line-height:1.32;text-wrap:initial}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label{display:flex;visibility:visible;position:absolute;justify-content:space-between;left:calc(var(--hero-left) + 12px);right:calc(var(--hero-right) + 12px);top:calc(var(--hero-top) - 36px);bottom:auto;height:32px;width:auto;max-width:none;transform:none;margin:0;padding:0;border:0;background:none;border-radius:0}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverRoomLabel{display:block;font-weight:650;color:var(--hig-sage);font-size:14px}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverRoomLabel:before{content:"";display:inline-block;width:7px;height:7px;background:var(--hig-sage);border-radius:50%;margin-right:7px;vertical-align:2px}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverHint{font-size:13px;color:var(--hig-muted);margin-left:auto}
+html[data-design=hig] body.cozyWelcome .cozy-hero-label .cover-orbit-icon{display:none}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]:not([data-cover-native=true])) #cozyPendingHero{position:absolute;inset:var(--hero-top) var(--hero-right) var(--hero-bottom) var(--hero-left);display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);justify-items:center;align-items:center;gap:0;padding:12px 18px 5px;background:#eee8df;border-radius:0;overflow:hidden}
+html[data-design=hig] body.cozyWelcome #cozyPendingHero .cozyLaunchCopy h2{font-size:clamp(23px,2.6vw,40px);line-height:1.18;letter-spacing:0;color:var(--hig-ink)}
+html[data-design=hig] body.cozyWelcome #cozyPendingHero .cozyLaunchCopy p{font-size:14px;line-height:1.35;margin:8px 0 0;color:var(--hig-muted);letter-spacing:0}
+html[data-design=hig] body.cozyWelcome #cozyPendingHero .cozyLaunchArt{min-width:0;min-height:0;width:100%;height:100%;object-fit:contain;max-width:100%}
+html[data-design=hig] body.cozyWelcome #entryScreen{position:absolute;left:auto;right:max(32px,env(safe-area-inset-right));top:calc(var(--hero-top) - 28px);bottom:var(--safe-bottom);width:var(--entry-width);height:auto;min-height:0;transform:none;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:12px;text-align:left;border:0;border-radius:0;box-shadow:none;padding:14px 14px 14px 8px;background:transparent}
+html[data-design=hig] body.cozyWelcome #entryScreen .higEntryEyebrow{display:block;font-size:16px;font-weight:650;color:var(--hig-muted)}
+html[data-design=hig] body.cozyWelcome #entryScreen h1{font-size:clamp(31px,3.15vw,45px);font-weight:730;color:var(--hig-ink);line-height:1.16;letter-spacing:0;margin:0;white-space:normal;text-wrap:balance}
+html[data-design=hig] body.cozyWelcome #higEntryLead{display:block;font-size:17px;line-height:1.45;color:var(--hig-muted);margin:0 0 11px}
+html[data-design=hig] body.cozyWelcome #enterHome,html[data-design=hig] body.cozyWelcome #cozyTutorialEntry{min-height:54px;width:100%;border-radius:13px;margin:0;font-size:16px;font-weight:650}
+html[data-design=hig] body.cozyWelcome #enterHome{background:var(--hig-wood);color:#fff;box-shadow:none;justify-content:flex-start;padding-left:18px}
+html[data-design=hig] body.cozyWelcome #cozyTutorialEntry{background:var(--hig-paper);border-color:var(--hig-line);color:var(--hig-ink)}
+html[data-design=hig] body.cozyWelcome[data-phase=entry] #higEntryStatus{display:block;color:var(--hig-sage);font-size:14px;margin:5px 0 0}
+html[data-design=hig] body.cozyWelcome #higEntryStatus:before{content:"✓";margin-right:6px}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #enterHome,html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #cozyTutorialEntry{display:none!important}
+html[data-design=hig] body.cozyWelcome #coverProgress{width:100%;max-width:none;margin:0}
+html[data-design=hig] body.cozyWelcome #liveProgress .download-track i{background:var(--hig-wood)}
+html[data-design=hig] body.cozyWelcome #liveProgress .download-meta,html[data-design=hig] body.cozyWelcome #livePercent{color:var(--hig-muted);font-size:14px}
+html[data-design=hig] #cozyMusicQuick{width:auto;min-width:44px;padding:8px 13px;border-radius:12px;background:var(--hig-paper);color:var(--hig-ink);font-size:15px;right:max(24px,env(safe-area-inset-right))}
+@media(orientation:portrait){
+ html[data-design=hig] body.cozyWelcome #stage{--safe-top:max(10px,env(safe-area-inset-top));--safe-bottom:max(12px,env(safe-area-inset-bottom));--hero-left:max(14px,env(safe-area-inset-left));--hero-right:max(14px,env(safe-area-inset-right));--hero-top:calc(var(--safe-top) + 89px);--hero-bottom:calc(var(--safe-bottom) + 308px);--frame-radius:17px}
+ html[data-design=hig] body.cozyWelcome[data-phase=loading] #stage,html[data-design=hig] body.cozyWelcome[data-phase=processing] #stage{--hero-bottom:calc(var(--safe-bottom) + 237px)}
+ html[data-design=hig] body.cozyWelcome #entryScreen{left:var(--hero-left);right:var(--hero-right);top:calc(100% - var(--hero-bottom) + 97px);bottom:var(--safe-bottom);width:auto;justify-content:space-between;text-align:center;gap:4px;padding:0 4px}
+ html[data-design=hig] body.cozyWelcome #entryScreen h1{font-size:29px;margin:0}
+ html[data-design=hig] body.cozyWelcome #entryScreen .higEntryEyebrow{font-size:13px}
+ html[data-design=hig] body.cozyWelcome #higEntryLead{font-size:15px;margin:0 0 4px}
+ html[data-design=hig] body.cozyWelcome #enterHome,html[data-design=hig] body.cozyWelcome #cozyTutorialEntry{min-height:46px;flex-shrink:0}
+ html[data-design=hig] body.cozyWelcome #higEntryStatus{font-size:12px;margin:0}
+ html[data-design=hig] body.cozyWelcome #loadingTips{padding:8px 11px;height:84px;gap:10px}
+ html[data-design=hig] body.cozyWelcome #loadingTips .cozy-tip-visual{width:66px;height:51px;flex-basis:66px}
+ html[data-design=hig] body.cozyWelcome #loadingTips h2{font-size:16px}
+ html[data-design=hig] body.cozyWelcome #loadingTips p{font-size:14px}
+ html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverHint{font-size:11px}
+ html[data-design=hig] body.cozyWelcome .cozy-hero-label #coverRoomLabel{font-size:13px}
+ html[data-design=hig] #cozyMusicQuick{right:max(14px,env(safe-area-inset-right));top:var(--safe-top,10px)}
+}
+@media(orientation:portrait) and (max-height:650px){html[data-design=hig] body.cozyWelcome #stage{--hero-top:calc(var(--safe-top) + 80px);--hero-bottom:calc(var(--safe-bottom) + 258px)}html[data-design=hig] body.cozyWelcome #entryScreen h1{font-size:25px}html[data-design=hig] body.cozyWelcome #entryScreen .higEntryEyebrow{display:none}html[data-design=hig] body.cozyWelcome #higEntryLead{font-size:14px}html[data-design=hig] body.cozyWelcome #higEntryStatus{display:none!important}}
+@media(orientation:landscape) and (max-height:530px){
+ html[data-design=hig] body.cozyWelcome #stage{--safe-top:max(8px,env(safe-area-inset-top));--safe-bottom:max(7px,env(safe-area-inset-bottom));--hero-left:max(17px,env(safe-area-inset-left));--entry-width:min(34vw,285px);--hero-right:calc(var(--entry-width) + 30px + max(10px,env(safe-area-inset-right)));--hero-top:calc(var(--safe-top) + 86px);--hero-bottom:calc(var(--safe-bottom) + 74px)}
+ html[data-design=hig] body.cozyWelcome #cozyWelcome::before{bottom:var(--safe-bottom)!important}
+ html[data-design=hig] body.cozyWelcome #loadingTips{bottom:var(--safe-bottom);height:72px;padding:7px 10px;gap:10px}
+ html[data-design=hig] body.cozyWelcome #loadingTips .cozy-tip-visual{width:65px;height:45px;flex-basis:65px}
+ html[data-design=hig] body.cozyWelcome #loadingTips h2{font-size:15px}
+ html[data-design=hig] body.cozyWelcome #loadingTips p{font-size:13px}
+ html[data-design=hig] body.cozyWelcome #entryScreen{right:max(18px,env(safe-area-inset-right));gap:7px;padding:6px 4px}
+ html[data-design=hig] body.cozyWelcome #entryScreen h1{font-size:29px}
+ html[data-design=hig] body.cozyWelcome #higEntryLead{font-size:14px;margin:0 0 4px}
+ html[data-design=hig] body.cozyWelcome #enterHome,html[data-design=hig] body.cozyWelcome #cozyTutorialEntry{min-height:44px}
+ html[data-design=hig] body.cozyWelcome #entryScreen .higEntryEyebrow,html[data-design=hig] body.cozyWelcome #higEntryStatus{font-size:12px}
+}
+/* Editor and immersive: reuse the same handlers (no duplicated buttons). */
+html[data-design=hig] body:not(.cozyWelcome) header,html[data-design=hig] body:not(.cozyWelcome) #browser,html[data-design=hig] body:not(.cozyWelcome) #inspector{background:var(--hig-paper);color:var(--hig-ink);border-color:var(--hig-line)}
+html[data-design=hig] body:not(.cozyWelcome) #inspectorFields{padding:15px}
+html[data-design=hig] #inspectorFields h2{font-size:21px;color:var(--hig-ink)}
+html[data-design=hig] #inspectorFields .hint,html[data-design=hig] #inspectorFields label,html[data-design=hig] #inspectorFields h3{color:var(--hig-muted)}
+html[data-design=hig] #inspectorFields .cols,html[data-design=hig] #inspectorFields .positionFields,html[data-design=hig] #inspectorFields .finishPanel{padding:10px 0;border-bottom:1px solid var(--hig-line)}
+html[data-design=hig] #inspectorFields .inspectorThumb{border-radius:12px;background:#eee8df}
+html[data-design=hig] #editSaveBar{background:var(--hig-paper);border-color:var(--hig-line);padding:10px}
+html[data-design=hig] #editSaveBar .editButtonRow button{min-height:40px}
+html[data-design=hig] #editSaveBar #confirmEdit{background:var(--hig-wood);color:white}
+/* One action surface per responsive state; the desktop never exposes an
+   extra floating toolbar or a duplicate inspector Save button. */
+html[data-design=hig] body:not(.cozyCompactHud):not(.walkFullscreen) #editSaveBar,
+html[data-design=hig] body:not(.cozyCompactHud):not(.walkFullscreen) #draftBar,
+html[data-design=hig] body:not(.cozyCompactHud) #draftToggle{display:none!important}
+html[data-design=hig] body.cozyCompactHud #headerDraftStatus,
+html[data-design=hig] body.cozyCompactHud #headerDiscard,
+html[data-design=hig] body.cozyCompactHud #headerSave,
+html[data-design=hig] body.cozyCompactHud #historyBack,
+html[data-design=hig] body.cozyCompactHud #historyNext{display:none!important}
+html[data-design=hig] #headerDraftStatus{font-size:12px;color:#96704c;white-space:nowrap;display:flex;align-items:center;gap:5px}
+html[data-design=hig] #headerDraftStatus::before{content:'';width:7px;height:7px;border-radius:50%;background:#bb8b49;flex:none}
+html[data-design=hig] #headerDraftStatus[hidden],html[data-design=hig] #headerDiscard[hidden]{display:none!important}
+html[data-design=hig] #headerTools #headerDiscard{font-size:12px;color:var(--hig-muted);white-space:nowrap;min-width:0;padding-inline:8px;border-color:transparent;background:transparent;text-decoration:none}
+html[data-design=hig] #headerSave[data-dirty=true]{position:relative}
+@media(max-width:1180px){html[data-design=hig] #headerDraftStatus{font-size:0;gap:0}}
+@media(max-width:1050px) and (min-width:821px) and (pointer:fine){html[data-design=hig] body:not(.cozyCompactHud) #headerTools{gap:4px}html[data-design=hig] body:not(.cozyCompactHud) header #projectName{max-width:14vw}html[data-design=hig] body:not(.cozyCompactHud) #headerTools #headerDiscard{padding-inline:3px}html[data-design=hig] body:not(.cozyCompactHud) #headerTools button:not(#headerSave):not(#headerDiscard){min-width:35px}}
+
+html[data-design=hig] #browser .sectionhead h1,html[data-design=hig] #browser .sectionhead h2{color:var(--hig-ink)}
+html[data-design=hig] #rooms button,html[data-design=hig] #categoryMenu summary{border-color:var(--hig-line);border-radius:9px}
+html[data-design=hig] #rooms button.active,html[data-design=hig] #modes button.active{background:var(--hig-sage);color:white}
+html[data-design=hig] #modes{background:#fff9f1ef;border:1px solid var(--hig-line);border-radius:14px;padding:3px}
+html[data-design=hig] #modes button{border-radius:10px}
+html[data-design=hig] #nearAction{padding:11px 13px;background:var(--hig-paper);border:1px solid var(--hig-line);color:var(--hig-ink);border-radius:16px;box-shadow:var(--hig-shadow)}
+html[data-design=hig] #nearAction small{font-size:15px;color:var(--hig-ink);font-weight:650;margin:0 0 9px}
+html[data-design=hig] #nearAction button{background:var(--hig-paper);color:var(--hig-ink);min-width:90px;min-height:44px;font-size:14px;font-weight:650;border-color:var(--hig-line)}
+html[data-design=hig] #nearAction button:first-child{background:var(--hig-wood);border-color:var(--hig-wood);color:#fff}
+html[data-design=hig] #operationHint{color:var(--hig-ink);background:var(--hig-paper)}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #walkNav .glassPill{background:var(--hig-paper);border-color:var(--hig-line);color:var(--hig-ink);border-radius:12px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #compactTools button{width:44px;min-width:44px;height:44px;flex:0 0 44px;border-radius:12px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #stageModes #modes button{min-height:44px;padding:7px 11px;font-size:14px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #stage{--cozy-lower:calc(var(--cozy-safe-bottom) + 61px)}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #stancePad button{background:var(--hig-sage);color:#fff;min-height:48px;min-width:48px;border-radius:12px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint{background:var(--hig-sage);color:#fff;min-height:48px;min-width:48px;border-radius:999px;opacity:.95}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #operationHint{min-height:30px;font-size:13px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #draftBar button,html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #editSaveBar button{min-height:44px;min-width:44px}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #selectionBar button{min-height:44px;min-width:44px}
+@media(max-width:370px){html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #walkNav .glassPill{padding:0 5px;gap:2px}html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #walkNav .chevron{display:none}html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #walkRoom b{max-width:57px}html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #compactTools{gap:3px}}
+/* Settings: group actual actions; preserve expandable quick actions and plan tools. */
+html[data-design=hig] #dialog.higSettingsDialog{background:var(--hig-bg);color:var(--hig-ink);border:1px solid var(--hig-line);border-radius:24px;max-width:min(510px,calc(100vw - 24px));width:510px;padding:0;overflow:hidden}
+html[data-design=hig] #dialog.higSettingsDialog .dialoghead{padding:12px 18px;background:var(--hig-paper);border-bottom:1px solid var(--hig-line);margin:0}
+html[data-design=hig] #dialog.higSettingsDialog .dialoghead h2{font-size:24px;color:var(--hig-ink)}
+html[data-design=hig] #dialog.higSettingsDialog #close{min-width:80px;height:44px;font-size:15px;font-weight:650;background:var(--hig-wood);color:#fff;border-color:var(--hig-wood);border-radius:12px}
+html[data-design=hig] #dialog.higSettingsDialog #dialogBody{padding:12px 17px 18px;max-height:calc(85dvh - 72px);overflow:auto}
+html[data-design=hig] .higSettings{display:grid;gap:14px}
+html[data-design=hig] .higSettingsGroup h3{font-size:14px;font-weight:650;color:var(--hig-muted);margin:0 0 7px 5px}
+html[data-design=hig] .higSettingsRows{background:var(--hig-paper);border:1px solid var(--hig-line);border-radius:14px;overflow:hidden}
+html[data-design=hig] .higSettingsRows>button,html[data-design=hig] .higSettingsRows>details>summary{display:flex;align-items:center;justify-content:space-between;text-align:left;border:0;border-bottom:1px solid #e5d9ca;border-radius:0;width:100%;min-height:46px;padding:10px 15px;font-size:15px;color:var(--hig-ink);background:transparent}
+html[data-design=hig] .higSettingsRows>button:after,html[data-design=hig] .higSettingsRows>details>summary:after{content:"›";font-size:21px;color:var(--hig-muted)}
+html[data-design=hig] .higSettingsRows>details[open]>summary:after{content:"⌄"}
+html[data-design=hig] .higSettingsRows .cozyMusicSettings,html[data-design=hig] .higSettingsRows .introSetting{margin:0;border:0;border-bottom:1px solid var(--hig-line);border-radius:0;background:transparent;padding:12px 14px;color:var(--hig-ink)}
+html[data-design=hig] .higSettingsRows .cozyMusicHeading small,html[data-design=hig] .higSettingsRows #cozyMusicStatus,html[data-design=hig] .higSettingsRows #cozyMusicVolumeHint{color:var(--hig-muted);font-size:13px}
+html[data-design=hig] .higSettingsRows .musicSwitch input:checked+span{background:var(--hig-sage)}
+html[data-design=hig] .higSettingsRows .higQuickSettings .settingsGrid,html[data-design=hig] .higSettingsRows .moreSettings{padding:7px 10px}
+html[data-design=hig] .higSettingsRows .moreSettings summary,html[data-design=hig] .higSettingsRows button{min-height:44px}
+@media(orientation:portrait){html[data-design=hig] #dialog.higSettingsDialog{position:fixed;inset:auto 0 0;max-width:none;width:100%;max-height:calc(100dvh - max(72px,env(safe-area-inset-top)));border-radius:24px 24px 0 0;margin:0;padding-bottom:env(safe-area-inset-bottom)}html[data-design=hig] #dialog.higSettingsDialog #dialogBody{max-height:calc(100dvh - 160px - env(safe-area-inset-bottom))}}
+/* Manual 22-step instruction: larger readable card/controls while hit testing stays native. */
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialCard{background:var(--hig-paper);color:var(--hig-ink);border:1px solid var(--hig-line);box-shadow:var(--hig-shadow);border-radius:16px}
+html[data-design=hig] #tutorialGuide.cozy-guided #tutorialProgress,html[data-design=hig] #tutorialGuide.cozy-guided #tutorialSkip{color:var(--hig-muted);font-size:13px}
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialMessage h2{color:var(--hig-ink);font-size:21px!important}
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialMessage p{color:var(--hig-muted);font-size:15px;line-height:1.36}
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialNav button,html[data-design=hig] #tutorialGuide.cozy-guided #tutorialSkip,html[data-design=hig] #tutorialGuide.cozy-guided #tutorialDone{min-height:44px!important;font-size:14px}
+html[data-design=hig] #tutorialGuide.cozy-guided #tutorialNext:not(:disabled){background:var(--hig-wood);color:#fff}
+html[data-design=hig] #tutorialGuide.cozy-guided #tutorialNext:disabled{color:var(--hig-muted);background:#e8dfd0}
+html[data-design=hig] #tutorialGuide.cozy-guided .tutorialSpotlight{box-shadow:0 0 0 200vmax #1c1e1d52}
+@media(orientation:portrait){html[data-design=hig] #tutorialGuide.cozy-guided .tutorialCard{width:min(356px,calc(100vw - 24px));padding:11px 13px}}
+@media(orientation:landscape) and (max-height:530px){html[data-design=hig] #tutorialGuide.cozy-guided .tutorialCard{width:min(305px,39vw);padding:8px 10px}html[data-design=hig] #tutorialGuide.cozy-guided .tutorialMessage h2{font-size:17px!important}html[data-design=hig] #tutorialGuide.cozy-guided .tutorialMessage p{font-size:13px;line-height:1.31}html[data-design=hig] #tutorialGuide.cozy-guided .tutorialNav button{font-size:12px}}
+/* Cage: place status inline and reserve a true visible camera area. */
+html[data-design=hig] #hamsterObservation{--obsTop:max(10px,env(safe-area-inset-top));--obsBottom:max(10px,env(safe-area-inset-bottom));--obsSide:max(12px,env(safe-area-inset-left));color:var(--hig-ink)}
+html[data-design=hig] #hamsterObservation .habitatTitle{top:auto;position:static;transform:none;min-width:0;flex:1}
+html[data-design=hig] #hamsterObservation .habitatTitle small{display:none}
+html[data-design=hig] #hamsterObservation .habitatTitle strong{font-size:22px;letter-spacing:0;color:var(--hig-ink)}
+html[data-design=hig] #habitatResidents{min-height:44px;background:var(--hig-paper);color:var(--hig-sage);font-size:13px}
+html[data-design=hig] #hamsterObservation .habitatCare{background:var(--hig-paper);color:var(--hig-ink);border-color:var(--hig-line);box-shadow:var(--hig-shadow)}
+html[data-design=hig] #hamsterObservation .careTabs button,html[data-design=hig] #hamsterObservation .careSupplyChoices button{min-height:44px;background:#eee8df;color:var(--hig-ink);font-size:14px}
+html[data-design=hig] #hamsterObservation .careTabs button[data-active=true],html[data-design=hig] #hamsterObservation .careSupplyChoices button[data-active=true]{background:var(--hig-sage);color:white;border-color:var(--hig-sage)}
+html[data-design=hig] #hamsterObservation .habitatCare button,html[data-design=hig] #hamsterObservation .habitatCare select{min-height:44px}
+html[data-design=hig] #hamsterObservation .habitatCare .carePrimary{background:var(--hig-wood);color:#fff;border-color:var(--hig-wood);font-size:15px}
+html[data-design=hig] #hamsterObservation .careMeta,html[data-design=hig] #hamsterObservation .careFoot,html[data-design=hig] #hamsterObservation .careResident span,html[data-design=hig] #hamsterObservation .habitatCare label,html[data-design=hig] #hamsterObservation .habitatCare small,html[data-design=hig] #hamsterObservation .habitatCare p,html[data-design=hig] #careRecords{color:var(--hig-muted);font-size:13px}
+html[data-design=hig] #hamsterObservation .careMeters{font-size:14px}
+html[data-design=hig] #hamsterObservation progress::-webkit-progress-value{background:var(--hig-sage)}
+html[data-design=hig] #hamsterObservation .habitatZoom button{width:44px;height:44px;min-height:44px}
+html[data-design=hig] #hamsterObservation .careFoot{font-size:12px}
+html[data-design=hig] #hamsterObservation #careBirthHint{display:block;text-align:center;margin:5px 0}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation{--hig-care-height:clamp(282px,43dvh,334px)}
+ html[data-design=hig] #hamsterObservation .habitatCare{height:var(--hig-care-height)}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:var(--obsSide);bottom:calc(var(--obsBottom) + var(--hig-care-height) + 8px);gap:8px}
+ html[data-design=hig] #hamsterObservation .habitatTitle strong{font-size:19px}
+ html[data-design=hig] #hamsterObservation #leaveHabitat{min-height:44px;font-size:12px!important;gap:4px;padding:6px 8px}
+ html[data-design=hig] #hamsterObservation #habitatResidents{font-size:11px;padding:7px 8px;gap:5px}
+ html[data-design=hig] #hamsterObservation .habitatCare [data-page=care]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+ html[data-design=hig] #hamsterObservation .habitatCare .careMeters,html[data-design=hig] #hamsterObservation .habitatCare .careButtons,html[data-design=hig] #hamsterObservation .habitatCare .careFeedRow{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0}
+ html[data-design=hig] #hamsterObservation .habitatCare [data-act=birth]{grid-column:1}
+ html[data-design=hig] #hamsterObservation #careBirthHint{grid-column:2;align-self:center}
+ html[data-design=hig] #hamsterObservation #careNotice{top:calc(var(--obsTop) + 56px)}
+}
+@media(orientation:landscape) and (max-height:530px){
+ html[data-design=hig] #hamsterObservation .habitatCare{width:276px;top:calc(var(--obsTop) + 50px)}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:calc(var(--obsSide) + 291px)}
+ html[data-design=hig] #hamsterObservation .habitatCare .careInside{padding:3px 10px 8px}
+ html[data-design=hig] #hamsterObservation .habitatCare .careMeta{margin:1px 0 5px}
+ html[data-design=hig] #hamsterObservation #careNotice{right:calc(var(--obsSide) + 291px)}
+ html[data-design=hig] #hamsterObservation .careTabs{padding:5px 6px 3px}
+ html[data-design=hig] #hamsterObservation .habitatCare label{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){html[data-design=hig] body.cozyWelcome #cozyPendingHero img,html[data-design=hig] #tutorialGuide .tutorialHand{animation:none!important}}
+@media(prefers-contrast:more){html[data-design=hig] #nearAction,html[data-design=hig] #tutorialGuide .tutorialCard,html[data-design=hig] #dialog,html[data-design=hig] #hamsterObservation .habitatCare{border:2px solid var(--hig-ink);box-shadow:none}}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint{width:80px;height:80px;min-height:80px;min-width:80px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:0;border:2px solid #fff8;box-shadow:inset 0 0 0 6px #314e3b75,0 4px 16px #283e2c25;background:#3f604cb8}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint::before{content:"";display:block;width:29px;height:29px;border:1px solid #fff9;border-radius:50%;background:#eff2dfb5}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint::after{content:"移動";font-size:12px;font-weight:650}
+html[data-design=hig][lang=en] body.cozyCompactHud:not(.cozyWelcome) #moveHint::after{content:"Move"}
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #joystick.held+#moveHint{opacity:0}
+html[data-design=hig] body:not(.walking) #walk[hidden] #moveHint{display:none}
+@media(orientation:landscape) and (max-height:530px){html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint{width:66px;height:66px;min-width:66px;min-height:66px}html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #moveHint::before{width:24px;height:24px}}
+html[data-design=hig] .higMotionRow input[type=checkbox]{accent-color:var(--hig-sage)}
+html[data-design=hig] .higMotionRow>label{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:15px}
+html[data-design=hig] .higMotionRow input[type=checkbox]{width:23px;height:23px}
+html[data-design=hig][data-cozy-motion=reduced] #cozyPendingHero img,
+html[data-design=hig][data-cozy-motion=reduced] #tutorialGuide .tutorialHand,
+html[data-design=hig][data-cozy-motion=reduced] #cozyWelcome #enterHome,
+html[data-design=hig][data-cozy-motion=reduced] #cozyWelcome #cozyTutorialEntry{animation:none!important;transition:none!important}
+html[data-design=hig][data-cozy-motion=reduced] #cozyWelcome,
+html[data-design=hig][data-cozy-motion=reduced] #liveProgress .download-track i,
+html[data-design=hig][data-cozy-motion=reduced] #liveProgress .download-marker{transition:none!important}
+/* Compact the secondary audio controls but keep playback errors prominent. */
+html[data-design=hig] .higAudioOptions{margin:0;border-top:1px solid #e5d9ca}
+html[data-design=hig] .higAudioOptions summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--hig-muted);cursor:pointer}
+html[data-design=hig] .higAudioOptions summary::after{content:'›';font-size:19px}
+html[data-design=hig] .higAudioOptions[open] summary::after{content:'⌄'}
+html[data-design=hig] .higAudioOptions .cozyMusicLocal{margin-top:8px}
+html[data-design=hig] .higSettingsRows .introSetting>label{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;min-height:44px;color:var(--hig-ink);font-size:15px}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]{appearance:none;position:relative;flex:0 0 46px;width:46px;height:44px;min-width:46px;margin:0;background:none;border:0;cursor:pointer}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]::before{content:'';position:absolute;inset:8px 0;background:#c7baaa;border-radius:20px}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]:checked::before{background:var(--hig-sage)}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]::after{content:'';position:absolute;width:22px;height:22px;top:11px;left:3px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #43382d28}
+html[data-design=hig] .higSettingsRows .introSetting>label input[type=checkbox]:checked::after{left:21px}
+html[data-design=hig] .higSettingsRows .introSetting .hint{margin-top:2px;font-size:13px;color:var(--hig-muted)}
+/* Two-character action labels stay on one line in both mobile orientations. */
+html[data-design=hig] body.cozyCompactHud:not(.cozyWelcome) #stancePad button{min-width:58px;min-height:48px;padding:0 8px;white-space:nowrap;word-break:keep-all}
+
+/* Life-cycle readouts remain readable in narrow care panes. */
+.habitatCare [data-act=auto-pair]{min-height:44px;width:100%;margin-top:4px}.habitatCare [data-act=auto-pair][aria-pressed=true]{background:#e4eadb;color:#405443}.careResident span{white-space:normal;overflow-wrap:anywhere;text-align:right}#careBirthHint{display:block;white-space:normal;line-height:1.45}
+
+/* Immediate press feedback, no geometry shift. Tracks retain 44px touch targets. */
+html[data-design=hig] #dialog.higSettingsDialog button,html[data-design=hig] #hamsterObservation button,html[data-design=hig] #nearAction button{touch-action:manipulation}
+html[data-design=hig] #dialog.higSettingsDialog button:active,html[data-design=hig] #hamsterObservation button:active,html[data-design=hig] #nearAction button:active{filter:brightness(.94)}
+html[data-design=hig] .musicSwitch input:active+span{filter:brightness(.94)}
+
+/* The cage's independent, transactional arrangement mode. */
+#hamsterObservation #careWarning{grid-column:1/-1;padding:8px 10px;border-radius:10px;background:#f5e8cb;color:#7c542b;font-size:12px;line-height:1.35;margin-bottom:5px}
+#hamsterObservation #careWarning[data-urgent=true]{background:#f5dcd1;color:#844732}
+#hamsterObservation #careWarning[hidden]{display:none}
+#hamsterObservation .carePlacementActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:7px 0 10px}
+#hamsterObservation #carePlacementStatus{padding:8px 10px;border-radius:10px;background:#e4eddf;color:#365748;font-size:13px;line-height:1.4}
+#hamsterObservation #carePlacementStatus[data-ok=false]{background:#f4ded4;color:#8d493c}
+#hamsterObservation .careResident .careVitals{grid-column:2/-1;color:#426349;text-align:left}
+#hamsterObservation .careResident .careVitals[data-low=true]{color:#914c3e}
+#hamsterObservation[data-arranging=true] .habitatZoom{display:none}
+#hamsterObservation[data-arranging=true] #habitatGesture{white-space:normal;text-align:center}
+#hamsterObservation[data-arranging=true] .habitatBottom{justify-content:center}
+#hamsterObservation .careSupplyChoices{margin:6px 0}
+#hamsterObservation .careSupplyChoices button{white-space:normal;overflow-wrap:anywhere}
+#hamsterObservation #careFeedLabel{grid-column:1/-1}
+#hamsterObservation #careNotice{max-width:calc(100vw - 28px)}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation[data-arranging=true]{--hig-care-height:clamp(278px,37dvh,320px)}
+ #hamsterObservation .careRoster{max-height:unset}
+}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation{--hig-care-height:clamp(310px,46dvh,360px)}
+ html[data-design=hig] #hamsterObservation[data-arranging=true]{--hig-care-height:clamp(306px,43dvh,330px)}
+ html[data-design=hig] #hamsterObservation[data-arranging=true] .careInside{padding-top:2px;padding-bottom:6px}
+ #hamsterObservation[data-arranging=true] .careMeta{margin-bottom:3px}
+ #hamsterObservation[data-arranging=true] #careArrangeHint{margin:3px 0}
+}
+
+/* One always-visible virtual calendar and speed control in the habitat. */
+#hamsterObservation .careMeta{align-items:center;gap:4px;flex-wrap:nowrap;margin-bottom:7px}
+#hamsterObservation .careMeta #careDay{white-space:nowrap;font-variant-numeric:tabular-nums}
+#hamsterObservation .careSpeedInline{display:flex;align-items:center;gap:3px;white-space:nowrap;margin-inline:auto}
+#hamsterObservation .careSpeedInline #careSpeed{width:70px;min-width:64px;min-height:44px;margin:0;padding:5px 4px;font-size:14px;font-weight:650}
+#hamsterObservation .careMeta #careSaved{text-align:right;white-space:normal;font-size:11px}
+#hamsterObservation #careBirthHint{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+#hamsterObservation .careVitals{font-variant-numeric:tabular-nums;line-height:1.45}
+@media(orientation:portrait){html[data-design=hig] #hamsterObservation{--hig-care-height:clamp(326px,47dvh,375px)}html[data-design=hig] #hamsterObservation[data-arranging=true]{--hig-care-height:clamp(306px,43dvh,330px)}}
+#hamsterObservation .careResident{grid-template-columns:16px minmax(48px,68px) minmax(0,1fr);align-items:center}
+#hamsterObservation .careResident b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hamsterObservation .careResident span{min-width:0;overflow-wrap:break-word}
+#hamsterObservation .careTabs button,#hamsterObservation .habitatCare button{-webkit-tap-highlight-color:transparent}
+#hamsterObservation .habitatCare button:focus-visible,#hamsterObservation .habitatCare select:focus-visible{outline:2px solid #8c9f83;outline-offset:2px}
+
+/* Optional calm first visit; the game clock only starts when requested. */
+#hamsterObservation #careGuide{padding:8px 3px 5px}
+#hamsterObservation #careGuideKicker{color:#7c8d70;font-size:11px;letter-spacing:.04em;font-weight:650}
+#hamsterObservation #careGuideTitle{font-size:19px;color:#49392f;line-height:1.3;margin:4px 0 9px}
+#hamsterObservation #careGuide ol{padding-left:19px;margin:5px 0 9px;display:grid;gap:7px;font-size:13px;line-height:1.45;color:#655542}
+#hamsterObservation #careGuidePause{font-size:12px;padding:8px 9px;border-radius:9px;background:#e5ebdd;color:#3c5c48}
+#hamsterObservation #careGuideRepair{background:#f6eadb;padding:7px;border-radius:8px}
+#hamsterObservation .careMeta{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:4px 7px;position:sticky;top:0;z-index:2;background:var(--hig-paper,#fffaf1);padding:2px 0 4px;margin-bottom:5px}
+#hamsterObservation .careMeta #careSaved{grid-column:1/-1;line-height:1.25}
+#hamsterObservation #careClockButton{width:44px;height:44px;min-width:44px;min-height:44px;line-height:1;font-size:20px;font-weight:600;padding:0}
+#hamsterObservation #careClockButton[aria-pressed=true]{color:#fff;background:#54765e;border-color:#54765e}
+#hamsterObservation #careWarning>[data-act=retrieve]{width:100%;min-height:44px;margin-top:6px;border-color:#c5a98c}
+#hamsterObservation #careFeedHint{grid-column:1/-1;display:block;font-size:11px;line-height:1.38;margin:0 0 5px;color:#675749}
+#hamsterObservation [data-act=cancel-pair],#hamsterObservation [data-act=replay-guide]{width:100%;min-height:44px;margin:3px 0;grid-column:1/-1}
+#hamsterObservation .carePlacementFeedback{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:6px}
+#hamsterObservation .carePlacementFeedback [data-act=next-slot]{min-height:44px;min-width:68px;padding:7px 8px;white-space:nowrap}
+#hamsterObservation .carePlacementFeedback #carePlacementStatus{align-content:center;min-height:44px}
+#hamsterObservation .careTabs button:disabled{opacity:.72}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation{--hig-care-height:clamp(338px,49dvh,390px)}
+ html[data-design=hig] #hamsterObservation[data-arranging=true]{--hig-care-height:clamp(322px,45dvh,350px)}
+}
+/* Fixed clock and independently scrolling content, never overlapping. */
+#hamsterObservation .habitatCare>.careMeta{position:static;flex:0 0 auto;margin:0 12px 4px;padding:3px 0 5px;border-bottom:1px solid #e9dfcf;z-index:auto}
+#hamsterObservation .habitatCare>.careInside{flex:1 1 auto;min-height:0}
+@media(orientation:portrait){html[data-design=hig] #hamsterObservation[data-arranging=true]{--hig-care-height:clamp(360px,51dvh,400px)}}
+#hamsterObservation [data-page=care] [data-act=adopt]{grid-column:1/-1}
+#hamsterObservation [data-page=care]:has([data-act=birth][hidden]) #careBirthHint{grid-column:1/-1;text-align:left;padding:8px 0}
+#hamsterObservation .careGuideFooter{flex:0 0 auto;padding:7px 12px 10px;background:var(--hig-paper,#fffaf1);border-top:1px solid #ede3d5;border-radius:0 0 18px 18px}
+#hamsterObservation .careGuideFooter [data-act=start-guide]{width:100%;min-height:44px}
+
+/* Hamster world: keep the scene primary, controls only when relevant. */
+html[data-design=hig] #hamsterObservation .careTabs{position:absolute;z-index:3;bottom:var(--obsBottom);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(410px,calc(100% - 24px));gap:7px;padding:0;pointer-events:auto}
+html[data-design=hig] #hamsterObservation .careTabs[hidden],#hamsterObservation .careQuickHud[hidden],#hamsterObservation .careCatalog[hidden],#hamsterObservation .careTutor[hidden]{display:none!important}
+html[data-design=hig] #hamsterObservation .careTabs button{min-height:44px;font-size:15px;background:#fffaf1;border-radius:13px}
+html[data-design=hig] #hamsterObservation .careTabs button[data-active=true]{background:#496956;color:#fff;border-color:#496956}
+html[data-design=hig] #hamsterObservation .careQuickHud{position:absolute;z-index:2;left:var(--obsSide);top:calc(var(--obsTop) + 52px);pointer-events:auto;width:224px;max-width:calc(100% - 24px)}
+#hamsterObservation .careQuickHud .careButtons{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#hamsterObservation .careQuickHud .careButtons button{font-size:12px;min-height:52px;padding:7px 9px;background:#fffbf2e8;text-align:left;box-shadow:none;border-radius:13px;display:flex;flex-direction:column;gap:3px}
+#hamsterObservation .careQuickHud .careButtons button:disabled{opacity:.83}
+#hamsterObservation .careQuickHud .careButtons button>div{width:100%;display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center}
+#hamsterObservation .careQuickHud progress{grid-column:1/-1;width:100%;height:5px;accent-color:#6d8c75;appearance:none}
+#hamsterObservation .careQuickHud progress::-webkit-progress-bar{background:#eae1d4;border-radius:4px}
+#hamsterObservation .careQuickHud progress::-webkit-progress-value{background:#78967c;border-radius:4px}
+#hamsterObservation .careQuickHud .quickAction{font-size:10px;color:#77654d}
+#hamsterObservation .careQuickHud #careWarning{margin-top:7px;padding:7px;background:#fffbf2e8;border:1px solid #e6d1b9;border-radius:10px;font-size:11px}
+#hamsterObservation .careQuickHud #careWarning[hidden]{display:none}
+html[data-design=hig] #hamsterObservation .habitatCare{bottom:calc(var(--obsBottom) + 60px);top:calc(var(--obsTop) + 55px);width:340px;max-height:none}
+html[data-design=hig] #hamsterObservation[data-care-view=care]:not([data-tutorial=true]) .habitatCare{display:none}
+html[data-design=hig] body.cozyHamsterObservation #hamsterObservation .habitatBottom{bottom:calc(var(--obsBottom) + 57px);right:calc(var(--obsSide) + 350px);justify-content:space-between;gap:8px}
+html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-care-view=care]:not([data-tutorial=true]) .habitatBottom{right:var(--obsSide)}
+#hamsterObservation[data-holding=true] .careQuickHud,#hamsterObservation[data-holding=true] .careTabs{visibility:hidden}
+#hamsterObservation[data-holding=true] .carePlayRow,#hamsterObservation[data-holding=true] .careFeedRow,#hamsterObservation[data-holding=true] #careFeedHint,#hamsterObservation[data-holding=true] #careFeedLabel{display:none!important}
+#hamsterObservation .careTutor{padding:10px 12px 7px;border-bottom:1px solid #e5dbcf;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+#hamsterObservation .careTutor strong{font-size:12px;grid-column:1/-1}
+#hamsterObservation .careTutor button{min-height:44px}
+#hamsterObservation .catalogCategories{display:flex;gap:5px;overflow:auto;scrollbar-width:none}
+#hamsterObservation .catalogCategories button{white-space:nowrap;flex:0 0 auto;min-height:44px;padding:6px 9px;box-shadow:none}
+#hamsterObservation .catalogCategories button[data-active=true]{background:#e4eadf;color:#40634a;border-color:#a9bfa8}
+#hamsterObservation .catalogStyles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+#hamsterObservation .catalogStyles button{min-width:0;padding:5px;box-shadow:none;text-align:left;display:flex;flex-direction:column;gap:5px;min-height:70px}
+#hamsterObservation .catalogStyles button[data-active=true]{border:2px solid #779479;background:#f0f3e9}
+#hamsterObservation .catalogStyles img{aspect-ratio:1.4;width:100%;object-fit:contain;border-radius:9px;background:#eee5d7}
+#hamsterObservation .catalogStyles b{font-size:11px;line-height:1.3;white-space:normal}
+#hamsterObservation .careGuideFooter{display:flex;gap:8px}
+#hamsterObservation .careGuideFooter [data-act=guide-skip]{flex:0 0 auto}
+#hamsterObservation .careGuideFooter [data-act=start-guide]{flex:1}
+#hamsterObservation .careIndividualActions{display:flex;gap:6px}
+#hamsterObservation #carePageInteract [data-act=hand-snack]{margin-top:7px}
+#hamsterObservation .careFoot{font-size:10px!important}
+#hamsterObservation .careMeta{margin:0 0 8px;padding:3px 0;position:static}
+#hamsterObservation .careInside{overflow:auto;overscroll-behavior:contain}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation{--hig-care-height:clamp(280px,43dvh,370px)}
+ html[data-design=hig] #hamsterObservation[data-care-view=interact]{--hig-care-height:clamp(190px,33dvh,290px)}
+ html[data-design=hig] #hamsterObservation[data-care-view=guide]{--hig-care-height:clamp(225px,37dvh,320px)}
+ html[data-design=hig] #hamsterObservation[data-care-view=care][data-tutorial=true]{--hig-care-height:128px}
+ html[data-design=hig] #hamsterObservation .habitatCare{top:auto;bottom:calc(var(--obsBottom) + 54px);width:auto;left:var(--obsSide);right:var(--obsSide);height:var(--hig-care-height)}
+ html[data-design=hig] #hamsterObservation[data-care-view=layout]{--hig-care-height:clamp(320px,47dvh,410px)}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:var(--obsSide);bottom:calc(var(--obsBottom) + 60px + var(--hig-care-height));gap:6px}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-care-view=care]:not([data-tutorial=true]) .habitatBottom{bottom:calc(var(--obsBottom) + 56px)}
+ #hamsterObservation[data-holding=true] .habitatCare{bottom:var(--obsBottom)}
+ html[data-design=hig] #hamsterObservation[data-care-view=guide] .habitatCare{bottom:var(--obsBottom)}
+ #hamsterObservation .catalogStyles img{aspect-ratio:1.8}
+ #hamsterObservation #habitatGesture{max-width:52%;font-size:10px}
+ #hamsterObservation .careQuickHud{width:207px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ html[data-design=hig] #hamsterObservation .habitatCare{width:300px;top:calc(var(--obsTop) + 51px);bottom:calc(var(--obsBottom) + 49px)}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation .habitatBottom{right:calc(var(--obsSide) + 310px);bottom:calc(var(--obsBottom) + 48px)}
+ html[data-design=hig] #hamsterObservation .careTabs{width:min(320px,calc(100% - 24px))}
+ #hamsterObservation .careQuickHud{width:190px}.careQuickHud .quickAction{font-size:9px}
+ #hamsterObservation .catalogStyles img{aspect-ratio:2.1}
+ #hamsterObservation .catalogStyles b{font-size:10px}
+ #hamsterObservation #careFixedHint{display:none}
+ #hamsterObservation #habitatGesture{font-size:10px}
+ #hamsterObservation .carePlacementActions{position:sticky;bottom:0;background:#fffaf1;padding:4px 0;z-index:2}
+}
+/* The camera remains in the player's control at the palm; close-up has a
+   reserved, compact bottom card rather than a full-height side panel. */
+html[data-design=hig] #hamsterObservation[data-hand-ready=true] .habitatCare{top:auto;bottom:var(--obsBottom);left:50%;right:auto;transform:translateX(-50%);width:min(490px,calc(100% - 24px));height:auto;max-height:180px}
+#hamsterObservation[data-hand-ready=true] .careIndividual{margin:0;padding:10px}
+#hamsterObservation[data-hand-ready=true] .careIndividualActions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#hamsterObservation[data-hand-ready=true] .careIndividualActions button{width:100%;min-height:44px;margin:0!important}
+#hamsterObservation[data-hand-ready=true] #careSelectedState,#hamsterObservation[data-hand-ready=true] #careHeldHint,#hamsterObservation[data-hand-ready=true] .careFoot,#hamsterObservation[data-hand-ready=true] [data-act=clear-selection]{display:none!important}
+html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-hand-ready=true] .habitatBottom{right:var(--obsSide);bottom:calc(var(--obsBottom) + 116px)}
+#hamsterObservation[data-hand-ready=true] .habitatZoom{visibility:visible;pointer-events:auto}
+@media(orientation:landscape) and (max-height:520px){html[data-design=hig] #hamsterObservation[data-hand-ready=true] .habitatCare{width:min(420px,calc(100% - 24px));max-height:116px}html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-hand-ready=true] .habitatBottom{bottom:calc(var(--obsBottom) + 110px)}}
+#hamsterObservation[data-hand-ready=true]:not([data-hand-phase=held]) .habitatZoom{visibility:hidden;pointer-events:none}
+@media(orientation:landscape) and (max-height:520px){
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] .careInside{padding:4px 10px}
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] #careArrangeHint,
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] .carePlacementFeedback,
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] [data-act=store],
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] [data-act=undo-layout],
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] [data-act=finish-layout],
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] .careFoot{display:none!important}
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] .careTutor{padding:6px 10px;gap:4px}
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] .catalogStyles{margin:5px 0}
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] .catalogStyles img{aspect-ratio:2.7}
+ #hamsterObservation[data-care-view=layout][data-tutorial=true] .catalogStyles button{min-height:56px}
+}

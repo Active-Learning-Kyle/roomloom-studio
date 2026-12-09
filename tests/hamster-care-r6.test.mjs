@@ -54,6 +54,6 @@ test('refill effects animate on the actual food and water groups, then clean up'
  const root=hamsterCageModel(),s=defaultCare();beginRefillEffect(root,'food',20);beginRefillEffect(root,'water',10);fillSupply(s,'food');fillSupply(s,'water')
  const e=root.userData.careRefills;tickRefillEffects(root,s,.1);assert.ok(e.food.group.children.some(m=>m.visible));assert.ok(e.water.group.children.some(m=>m.visible))
  const y=e.food.group.children[0].position.y;tickRefillEffects(root,s,.1);assert.ok(e.food.group.children[0].position.y<y)
- for(let i=0;i<20;i++)tickRefillEffects(root,s,.1);assert.equal(Object.keys(root.userData.careRefills).length,0)
+ for(let i=0;i<28;i++)tickRefillEffects(root,s,.1);assert.equal(Object.keys(root.userData.careRefills).length,0)
  const pos=supplyPosition(s.layout,'toy');applySupplyPose(root,'toy',{...pos,z:pos.z+.02});assert.ok(Math.abs(root.getObjectByName('care-toy').position.z-.02)<1e-8)
 })
