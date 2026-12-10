@@ -46,12 +46,13 @@ function acrylicPanel(g,w,h,t,r,x,y,z,angle,name,edge=false){
  return p
 }
 function tubeLine(g,pts,r,m,name){const c=new T.CatmullRomCurve3(pts);const o=mesh(g,new T.TubeGeometry(c,24,r,6,false),m,0,0,0,name);o.renderOrder=4;return o}
-function trayRim(g){const outer=shapeRect(.548,.334,.016),inner=shapeRect(.540,.326,.013);outer.holes.push(new T.Path(inner.getPoints(16).reverse()));const a=mesh(g,new T.ExtrudeGeometry(outer,{depth:.003,steps:1,bevelEnabled:true,bevelThickness:.0006,bevelSize:.0006,bevelSegments:2,curveSegments:12}),polishedEdge,0,.316,0,'continuous transparent rounded upper lip');a.rotation.x=-Math.PI/2;a.renderOrder=4
+const cornerRadius=style=>[.015,.021,.028][style]||.015
+function trayRim(g,style=0){const r=cornerRadius(style);const outer=shapeRect(.548,.334,r+.001),inner=shapeRect(.540,.326,r-.002);outer.holes.push(new T.Path(inner.getPoints(16).reverse()));const a=mesh(g,new T.ExtrudeGeometry(outer,{depth:.003,steps:1,bevelEnabled:true,bevelThickness:.0006,bevelSize:.0006,bevelSegments:2,curveSegments:12}),polishedEdge,0,.316,0,'continuous transparent rounded upper lip');a.rotation.x=-Math.PI/2;a.renderOrder=4
  // A second very fine clear highlight traces the rounded outer shape and
  // catches studio light, without introducing opaque bars or corner posts.
- const path=roundedOutline(.548,.334,.016).map(p=>V(p.x,.319,p.y));const c=new T.CurvePath();for(let i=1;i<path.length;i++)c.add(new T.LineCurve3(path[i-1],path[i]));mesh(g,new T.TubeGeometry(c,140,.00065,5,true),bevelHighlight,0,0,0,'upper rim polished highlight').renderOrder=5
+ const path=roundedOutline(.548,.334,r+.001).map(p=>V(p.x,.319,p.y));const c=new T.CurvePath();for(let i=1;i<path.length;i++)c.add(new T.LineCurve3(path[i-1],path[i]));mesh(g,new T.TubeGeometry(c,140,.00065,5,true),bevelHighlight,0,0,0,'upper rim polished highlight').renderOrder=5
 }
-function curvedCorner(g,sx,sz){const cx=sx*.258,cz=sz*.151,r=.015,ri=.0125;
+function curvedCorner(g,sx,sz,style=0){const r=cornerRadius(style),cx=sx*(.273-r),cz=sz*(.166-r),ri=r-.0025;
  // Quarter annulus in X/Z plane, actual solid bent acrylic corner.
  const q=new T.Shape(),start=sx>0?(sz>0?0:Math.PI*1.5):(sz>0?Math.PI*.5:Math.PI),end=start+Math.PI*.5;
  q.moveTo(r*Math.cos(start),r*Math.sin(start));q.absarc(0,0,r,start,end,false);q.lineTo(ri*Math.cos(end),ri*Math.sin(end));q.absarc(0,0,ri,end,start,true);q.closePath()
@@ -65,33 +66,65 @@ function curvedCorner(g,sx,sz){const cx=sx*.258,cz=sz*.151,r=.015,ri=.0125;
  const pts=[];for(let i=0;i<=15;i++){const a=start+(end-start)*i/15;pts.push(V(cx+r*Math.cos(a),.316,cz+r*Math.sin(a)))}tubeLine(g,pts,.00065,bevelHighlight,'polished curved top corner')
  return o
 }
-function stand(g,x){const s=G(g,x<0?'left sculpted pedestal stand':'right sculpted pedestal stand');s.position.x=x
+function stand(g,x,style=0){const s=G(g,x<0?'left sculpted pedestal stand':'right sculpted pedestal stand');s.position.x=x
  // Crosswise sculpted inverted U: a curved continuous bridge connects two
  // load-bearing feet. Real closed profile with an open recess underneath.
  const p=new T.Shape();p.moveTo(-.144,.003);p.quadraticCurveTo(-.150,.009,-.145,.017);p.quadraticCurveTo(-.139,.027,-.122,.027);p.lineTo(.122,.027);p.quadraticCurveTo(.139,.027,.145,.017);p.quadraticCurveTo(.150,.009,.144,.003);p.lineTo(.111,.003);p.quadraticCurveTo(.104,.005,.104,.013);p.quadraticCurveTo(.097,.018,.085,.018);p.lineTo(-.085,.018);p.quadraticCurveTo(-.097,.018,-.104,.013);p.quadraticCurveTo(-.104,.005,-.111,.003);p.closePath()
- const width=.054,body=mesh(s,new T.ExtrudeGeometry(p,{depth:width-.004,steps:1,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:3,curveSegments:12}),[warmStand,standInset],(width-.004)/2,0,0,'rounded bridge stand');body.rotation.y=-Math.PI/2
+ const width=style===1?.065:style===2?.062:.054,body=mesh(s,new T.ExtrudeGeometry(p,{depth:width-.004,steps:1,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:3,curveSegments:12}),[warmStand,standInset],(width-.004)/2,0,0,'rounded bridge stand');body.rotation.y=-Math.PI/2
  // Rounded anti-slip contact pads at both ends, actually resting at y=0.
  for(const z of [-.128,.128])rounded(s,softFeet,0,.0016,z,width-.007,.0032,.025,.0016,'silicone rounded contact foot')
 }
-export function premiumAcrylicEnclosure(){
+export function premiumAcrylicEnclosure(style=0){
  const g=G(null,'Carnival Village enclosure')
  // Fits the original CAGE_SIZE and shelf. The tray top is unchanged;
  // feet replace the previous undersurface rather than adding shelf height.
- rounded(g,ivory,0,.028,0,.551,.012,.337,.0058,'seamless ivory rounded base')
- rounded(g,ivoryLip,0,.032,0,.543,.006,.329,.0028,'soft rolled tray lip')
- stand(g,-.178);stand(g,.178)
- const h=.282,y=.175
- acrylicPanel(g,.302,h,.0028,.003,-.272,y,0,-Math.PI/2,'left clear acrylic side',false)
- acrylicPanel(g,.302,h,.0028,.003,.272,y,0,Math.PI/2,'right clear acrylic side',false)
- acrylicPanel(g,.516,h,.0028,.004,0,y,-.165,Math.PI,'rear clear acrylic panel',false)
- for(const x of [-1,1])for(const z of [-1,1])curvedCorner(g,x,z)
+ rounded(g,ivory,0,.025,0,.551,.006,.337,.0028,'seamless ivory rounded base')
+ // Real hollow raised peripheral lip. No solid coplanar slab under the
+ // bedding surface: oak and sage are visible only at the tray perimeter.
+ const outerLip=shapeRect(.543,.329,.014),innerLip=shapeRect(.5275,.3115,.010);outerLip.holes.push(new T.Path(innerLip.getPoints(12).reverse()));const lip=mesh(g,new T.ExtrudeGeometry(outerLip,{depth:.006,steps:1,bevelEnabled:true,bevelSize:.0006,bevelThickness:.0006,bevelSegments:2,curveSegments:12}),ivoryLip,0,.0285,0,'soft rolled tray lip');lip.rotation.x=-Math.PI/2
+ stand(g,-.178,style);stand(g,.178,style)
+ const h=.282,y=.175,r=cornerRadius(style),sideWidth=2*(.166-r),faceWidth=2*(.273-r)
+ acrylicPanel(g,sideWidth,h,.0028,.003,-.272,y,0,-Math.PI/2,'left clear acrylic side',false)
+ acrylicPanel(g,sideWidth,h,.0028,.003,.272,y,0,Math.PI/2,'right clear acrylic side',false)
+ acrylicPanel(g,faceWidth,h,.0028,.004,0,y,-.165,Math.PI,'rear clear acrylic panel',false)
+ for(const x of [-1,1])for(const z of [-1,1])curvedCorner(g,x,z,style)
  // Fallback solid sheet is used until the actual hinged front assembly is
  // mounted. Existing callers may inspect this mesh by its original name.
- const front=mesh(g,new RoundedBoxGeometry(.516,h,.0028,3,.0013),acrylicFace,0,y,.165,'transparent front');front.renderOrder=2
- trayRim(g)
+ const front=mesh(g,new RoundedBoxGeometry(faceWidth,h,.0028,3,.0013),acrylicFace,0,y,.165,'transparent front');front.renderOrder=2
+ trayRim(g,style)
  // Narrow seams only, like polished exposed acrylic edges, not pillars.
- for(const sx of [-1,1]){const x=sx*.272;for(const z of [-.150,.150])tubeLine(g,[V(x,.036,z),V(x,.175,z),V(x,.316,z)],.00065,polishedEdge,'fine clear side seam')}
+ for(const sx of [-1,1]){const x=sx*.272;for(const z of [-.165+r,.165-r])tubeLine(g,[V(x,.036,z),V(x,.175,z),V(x,.316,z)],.00065,polishedEdge,'fine clear side seam')}
+ // The masks have the same actual interior width and floor height. Only
+ // structural outer trim, sculpted pedestal width and material change.
+ if(style===1){
+  const oak=new T.MeshStandardMaterial({color:'#caa276',roughness:.63,map:oakGrain()})
+  for(const name of ['seamless ivory rounded base','soft rolled tray lip'])g.getObjectByName(name).material=oak
+  for(const side of ['left','right'])g.getObjectByName(side+' sculpted pedestal stand').traverse(o=>{if(o.isMesh&&o.name.includes('bridge stand'))o.material=oak})
+  const inlay=new T.MeshStandardMaterial({color:'#e8cba1',roughness:.5})
+  for(const z of [-.167,.167])rounded(g,inlay,0,.024,z,.516,.0018,.0018,.0008,'oak tray fine inlay')
+ }else if(style===2){
+  const sage=new T.MeshStandardMaterial({color:'#9eac88',roughness:.46}),lip=new T.MeshStandardMaterial({color:'#c3cbb2',roughness:.39})
+  g.getObjectByName('seamless ivory rounded base').material=sage;g.getObjectByName('soft rolled tray lip').material=lip
+  for(const side of ['left','right'])g.getObjectByName(side+' sculpted pedestal stand').traverse(o=>{if(o.isMesh&&o.name.includes('bridge stand'))o.material=sage})
+  // A rounded decorative upper crown traces the glass edges, not bars.
+  const path=roundedOutline(.549,.335,cornerRadius(style)+.002).map(p=>V(p.x,.316,p.y));const curve=new T.CurvePath();for(let i=1;i<path.length;i++)curve.add(new T.LineCurve3(path[i-1],path[i]))
+  mesh(g,new T.TubeGeometry(curve,150,.0020,8,true),sage,0,0,0,'sage curved upper crown')
+ }
+ g.userData.acrylicStyle=style
  return g
+}
+let grainTexture
+function oakGrain(){if(grainTexture)return grainTexture;const n=128,bytes=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=(x+y*n)*4,v=Math.round(227+12*Math.sin(y*.73+.38*Math.sin(x*.095))+8*Math.sin(y*.19+x*.014));bytes[k]=v;bytes[k+1]=Math.max(0,v-8);bytes[k+2]=Math.max(0,v-20);bytes[k+3]=255}grainTexture=new T.DataTexture(bytes,n,n,T.RGBAFormat);grainTexture.colorSpace=T.SRGBColorSpace;grainTexture.needsUpdate=true;return grainTexture}
+const shellVariants=new WeakMap()
+export function ensureAcrylicStyle(root,style=0){
+ const old=root.getObjectByName('Carnival Village enclosure');if(old?.userData.acrylicStyle===style)return false
+ const priorDoor=root.getObjectByName('habitat-drop-door'),angle=priorDoor?.rotation.x||0;const frame=root.getObjectByName('habitat-front-frame')
+ let variants=shellVariants.get(root);if(!variants){variants=new Map();shellVariants.set(root,variants)}
+ if(old&&frame)variants.set(old.userData.acrylicStyle||0,{shell:old,frame})
+ for(const o of [old,frame])if(o)o.removeFromParent()
+ const cached=variants.get(style);if(cached)root.add(cached.shell,cached.frame);else root.add(premiumAcrylicEnclosure(style))
+ const door=makeAcrylicDropDoor(root);door.rotation.x=angle
+ root.userData.catalogGraphChanged=true;return true
 }
 export function makeAcrylicDropDoor(root){
  let door=root.getObjectByName('habitat-drop-door');if(door)return door
@@ -100,7 +133,7 @@ export function makeAcrylicDropDoor(root){
  // One clear continuous acrylic front surround. A real notch in the
  // lower edge leaves the rounded drop door opening, not two vertical joins
  // running all the way to the lid.
- const outer=.258,low=.034,top=.316,cut=w/2+.0015,cutTop=y+h+.0015,r=.008
+ const outer=.273-cornerRadius(root.getObjectByName('Carnival Village enclosure')?.userData.acrylicStyle||0),low=.034,top=.316,cut=w/2+.0015,cutTop=y+h+.0015,r=.008
  const surround=new T.Shape();surround.moveTo(-outer+.003,low);surround.lineTo(-cut,low);
  surround.lineTo(-cut,cutTop-r);surround.quadraticCurveTo(-cut,cutTop,-cut+r,cutTop);surround.lineTo(cut-r,cutTop);surround.quadraticCurveTo(cut,cutTop,cut,cutTop-r);surround.lineTo(cut,low);surround.lineTo(outer-.003,low);surround.quadraticCurveTo(outer,low,outer,low+.003);surround.lineTo(outer,top-.003);surround.quadraticCurveTo(outer,top,outer-.003,top);surround.lineTo(-outer+.003,top);surround.quadraticCurveTo(-outer,top,-outer,top-.003);surround.lineTo(-outer,low+.003);surround.quadraticCurveTo(-outer,low,-outer+.003,low);surround.closePath()
  const front=mesh(g,new T.ExtrudeGeometry(surround,{depth:.0016,steps:1,bevelEnabled:true,bevelSize:.0006,bevelThickness:.0006,bevelSegments:2,curveSegments:16}),[acrylicFace,polishedEdge],0,0,z-.0008,'one-piece clear acrylic front with actual door opening');front.renderOrder=2

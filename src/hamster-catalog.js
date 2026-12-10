@@ -1,8 +1,9 @@
 // Virtual modular habitat. Geometry footprints and navigation use the same data.
 export const CATALOG={
+ cage:{zh:'籠子',en:'Enclosure',styles:['奶油全景','原木小屋','鼠鼠樂園'],english:['Panoramic cream','Natural oak','Sage playhouse']},
  bedding:{zh:'墊料',en:'Bedding',styles:['紙絮','淺色木屑','亞麻纖維'],english:['Paper fluff','Aspen flakes','Hemp fibres']},
- house:{zh:'小屋',en:'Shelter',styles:['拱門小屋','多間木屋','奶油城堡'],english:['Arch cottage','Timber lodge','Cream castle'],half:.067,depth:.041,anchor:[.055,-.09]},
- wheel:{zh:'跑輪',en:'Wheel',styles:['旋轉木馬','鼠尾草綠','暖原木'],english:['Carousel','Sage','Natural oak'],half:.081,depth:.035,anchor:[-.14,-.10]},
+ house:{zh:'小屋',en:'Shelter',styles:['拱門小屋','蘑菇小屋','奶油城堡'],english:['Arch cottage','Mushroom hide','Cream castle'],half:.067,depth:.041,anchor:[.055,-.09]},
+ wheel:{zh:'跑輪',en:'Wheel',styles:['奶油風','鼠尾草綠','暖原木'],english:['Cream','Sage','Natural oak'],half:.081,depth:.035,anchor:[-.14,-.10]},
  facility:{zh:'設施',en:'Play',styles:['木質坡道','探索隧道','觀景平台'],english:['Oak ramp','Connected tunnel','Lookout deck'],anchor:[0,.068],fixed:true},
  sand:{zh:'沙浴',en:'Digging',styles:['核桃色顆粒','淺色浴沙','暖砂小盆'],english:['Walnut-tone granules','Pale sand','Warm sand'],half:.043,depth:.037,anchor:[.133,.067]},
  food:{zh:'食盆',en:'Food bowl',styles:['奶油陶瓷','鼠尾草綠','淺莓陶瓷'],english:['Cream ceramic','Sage ceramic','Rose ceramic']},

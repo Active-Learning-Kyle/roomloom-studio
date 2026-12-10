@@ -397,3 +397,89 @@ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-hand-
  #hamsterObservation[data-care-view=layout][data-tutorial=true] .catalogStyles img{aspect-ratio:2.7}
  #hamsterObservation[data-care-view=layout][data-tutorial=true] .catalogStyles button{min-height:56px}
 }
+
+/* Detail 26.15: a quiet observation world, contextual residents and hand treats. */
+#hamsterObservation .careObsoleteFeed{display:none!important}
+#hamsterObservation .careResidentInteraction{margin:4px 0 9px}
+#hamsterObservation .careResidentOptions{border-top:1px solid #e3d5c3;margin-top:10px;padding-top:7px}
+#hamsterObservation .careResidentOptions summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#77634b}
+#hamsterObservation .careResidentOptions summary:before{content:'▸';margin-right:8px}
+#hamsterObservation .careResidentOptions[open] summary:before{content:'▾'}
+#hamsterObservation .carePairPortraits{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 8px}
+#hamsterObservation .carePairPortraits>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;gap:4px;border:1px solid #e0d1bb;background:#f9f4e9;border-radius:12px;padding:5px;min-width:0}
+#hamsterObservation .carePairPortraits img{width:100%;max-height:76px;object-fit:contain;border-radius:9px}
+#hamsterObservation .carePairPortraits b{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#hamsterObservation .careRoster{display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:190px;overflow:auto;margin:0 0 8px}
+#hamsterObservation .careResident{min-width:0;min-height:58px;padding:7px;gap:4px;border-radius:12px}
+#hamsterObservation .careResident .careVitals:not([data-low=true]){display:none}
+#hamsterObservation .careResident>span{font-size:10px;line-height:1.25}
+#hamsterObservation .careResident[data-selected=true]{background:#e4eadb;border-color:#9eb092}
+#hamsterObservation .careSnackTray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:7px 0}
+#hamsterObservation .careSnackTray[hidden]{display:none!important}
+#hamsterObservation .careSnackTray button{display:flex;align-items:center;gap:6px;min-height:45px;justify-content:center;padding:4px;border:1px solid #dcd0bb;border-radius:10px;background:#f9f3e7;color:#795c40}
+#hamsterObservation .careSnackTray button[data-active=true]{background:#e4ead9;border:2px solid #849b75;color:#426649}
+#hamsterObservation .careSnackTray img{width:42px;height:32px;object-fit:contain;border-radius:6px}
+#hamsterObservation .careSnackTray span{font-size:11px;white-space:normal}
+#hamsterObservation #carePageResidents[data-held=true]>:not(.careResidentInteraction){display:none!important}
+#hamsterObservation #carePageResidents[data-held=true] .careResidentInteraction{margin:0}
+#hamsterObservation[data-hand-ready=true] .habitatCare{max-height:205px!important}
+#hamsterObservation[data-hand-ready=true] .habitatBottom{bottom:calc(var(--obsBottom) + 174px)!important}
+#hamsterObservation[data-hand-ready=true] .careSnackTray{margin:4px 0}
+#hamsterObservation[data-hand-ready=true] .careIndividualActions{grid-template-columns:1fr 1fr 1fr}
+#hamsterObservation[data-holding=true] .careResidentInteraction #careIndividual{margin:0}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation[data-care-view=residents]{--hig-care-height:clamp(260px,43dvh,370px)}
+ #hamsterObservation[data-hand-ready=true] .habitatCare{max-height:195px!important}
+ #hamsterObservation[data-hand-ready=true] .habitatBottom{bottom:calc(var(--obsBottom) + 163px)!important}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #hamsterObservation[data-hand-ready=true] .habitatCare{width:min(490px,calc(100% - 24px));max-height:158px!important}
+ #hamsterObservation[data-hand-ready=true] .careSnackTray{margin:3px 0}
+ #hamsterObservation[data-hand-ready=true] .careSnackTray img{height:25px;width:34px}
+ #hamsterObservation[data-hand-ready=true] .habitatBottom{bottom:calc(var(--obsBottom) + 148px)!important}
+ #hamsterObservation .carePairPortraits img{max-height:48px}
+}
+#hamsterObservation[data-refilling=true] .habitatZoom{visibility:hidden;pointer-events:none}
+#hamsterObservation #careRoster .careResident{display:grid;grid-template-columns:14px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;justify-content:stretch;text-align:left;column-gap:5px;row-gap:3px}
+#hamsterObservation #careRoster .careResident .careCoat{grid-column:1;grid-row:1}
+#hamsterObservation #careRoster .careResident>b{grid-column:2;grid-row:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hamsterObservation #careRoster .careResident>span{grid-column:1/-1;grid-row:2;white-space:normal;line-height:1.4}
+#hamsterObservation #careRoster .careVitals{grid-column:1/-1;grid-row:3}
+
+/* Detail 26.16 — focused, warm diorama observation, not a separate game. */
+#hamsterObservation #habitatStopFollow{min-height:44px;padding:9px 16px;border:1px solid #d9cbb5;border-radius:24px;background:#fffaf0;color:#405949;font-size:13px;font-weight:650;white-space:nowrap;box-shadow:0 3px 14px #5b493815;pointer-events:auto}
+#hamsterObservation #habitatStopFollow[hidden]{display:none!important}
+#hamsterObservation[data-following=true] #habitatGesture{display:none}
+#hamsterObservation .careQuickHud .careButtons button{border-color:#dcd0bd;box-shadow:0 3px 14px #5a463b10}
+#hamsterObservation .careQuickHud .quickAction{font-size:11px;color:#695b47}
+#hamsterObservation .careQuickHud .careButtons button:focus-visible,#hamsterObservation #habitatStopFollow:focus-visible{outline:2px solid #6d8e74;outline-offset:2px}
+#hamsterObservation #careRoster .careResident{grid-template-columns:45px minmax(0,1fr);grid-template-rows:auto auto;min-height:64px;padding:6px;align-content:center;background:#fffbf4}
+#hamsterObservation #careRoster .careResidentPortrait{width:44px;height:48px;object-fit:cover;border-radius:10px;grid-column:1;grid-row:1/3;background:#eee5d7}
+#hamsterObservation #careRoster .careResident>b{grid-column:2;grid-row:1;align-self:end}
+#hamsterObservation #careRoster .careResident>span{grid-column:2;grid-row:2;align-self:start;line-height:1.28}
+#hamsterObservation #careRoster .careResident[data-selected=true]{border-color:#8ca184;background:#e6eddf}
+#hamsterObservation #careRoster .careResident[data-selected=true] .careVitals{display:block;font-size:10px}
+#hamsterObservation #careIndividual .careIndividualActions:not([hidden]){display:flex;flex-wrap:wrap}
+#hamsterObservation #careIndividual .careIndividualActions button{flex:1 1 0;min-width:76px}
+#hamsterObservation #careIndividual .careIndividualActions button[hidden]{display:none!important}
+#hamsterObservation[data-hand-ready=true] #careIndividual .careIndividualActions{display:grid!important;grid-template-columns:1fr 1fr 1fr}
+@media(orientation:portrait){
+ #hamsterObservation #habitatStopFollow{font-size:12px;max-width:calc(100vw - 160px);overflow:hidden;text-overflow:ellipsis}
+ #hamsterObservation #careRoster .careResident{grid-template-columns:40px minmax(0,1fr)}
+ #hamsterObservation #careRoster .careResidentPortrait{width:39px;height:46px}
+}
+#hamsterObservation[data-clock-status=true] .habitatTitle small{display:block!important;color:#6a7c62;font-size:10px;line-height:1.2;letter-spacing:0}
+#hamsterObservation[data-clock-status=true] .habitatTitle{flex-direction:column-reverse}
+/* Placement feedback stays in its existing card. Other notices are compact,
+   in the clear scene area below the shared resource controls. */
+html[data-design=hig] #hamsterObservation #careNotice{position:fixed;left:var(--obsSide);right:calc(var(--obsSide) + 350px);top:calc(var(--obsTop) + 137px);bottom:auto;width:max-content;max-width:min(290px,calc(100vw - 388px));margin:0 auto;transform:none;padding:9px 15px;border-radius:22px;white-space:normal;z-index:5;box-shadow:0 4px 18px #42382a1a}
+html[data-design=hig] #hamsterObservation:is([data-care-view=care],[data-holding=true]) #careNotice{right:var(--obsSide);max-width:min(290px,calc(100vw - 28px))}
+#hamsterObservation[data-care-view=layout] #careNotice,#hamsterObservation #careNotice[hidden]{display:none!important}
+#hamsterObservation .habitatTitle strong{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation #careNotice{left:var(--obsSide);right:var(--obsSide);max-width:min(290px,calc(100vw - 28px));top:calc(var(--obsTop) + 137px)}
+ html[data-design=hig] #hamsterObservation[data-following=true] .habitatTitle strong{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ html[data-design=hig] #hamsterObservation:not([data-care-view=care]):not([data-holding=true]) #careNotice{right:calc(var(--obsSide) + 310px);max-width:min(270px,calc(100vw - 340px))}
+}

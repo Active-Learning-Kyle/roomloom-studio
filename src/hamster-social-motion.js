@@ -65,6 +65,7 @@ export function createSocialHabitat(seed=601,options={}){
   // reserved throughout entry, traversal and return; floor pets cannot jam them.
   const peers=available(agent).filter(p=>!(p.tubePhase==='traversing'&&p.y>.145))
   const w=agents.find(p=>p.id===wheelOwner),t=agents.find(p=>p.id===tubeOwner)
+  if(managed)for(const p of available(agent))if((agent.refillInterest||p.refillInterest)&&['eat','drink'].includes(p.behavior)&&['travel','align'].includes(p.phase)&&p.goal&&dist(agent,p.goal)>=sep(agent,p))peers.push(ghost(p.goal,p))
   if(w&&w!==agent&&w.goal)peers.push(ghost(w.goal,w))
   if(t&&t!==agent)for(const p of gates)peers.push(ghost(p,t))
   if(managed&&!t&&!allowTube)for(const p of gates)if(dist(agent,p)>=agent.radius+.027+GAP)peers.push(ghost(p,{radius:.027}))
@@ -118,11 +119,11 @@ export function createSocialHabitat(seed=601,options={}){
   for(const p of [{...PICKUP_PAD},{x:-.035,z:.088},{x:.035,z:.088},{x:0,z:.078}]){
    if(startRoute(a,p,'pickup')){h.pad={...p};h.status='approach';return true}
   }
-  held=null;return false
+  h.status='waiting';h.pad=null;h.retryAt=clock+.65;return false
  }
  function choose(agent){
   if(agent.behavior==='sleep'&&agent.phase==='perform'){waking(agent);return}
-  if(held?.id===agent.id&&held.status==='waking'){if(holdRoute(agent))return}
+  if(held?.id===agent.id&&['waiting','waking'].includes(held.status)){if(clock>=(held.retryAt||0)&&holdRoute(agent))return;agent.phase='idle';agent.behavior='rest';agent.remain=.65;return}
   if(agent.scurryPending&&!agent.snack){if(scurry(agent))return}
   if(agent.requestedPark&&!agent.snack){const which=agent.requestedPark;agent.requestedPark=null;if(parkRoute(agent,which))return}
   const r=()=>rand(agent),peers=navigationPeers(agent),safePoints=pointsFor(agent.radius).filter(p=>canOccupy(agent,p,peers))
@@ -132,10 +133,10 @@ export function createSocialHabitat(seed=601,options={}){
   let behavior=agent.hunger>22?'eat':agent.thirst>25?'drink':phaseWeights[Math.floor(r()*phaseWeights.length)]
   if(!tubeOwner&&!wheelOwner&&!hideOwner&&agent.hunger<25&&agent.thirst<27){const tubeDue=clock>=agent.nextTube,wheelDue=clock>=agent.nextWheel;if(tubeDue&&wheelDue)behavior=managed?'tube':r()<.50?'tube':'wheel';else if(tubeDue)behavior='tube';else if(wheelDue)behavior='wheel'}
   if(customLayout(layout)){if(behavior==='tube'&&!hasTube(layout))behavior=hasFeature(layout,'wheel')?'wheel':'explore';if(behavior==='wheel'&&!hasFeature(layout,'wheel'))behavior='explore';if(behavior==='terrace'&&!hasTerrace(layout))behavior='explore';}
-  if(managed&&!bonded&&!nesting&&!agent.snack&&agent.hunger<21&&agent.thirst<24&&!['tube','wheel'].includes(behavior)&&clock>=agent.nextPark&&Object.keys(parks).length){
+  if(managed&&!agent.refillInterest&&!bonded&&!nesting&&!agent.snack&&agent.hunger<21&&agent.thirst<24&&!['tube','wheel'].includes(behavior)&&clock>=agent.nextPark&&Object.keys(parks).length){
    const order=Object.keys(parks),which=order[agent.parkIndex++%order.length];if(parkRoute(agent,which))return
   }
-  if(managed&&agent.hunger<21&&agent.thirst<24&&behavior!=='tube'&&behavior!=='wheel'&&!bonded&&!nesting&&!agent.snack&&(clock<agent.nextSocial||!available(agent).some(p=>floorFree(p)&&p.behavior!=='sleep'))&&r()<.91){agent.behavior='sleep';agent.face=null;agent.route=[];agent.remain=(34+r()*30)*agent.restScale;
+  if(managed&&!agent.refillInterest&&agent.hunger<21&&agent.thirst<24&&behavior!=='tube'&&behavior!=='wheel'&&!bonded&&!nesting&&!agent.snack&&(clock<agent.nextSocial||!available(agent).some(p=>floorFree(p)&&p.behavior!=='sleep'))&&r()<.91){agent.behavior='sleep';agent.face=null;agent.route=[];agent.remain=(34+r()*30)*agent.restScale;
    const restSpots=safePoints.filter(p=>dist(p,agent)>.024&&dist(p,agent)<.069&&tier(p.x,p.z)===tier(agent.x,agent.z)&&gates.every(g=>dist(p,g)>agent.radius+.031)).sort((a,b)=>dist(a,agent)-dist(b,agent))
    for(const p of restSpots){const route=routeTo(agent,p,peers);if(route){agent.goal={...p};agent.route=route;agent.phase='travel';agent.blocked=0;return}}
    agent.phase='perform';return}
@@ -143,9 +144,10 @@ export function createSocialHabitat(seed=601,options={}){
   if(bonded)behavior='courtship'
   if(nesting)behavior='nesting'
   if(managed&&agent.snack&&!bonded&&!nesting)behavior='eat'
+  if(managed&&agent.refillInterest&&clock>=agent.refillInterest.due&&clock<agent.refillInterest.expires&&!bonded&&!nesting)behavior=agent.refillInterest.kind
   if(customLayout(layout)&&!agent.snack&&!bonded&&!nesting&&behavior==='explore'&&tier(agent.x,agent.z)===0&&r()<.18){agent.phase='perform';agent.behavior='burrow';agent.remain=3.4;agent.digStart=clock;return}
   if(managed&&((behavior==='eat'&&supplyPosition(layout,'food').stored)||(behavior==='drink'&&supplyPosition(layout,'water').stored)))behavior='explore'
-  if(!agent.snack&&(agent.role==='baby'||customLayout(layout))&&hasFeature(layout,'house')&&!hideOwner&&!tubeOwner&&!wheelOwner&&(!managed||behavior!=='tube')&&r()<.18)behavior='hide'
+  if(!agent.snack&&!agent.refillInterest&&(agent.role==='baby'||customLayout(layout))&&hasFeature(layout,'house')&&!hideOwner&&!tubeOwner&&!wheelOwner&&(!managed||behavior!=='tube')&&r()<.18)behavior='hide'
   agent.partnerId=null;agent.playTrips=0;agent.face=null;agent.partnerLast=null
   let goal=null,route=null,next=behavior
   const reach=points=>{for(const p of points){const r=routeTo(agent,p,peers);if(r)return [p,r]}return [null,null]}
@@ -175,7 +177,7 @@ export function createSocialHabitat(seed=601,options={}){
    [goal,route]=reach(safePoints.filter(p=>dist(p,targets.wheel)<=(customLayout(layout)?.035:.021)).sort((a,b)=>dist(a,targets.wheel)-dist(b,targets.wheel)));if(!goal)agent.nextWheel=clock+3+r()*6
   }else if(behavior==='eat'||behavior==='drink'){
    const target=targets[behavior==='eat'?'food':'drink'],points=[...safePoints]
-   if(managed&&agent.snack&&behavior==='eat'){
+   if(managed&&(agent.snack||agent.refillInterest)){
     const id=behavior==='eat'?'food':'water',p=supplyPosition(layout,id),d=SUPPLIES[id],m=agent.radius+.004
     // Exact reachable rim positions supplement the coarse navigation grid.
     // Stay outside the object's collision envelope, including corner turns.
@@ -212,8 +214,8 @@ export function createSocialHabitat(seed=601,options={}){
  }
  function resumeActivity(a){
   a.phase='perform'
-  if(a.behavior==='eat'){a.face=Math.atan2(targets.food.x-a.x,targets.food.z-a.z);if(!managed||options.consume?.('food',a.snack?5:3,!!a.snack,a.id)){a.hunger=0;a.snack=false;a.remain=1.8+rand(a)*2.4}else{a.snack=false;a.behavior='rest';a.remain=2;a.hunger=17}}
-  else if(a.behavior==='drink'){a.face=Math.atan2(targets.drink.x-a.x,targets.drink.z-a.z);if(!managed||options.consume?.('water',2,false,a.id)){a.thirst=0;a.remain=1.3+rand(a)*1.5}else{a.behavior='rest';a.remain=2;a.thirst=20}}
+  if(a.behavior==='eat'){a.face=Math.atan2(targets.food.x-a.x,targets.food.z-a.z);if(!managed||options.consume?.('food',a.snack?5:3,!!a.snack,a.id)){a.hunger=0;a.snack=false;if(a.refillInterest?.kind==='eat')a.refillInterest=a.refillQueue?.shift()||null;a.remain=1.8+rand(a)*2.4}else{a.snack=false;a.behavior='rest';a.remain=2;a.hunger=17}}
+  else if(a.behavior==='drink'){a.face=Math.atan2(targets.drink.x-a.x,targets.drink.z-a.z);if(!managed||options.consume?.('water',2,false,a.id)){a.thirst=0;if(a.refillInterest?.kind==='drink')a.refillInterest=a.refillQueue?.shift()||null;a.remain=1.3+rand(a)*1.5}else{a.behavior='rest';a.remain=2;a.thirst=20}}
   else if(a.behavior==='nesting'){a.face=Math.atan2(hideGate.x-a.x,hideGate.z-a.z);a.remain=4+rand(a)*3}
   else if(a.behavior==='courtship'){const p=agents.find(q=>q.id===a.partnerId);a.face=p?Math.atan2(p.x-a.x,p.z-a.z):a.heading;a.remain=2.4+rand(a)*1.6}
   else if(a.behavior==='sleep')a.remain=(34+rand(a)*30)*a.restScale
@@ -241,7 +243,7 @@ export function createSocialHabitat(seed=601,options={}){
     if(a.tubePhase==='returning'){a.returnWait+=a.blocked;a.blocked=0;const r=routeTo(a,a.goal,navigationPeers(a));if(r)a.route=r;else if(a.returnWait>14)finishReturn(a,false);else{a.tubePhase='return-wait';a.remain=.35}}
     else if((a.behavior==='eat'||a.behavior==='drink')&&a.goal){
      const r=routeTo(a,a.goal,navigationPeers(a));if(r){a.route=r;a.blocked=0}else cancelTravel(a)
-    }else {if(held?.id===a.id&&a.behavior==='pickup')held=null;cancelTravel(a)}
+    }else {if(held?.id===a.id&&a.behavior==='pickup'){held.status='waiting';held.pad=null;held.retryAt=clock+.65}cancelTravel(a)}
    }
    return false
   }
@@ -289,6 +291,14 @@ export function createSocialHabitat(seed=601,options={}){
   if(a.hidePhase)return updateHide(a,dt)
   if(a.tubePhase)return updateTube(a,dt)
   if(a.wheelPhase)return updateWheel(a,dt)
+  if(held?.id===a.id&&held.status==='waiting'&&clock>=(held.retryAt||0)){if(a.behavior==='sleep'&&a.phase==='perform'){held.status='waking';waking(a);return false}if(holdRoute(a))return false;a.phase='idle';a.behavior='rest';a.remain=.65;return false}
+  if(a.refillInterest){
+   const r=a.refillInterest;if(clock>=r.expires)a.refillInterest=a.refillQueue?.shift()||null
+   else if(clock>=r.due&&!held&&!a.snack&&!(pairing&&[pairing.father,pairing.mother].includes(a.id))){
+    if(a.behavior==='sleep'&&a.phase==='perform'){if((r.kind==='eat'?a.hunger:a.thirst)>21)waking(a)}
+    else if(a.phase!=='travel'&&a.phase!=='align'&&!['wake','eat','drink','nesting','courtship'].includes(a.behavior)){a.phase='idle';a.remain=0}
+   }
+  }
   if(a.touchQueued){a.touchQueued=false;a.scurryPending=true;wake(a,'curious',true)}
   if(a.phase==='travel')return walk(a,dt)
   if(a.phase==='align'){
@@ -392,15 +402,18 @@ export function createSocialHabitat(seed=601,options={}){
   return parkRoute(a,which)
  }
  function requestHold(id){
-  const a=agents.find(p=>p.id===id);if(!managed||!a||held||arranging||!floorFree(a)||a.snack||pairing&&[pairing.father,pairing.mother].includes(id))return false
-  held={id,status:'waking',pad:null}
-  if(a.behavior==='sleep'&&a.phase==='perform'){waking(a);return true}
-  return holdRoute(a)
+  const a=agents.find(p=>p.id===id);if(!managed||!a||held||arranging||a.snack||pairing&&[pairing.father,pairing.mother].includes(id))return false
+  held={id,status:'waiting',pad:null,requestedAt:clock,retryAt:clock}
+  // Let an occupied wheel, shelter or tube finish its actual exit first.
+  // The intent is cancellable, and the pet never jumps out of an activity.
+  if(!floorFree(a)){if(a.wheelPhase==='running'||a.hidePhase==='inside')a.remain=Math.min(a.remain,1.0);return true}
+  if(a.behavior==='sleep'&&a.phase==='perform'){held.status='waking';waking(a);return true}
+  holdRoute(a);return true
  }
  function releaseHold(){
   if(!held)return false
   const a=agents.find(p=>p.id===held.id);held=null
-  if(a){if(a.phase==='travel'||a.behavior==='pickup')cancelTravel(a);a.behavior='rest';a.phase='perform';a.remain=1.2;a.face=null}
+  if(floorFree(a)){if(a.phase==='travel'||a.behavior==='pickup')cancelTravel(a);a.behavior='rest';a.phase='perform';a.remain=1.2;a.face=null}
   return true
  }
  function setPairing(next){
@@ -425,11 +438,12 @@ export function createSocialHabitat(seed=601,options={}){
   // independently and adjacent sleepers briefly wake.
   wake(a,'dispute',true);wake(b,'alert',true);ripple(a);ripple(b)
  }
+ function announceRefill(id){if(!managed||!['food','water'].includes(id))return;let n=0;for(const a of agents){const delay=.25+(n++)*.42+rand(a)*1.0;const interest={kind:id==='food'?'eat':'drink',due:clock+delay,expires:clock+30+rand(a)*10};if(a.refillInterest&&a.refillInterest.kind!==interest.kind){a.refillQueue=[interest]}else a.refillInterest=interest;if(a.phase==='idle'&&a.behavior!=='sleep')a.remain=Math.min(a.remain,delay)}}
  function clearSnackExcept(id){for(const a of agents)if(a.snack&&a.id!==id){a.snack=false;if(floorFree(a)&&a.behavior==='eat'&&['travel','align'].includes(a.phase))cancelTravel(a)}}
  function feed(id){const a=agents.find(p=>p.id===id);if(!a||a.snack)return false;a.snack=true;a.hunger=Math.max(a.hunger,25);if(floorFree(a)){if(a.behavior==='sleep'&&a.phase==='perform'){waking(a)}else if(a.behavior!=='wake'){if(['travel','align'].includes(a.phase))cancelTravel(a);a.phase='idle';a.remain=0}}return true}
  if(managed)syncResidents(options.residents||[])
- return {syncResidents,applyLayout,canLayout,beginArrange(){if(held)return false;arranging=true;return true},endArrange(){arranging=false;return true},requestPark,requestHold,releaseHold,get held(){return held&&{...held}},insertResident:p=>managed&&insert(p),insertResidentNearNest:p=>managed&&insert(p,false,true),feed,clearSnackExcept,interact,setPairing,pairReady,nestReady,canDepart(id){const a=agents.find(p=>p.id===id);return !a||floorFree(a)},advance(dt,metabolicDt=dt){
-  metabolicDt=clamp(metabolicDt||0,0,.8);dt=clamp(dt||0,0,.08);if(arranging||held?.status==='ready'){dt=0;metabolicDt=0};clock+=dt;spawnIfReady();if(dt>0){socialMoment();pairReady()}
+ return {syncResidents,applyLayout,canLayout,beginArrange(){if(held)return false;arranging=true;return true},endArrange(){arranging=false;return true},requestPark,requestHold,releaseHold,get held(){return held&&{...held}},insertResident:p=>managed&&insert(p),insertResidentNearNest:p=>managed&&insert(p,false,true),feed,clearSnackExcept,announceRefill,interact,setPairing,pairReady,nestReady,canDepart(id){const a=agents.find(p=>p.id===id);return !a||floorFree(a)},advance(dt,metabolicDt=dt){
+  metabolicDt=clamp(metabolicDt||0,0,.8);dt=clamp(dt||0,0,.08);if(arranging||held?.status==='ready'){dt=0;metabolicDt=0};clock+=dt;if(held&&held.status!=='ready'&&clock-held.requestedAt>55)releaseHold();spawnIfReady();if(dt>0){socialMoment();pairReady()}
   const active=[]
   for(const a of alive()){
    const walking=dt>0?update(a,dt,metabolicDt):false,terrain=!a.tube&&!a.wheelPhase&&!a.hidePhase?pose(a.x,a.z,a.heading,a.scale):null;if(terrain)a.y=terrain.y;active.push({id:a.id,color:a.color,role:a.role,sex:a.sex,bond:a.bond,dig:a.behavior==='burrow'?Math.max(0,Math.sin(Math.PI*Math.min(1,(clock-a.digStart)/3.4))):0,snack:!!a.snack,lifeStage:a.lifeStage,scale:a.scale,radius:a.radius,x:a.x,y:a.y,z:a.z,heading:a.heading,behavior:a.behavior,phase:a.phase,wheelPhase:a.wheelPhase,hidePhase:a.hidePhase,terrain,tubePhase:a.tubePhase,tube:a.tube,tubeDistance:a.tubeDistance,tubeLoops:a.tubeLoops,fullLoops:a.fullLoops,partnerId:a.partnerId,playTrips:a.playTrips,visits:{...a.visits},walking,stride:a.stride,bob:a.tube?0:walking?.0012*a.scale*Math.sin(a.stride*2):.0006*a.scale*Math.sin(clock*3),clock})

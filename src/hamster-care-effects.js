@@ -1,30 +1,76 @@
 import * as T from 'three'
-import {virtualPalm} from './hamster-hand-stage.js'
+import {virtualGripHand,virtualGestureHand,smoothStep} from './hamster-hand-stage.js'
+import {snackModel} from './hamster-snacks.js'
 import {SUPPLIES} from './hamster-care.js'
 const refs=new WeakMap(),V=(x,y,z)=>new T.Vector3(x,y,z),mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.72,...o})
 export function applySupplyPose(root,id,p){let m=refs.get(root);if(!m){m=new Map();refs.set(root,m)}if(!m.has(id))m.set(id,root.getObjectByName('care-'+id));const o=m.get(id);if(!o)return;o.visible=!p.stored;o.position.x=p.x-SUPPLIES[id].x;o.position.z=p.z-SUPPLIES[id].z}
-const grainMats=['#aa8150','#d8b37a','#ded0a8','#8d9974','#795940'].map(c=>mat(c)),cream=mat('#f8eed8'),sage=mat('#a2b69b'),water=mat('#b5d5dd',{transparent:true,opacity:.73,depthWrite:false,roughness:.24})
-const pelletGeo=new T.IcosahedronGeometry(.003,1),wormGeo=new T.CapsuleGeometry(.0014,.004,3,8),dropGeo=new T.SphereGeometry(.002,10,6)
-function mesh(g,geo,m,x,y,z){const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o}
-function makeBag(){const g=new T.Group(),s=new T.Shape();s.moveTo(-.018,-.026);s.lineTo(.018,-.026);s.lineTo(.020,.022);s.lineTo(-.020,.022);s.closePath();const bag=mesh(g,new T.ExtrudeGeometry(s,{depth:.016,bevelEnabled:true,bevelSize:.002,bevelThickness:.002,bevelSegments:2,curveSegments:5}),cream,0,0,-.008);mesh(g,new T.BoxGeometry(.036,.020,.0008),sage,0,-.004,.009);for(let i=0;i<3;i++)mesh(g,new T.SphereGeometry(.003,8,6),grainMats[i],(i-1)*.008,-.004,.010);const opening=mesh(g,new T.BoxGeometry(.033,.003,.013),grainMats[4],0,.024,0);opening.name='open package mouth';return g}
-function makeJug(){const g=new T.Group();mesh(g,new T.LatheGeometry([[0,0],[.019,0],[.022,.005],[.022,.045],[.019,.05],[.017,.05],[.017,.006],[0,.006]].map(p=>new T.Vector2(...p)),40),sage,0,-.025,0);const h=mesh(g,new T.TorusGeometry(.016,.003,8,28),sage,-.023,.001,0);const sp=mesh(g,new T.CylinderGeometry(.008,.011,.021,24,1,true),sage,.024,.019,0);sp.rotation.z=-1.0;return g}
+const kraft=mat('#cda36c'),inside=mat('#98734e'),cream=mat('#f8eed8'),sage=mat('#a2b69b'),water=mat('#b5dbdd',{transparent:true,opacity:.77,depthWrite:false,roughness:.16})
+function mesh(g,geo,m,x=0,y=0,z=0,name=''){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.name=name;g.add(o);return o}
+function bagShell(){
+ // A continuous folded paper pouch with an actual hollow mouth. Outer and
+ // inner rings, and a sealed base; no opaque fake opening.
+ const rings=[[-.028,.014,.008],[-.024,.020,.011],[.005,.021,.012],[.027,.018,.009],[.027,.0165,.0075],[.005,.0185,.010],[-.022,.017,.008],[-.024,.001,.001]],pos=[],idx=[],n=32
+ for(const [y,w,d] of rings)for(let i=0;i<n;i++){const a=i*2*Math.PI/n,c=Math.cos(a),s=Math.sin(a);pos.push(Math.sign(c)*Math.abs(c)**.55*w,y,Math.sign(s)*Math.abs(s)**.55*d)}
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,c=b+n,d=a+n;idx.push(a,d,b,b,d,c)}
+ idx.push(...Array.from({length:n-2},(_,i)=>[0,i+1,i+2]).flat(),...Array.from({length:n-2},(_,i)=>[(rings.length-1)*n,(rings.length-1)*n+i+2,(rings.length-1)*n+i+1]).flat())
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g
+}
+function makeBag(){const g=new T.Group();mesh(g,bagShell(),kraft,0,0,0,'hollow kraft mixed-food pouch');const label=mesh(g,new T.CircleGeometry(.013,32),cream,0,-.004,.0124,'printed circular label');for(const [x,y,r] of [[0,-.004,.0042],[-.004,.002,.0024],[0,.004,.0024],[.004,.002,.0024]])mesh(g,new T.CircleGeometry(r,14),sage,x,y,.0126,'paw-print label')
+ const flap=new T.Group();flap.name='pouch-opening-flap';flap.position.set(0,.027,-.008);const crease=mesh(flap,new T.BoxGeometry(.035,.0012,.017),kraft,0,0,.0085);g.add(flap)
+ for(let k=0;k<8;k++){const piece=snackModel(['seed','oat','cookie'][k%3]);piece.position.set((k%4-1.5)*.005,.019,Math.floor(k/4)*.005-.002);g.add(piece)}
+ return {g,flap,mouth:V(0,.028,0)}
+}
+function makeJug(){const g=new T.Group(),p=[[0,-.027],[.017,-.027],[.022,-.020],[.023,.010],[.020,.023],[.018,.025],[.015,.025],[.016,.019],[.018,.012],[.017,-.019],[0,-.020]].map(a=>new T.Vector2(...a))
+ mesh(g,new T.LatheGeometry(p,44),cream,0,0,0,'rounded ceramic jug with hollow interior');const h=mesh(g,new T.TorusGeometry(.017,.0032,10,32),cream,-.024,0,0,'rounded jug handle')
+ const sp=mesh(g,new T.CylinderGeometry(.007,.010,.021,28,1,true),cream,.023,.018,0,'open formed pouring spout');sp.rotation.z=-1.0;return {g,mouth:V(.033,.024,0)}
+}
+export function refillingIds(root){return [...Object.keys(root.userData.careRefills||{}),...(root.userData.careRefillQueue||[])]}
+export function enqueueRefill(root,id,before){if(refillingIds(root).includes(id))return false
+ if(Object.keys(root.userData.careRefills||{}).length)(root.userData.careRefillQueue||(root.userData.careRefillQueue=[])).push(id);else beginRefillEffect(root,id,before)
+ return true
+}
 export function beginRefillEffect(root,id,before){
  const effects=root.userData.careRefills||(root.userData.careRefills={});if(effects[id])return;const host=root.getObjectByName('care-'+id);if(!host)return
- const group=new T.Group();group.name='care-refill-'+id;host.add(group);const food=id==='food',vessel=food?makeBag():makeJug();vessel.name='care-pouring-vessel';const hand=virtualPalm();hand.position.set(-.026,-.012,.014);hand.scale.multiplyScalar(.45);hand.rotation.set(-.3,Math.PI/2,-.2);vessel.add(hand);group.add(vessel);const count=food?Math.max(8,Math.ceil((100-before)*.34)):14,grains=[]
- for(let i=0;i<count;i++){const o=mesh(group,food?(i%5===0?wormGeo:pelletGeo):dropGeo,food?grainMats[i%5]:water,0,0,0);o.userData.i=i;o.visible=false;o.rotation.y=i*2.4;if(food)o.scale.set(1,.6,i%5===0?1:1.4);grains.push(o)}
- let stream=null;if(!food)stream=mesh(group,new T.CylinderGeometry(.0018,.0015,1,10),water,0,0,0);const cap=host.getObjectByName('care-water-cap');
- group.traverse(o=>{o.layers.mask=host.layers.mask;o.raycast=()=>{}});effects[id]={group,time:0,before,pitcher:vessel,grains,stream,cap,capY:cap?.position.y??0,capX:cap?.position.x??0}
+ const group=new T.Group();group.name='care-refill-'+id;host.add(group);const food=id==='food',asset=food?makeBag():makeJug(),vessel=asset.g;vessel.name='care-pouring-vessel';const hand=virtualGripHand();hand.position.set(-.035,-.010,.010);hand.rotation.set(-.25,-Math.PI/2,.6);vessel.add(hand);group.add(vessel)
+ const count=food?Math.max(14,Math.ceil((100-before)*.34)):12,grains=[]
+ for(let i=0;i<count;i++){const o=food?snackModel(['seed','oat','cookie'][i%3]):new T.Mesh(new T.SphereGeometry(.0018,10,8),water);group.add(o);o.name='refill-particle-'+i;o.visible=false;o.rotation.y=i*2.4;grains.push({mesh:o,i,start:null,landed:false})}
+ let stream=null,capHand=null;const cap=host.getObjectByName('care-water-cap')
+ if(!food){stream=mesh(group,new T.CylinderGeometry(.0017,.0013,1,12),water,0,0,0,'water stream from spout into bottle');stream.visible=false;capHand=virtualGestureHand('snack');capHand.scale.multiplyScalar(.73);capHand.rotation.z=-.3;group.add(capHand)}
+ group.traverse(o=>{o.layers.mask=host.layers.mask;o.raycast=()=>{}});effects[id]={group,time:0,before,pitcher:vessel,mouth:asset.mouth,flap:asset.flap,grains,stream,cap,capHand,capY:cap?.position.y??0,capX:cap?.position.x??0,capZ:cap?.position.z??0,landed:0}
 }
-const ease=t=>Math.max(0,Math.min(1,t))
-export function tickRefillEffects(root,state,dt){for(const [id,e] of Object.entries(root.userData.careRefills||{})){
- const food=id==='food',station=SUPPLIES[id],duration=food?2.4:2.25;e.time+=Math.max(0,Math.min(.1,dt||0));const t=e.time,p=ease(t/.34),q=ease((t-.35)/.36),out=ease((t-(duration-.38))/.38),v=e.pitcher
- v.position.set(station.x-(food?.016:.027), (food?.151:.236)+.045*(1-p)+.045*out,station.z+.006);v.rotation.z=food?(-.45-2.0*q)*(1-out):(-.20-1.1*q)*(1-out)
- if(e.cap){e.cap.position.y=e.capY+.022*p*(1-out);e.cap.position.x=e.capX+.030*p*(1-out)}
- const local=food?V(0,.024,0):V(.033,.021,0);local.applyEuler(v.rotation).add(v.position);const end=V(station.x,food?.046:.158,station.z)
- // Every grain starts at the transformed package mouth and follows one
- // ballistic path. It ends inside the solid bowl, never under its bottom.
- for(const o of e.grains){const i=o.userData.i,u=(t-.55-i*.036)/.57;o.visible=u>=0&&u<1;if(o.visible){const a=i*2.399,r=food?.023*Math.sqrt((i+.5)/e.grains.length):.002;o.position.copy(local).lerp(V(end.x+Math.cos(a)*r,end.y,end.z+Math.sin(a)*r),u);o.position.y+=.012*Math.sin(Math.PI*u);o.rotation.x=i*.7+u*2}}
- if(e.stream){e.stream.visible=t>.57&&t<duration-.42;const d=end.clone().sub(local);e.stream.position.copy(local).lerp(end,.5);e.stream.scale.y=d.length();e.stream.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())}
- if(!state.layout.stored?.includes(id)){const portion=ease((t-.70)/(duration-1.08));state[id]=Math.max(state[id],e.before+(100-e.before)*portion)}
- if(t>=duration||state.layout.stored?.includes(id)){if(e.cap){e.cap.position.y=e.capY;e.cap.position.x=e.capX;}e.group.removeFromParent();delete root.userData.careRefills[id]}
-}}
+const clamp=t=>Math.max(0,Math.min(1,t)),E=t=>smoothStep(clamp(t))
+function clearEffect(e){if(e.cap){e.cap.position.set(e.capX,e.capY,e.capZ)}e.group.removeFromParent();e.group.traverse(o=>{if(o.geometry)o.geometry.dispose();/* Shared skin/palette materials are retained. */})}
+export function tickRefillEffects(root,state,dt){
+ const completed=[]
+ for(const [id,e] of Object.entries(root.userData.careRefills||{})){
+ const food=id==='food',station=SUPPLIES[id],duration=food?3.6:3.8;e.time+=Math.max(0,Math.min(.1,dt||0));const t=e.time,v=e.pitcher
+ const incoming=E(t/.45),tilt=E((t-.82)/.43),out=E((t-2.83)/.55),angle=-1.98*tilt*(1-out)
+ if(food){
+  v.visible=true;v.rotation.z=angle;v.position.set(station.x-.033+.015*tilt,.163+.07*(1-incoming)+.07*out,station.z)
+  e.flap.rotation.x=-Math.PI*.85*E((t-.40)/.40)
+ }else{
+  const open=E((t-.1)/.57),close=E((t-3.02)/.60),capPhase=open*(1-close)
+  if(e.cap){e.cap.position.set(e.capX-.035*capPhase,e.capY+.04*capPhase,e.capZ)}
+  if(e.capHand){e.capHand.visible=t<.75||t>2.94;e.capHand.position.set((e.cap?.position.x??station.x)-.002,(e.cap?.position.y??.161)+.005,(e.cap?.position.z??station.z));e.capHand.rotation.set(-.4,-.8,0)}
+  const enter=E((t-.65)/.33),pour=E((t-1.0)/.45),leave=E((t-2.67)/.40);v.visible=t>.65&&t<3.15;v.rotation.z=-1.15*pour*(1-leave);v.position.set(station.x-.047+.005*pour,.218+.045*(1-enter)+.045*leave,station.z)
+ }
+ const source=e.mouth.clone().applyEuler(v.rotation).add(v.position),end=V(station.x,food?.043:.154,station.z)
+ if(food){
+  for(const particle of e.grains){
+   const start=.98+particle.i*(1.48/Math.max(1,e.grains.length-1)),elapsed=t-start,o=particle.mesh
+   if(elapsed<0){o.visible=false;continue}
+   if(!particle.start){particle.start=source.clone();const a=particle.i*2.39996,r=.023*Math.sqrt((particle.i+.5)/e.grains.length);particle.end=V(end.x+Math.cos(a)*r,.041+.005*(particle.i/e.grains.length),end.z+Math.sin(a)*r);particle.flight=Math.sqrt(Math.max(.013,particle.start.y-particle.end.y)*2/.95)}
+   const u=clamp(elapsed/particle.flight);o.visible=u<1;o.position.copy(particle.start).lerp(particle.end,u);o.position.y=particle.start.y+(particle.end.y-particle.start.y)*u*u;o.rotation.x=particle.i*.7+u*4
+   if(u>=1&&!particle.landed){particle.landed=true;e.landed++}
+  }
+  state.food=e.before+(100-e.before)*e.landed/e.grains.length
+ }else{
+  const pouring=t>1.27&&t<2.70;const d=end.clone().sub(source);e.stream.visible=pouring;e.stream.position.copy(source).lerp(end,.5);e.stream.scale.y=d.length();e.stream.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())
+  for(const p of e.grains){const u=clamp((t-1.28-(p.i*.10))/.25);p.mesh.visible=pouring&&u>0&&u<1;p.mesh.position.copy(source).lerp(end,u)}
+  state.water=e.before+(100-e.before)*clamp((t-1.27)/1.43)
+ }
+ if(t>=duration||state.layout.stored?.includes(id)){if(!state.layout.stored?.includes(id)){state[id]=100;completed.push(id)}clearEffect(e);delete root.userData.careRefills[id]}
+ }
+ if(!Object.keys(root.userData.careRefills||{}).length&&root.userData.careRefillQueue?.length){const id=root.userData.careRefillQueue.shift();if(!state.layout.stored?.includes(id)&&state[id]<99.5)beginRefillEffect(root,id,state[id])}
+ return completed
+}

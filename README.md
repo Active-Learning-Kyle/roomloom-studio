@@ -51,22 +51,43 @@
 
 ### 04　打造自己的倉鼠小世界
 
-走近倉鼠籠並看向它，選擇「觀察倉鼠」。新玩家從有食盆、水壺及柔軟墊料的空籠開始，透過四個操作指引建立自己的小樂園。觀察、佈置、互動三個主要模式讓畫面以 3D 世界為主；食水快捷入口永遠容易找到，配對、遊戲時間及生命紀錄集中在住客頁。
+走近倉鼠籠並看向它，選擇「觀察倉鼠」。新玩家從有食盆、水壺及柔軟墊料的空籠開始，透過四個操作指引建立自己的小樂園。觀察、佈置、住客三個主要模式讓畫面以 3D 世界為主；食水快捷入口永遠容易找到，住客頁可直接選擇個體或指定配對，時間倍率、舊隨機配對及生命紀錄收在更多選項。
 
 ![奶油圓角底座、透明亞克力下翻門和雙弧形支撐腳的倉鼠小屋](assets/screenshots/cozy-room-acrylic-enclosure.webp)
 
-- **全景亞克力外殼：** 無欄杆的透明整片板材、清楚的磨邊門縫、圓角奶油底座及兩組帶防滑腳墊的弧形支撐腳；正面透明門向下翻開，原有捧起與放回互動保持不變。
+- **三款全景亞克力外殼：** 奶油全景、原木小屋和鼠尾草綠鼠鼠樂園，均保留無欄杆透明板材、實體下翻門和可支撐的底座；預覽／確認／取消不會重置住客、食水或家具位置。
 
 [![亞克力下翻門實際 3D 模型](assets/screenshots/cozy-room-acrylic-door.webp)](assets/screenshots/cozy-room-acrylic-door.webp)
 
-<sub>上方兩張為已確認的新外殼實際 3D 模型渲染，籠內布置示範可自由更換。</sub>
+<sub>上方兩張為已確認的外殼模型渲染，籠內布置示範可自由更換。</sub>
 
-![正式遊戲內新版亞克力小屋、照料快捷卡與觀察模式](assets/screenshots/cozy-room-catalog-world.webp)
+| 奶油全景 | 淺原木小屋 | 鼠尾草綠樂園 |
+| :---: | :---: | :---: |
+| ![奶油全景](assets/screenshots/cozy-room-cage-cream.webp) | ![淺原木小屋](assets/screenshots/cozy-room-cage-oak.webp) | ![鼠尾草綠樂園](assets/screenshots/cozy-room-cage-sage.webp) |
+| 實際選款畫面 | 實際外殼預覽 | 實際外殼預覽 |
 
-- **自由佈置：** 七類各三款 3D 選擇：墊料、小屋、跑輪、遊樂設施、沙浴區、食盆及水壺。選款、預覽合法位置、確認／取消、撤銷。食水固定保留且可獨立更換外觀。
-- **生活與照料：** 住客自然睡覺、探索及進食；局部挖掘讓墊料產生凹陷和顆粒位移。混合糧包與水壺的補給動作和資源量同步。
-- **親密互動：** 前方笼門由上向下翻開成一座小橋，住客走向手掌後捧起；近景可環視、縮放、輕摸、餵一小口並放回，生命時間暫停。
+![實際遊戲內新版亞克力小屋、照料快捷卡與觀察模式](assets/screenshots/cozy-room-catalog-world.webp)
+
+- **自由佈置：** 八類各三款 3D 選擇：籠子、墊料、小屋、跑輪、遊樂設施、沙浴區、食盆及水壺。選款、預覽合法位置、確認／取消、撤銷。食水固定保留且可獨立更換外觀。
+- **生活與照料：** 住客自然睡覺、探索及進食；局部挖掘讓墊料產生凹陷和顆粒位移。所有住客共用食盆、水壺，各自尋找安全接觸位置，不指定單一住客喂食。紙絮、木屑和纖維的獨立折疊形狀與局部凹陷讓近景更有質感。混合糧包真正有開口，落下的不同食粒與食量同步；水瓶有可開的蓋、開口、實底及水位，依序加糧、加水，補給時鏡頭靠近並於完成後復原。
+| 共用糧食補給 | 共用水壺補給 |
+| :---: | :---: |
+| ![糧袋倒入食盆](assets/screenshots/cozy-room-food-pour.webp) | ![移開瓶蓋並注水](assets/screenshots/cozy-room-water-pour.webp) |
+
+- **安靜觀察：** 柔和光影讓透明籠中的小世界更有立體感。點住客卡的「跟隨觀察」，可以近距離跟著牠活動、自由環視和縮放，再返回全景；不會強制住客移動或醒來。
+ 
+| 柔和場景光影 | 近景跟隨觀察 |
+| :---: | :---: |
+| ![倉鼠小屋觀察模式實際渲染](assets/screenshots/cozy-room-habitat-studio.webp) | ![近景跟隨及真實墊料](assets/screenshots/cozy-room-habitat-follow.webp) |
+ 
+![住客實際模型頭像、活動狀態及互動入口](assets/screenshots/cozy-room-habitat-residents.webp)
+ 
+放置成功與錯誤在原布置卡內回饋，不遮擋食水或主要場景；食水按鈕在補給動畫中顯示進度，完成後更新數值。
+
+- **親密互動：** 前方笼門由上向下翻開成一座小橋，住客走向手掌後捧起；使用連續立體雕塑手部網格，住客走上手掌後手指逐漸蜷起。近景可環視、縮放；第二隻手的指尖沿實體表面輕摸。只有捧起時可以選三種虛擬零食（葵花籽、燕麥粒、小餅乾），不扣共用食盆。個體冷卻保留，不可用零食替代照料；放回後門自然合上。
 - **成長與家庭：** 個體狀態、健康、指定配對、虛擬成長及生命紀錄保持相容。虛擬時間可調或暫停；離開觀察或離線時不推進。
+![住客選擇與指定配對](assets/screenshots/cozy-room-resident-pair.webp)
+
 - **保留原遊樂園：** 舊玩家原有布置依然保留，也可以在佈置頁選擇建立自由布置，之後返回已保存的原遊樂園，不必重置住客或食水。
 
 | 物品分類、選款與放置預覽 | 手上近距離互動 |
@@ -81,9 +102,9 @@
 
 直屏操作採用觸控面板，橫屏讓場景與操作並排。桌面版及手機版共享同一套家居和生活功能。
 
-| 手機直屏 · 自由佈置 | 手機橫屏 · 手上觀察 |
+| 手機直屏 · 手上觀察 | 手機橫屏 · 手上觀察 |
 | :---: | :---: |
-| <a href="assets/screenshots/cozy-room-catalog-portrait.webp"><img src="assets/screenshots/cozy-room-catalog-portrait.webp" width="280" alt="手機直屏物品庫與確認放置"></a> | [![手機橫屏手上觀察](assets/screenshots/cozy-room-catalog-landscape.webp)](assets/screenshots/cozy-room-catalog-landscape.webp) |
+| <a href="assets/screenshots/cozy-room-catalog-portrait.webp"><img src="assets/screenshots/cozy-room-catalog-portrait.webp" width="280" alt="手機直屏捧起倉鼠並選擇零食"></a> | [![手機橫屏手上觀察](assets/screenshots/cozy-room-catalog-landscape.webp)](assets/screenshots/cozy-room-catalog-landscape.webp) |
 
 <sub>以上為實際遊戲操作截圖；新外殼另展示實際 3D 模型渲染。家具庫圖片為局部截取。</sub>
 

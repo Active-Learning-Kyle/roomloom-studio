@@ -1,3 +1,4 @@
+import {hamsterExpression} from './hamster-expression.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {prepareSleepRig,applySleepRig} from './hamster-sleep-rig.js'
@@ -251,7 +252,8 @@ export function animateHamsterSculpt(pet,s,dt){
  const pop=model.getObjectByName('sleep-nose-pop');if(pop){let age=pet.userData.popAge??1;pop.visible=!sleeping&&age<.36;const q=clamp(age/.36,0,1),ease=1-(1-q)**2
   for(const d of pop.children){if(d.name==='sleep-pop-drop'){let a=d.userData.angle,r=.35+.86*ease;d.position.set(Math.cos(a)*r,Math.sin(a)*r+.10,.34+.26*ease);d.scale.setScalar((.055+.055*(1-q))*(1-.55*q));d.material.opacity=.72*(1-q)}else{d.scale.setScalar(.30+.86*ease);d.material.opacity=.52*(1-q)}}
  }
- const closed=curled&&curl>.42,blink=closed?0:resting&&!sleeping?.18:Math.sin(t*1.21+(s.color==='gold'?0:1.8))>.995?.12:1
+ const closed=curled&&curl>.42,expression=hamsterExpression(pet.name,t,{resting:resting&&!sleeping,curious,eating}),blink=closed?0:expression.blink
+ if(!curled){const ears=model.children.filter(o=>o.name==='sculpted-ear');for(let i=0;i<ears.length;i++){const e=ears[i],base=e.userData.earRest;e.rotation.set(base.rotation[0]+expression.earTilt,base.rotation[1]+(i?expression.rightEar:expression.leftEar),base.rotation[2]+(i?-expression.rightEar:expression.leftEar)*.5)}}
  for(const e of model.children.filter(o=>o.name==='glossy-eye')){e.visible=!closed;e.scale.y=.365*1.03*(curled?1:blink)}
  for(const e of model.children.filter(o=>o.name==='eye-catchlight'))e.visible=!closed&&blink>.4
  pet.scale.setScalar(s.scale||pet.userData.ageScale||1)

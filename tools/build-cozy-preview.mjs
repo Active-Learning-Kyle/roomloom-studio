@@ -11,7 +11,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail26-r14':'18.5'
+const version=detail?'18.5-detail26-r16':'18.5'
 await mkdir(output,{recursive:true})
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -414,7 +414,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
    if(detail){
     s="import {fitSceneHandles,fitSceneAction} from './cozy-hud-layout.js'\n"+s
     s="import {comfortActions,comfortPose,proximityTarget} from './cozy-immersive.js'\nimport {deviceProxyModel,installToiletLid,updateDeviceState,animateDevice} from './cozy-device-effects.js'\nimport {overlayPosition,hudObstacles} from './cozy-hud-layout.js'\n"+s
-    s="import {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\nimport {makeHabitatCarePanel} from './hamster-care-panel.js'\nimport {virtualPalm,holdGeometry,blendPoint,smoothStep} from './hamster-hand-stage.js'\nimport {animateHamsterSculpt} from './hamster-sculpt.js'\nimport {habitatObstacles,supplyPosition,snackReason} from './hamster-care.js'\nimport {applySupplyPose} from './hamster-care-effects.js'\nimport {setDropDoor} from './hamster-catalog-models.js'\nimport {hasTerrace} from './hamster-catalog.js'\nimport {habitatHeight} from './hamster-habitat-terrain.js'\nimport {language as habitatLanguage} from './i18n.js'\n"+s
+    s="import {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\nimport {STUDIO_BACKGROUND,studioTableTexture,studioShadowTexture,createStudioShadows,trackPoint,followAmount} from './hamster-studio.js'\nimport {makeHabitatCarePanel} from './hamster-care-panel.js'\nimport {virtualPalm,virtualGestureHand,cupPalm,holdGeometry,blendPoint,smoothStep} from './hamster-hand-stage.js'\nimport {animateHamsterSculpt} from './hamster-sculpt.js'\nimport {habitatObstacles,supplyPosition,heldSnackReason} from './hamster-care.js'\nimport {applySupplyPose,refillingIds} from './hamster-care-effects.js'\nimport {snackModel,snackStyle} from './hamster-snacks.js'\nimport {setDropDoor} from './hamster-catalog-models.js'\nimport {hasTerrace} from './hamster-catalog.js'\nimport {habitatHeight} from './hamster-habitat-terrain.js'\nimport {language as habitatLanguage} from './i18n.js'\n"+s
     s=change(s,"  let cam = ortho,","  let observation=null\n  let cam = ortho,")
     s=change(s,"  function look() {",immersiveViewCode+"\n"+hamsterObservationCode+"\n  function look() {")
     s=change(s,"      let maps = 0","      if(observation){if(renderSize){renderer.setSize(...renderSize,false);renderSize=null}cam.updateMatrixWorld();if(observation.phase==='active')renderHabitatObservation();else renderer.render(scene,cam);return}\n      let maps = 0")
@@ -511,14 +511,14 @@ if(detail){const audio=(await readdir('src/audio')).filter(n=>/^cozy-room-piano-
 // Retain the legacy base stylesheet unchanged; the detail release stylesheet
 // is an explicit versioned asset in docs/cozy-model-preview.
 if(detail){
- const aliases={'editor.js':'editor-detail26-r14.js','boot.js':'boot-detail26-r14.js','tips.js':'tips-detail26-r14.js','welcome.css':'welcome-detail26-r14.css'}
+ const aliases={'editor.js':'editor-detail26-r16.js','boot.js':'boot-detail26-r16.js','tips.js':'tips-detail26-r16.js','welcome.css':'welcome-detail26-r16.css'}
  for(const [a,b] of Object.entries(aliases))await copyFile(output+'/'+a,output+'/'+b)
- await copyFile('docs/style.css',output+'/style-detail26-r14.css')
+ await copyFile('docs/style.css',output+'/style-detail26-r16.css')
  let revised=await readFile(output+'/index.html','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r14.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r16.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
  await writeFile(output+'/index.html',revised)
  let worker=await readFile(output+'/sw.js','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r14.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
- worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r14.js?v='+VERSION)")
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r16.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
+ worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r16.js?v='+VERSION)")
  await writeFile(output+'/sw.js',worker)
 }

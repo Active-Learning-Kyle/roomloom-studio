@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
 test('the approved design is compiled into the actual private editor, not a static mockup',()=>{
- const html=read('docs/cozy-model-preview/index.html'),css=read('docs/cozy-model-preview/welcome-detail26-r14.css')
+ const html=read('docs/cozy-model-preview/index.html'),css=read('docs/cozy-model-preview/welcome-detail26-r16.css')
  assert.match(html,/data-design="hig"/)
  for(const id of ['enterHome','cozyTutorialEntry','liveProgress','higEntryLead','higEntryStatus','walkNav','inspector','draftBar'])assert.equal(html.match(new RegExp('id="'+id+'"','g')).length,1)
  assert.match(css,/cozy-hig|Detail 25/)
  assert.match(read('src/cozy-hig.css'),/#tutorialNext|tutorialNav/)
  assert.match(css,/#careBirthHint/)
- assert.match(html,/style-detail26-r14\.css\?v=18\.5-detail26-r14/)
+ assert.match(html,/style-detail26-r16\.css\?v=18\.5-detail26-r16/)
 })
 test('all settings actions remain reachable and closing the settings modal uses a labelled action',()=>{
  const build=read('tools/build-cozy-preview.mjs'),app=read('src/app.js')
