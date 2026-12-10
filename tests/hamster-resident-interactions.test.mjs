@@ -17,7 +17,7 @@ test('specifying a pair never silently chooses another compatible couple',()=>{
  other.parents=[id];assert.equal(selectedPairReason(s,[id,other.id]),'family');other.parents=[]
  other.cooldownUntil=5;assert.equal(beginPairing(s,()=>.1,[id,other.id]).reason,'cooldown');assert.equal(s.pairing,null)
  other.cooldownUntil=0;other.age=5;assert.equal(selectedPairReason(s,[id,other.id]),'adults');other.age=42
- const r=beginPairing(s,()=>.2,[male.id,other.id]);assert.ok(r.ok);assert.equal(r.pairing.father,male.id);assert.equal(r.pairing.mother,other.id);assert.equal(s.pairing.planned,3)
+ const r=beginPairing(s,()=>.85,[male.id,other.id]);assert.ok(r.ok);assert.equal(r.pairing.father,male.id);assert.equal(r.pairing.mother,other.id);assert.equal(s.pairing.planned,3)
  const migrated=sanitizeCare(JSON.parse(JSON.stringify(s)));assert.equal(migrated.pairing.father,male.id);assert.equal(migrated.pairing.mother,other.id)
 })
 test('each selected play destination can actually be reached by a continuous safe walk',()=>{

@@ -22,11 +22,11 @@ test('pairing waits for an actual bonding display, nest time and a safe placemen
 })
 test('old resident save preserves identity, age, lifespan, colour and adds genetics without offline birth',()=>{
  const original=defaultCare();const raw={...original,clockSchema:undefined,residents:original.residents.map(({sex,genes,bond,parents,...p})=>({...p,age:6,life:35})),autoPair:undefined,pairing:undefined}
- const s=createCareStore({getItem:()=>JSON.stringify(raw),setItem(){}}).state;assert.equal(s.residents[0].age,39);assert.equal(s.residents[0].life,186);assert.equal(s.autoPair,false);assert.equal(s.residents[0].sex,'male');assert.equal(s.residents[1].sex,'female');assert.ok(beginPairing(s).ok);const before=JSON.stringify(s);advancePairing(s,999,false,true,()=>true);assert.equal(JSON.stringify(s),before)
+ const s=createCareStore({getItem:()=>JSON.stringify(raw),setItem(){}}).state;assert.equal(s.residents[0].age,39);assert.equal(s.residents[0].life,186);assert.equal(s.autoPair,true);assert.equal(s.residents[0].sex,'male');assert.equal(s.residents[1].sex,'female');assert.ok(beginPairing(s).ok);const before=JSON.stringify(s);advancePairing(s,999,false,true,()=>true);assert.equal(JSON.stringify(s),before)
 })
 test('siblings and their direct parents cannot be paired; compatible partners and capacity are respected',()=>{
  const s=defaultCare();const a=enrichResident({id:'child1',age:38,color:'gray',sex:'male',parents:['oldA','oldB']}),b=enrichResident({id:'child2',age:38,color:'white',sex:'female',parents:['oldA','oldB']});s.residents=[a,b];assert.equal(pairs(s).length,0);assert.equal(lifePairReason(s),'partners');assert.ok(inviteUnrelated(s,()=>.99).ok);assert.ok(pairs(s).length>0)
- while(s.residents.length<10)s.residents.push(enrichResident({id:'extra'+s.residents.length,color:'gray',age:36}));assert.equal(beginPairing(s).reason,'full')
+ while(s.residents.length<20)s.residents.push(enrichResident({id:'extra'+s.residents.length,color:'gray',age:36}));assert.equal(beginPairing(s).reason,'full')
 })
 test('a tapped sleeping hamster safely wakes, turns and leaves other residents independent',()=>{
  const s=defaultCare(),m=createSocialHabitat(601,{managed:true,residents:s.residents,layout:s.layout,consume:()=>true})

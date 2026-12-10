@@ -9,10 +9,10 @@ import {projectorModel,setProjectorFraction} from '../src/home-detail-models.js'
 import * as T from 'three'
 const ready=s=>{s.day=Math.max(s.day,...s.residents.map(p=>p.cooldownUntil||0));fillSupply(s,'food');fillSupply(s,'water')}
 const advanceDays=(s,days)=>{const seconds=days*SPEEDS[s.speed];for(let i=0;i<Math.ceil(seconds/2);i++)advanceCare(s,Math.min(2,seconds-i*2),true)}
-test('explicit birth adds exactly one, requires adults and cooldown; at most ten, rare gold',()=>{
+test('explicit birth adds exactly one, requires adults and cooldown; at most twenty, rare gold',()=>{
  const s=defaultCare();assert.equal(s.residents.length,2);assert.equal(addResident(s,()=>.05).resident.color,'gold');assert.equal(s.residents.length,3)
  assert.equal(addResident(s).reason,'cooldown')
- for(let i=0;i<7;i++){ready(s);assert.ok(addResident(s,()=>.5).ok)}
+ for(let i=0;i<MAX_RESIDENTS-3;i++){ready(s);assert.ok(addResident(s,()=>.5).ok)}
  assert.equal(s.residents.length,MAX_RESIDENTS);assert.equal(addResident(s).reason,'full')
  assert.equal(new Set(s.residents.map(p=>p.id)).size,MAX_RESIDENTS)
  s.residents=[s.residents[2]];ready(s);assert.equal(addResident(s).reason,'adults')
@@ -22,9 +22,9 @@ test('active game time only; young/adult/senior and natural departures create sp
  const before=b.age;advanceCare(s,1e9,false);assert.equal(b.age,before)
  advanceDays(s,ADULT_DAY);fillSupply(s,'food');fillSupply(s,'water');b.sex='male';assert.equal(lifeStage(b),'adult');assert.ok(displayScale(b)>.5)
  s.residents[0].age=SENIOR_DAY-.01;advanceDays(s,.02);assert.equal(lifeStage(s.residents[0]),'senior')
- for(let i=0;i<7;i++){ready(s);assert.ok(addResident(s,()=>.5).ok)}
+ for(let i=0;i<MAX_RESIDENTS-3;i++){ready(s);assert.ok(addResident(s,()=>.5).ok)}
  const old=s.residents[0];old.age=old.life-.015;advanceDays(s,.03);assert.ok(!s.residents.includes(old));assert.deepEqual(s.records[0].name,old.name);assert.equal(s.records[0].stage,'senior')
- ready(s);assert.ok(addResident(s,()=>.9).ok);assert.equal(s.residents.length,10)
+ ready(s);assert.ok(addResident(s,()=>.9).ok);assert.equal(s.residents.length,MAX_RESIDENTS)
 })
 test('empty habitat stays recoverable with one adult at a time, no automatic repopulation',()=>{
  const s=defaultCare();s.residents=[];assert.equal(birthReason(s),'adults');assert.ok(adoptResident(s).ok);assert.ok(adoptResident(s).ok);assert.equal(adoptResident(s).reason,'adopt');assert.equal(s.residents.length,2)

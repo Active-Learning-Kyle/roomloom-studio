@@ -1,3 +1,4 @@
+import {appearanceOf,appearanceKey,breedSpec} from './hamster-appearance.js'
 import {hamsterExpression} from './hamster-expression.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -49,12 +50,77 @@ function skinGeometry(pose){
  }
  g.morphAttributes.position=morphs;g.morphAttributes.normal=normals;g.computeBoundingSphere();geoCache.set(pose,g);return g
 }
-function coloredBody(spec,color){
- const key=spec.pose+color
- if(!geometryCache.has(key)){
-  const g=skinGeometry(spec.pose).clone();g.setAttribute('color',new T.BufferAttribute(decode(sculptData[spec.pose].colors[color],Uint8Array),3,true));geometryCache.set(key,g)
+function appearanceColors(spec,color,positions,profile){
+ const look=breedSpec(profile.breed),pattern=look.pattern||'plain',original=sculptData[spec.pose].colors[color];if(original&&pattern==='plain')return decode(original,Uint8Array)
+ const [coat,dorsal,bellyColor,cheek]=palettes[color].map(x=>new T.Color(x)),pink=new T.Color('#d9a49d'),out=new Uint8Array(positions.count*3)
+ for(let i=0;i<positions.count;i++){
+  const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i),abs=Math.abs(x),upright=spec.pose==='upright'
+  const front=upright?smoothstep(-.12,1.34,z):1-smoothstep(1.28,2.7,y),belly=upright?front*(1-smoothstep(3.7,5.45,y)):front*(1-smoothstep(1.4,2.75,y))
+  const face= Math.exp(-(((abs-.9)*.8)**2+((y-(upright?4.85:2.26))*1.28)**2+((z-(upright?2.12:2.89))*.85)**2))*.90
+  const back=upright?(1-smoothstep(-1.2,.2,z))*.62:smoothstep(2.72,3.9,y)*(1-smoothstep(1.1,2.8,z))*.65
+  let c=coat.clone().lerp(dorsal,back).lerp(bellyColor,Math.max(belly,face)).lerp(cheek,face*.10)
+  if(color==='piebald'){
+   const spot=Math.max(Math.exp(-((x+.9)**2*.50+(z+1.5)**2*.40)),Math.exp(-((x-1.3)**2*.65+(z-1.3)**2*.62)),Math.exp(-((x+.85)**2*1.2+(z-2.9)**2*.9)))
+   const patches=smoothstep(.46,.68,spot+.06*Math.sin(x*6.2+z*4.3+y*2.1));c=bellyColor.clone().lerp(coat.clone().lerp(dorsal,back*.4),patches*(1-.6*belly))
+  }
+  // Surface colours follow the actual sculpt's local coordinates; face,
+  // paws, belly and body stripes remain attached through animated poses.
+  const dorsalMask=upright?(1-smoothstep(-.38,.25,z))*smoothstep(1.2,2.5,y):smoothstep(2.45,3.35,y)*(1-smoothstep(1.8,3.0,z))
+  const stripe=(1-smoothstep(.17,.53,abs))*dorsalMask
+  const flank=Math.exp(-((abs-1.46)**2*4.8))*dorsalMask*.9
+  const faceFront=upright?smoothstep(.8,1.9,z)*smoothstep(4.1,5.4,y):smoothstep(1.2,2.5,z)
+  const brows=Math.exp(-((abs-1.05)**2*3.7+(y-(upright?6.03:3.48))**2*5.2+(z-(upright?1.77:2.59))**2*2.4))
+  const white=new T.Color('#faf1e3'),dark=new T.Color('#463831'),ink=new T.Color('#2f2a28')
+  if(pattern==='dorsal'||pattern==='triple')c.lerp(dorsal.clone().lerp(dark,.44),Math.min(1,stripe*.95+(pattern==='triple'?flank*.86:0)))
+  if(pattern==='pudding')c.lerp(new T.Color('#d1aa70'),dorsalMask*.48).lerp(white,belly*.25+face*.09)
+  if(pattern==='tea')c.lerp(dorsal,dorsalMask*.43).lerp(white,face*.20)
+  if(pattern==='silvercrest')c.lerp(new T.Color('#7d8587'),dorsalMask*.44).lerp(white,faceFront*.55)
+  if(pattern==='snow')c.lerp(white,.50).lerp(new T.Color('#e6d8ca'),dorsalMask*.11)
+  if(pattern==='golden')c.lerp(new T.Color('#be7938'),dorsalMask*.24).lerp(white,belly*.36)
+  if(pattern==='shadow'||pattern==='darksolid')c=coat.clone().lerp(dorsal,dorsalMask*.70).lerp(bellyColor,belly*(pattern==='darksolid'?.12:.27)).lerp(cheek,face*.13)
+  if(pattern==='amber')c.lerp(new T.Color('#865326'),dorsalMask*.49).lerp(new T.Color('#e6ae65'),faceFront*.20)
+  if(pattern==='chocolate')c.lerp(new T.Color('#684334'),dorsalMask*.30).lerp(new T.Color('#c29479'),belly*.17)
+  if(pattern==='cow'){
+   const patch=Math.max(Math.exp(-((x+1.4)**2*.44+(z+.9)**2*.31)),Math.exp(-((x-1.3)**2*.47+(z-1.6)**2*.49)),Math.exp(-((abs-1.5)**2*1.9+(z-2.7)**2*1.2)))
+   const blaze=(1-smoothstep(.32,.68,abs))*faceFront
+   c=white.clone().lerp(coat.clone().lerp(ink,.45),smoothstep(.42,.62,patch+.06*Math.sin(z*5+x*7))*(1-.92*blaze))
+  }
+  if(pattern==='spots'){
+   const centers=[[-1.4,-2.0],[1.5,-.9],[-1.1,.5],[1.1,2.3],[-.8,2.8]],mask=Math.max(...centers.map(([a,b])=>Math.exp(-((x-a)**2*2.5+(z-b)**2*2.2))))
+   c=white.clone().lerp(dorsal,smoothstep(.53,.75,mask+.05*Math.sin(x*12+z*8)))
+  }
+  if(pattern==='brow'||pattern==='pale-brow'||pattern==='robo'||pattern==='creamface'||pattern==='dwarf'){
+   const strength=pattern==='pale-brow'?.45:pattern==='robo'?1:pattern==='brow'?.90:.68
+   c.lerp(white,Math.min(.96,brows*strength+faceFront*belly*.42+(pattern==='creamface'?faceFront*.22:0)))
+   if(pattern==='robo')c.lerp(new T.Color('#b8884f'),dorsalMask*.20)
+  }
+  if(pattern==='violet')c.lerp(new T.Color('#6e657b'),dorsalMask*.32).lerp(white,face*.13)
+  if(pattern==='satin'||pattern==='tricolor'){
+   const blaze=(1-smoothstep(.31,.70,abs))*faceFront,patch=Math.max(Math.exp(-((x+1.3)**2*.47+(z+.7)**2*.3)),Math.exp(-((x-1.4)**2*.50+(z-1.7)**2*.4)))
+   c=white.clone().lerp(coat,smoothstep(.36,.64,patch+.07*Math.sin(z*5+x*6))*(1-.85*blaze))
+   if(pattern==='tricolor')c.lerp(ink,smoothstep(.50,.72,Math.exp(-((x-1.4)**2*.65+(z-2.1)**2*.6)))*(1-.95*blaze))
+  }
+  if(pattern==='blackbelly')c.lerp(ink,belly*.82)
+  if(pattern==='longcrest')c.lerp(new T.Color('#77706a'),dorsalMask*.48).lerp(white,faceFront*.28+belly*.24)
+  let paw=0;for(const l of spec.shapes.filter(o=>o.kind==='pink')){const v=Math.hypot((x-l.p[0])/l.r[0],(y-l.p[1])/l.r[1],(z-l.p[2])/l.r[2]);paw=Math.max(paw,(1-smoothstep(.96,1.52,v))*.91)}
+  c.lerp(pink,paw).multiplyScalar(1+.025*Math.sin(x*28+y*32+z*13)*Math.sin(z*41-y*17));out.set(c.toArray().map(v=>Math.round(clamp(v,0,1)*255)),i*3)
  }
- const mesh=new T.Mesh(geometryCache.get(key),new T.MeshStandardMaterial({vertexColors:true,roughness:.94,bumpMap:grainTexture(),bumpScale:.0003}))
+ return out
+}
+function loftLongFur(g,pose){
+ const p=g.attributes.position,n=g.attributes.normal,offs=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),w=pose==='upright'?smoothstep(.8,1.6,y)*(1-smoothstep(3.3,4.3,y)):smoothstep(.65,1.5,y)*(1-smoothstep(.35,1.9,z)),f=.30+.32*(.5+.5*Math.sin(z*8.6+x*7.7+y*2.4))+.08*Math.sin(z*17.2-x*9.1),d=w*f
+  offs[3*i]=n.getX(i)*d;offs[3*i+1]=n.getY(i)*d;offs[3*i+2]=n.getZ(i)*d*.62
+ }
+ for(const at of [p,...(g.morphAttributes.position||[])])for(let i=0;i<at.array.length;i++)at.array[i]+=offs[i]
+ g.computeVertexNormals();g.morphAttributes.normal=(g.morphAttributes.position||[]).map(at=>{const copy=g.clone();copy.morphAttributes={};copy.setAttribute('position',at);copy.computeVertexNormals();const n=copy.attributes.normal;copy.dispose();return n});g.computeBoundingBox();g.computeBoundingSphere()
+}
+function coloredBody(spec,color,profile){
+ const look=breedSpec(profile.breed),key=spec.pose+':'+color+':'+profile.fur+':'+look.pattern+':'+!!look.shortTail
+ if(!geometryCache.has(key)){
+  const g=skinGeometry(spec.pose).clone(),colors=appearanceColors(spec,color,g.attributes.position,profile);g.setAttribute('color',new T.BufferAttribute(colors,3,true));if(look.shortTail&&spec.pose==='quad'){for(const pos of [g.attributes.position,...(g.morphAttributes.position||[])])for(let i=0;i<pos.count;i++){const z=pos.getZ(i);pos.setZ(i,z+.20*(1-smoothstep(-3.15,-2.50,z)))}g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere()}if(profile.fur==='long')loftLongFur(g,spec.pose);geometryCache.set(key,g)
+ }
+ const mesh=new T.Mesh(geometryCache.get(key),new T.MeshStandardMaterial({vertexColors:true,roughness:look.sheen?.59:.94,bumpMap:grainTexture(),bumpScale:profile.fur==='long'?.0006:.0003}))
  mesh.name='continuous-sculpted-fur-body';mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.shared=true;return mesh
 }
 function earGeometry(color){
@@ -110,7 +176,7 @@ function surfaceRibbon(body,anchor,dir,right,up,curve,width,ink,name,key){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();cached={geometry:g,samples};faceRibbonCache.set(key,cached)
  }
  const mesh=new T.Mesh(cached.geometry,new T.MeshStandardMaterial({color:ink,roughness:.83,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}))
- mesh.name=name;mesh.userData.hamsterAnatomy=true;mesh.userData.skinSamples=cached.samples;return mesh
+ mesh.name=name;mesh.userData.hamsterAnatomy=true;mesh.userData.sharedGeometry=true;mesh.userData.skinSamples=cached.samples;return mesh
 }
 function rollSupport(root,body){
  root.updateMatrixWorld(true);const inverse=root.matrixWorld.clone().invert(),pts=[]
@@ -121,20 +187,20 @@ function rollSupport(root,body){
  pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const half=a=>{let h=[];for(const v of a){while(h.length>1){const p=h.at(-2),q=h.at(-1);if((q[0]-p[0])*(v[1]-p[1])-(q[1]-p[1])*(v[0]-p[0])>0)break;h.pop()}h.push(v)}return h}
  return half(pts).slice(0,-1).concat(half(pts.slice().reverse()).slice(0,-1))
 }
-function anatomy(style,color,pose){
- const spec=sculptSpec(style,pose),root=new T.Group(),body=coloredBody(spec,color);root.add(body);root.updateMatrixWorld(true)
+function anatomy(style,color,pose,profile=appearanceOf({color})){
+ const spec=sculptSpec(style,pose),root=new T.Group(),body=coloredBody(spec,color,profile);root.userData.appearance=profile;root.add(body);root.updateMatrixWorld(true)
  const frame=spec.headFrame,HF=frame?new T.Vector3(...frame.forward):null,HR=frame?new T.Vector3(...frame.right):null,HU=frame?new T.Vector3(...frame.up):null
  const localOrientation=(dir)=>{if(!frame)return new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),dir);const right=HU.clone().cross(dir).normalize(),up=dir.clone().cross(right).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,dir))}
  const eyeMat=new T.MeshStandardMaterial({color:'#180f12',roughness:.17,metalness:.02}),noseMat=mat('#d59a98',.62),fur=mat(palettes[color][0])
  const ell=(name,p,r,m)=>{const o=new T.Mesh(new T.SphereGeometry(1,16,12),m);o.name=name;o.position.set(...p);o.scale.set(...r);o.castShadow=true;o.receiveShadow=true;root.add(o);return o}
  for(let j=0;j<2;j++){
   const side=j?1:-1,e=new T.Mesh(earGeometry(color),new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide}))
-  e.name='sculpted-ear';e.position.set(...spec.ears[j]);if(frame){e.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(HR,HU,HF));e.rotateX(-.10);e.rotateY(side*.24);e.rotateZ(-side*.30)}else e.rotation.set(-.10,side*.24,-side*.30);e.userData.earRest={position:e.position.toArray(),rotation:[e.rotation.x,e.rotation.y,e.rotation.z]};e.castShadow=true;root.add(e)
-  const p=spec.eyes[j],r=style==='B'?.40:.365,dir=frame?HF.clone().addScaledVector(HR,side*.68).addScaledVector(HU,.025).normalize():new T.Vector3(side*.65,.02,1).normalize()
+  e.name='sculpted-ear';e.position.set(...spec.ears[j]);if(frame){e.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(HR,HU,HF));e.rotateX(-.10);e.rotateY(side*.24);e.rotateZ(-side*.30)}else e.rotation.set(-.10,side*.24,-side*.30);e.scale.setScalar(breedSpec(profile.breed).ear);e.userData.earRest={position:e.position.toArray(),rotation:[e.rotation.x,e.rotation.y,e.rotation.z],scale:e.scale.x};e.castShadow=true;root.add(e)
+  const p=spec.eyes[j],r=(style==='B'?.40:.365)*(breedSpec(profile.breed).eye||1),dir=frame?HF.clone().addScaledVector(HR,side*.68).addScaledVector(HU,.025).normalize():new T.Vector3(side*.65,.02,1).normalize()
   const anchor=facialSurface(body,new T.Vector3(...p),dir)||new T.Vector3(...p)
   const center=anchor.clone().addScaledVector(dir,-.055)
   const o=ell('glossy-eye',center.toArray(),[r,r*1.03,r*.65],eyeMat);o.quaternion.copy(localOrientation(dir))
-  o.userData.eyeSurface=anchor.toArray();o.userData.eyeDirection=dir.toArray()
+  o.userData.eyeSurface=anchor.toArray();o.userData.eyeDirection=dir.toArray();o.userData.eyeRadius=r
   const right=new T.Vector3(1,0,0).applyQuaternion(o.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(o.quaternion)
   const cross=new T.Group();cross.name='farewell-eye-cross';cross.visible=false;cross.userData.eyeSurface=anchor.toArray();cross.userData.eyeDirection=dir.toArray()
   for(const sign of [-1,1])cross.add(surfaceRibbon(body,anchor,dir,right,up,t=>[(t-.5)*.63,sign*(t-.5)*.63],.109,'#5b493d','surface-fitted-eye-x-stroke',pose+':'+j+':x:'+sign))
@@ -187,16 +253,16 @@ function anatomy(style,color,pose){
  for(const [color,lines] of lineGroups){const merged=mergeGeometries(lines);const o=new T.Mesh(merged,mat(color));o.name='fine-anatomy-lines';root.add(o);for(const g of lines)g.dispose()}
  const decorative=[...body.children].filter(o=>['farewell-eye-cross','sleep-nose-bubble','sleep-eyelid','sleep-nose-pop'].includes(o.name));body.remove(...decorative)
  const bounds=new T.Box3().setFromObject(root);body.add(...decorative);root.userData.bounds=[bounds.min.toArray(),bounds.max.toArray()]
- if(!supportCache.has(pose))supportCache.set(pose,{foot:footHull(body.geometry.attributes.position),roll:rollSupport(root,body)});const support=supportCache.get(pose);root.userData.support=support.foot;root.userData.rollSupport=support.roll
+ const sk=pose+':'+profile.breed+':'+profile.fur;if(!supportCache.has(sk))supportCache.set(sk,{foot:footHull(body.geometry.attributes.position),roll:rollSupport(root,body)});const support=supportCache.get(sk);root.userData.support=support.foot;root.userData.rollSupport=support.roll
  return root
 }
 
 const S=.009 // sub-8 cm quadruped; conservative .047 m navigation radius
-export function hamsterSculpt(color,id='hamster-'+color,ageScale=1){
- const pet=new T.Group();pet.name=id;pet.userData.coat=color;pet.userData.ageScale=ageScale;pet.scale.setScalar(ageScale)
+export function hamsterSculpt(color,id='hamster-'+color,ageScale=1,options={}){
+ const profile=appearanceOf({color,...options});color=profile.color;const shape=breedSpec(profile.breed);const pet=new T.Group();pet.name=id;pet.userData.coat=color;pet.userData.appearance=profile;pet.userData.ageScale=ageScale;pet.scale.setScalar(ageScale)
  for(const pose of ['quad','upright','sleep']){
-  const model=anatomy('A',color,pose==='sleep'?'quad':pose);if(pose==='sleep')prepareSleepRig(model,color);model.name='hamster-pose-'+pose;model.scale.setScalar(S);model.visible=pose==='quad'
-  const [lo,hi]=model.userData.bounds;model.position.set(0,-lo[1]*S,-(lo[2]+hi[2])*S*.5)
+  const model=anatomy('A',color,pose==='sleep'?'quad':pose,profile);if(pose==='sleep')prepareSleepRig(model,appearanceKey(profile),profile.breed+':'+profile.fur);model.name='hamster-pose-'+pose;model.scale.set(S*shape.width,S,S*shape.length);model.visible=pose==='quad'
+  const [lo,hi]=model.userData.bounds;model.position.set(0,-lo[1]*S,-(lo[2]+hi[2])*S*.5*shape.length)
   // Fixed-size virtual sunflower seed held close to the forepaws only while eating.
   if(pose==='upright'){
    const seed=new T.Mesh(new T.SphereGeometry(1,12,8),mat('#b98c59'));seed.name='hamster-seed';seed.position.set(0,3.68,2.18);seed.scale.set(.23,.36,.18);seed.visible=false;model.add(seed)
@@ -205,6 +271,7 @@ export function hamsterSculpt(color,id='hamster-'+color,ageScale=1){
  }
  pet.userData.rear=0;pet.userData.squash=1;pet.userData.curl=0;pet.userData.sleepWas=false;pet.userData.popAge=1;return pet
 }
+export function hamsterPortraitModel(profile){const a=appearanceOf(profile),shape=breedSpec(a.breed),g=anatomy('A',a.color,'quad',a);g.scale.set(shape.width,1,shape.length);return g}
 const poseBox=new T.Box3(),rotation=new T.Matrix4(),orientation=new T.Euler()
 export function animateHamsterSculpt(pet,s,dt){
  const t=s.clock,perform=s.phase==='perform'&&!s.wheelPhase
@@ -233,7 +300,7 @@ export function animateHamsterSculpt(pet,s,dt){
  const h=pet.userData.squash=oldScale+clamp(squish-oldScale,-dt*1.8,dt*1.8)
  const breath=1+(sleeping?.018:.012)*Math.sin(t*(sleeping?2.1:4.2))
  const zBlend=1
- model.scale.set(S*breath,S*h/breath,S*zBlend)
+ const shape=breedSpec(pet.userData.appearance?.breed);model.scale.set(S*breath*shape.width,S*h/breath,S*zBlend*shape.length)
  model.rotation.set(tilt,0,0)
  const [lo,hi]=model.userData.bounds;poseBox.min.fromArray(lo);poseBox.max.fromArray(hi)
  // Maintain a floor contact point through rearing, breathing and drinking;
@@ -254,7 +321,7 @@ export function animateHamsterSculpt(pet,s,dt){
  }
  const closed=curled&&curl>.42,expression=hamsterExpression(pet.name,t,{resting:resting&&!sleeping,curious,eating}),blink=closed?0:expression.blink
  if(!curled){const ears=model.children.filter(o=>o.name==='sculpted-ear');for(let i=0;i<ears.length;i++){const e=ears[i],base=e.userData.earRest;e.rotation.set(base.rotation[0]+expression.earTilt,base.rotation[1]+(i?expression.rightEar:expression.leftEar),base.rotation[2]+(i?-expression.rightEar:expression.leftEar)*.5)}}
- for(const e of model.children.filter(o=>o.name==='glossy-eye')){e.visible=!closed;e.scale.y=.365*1.03*(curled?1:blink)}
+ for(const e of model.children.filter(o=>o.name==='glossy-eye')){e.visible=!closed;e.scale.y=(e.userData.eyeRadius||.365)*1.03*(curled?1:blink)}
  for(const e of model.children.filter(o=>o.name==='eye-catchlight'))e.visible=!closed&&blink>.4
  pet.scale.setScalar(s.scale||pet.userData.ageScale||1)
  pet.position.set(s.x,s.y+(s.tube?0:Math.max(0,s.bob)),s.z)
@@ -275,14 +342,14 @@ export function setHamsterFarewellFace(pet){
 export function poseHamsterFarewell(pet,{heading=0,roll=Math.PI,floorY=0,scale=pet.scale.x||1}={}){
  const quad=pet.getObjectByName('hamster-pose-quad'),[lo,hi]=quad.userData.bounds
  for(const o of pet.children)if(o.name.startsWith('hamster-pose-'))o.visible=o===quad
- quad.rotation.set(0,0,0);quad.scale.setScalar(S);quad.position.set(0,-lo[1]*S,-(lo[2]+hi[2])*S*.5);quad.updateMatrix()
+ const shape=breedSpec(pet.userData.appearance?.breed);quad.rotation.set(0,0,0);quad.scale.set(S*shape.width,S,S*shape.length);quad.position.set(0,-lo[1]*S,-(lo[2]+hi[2])*S*.5*shape.length);quad.updateMatrix()
  pet.scale.setScalar(scale);pet.rotation.set(0,heading,roll,'YXZ');const m=new T.Matrix4().compose(new T.Vector3(),pet.quaternion,pet.scale).multiply(quad.matrix)
  const skin=quad.getObjectByName('continuous-sculpted-fur-body');if(skin?.morphTargetInfluences)skin.morphTargetInfluences.fill(0)
  const e=m.elements;let lowest=Math.min(...quad.userData.rollSupport.map(([x,y])=>e[1]*x+e[5]*y+e[13]))
  // The ears are flexible cartilage, not hard stilts. As the back rolls
  // onto the bedding, fold the real ear meshes flat against the head.
  const folded=Math.sin(roll*.5)**2,v=new T.Vector3()
- for(const ear of quad.children.filter(o=>o.name==='sculpted-ear')){const base=ear.userData.earRest;ear.position.fromArray(base.position);ear.position.y-=.58*folded;ear.position.z-=.14*folded;ear.rotation.set(base.rotation[0]+1.18*folded,base.rotation[1],base.rotation[2]);ear.scale.set(1,1-.24*folded,1);ear.updateMatrix();let q=m.clone().multiply(ear.matrix),p=ear.geometry.attributes.position
+ for(const ear of quad.children.filter(o=>o.name==='sculpted-ear')){const base=ear.userData.earRest;ear.position.fromArray(base.position);ear.position.y-=.58*folded;ear.position.z-=.14*folded;ear.rotation.set(base.rotation[0]+1.18*folded,base.rotation[1],base.rotation[2]);const k=base.scale||1;ear.scale.set(k,k*(1-.24*folded),k);ear.updateMatrix();let q=m.clone().multiply(ear.matrix),p=ear.geometry.attributes.position
   for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k).applyMatrix4(q);lowest=Math.min(lowest,v.y)}
  }
  pet.position.y=floorY-lowest

@@ -1,9 +1,6 @@
+import {COATS} from './hamster-appearance.js'
 // Approved A pose/coat design, procedurally authored; no reference pixels.
-export const palettes={
- gold:['#c99354','#a97538','#f1dfca','#e0ad72'],
- white:['#eee9e1','#ddd7ce','#fff9ee','#f2e7dc'],
- gray:['#766c68','#4d4947','#e7dcd1','#a2958c']
-}
+export const palettes=Object.fromEntries(COATS.map(c=>[c.id,c.palette]))
 export const smoothstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25}
 const sd=(x,y,z,l)=>Math.min(...l.r)*(Math.hypot((x-l.p[0])/l.r[0],(y-l.p[1])/l.r[1],(z-l.p[2])/l.r[2])-1)

@@ -15,9 +15,9 @@ test('all five rates use exactly the same age and resource calendar, including s
  let s=defaultCare();s.residents.push({...s.residents[0],id:'pup',age:29.3,life:170});for(const speed of ['0.5x','10x','2x','5x']){s.speed=speed;tick(s,2)}near(s.day,8);near(s.food,baseline.food);near(s.water,baseline.water)
  const frozen=JSON.stringify(s);tick(s,99,false);assert.equal(JSON.stringify(s),frozen)
 })
-test('weighted litter range 1–10; capacity reserved and single committed arrivals with repeated calls',()=>{
- assert.equal(litterRoll(()=>0),1);assert.equal(litterRoll(()=>.999999),10)
- const s=defaultCare();s.autoPair=false;s.speed='10x';const r=beginPairing(s,()=>.999);assert.ok(r.ok);assert.equal(r.pairing.planned,8)
+test('weighted litter range 1–3; capacity reserved and single committed arrivals with repeated calls',()=>{
+ assert.equal(litterRoll(()=>0),1);assert.equal(litterRoll(()=>.999999),3)
+ const s=defaultCare();s.autoPair=false;s.speed='10x';const r=beginPairing(s,()=>.999);assert.ok(r.ok);assert.equal(r.pairing.planned,3)
  for(let k=0;k<20;k++)assert.equal(beginPairing(s).reason,'nesting')
  assert.equal(inviteUnrelated(s).reason,'adopt')
  let arrivals=[]
@@ -25,7 +25,7 @@ test('weighted litter range 1–10; capacity reserved and single committed arriv
   const r=pairStep(s,.2,true,()=>true)
   if(r?.stage==='birth'){arrivals.push(r.resident.id);const count=s.residents.length;for(let i=0;i<10;i++)advancePairing(s,0,true,true,()=>true,()=>.99);assert.equal(s.residents.length,count)}
  }
- assert.equal(arrivals.length,8);assert.equal(new Set(arrivals).size,8);assert.equal(s.residents.length,10);assert.equal(s.pairing,null);assert.equal(lifePairReason(s),'full');near(remainingFor(s.residents[0],s.day),30);near(remainingFor(s.residents[1],s.day),30)
+ assert.equal(arrivals.length,3);assert.equal(new Set(arrivals).size,3);assert.equal(s.residents.length,5);assert.equal(s.pairing,null);assert.equal(lifePairReason(s),'cooldown');near(remainingFor(s.residents[0],s.day),30);near(remainingFor(s.residents[1],s.day),30)
 })
 test('per-parent cooldown does not freeze other eligible adults; changing speed never resets remaining days',()=>{
  const s=defaultCare();s.autoPair=false;s.residents.push(enrichResident({id:'otherM',name:'M',color:'gray',age:50,life:170,sex:'male',health:100}),enrichResident({id:'otherF',name:'F',color:'white',age:50,life:170,sex:'female',health:100}))
@@ -35,10 +35,10 @@ test('per-parent cooldown does not freeze other eligible adults; changing speed 
 test('mid-litter save/reload exactly remembers delivered count, capacity, cooldown and IDs',()=>{
  let s=defaultCare();s.autoPair=false;s.speed='10x';beginPairing(s,()=>.99)
  let count=0
- for(let i=0;i<80&&count<3;i++){const r=pairStep(s,.2);if(r?.stage==='birth')count++}
- assert.equal(count,3);assert.equal(s.pairing.delivered,3);const prior=s.residents.map(x=>x.id);s=sanitizeCare(JSON.parse(JSON.stringify(s)));assert.equal(s.pairing.delivered,3);assert.equal(s.pairing.planned,8)
+ for(let i=0;i<80&&count<2;i++){const r=pairStep(s,.2);if(r?.stage==='birth')count++}
+ assert.equal(count,2);assert.equal(s.pairing.delivered,2);const prior=s.residents.map(x=>x.id);s=sanitizeCare(JSON.parse(JSON.stringify(s)));assert.equal(s.pairing.delivered,2);assert.equal(s.pairing.planned,3)
  const frozen=JSON.stringify(s);tick(s,100,false);advancePairing(s,999,false,true,()=>true);assert.equal(JSON.stringify(s),frozen)
- for(let i=0;i<100&&s.pairing;i++)pairStep(s,.2);assert.equal(s.residents.length,10);assert.ok(prior.every(id=>s.residents.some(x=>x.id===id)));assert.equal(new Set(s.residents.map(x=>x.id)).size,10)
+ for(let i=0;i<100&&s.pairing;i++)pairStep(s,.2);assert.equal(s.residents.length,5);assert.ok(prior.every(id=>s.residents.some(x=>x.id===id)));assert.equal(new Set(s.residents.map(x=>x.id)).size,5)
 })
 test('blocked nest cannot claim phantom arrivals and cancellation preserves delivered pups',()=>{
  const s=defaultCare();s.autoPair=false;s.speed='10x';beginPairing(s,()=>.99);for(let i=0;i<30;i++)pairStep(s,.2,true,()=>false);assert.equal(s.residents.length,2);assert.equal(s.nextId,1)
@@ -65,14 +65,14 @@ test('full litter traverses actual social scene safely with individually rendere
   const s=defaultCare();s.speed='10x';s.autoPair=false;const m=createSocialHabitat(seed,{managed:true,residents:s.residents,layout:s.layout,consume:()=>true})
   beginPairing(s,()=>.99);let births=0
   for(let i=0;i<2000&&s.pairing;i++){const dt=.075;advanceCare(s,dt,true,id=>m.canDepart(id));m.syncResidents(s.residents);m.setPairing(s.pairing);const a=m.advance(dt,dt*10);const e=advancePairing(s,dt,true,s.pairing.phase==='nesting'?m.nestReady():m.pairReady(),p=>m.insertResidentNearNest(p),()=>.99);if(e?.stage==='birth')births++;if(s.food<25||s.water<25){fillSupply(s,'food');fillSupply(s,'water')}for(const p of a.agents)if(!p.tube&&!p.wheelPhase&&!p.hidePhase)assert.ok(safeHamsterPoint(p.x,p.z,p.radius,habitatObstacles(s.layout)))}
-  assert.equal(births,8,`seed ${seed}`);assert.equal(s.residents.length,10);assert.equal(m.advance(0).agents.length,10)
+  assert.equal(births,3,`seed ${seed}`);assert.equal(s.residents.length,5);assert.equal(m.advance(0).agents.length,5)
  }
 })
 test('after a real departure, the freed capacity allows a different eligible pair to reserve a one-pup litter',()=>{
- const s=defaultCare();s.autoPair=false;s.speed='10x';for(let i=0;i<8;i++)s.residents.push(enrichResident({id:'extra-'+i,color:i%2?'white':'gray',age:50,life:170,sex:i%2?'female':'male',health:100}))
+ const s=defaultCare();s.autoPair=false;s.speed='10x';for(let i=0;i<18;i++)s.residents.push(enrichResident({id:'extra-'+i,color:i%2?'white':'gray',age:50,life:170,sex:i%2?'female':'male',health:100}))
  for(const p of s.residents.slice(0,2))p.cooldownUntil=30
  assert.equal(lifePairReason(s),'full');s.residents.at(-1).life=s.residents.at(-1).age+.01
- tick(s,.2);assert.equal(s.residents.length,9);assert.equal(s.records.length,1)
+ tick(s,.2);assert.equal(s.residents.length,19);assert.equal(s.records.length,1)
  const r=beginPairing(s,()=>.99);assert.ok(r.ok);assert.equal(r.pairing.planned,1);assert.ok(r.pairing.father.startsWith('extra-')&&r.pairing.mother.startsWith('extra-'))
 })
 test('stored supplies remain stored and cannot be used; other resource drains on calendar without underflow',()=>{

@@ -330,21 +330,32 @@ export function createSocialHabitat(seed=601,options={}){
   }
   return best
  }
- function insert(p,initial=false,nearNest=false){
-  let scale=displayScale(p),radius=HAMSTER_RADIUS*scale,spot=placement(radius,agents,true,nearNest)||placement(radius,agents,false,nearNest)
-  if(!spot&&initial){scale=.47;radius=HAMSTER_RADIUS*scale;spot=placement(radius,agents,true)||placement(radius,agents,false)}
-  if(!spot)return false
+ function makeResidentAgent(p,scale,spot){
   const role=lifeStage(p)==='young'?'baby':p.role==='resident'?'adult':p.role
-  const a=animal(p.id,p.color,role,scale,spot.x,spot.z,random()*Math.PI*2);a.lifeStage=lifeStage(p);a.sex=p.sex;a.bond=p.bond;agents.push(a);return true
+  const a=animal(p.id,p.color,role,scale,spot.x,spot.z,random()*Math.PI*2);a.lifeStage=lifeStage(p);a.sex=p.sex;a.bond=p.bond;a.breed=p.breed||'classic';a.fur=p.fur||'short';return a
+ }
+ function insert(p,initial=false,nearNest=false,population=agents.length+1){
+  let scale=displayScale(p,population),radius=HAMSTER_RADIUS*scale,spot=placement(radius,agents,true,nearNest)||placement(radius,agents,false,nearNest)
+  if(!spot&&initial){scale=Math.min(.47,scale*.85);radius=HAMSTER_RADIUS*scale;spot=placement(radius,agents,true)||placement(radius,agents,false)}
+  if(!spot)return false
+  agents.push(makeResidentAgent(p,scale,spot));return true
+ }
+ // Plan an entire invitation against the actual scene. Nothing is inserted
+ // until both candidate positions are legal, separated and available.
+ function insertResidents(pets){
+  if(!managed||!Array.isArray(pets)||pets.length!==2||agents.length+pets.length>20||pets.some(p=>agents.some(a=>a.id===p.id)))return false
+  const staged=[],population=agents.length+pets.length
+  for(const p of pets){const scale=displayScale(p,population),radius=HAMSTER_RADIUS*scale,others=[...agents,...staged],spot=placement(radius,others,true)||placement(radius,others,false);if(!spot)return false;staged.push(makeResidentAgent(p,scale,spot))}
+  agents.push(...staged);return true
  }
  function syncResidents(residents){
   if(!managed)return
   const ids=new Set(residents.map(p=>p.id))
   for(let k=agents.length-1;k>=0;k--)if(!ids.has(agents[k].id)){const a=agents[k];if(held?.id===a.id)held=null;if(wheelOwner===a.id)wheelOwner=null;if(tubeOwner===a.id)tubeOwner=null;if(hideOwner===a.id)hideOwner=null;agents.splice(k,1)}
   for(const p of residents){
-   let a=agents.find(q=>q.id===p.id);if(!a){if((pendingPlacement.get(p.id)||0)<=clock){if(insert(p,true))pendingPlacement.delete(p.id);else pendingPlacement.set(p.id,clock+.8)}continue}
-   a.sex=p.sex;a.bond=p.bond;a.lifeStage=lifeStage(p);a.role=a.lifeStage==='young'?'baby':p.role==='resident'?'adult':p.role
-   const target=displayScale(p),scale=Math.abs(target-a.scale)<.012?target:a.scale+Math.sign(target-a.scale)*.008
+   let a=agents.find(q=>q.id===p.id);if(!a){if((pendingPlacement.get(p.id)||0)<=clock){if(insert(p,true,false,residents.length))pendingPlacement.delete(p.id);else pendingPlacement.set(p.id,clock+.8)}continue}
+   a.sex=p.sex;a.bond=p.bond;a.breed=p.breed||'classic';a.fur=p.fur||'short';a.lifeStage=lifeStage(p);a.role=a.lifeStage==='young'?'baby':p.role==='resident'?'adult':p.role
+   const target=displayScale(p,residents.length),scale=Math.abs(target-a.scale)<.012?target:a.scale+Math.sign(target-a.scale)*.008
    if(!arranging&&!held&&Math.abs(target-a.scale)>.0001&&!a.tubePhase&&!a.hidePhase&&!a.wheelPhase){
     const r=HAMSTER_RADIUS*scale,probe={...a,radius:r}
     if(scale<a.scale||isSafe(a.x,a.z,r)&&navigationPeers(a).every(q=>dist(a,q)>=sep(probe,q))){a.scale=scale;a.radius=r}
@@ -442,11 +453,11 @@ export function createSocialHabitat(seed=601,options={}){
  function clearSnackExcept(id){for(const a of agents)if(a.snack&&a.id!==id){a.snack=false;if(floorFree(a)&&a.behavior==='eat'&&['travel','align'].includes(a.phase))cancelTravel(a)}}
  function feed(id){const a=agents.find(p=>p.id===id);if(!a||a.snack)return false;a.snack=true;a.hunger=Math.max(a.hunger,25);if(floorFree(a)){if(a.behavior==='sleep'&&a.phase==='perform'){waking(a)}else if(a.behavior!=='wake'){if(['travel','align'].includes(a.phase))cancelTravel(a);a.phase='idle';a.remain=0}}return true}
  if(managed)syncResidents(options.residents||[])
- return {syncResidents,applyLayout,canLayout,beginArrange(){if(held)return false;arranging=true;return true},endArrange(){arranging=false;return true},requestPark,requestHold,releaseHold,get held(){return held&&{...held}},insertResident:p=>managed&&insert(p),insertResidentNearNest:p=>managed&&insert(p,false,true),feed,clearSnackExcept,announceRefill,interact,setPairing,pairReady,nestReady,canDepart(id){const a=agents.find(p=>p.id===id);return !a||floorFree(a)},advance(dt,metabolicDt=dt){
+ return {syncResidents,applyLayout,canLayout,beginArrange(){if(held)return false;arranging=true;return true},endArrange(){arranging=false;return true},requestPark,requestHold,releaseHold,get held(){return held&&{...held}},insertResidents,insertResident:p=>managed&&insert(p),insertResidentNearNest:p=>managed&&insert(p,false,true),feed,clearSnackExcept,announceRefill,interact,setPairing,pairReady,nestReady,canDepart(id){const a=agents.find(p=>p.id===id);return !a||floorFree(a)},advance(dt,metabolicDt=dt){
   metabolicDt=clamp(metabolicDt||0,0,.8);dt=clamp(dt||0,0,.08);if(arranging||held?.status==='ready'){dt=0;metabolicDt=0};clock+=dt;if(held&&held.status!=='ready'&&clock-held.requestedAt>55)releaseHold();spawnIfReady();if(dt>0){socialMoment();pairReady()}
   const active=[]
   for(const a of alive()){
-   const walking=dt>0?update(a,dt,metabolicDt):false,terrain=!a.tube&&!a.wheelPhase&&!a.hidePhase?pose(a.x,a.z,a.heading,a.scale):null;if(terrain)a.y=terrain.y;active.push({id:a.id,color:a.color,role:a.role,sex:a.sex,bond:a.bond,dig:a.behavior==='burrow'?Math.max(0,Math.sin(Math.PI*Math.min(1,(clock-a.digStart)/3.4))):0,snack:!!a.snack,lifeStage:a.lifeStage,scale:a.scale,radius:a.radius,x:a.x,y:a.y,z:a.z,heading:a.heading,behavior:a.behavior,phase:a.phase,wheelPhase:a.wheelPhase,hidePhase:a.hidePhase,terrain,tubePhase:a.tubePhase,tube:a.tube,tubeDistance:a.tubeDistance,tubeLoops:a.tubeLoops,fullLoops:a.fullLoops,partnerId:a.partnerId,playTrips:a.playTrips,visits:{...a.visits},walking,stride:a.stride,bob:a.tube?0:walking?.0012*a.scale*Math.sin(a.stride*2):.0006*a.scale*Math.sin(clock*3),clock})
+   const walking=dt>0?update(a,dt,metabolicDt):false,terrain=!a.tube&&!a.wheelPhase&&!a.hidePhase?pose(a.x,a.z,a.heading,a.scale):null;if(terrain)a.y=terrain.y;active.push({id:a.id,color:a.color,breed:a.breed||'classic',fur:a.fur||'short',role:a.role,sex:a.sex,bond:a.bond,dig:a.behavior==='burrow'?Math.max(0,Math.sin(Math.PI*Math.min(1,(clock-a.digStart)/3.4))):0,snack:!!a.snack,lifeStage:a.lifeStage,scale:a.scale,radius:a.radius,x:a.x,y:a.y,z:a.z,heading:a.heading,behavior:a.behavior,phase:a.phase,wheelPhase:a.wheelPhase,hidePhase:a.hidePhase,terrain,tubePhase:a.tubePhase,tube:a.tube,tubeDistance:a.tubeDistance,tubeLoops:a.tubeLoops,fullLoops:a.fullLoops,partnerId:a.partnerId,playTrips:a.playTrips,visits:{...a.visits},walking,stride:a.stride,bob:a.tube?0:walking?.0012*a.scale*Math.sin(a.stride*2):.0006*a.scale*Math.sin(clock*3),clock})
   }
   return {agents:active,held:held&&{...held},arranging,carouselAngle,wheelAngle,wheelOwner,tubeOwner,hideOwner,loopCount,fullLoopCount,unlocks,clock}
  }}

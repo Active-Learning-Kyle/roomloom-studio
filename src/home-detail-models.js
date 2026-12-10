@@ -7,7 +7,7 @@ import {HABITAT_STATIONS} from './hamster-motion.js'
 import {createCareStore,previewCatalog,emptyHabitatLayout,giveHeldSnack,defaultCare,addResident,adoptResident,moveSupply,previewSupply,replaceSupplyLayout,supplyPosition,copyLayout,fillSupply,consumeSupply,requestSnack,cancelSnack,completeSnack,CARE_KEY,DEFAULT_LAYOUT,lifeStage,SPEEDS} from './hamster-care.js'
 import {virtualTubeModel} from './hamster-tube-model.js'
 import {speedMultiplier,supplyAccessible} from './hamster-clock.js'
-import {beginPairing,advancePairing,inviteUnrelated,cancelPairing} from './hamster-life.js'
+import {beginPairing,advancePairing,inviteCouple,cancelPairing} from './hamster-life.js'
 import {reducedMotion} from './cozy-motion.js'
 import {beddingAndTerraces} from './hamster-habitat-scenery.js'
 import {parkEnclosure,carnivalPark,carnivalWheel,carnivalCareDecor} from './hamster-park-model.js'
@@ -176,9 +176,10 @@ export function habitatCareCommand(root,action,value){
  else if(action==='guide-seen'){s.guideSeen=true;s.layoutRepaired=false;result={ok:true}}
  else if(action==='ack-layout-repair'){s.layoutRepaired=false;result={ok:true}}
  else if(action==='pause-clock'){s.paused=!!value;result={ok:true}}
- else if(action==='adopt')result=inviteUnrelated(s,Math.random,p=>m.insertResident(p))
+ else if(action==='adopt'){if(m.held||root.userData.arrangingPets)return {ok:false,reason:'holding'};result=inviteCouple(s,value,Math.random,pets=>m.insertResidents(pets));if(result.ok)root.userData.newlyInvited=new Set(result.residents.map(p=>p.id))}
  else if(action==='auto-pair'){s.autoPair=!!value;result={ok:true}}
- else if(action==='pet')result={ok:m.interact(value),reason:'gentle-wait'}
+ else if(action==='pet'){result={ok:m.interact(value),reason:'gentle-wait'};if(result.ok){const pet=s.residents.find(p=>p.id===value);if(pet&&s.day-(pet.lastAffectionDay??-1)>=.25){pet.happiness=Math.min(100,(pet.happiness??82)+2);pet.lastAffectionDay=s.day}}}
+ else if(action==='affection'){const pet=s.residents.find(p=>p.id===value);if(!pet||m.held?.id!==value)return {ok:false,reason:'holding'};if(s.day-(pet.lastAffectionDay??-1)>=.25){pet.happiness=Math.min(100,(pet.happiness??82)+3);pet.lastAffectionDay=s.day}result={ok:true}}
  else if(action==='park')result={ok:m.requestPark(value.id,value.station),reason:'space'}
  else if(action==='hold'){if(refillingIds(root).length)return {ok:false,reason:'refilling'};result={ok:m.requestHold(value),reason:'space'}}
  else if(action==='release')result={ok:m.releaseHold(),reason:'holding'}
@@ -209,7 +210,7 @@ export function habitatCareCommand(root,action,value){
   if(result.ok&&!m.applyLayout(s.layout)){s.layout=old;result={ok:false,reason:'occupied'}}
  }else if(action==='speed'&&Object.hasOwn(SPEEDS,value)){s.speed=value;result={ok:true}}
  else result={ok:false,reason:'blocked'}
- if(result.ok){if(s.layout.stored?.includes('food')&&s.pendingSnack){cancelSnack(s);m.clearSnackExcept(null)}store.changed();if(action==='hand-snack')applyCareAccessories(root,s);else updateHamster(root,0,false)}
+ if(result.ok){if(s.layout.stored?.includes('food')&&s.pendingSnack){cancelSnack(s);m.clearSnackExcept(null)}store.changed();if(action==='hand-snack'||action==='affection')applyCareAccessories(root,s);else updateHamster(root,0,false)}
  return result
 }
 // A soft, non-graphic farewell. The translucent miniature rises and the
@@ -267,8 +268,9 @@ export function updateHamster(root,dt,activeCare=false,calendarDt=dt){
  const ids=new Set(state.agents.map(p=>p.id))
  for(const pet of [...root.children].filter(o=>o.userData.coat&&!ids.has(o.name))){if(managed&&departed.includes(pet.name))beginFarewell(root,pet);else finishPet(root,pet)}
  for(const agent of state.agents){let pet=root.children.find(o=>o.name===agent.id&&o.userData.coat)
-  if(!pet){pet=hamsterSculpt(agent.color,agent.id,agent.scale);pet.userData.newborn=true;if(agent.id===newBaby)pet.userData.birthAnimation=0;root.add(pet)}
+  if(!pet){pet=hamsterSculpt(agent.color,agent.id,agent.scale,{breed:agent.breed,fur:agent.fur});pet.userData.newborn=true;if(agent.id===newBaby)pet.userData.birthAnimation=0;else if(root.userData.newlyInvited?.has(agent.id)){pet.userData.arrivalAnimation=0;root.userData.newlyInvited.delete(agent.id)}root.add(pet)}
   animateHamsterSculpt(pet,agent.dig?{...agent,y:agent.y-.010*agent.dig,behavior:'sandpit'}:agent,dt);pet.visible=!root.userData.arrangingPets
+  if(pet.userData.arrivalAnimation!==undefined){const q=Math.min(1,pet.userData.arrivalAnimation+Math.max(0,dt)/1.05);pet.userData.arrivalAnimation=q;pet.scale.multiplyScalar(.84+.16*q*q*(3-2*q));if(q===1)delete pet.userData.arrivalAnimation}
   if(pet.userData.birthAnimation!==undefined){const q=Math.min(1,pet.userData.birthAnimation+Math.max(0,dt)/1.6);pet.userData.birthAnimation=q;pet.scale.multiplyScalar(.28+.72*q*q*(3-2*q));if(q===1)delete pet.userData.birthAnimation}
  }
  tickFarewells(root,dt)

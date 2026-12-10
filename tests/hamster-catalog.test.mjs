@@ -27,6 +27,6 @@ test('hand snack applies one real separate treat transaction with cooldown',()=>
 test('local exploratory tunnel has two usable openings and is available with fixed care supplies',()=>{
  let l=emptyHabitatLayout(),r=previewCatalog(l,'facility',1);assert.ok(r.ok);l=r.layout;const state=defaultCare(),m=createSocialHabitat(44,{managed:true,residents:state.residents,layout:l,consume:()=>true});let visited=false;for(let i=0;i<10000;i++){for(const a of m.advance(.1).agents)if(a.behavior==='tunnel'&&a.phase==='perform')visited=true}assert.ok(visited)
 })
-test('new users do not auto-pair until requested and both saved layouts survive sanitization',()=>{
- const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)},c=createCareStore(storage);assert.equal(c.state.autoPair,false);c.state.legacyLayout=defaultCare().layout;c.state.customLayoutBackup=add(c.state.layout,'house',2);c.changed();const back=createCareStore(storage).state;assert.deepEqual(back.legacyLayout,c.state.legacyLayout);assert.deepEqual(back.customLayoutBackup,c.state.customLayoutBackup)
+test('new users have natural pairing enabled after guidance and both saved layouts survive sanitization',()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)},c=createCareStore(storage);assert.equal(c.state.autoPair,true);c.state.legacyLayout=defaultCare().layout;c.state.customLayoutBackup=add(c.state.layout,'house',2);c.changed();const back=createCareStore(storage).state;assert.deepEqual(back.legacyLayout,c.state.legacyLayout);assert.deepEqual(back.customLayoutBackup,c.state.customLayoutBackup)
 })

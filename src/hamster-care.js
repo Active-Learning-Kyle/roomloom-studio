@@ -1,10 +1,11 @@
+import {COATS,appearanceOf,breedSpec} from './hamster-appearance.js'
 import {snackStyle} from './hamster-snacks.js'
 import {CATALOG,MODULES,initialCatalog,copyCatalog,customLayout,hasTube,hasTerrace,modulePoint,moduleBox,styleIndex,customTunnel,facilityAnchor,tunnelWalls} from './hamster-catalog.js'
 // Local, fictional game rules. No elapsed wall-clock/offline aging.
 import {HABITAT,HABITAT_OBSTACLES,HABITAT_STATIONS,safeHamsterPoint,safeHamsterPath} from './hamster-motion.js'
 import {habitatHeight} from './hamster-habitat-terrain.js'
 import {TUBE_GATES} from './hamster-tube-route.js'
-import {enrichResident,normalizeLife,pairCooldown,pairs,lifePairReason,inviteUnrelated} from './hamster-life.js'
+import {enrichResident,normalizeLife,pairCooldown,pairs,lifePairReason,inviteUnrelated,FAMILY_SCHEMA} from './hamster-life.js'
 import {CLOCK_SCHEMA,ADULT_DAY,SENIOR_DAY,MONTH_DAYS,MAX_RESIDENTS,SPEEDS,normalizeSpeed,virtualDays,ageFromLegacy,newVirtualVitals,lifeStage,RESCUE_DAYS,LOSS_GAP_DAYS,stableNumber,pairCareReady,finite} from './hamster-clock.js'
 export {ADULT_DAY,SENIOR_DAY,MAX_RESIDENTS,SPEEDS,lifeStage,MONTH_DAYS}
 export const CARE_KEY='cozy.habitat.care.v1',BIRTH_COOLDOWN=MONTH_DAYS
@@ -17,9 +18,9 @@ export const careReady=pairCareReady
 export const shortage=s=>!available(s,'food',.05)||!available(s,'water',.05)
 export const remainingCooldown=pairCooldown
 const bounded=(v,lo,hi,fallback)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):fallback
-export const residentVitals=p=>({...p,health:bounded(p.health,0,100,100),shortageDays:bounded(p.shortageDays,0,1000,0),cooldownUntil:Math.max(0,finite(p.cooldownUntil)),frail:!!p.frail,snackReadyDay:Math.max(0,finite(p.snackReadyDay))})
+export const residentVitals=p=>({...p,health:bounded(p.health,0,100,100),happiness:bounded(p.happiness,0,100,82),lastAffectionDay:bounded(p.lastAffectionDay,-1,1e10,-1),shortageDays:bounded(p.shortageDays,0,1000,0),cooldownUntil:Math.max(0,finite(p.cooldownUntil)),frail:!!p.frail,snackReadyDay:Math.max(0,finite(p.snackReadyDay))})
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),round=n=>Math.round(n*1000)/1000
-export const displayScale=p=>lifeStage(p)==='young'?.33+.23*(p.age/ADULT_DAY):lifeStage(p)==='senior'?.56:.58
+export const displayScale=(p,population=2)=>{const normal=lifeStage(p)==='young'?.33+.23*(p.age/ADULT_DAY):lifeStage(p)==='senior'?.56:.58;return normal*(breedSpec(p.breed).size||1)*(1-.34*clamp((population-10)/10,0,1))}
 export const defaultCare=()=>normalizeLife({version:1,clockSchema:CLOCK_SCHEMA,auditSchema:1,guideSeen:false,paused:false,pendingSnack:null,lastSnackOutcome:null,layoutRepaired:false,day:0,speed:'1x',food:80,water:80,nextId:1,activeSeconds:0,lastLossDay:-LOSS_GAP_DAYS,layout:copyLayout(DEFAULT_LAYOUT),residents:[
  {id:'hamster-gray',name:'灰灰',color:'gray',age:82,life:158,role:'father'},
  {id:'hamster-white',name:'雪球',color:'white',age:77,life:170,role:'mother'}
@@ -163,7 +164,7 @@ export function sanitizeCare(raw){
  const modern=raw.clockSchema===CLOCK_SCHEMA,day=Math.max(0,finite(raw.day))*(modern?1:5)
  const oldLeft=Number.isFinite(raw.nextBirthAt)?clamp(raw.nextBirthAt-finite(raw.activeSeconds),0,30):clamp((finite(raw.nextBirth)-finite(raw.day))/1.65*30,0,30)
  const ages=n=>modern?n:ageFromLegacy(n),ids=new Set()
- const residents=raw.residents.filter(p=>p&&typeof p.id==='string'&&!ids.has(p.id.slice(0,64))&&p.id.length>0&&['gray','white','gold'].includes(p.color)&&Number.isFinite(p.age)&&Number.isFinite(p.life)&&p.age>=0&&p.life>p.age&&(ids.add(p.id.slice(0,64)),true)).slice(0,MAX_RESIDENTS).map(p=>residentVitals(enrichResident({id:p.id.slice(0,64),name:String(p.name||'小豆').slice(0,22),color:p.color,age:ages(p.age),life:Math.max(ages(p.age)+.00001,ages(p.life)),role:['father','mother'].includes(p.role)?p.role:'resident',sex:p.sex,genes:p.genes,parents:p.parents,grandparents:p.grandparents,bond:p.bond,health:p.health,shortageDays:modern?p.shortageDays:finite(p.shortageSeconds)*.2,cooldownUntil:modern?p.cooldownUntil:day+(p.age>=4?oldLeft:0),frail:p.frail,snackReadyDay:modern?p.snackReadyDay:0})))
+ const residents=raw.residents.filter(p=>p&&typeof p.id==='string'&&!ids.has(p.id.slice(0,64))&&p.id.length>0&&COATS.some(c=>c.id===p.color)&&Number.isFinite(p.age)&&Number.isFinite(p.life)&&p.age>=0&&p.life>p.age&&(ids.add(p.id.slice(0,64)),true)).slice(0,MAX_RESIDENTS).map(p=>residentVitals(enrichResident({id:p.id.slice(0,64),name:String(p.name||'小豆').slice(0,22),...appearanceOf(p),happiness:p.happiness,lastAffectionDay:p.lastAffectionDay,age:ages(p.age),life:Math.max(ages(p.age)+.00001,ages(p.life)),role:['father','mother'].includes(p.role)?p.role:'resident',sex:p.sex,genes:p.genes,parents:p.parents,grandparents:p.grandparents,bond:p.bond,health:p.health,shortageDays:modern?p.shortageDays:finite(p.shortageSeconds)*.2,cooldownUntil:modern?p.cooldownUntil:day+(p.age>=4?oldLeft:0),frail:p.frail,snackReadyDay:modern?p.snackReadyDay:0})))
  const records=Array.isArray(raw.records)?raw.records.filter(r=>r&&typeof r.name==='string'&&Number.isFinite(r.age)).slice(-80).map(r=>({name:r.name.slice(0,22),...(typeof r.id==='string'?{id:r.id.slice(0,64),parents:Array.isArray(r.parents)?r.parents.filter(x=>typeof x==='string').slice(0,2):[],grandparents:Array.isArray(r.grandparents)?r.grandparents.filter(x=>typeof x==='string').slice(0,4):[]}:{}),age:round(ages(r.age)),stage:['young','adult','senior'].includes(r.stage)?r.stage:'senior',cause:['shortage','frail'].includes(r.cause)?r.cause:'age',day:Math.max(0,finite(r.day))*(modern?1:5)})):[]
  const historicalIds=[...residents,...records].flatMap(p=>[p.id,...(p.parents||[]),...(p.grandparents||[])])
  const boundedNextId=Number.isSafeInteger(raw.nextId)&&raw.nextId>0&&raw.nextId<Number.MAX_SAFE_INTEGER-100?raw.nextId:1
@@ -205,6 +206,9 @@ function ageStep(state,days,canDepart,departed){
  const missing=shortage(state)
  for(const p of state.residents){
   if(!Number.isFinite(p.health))p.health=100
+  if(!Number.isFinite(p.happiness))p.happiness=82
+  const comfortable=!missing&&state.food>=15&&state.water>=15&&p.health>=70
+  p.happiness=clamp(p.happiness+days*(comfortable?1.7:missing?-2.4:-.85),0,100)
   if(!Number.isFinite(p.shortageDays))p.shortageDays=0
   const offset=stableNumber(p.id)*6,grace=RESCUE_DAYS+offset-(p.frail&&p.age<ADULT_DAY?3:0)
   if(missing){const before=p.shortageDays;p.shortageDays+=days;const beyond=Math.max(0,p.shortageDays-grace)-Math.max(0,before-grace);p.health=Math.max(0,p.health-beyond*(p.frail&&p.age<ADULT_DAY?5.8:4.2+offset*.18))}
@@ -255,11 +259,11 @@ export function completeSnack(state,id){
 export function heldSnackReason(state,id){const p=state.residents.find(p=>p.id===id);return !p?'resident':p.snackReadyDay>state.day+1e-8?'snack-cooldown':null}
 // Hand treats are separate from the shared bowl and are not a replacement
 // for full food and water. A cooldown prevents repeated health farming.
-export function giveHeldSnack(state,id,style='seed'){const reason=heldSnackReason(state,id);if(reason)return {ok:false,reason};const p=state.residents.find(p=>p.id===id);p.snackReadyDay=state.day+SNACK_COOLDOWN;const before=p.health;if(available(state,'water',.05)&&available(state,'food',.05))p.health=Math.min(100,p.health+8);state.lastSnackOutcome={id,day:state.day,reason:'fed',gain:p.health-before,style:snackStyle(style)};return {ok:true,style:snackStyle(style)}}
+export function giveHeldSnack(state,id,style='seed'){const reason=heldSnackReason(state,id);if(reason)return {ok:false,reason};const p=state.residents.find(p=>p.id===id);p.snackReadyDay=state.day+SNACK_COOLDOWN;const before=p.health;if(available(state,'water',.05)&&available(state,'food',.05)){p.health=Math.min(100,p.health+8);p.happiness=Math.min(100,(p.happiness??82)+4)}state.lastSnackOutcome={id,day:state.day,reason:'fed',gain:p.health-before,style:snackStyle(style)};return {ok:true,style:snackStyle(style)}}
 export function createCareStore(storage,key=CARE_KEY){
  let raw=null,original=null,readFailed=false
  try{original=storage?.getItem(key)||null;raw=JSON.parse(original||'null')}catch{readFailed=true}
- const state=sanitizeCare(raw);if(!original&&!readFailed){state.layout=emptyHabitatLayout();state.autoPair=false}const migratedLayout=!!original&&!!raw?.layout&&!validHabitatLayout(raw.layout);let dirty=!!original&&(raw?.auditSchema!==1||migratedLayout),elapsed=0,persisted=!!storage&&!readFailed
+ const state=sanitizeCare(raw);if(!original&&!readFailed){state.layout=emptyHabitatLayout();state.autoPair=true}const migratedLayout=!!original&&!!raw?.layout&&!validHabitatLayout(raw.layout);let dirty=!!original&&(raw?.auditSchema!==1||raw?.familySchema!==FAMILY_SCHEMA||migratedLayout),elapsed=0,persisted=!!storage&&!readFailed
  // Remove any obsolete individually queued bowl request without charging it.
  if(state.pendingSnack){state.lastSnackOutcome={id:state.pendingSnack.id,day:state.day,reason:'cancelled',gain:0};state.pendingSnack=null;dirty=true}
  const backupKey=key+'.pre26.8'
@@ -269,6 +273,7 @@ export function createCareStore(storage,key=CARE_KEY){
   try{
    // Retain the exact previous local bytes once before replacing them.
    if(original&&!storage.getItem(backupKey))storage.setItem(backupKey,original)
+   if(original&&raw?.familySchema!==FAMILY_SCHEMA&&!storage.getItem(key+'.pre26.17'))storage.setItem(key+'.pre26.17',original)
    if(migratedLayout&&!storage.getItem(key+'.pre26.11'))storage.setItem(key+'.pre26.11',original)
    storage.setItem(key,JSON.stringify(state));dirty=false;persisted=true;return true
   }catch{persisted=false;return false}

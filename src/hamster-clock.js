@@ -1,5 +1,5 @@
 // Invented calendar for the virtual Cozy Room game, NOT animal-care data.
-export const CLOCK_SCHEMA=2,DAY_SECONDS=20,ADULT_DAY=30,SENIOR_DAY=120,MONTH_DAYS=30,MAX_RESIDENTS=10
+export const CLOCK_SCHEMA=2,DAY_SECONDS=20,ADULT_DAY=30,SENIOR_DAY=120,MONTH_DAYS=30,MAX_RESIDENTS=20,MAX_LITTER=3,HAPPINESS_READY=70
 export const SPEEDS=Object.freeze({'0.5x':40,'1x':20,'2x':10,'5x':4,'10x':2})
 export const normalizeSpeed=s=>Object.hasOwn(SPEEDS,s)?s:({gentle:'0.5x',normal:'1x',fast:'2x'})[s]||'1x'
 export const speedMultiplier=s=>DAY_SECONDS/SPEEDS[normalizeSpeed(s)]
@@ -12,9 +12,10 @@ export const remainingFor=(p,day)=>{const left=finite(p?.cooldownUntil)-day;retu
 export const supplyAccessible=(s,id)=>!s.layout?.stored?.includes(id)
 export const pairCareReady=s=>supplyAccessible(s,'food')&&supplyAccessible(s,'water')&&s.food>=15&&s.water>=15
 export const healthy=p=>(p.health??100)>=70
+export const happy=p=>(p.happiness??82)>=HAPPINESS_READY
 export const lifeStage=p=>p.age<ADULT_DAY?'young':p.age<SENIOR_DAY?'adult':'senior'
 export const RESCUE_DAYS=12,LOSS_GAP_DAYS=3
 export function newVirtualVitals(id,random=Math.random){
  const frail=random()<.08
- return {health:frail?72+Math.floor(random()*13):100,shortageDays:0,cooldownUntil:0,frail,life:155+Math.floor(random()*36)}
+ return {health:frail?72+Math.floor(random()*13):100,happiness:82,shortageDays:0,cooldownUntil:0,frail,life:155+Math.floor(random()*36)}
 }

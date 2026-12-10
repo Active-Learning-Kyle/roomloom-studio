@@ -22,7 +22,7 @@ export function sleepWarp(x,y,z,t){
  return [cx+Math.cos(theta)*sx,centerY*(1-.12*lower)-.20*roll-headDrop+sy,axis+cz-Math.sin(theta)*sx]
 }
 const levels=[0,.25,.5,.75,1]
-const cache=new Map();let sharedSupport=null
+const cache=new Map(),supportCache=new Map()
 const v=new T.Vector3(),p=new T.Vector3()
 function warpV(q,t){return new T.Vector3(...sleepWarp(q.x,q.y,q.z,t))}
 function visibleRootMesh(o){for(let a=o;a;a=a.parent)if(['sleep-nose-bubble','sleep-nose-pop','farewell-eye-cross'].includes(a.name))return false;return o.isMesh}
@@ -33,7 +33,8 @@ function mappedPositions(geo,matrix,inverse,t){
  }
  return new T.BufferAttribute(values,3)
 }
-export function prepareSleepRig(model,color){
+export function prepareSleepRig(model,color,supportKey='classic:short'){
+ model.userData.sleepSupportKey=supportKey
  model.updateMatrixWorld(true)
  // All visible anatomical surfaces use one deformation field. The nose
  // bubble is not skinned; its actual nose-tip attachment is transformed.
@@ -55,12 +56,12 @@ export function prepareSleepRig(model,color){
  const bubble=model.getObjectByName('sleep-nose-bubble');model.userData.sleepNoseTip=bubble.position.toArray();model.userData.sleepNoseQ=bubble.quaternion.toArray();for(const child of bubble.children){child.position.multiplyScalar(.72);child.scale.multiplyScalar(.72)}
  // Cache compact actual skin and ear point samples for conservative exact
  // ground support at every frame. Include ornaments that may touch ground.
- if(!sharedSupport){const supports=[];for(const o of meshes.filter(o=>['continuous-sculpted-fur-body','sculpted-ear','soft-triangular-nose'].includes(o.name))){
+ if(!supportCache.has(supportKey)){const supports=[];for(const o of meshes.filter(o=>['continuous-sculpted-fur-body','sculpted-ear','soft-triangular-nose'].includes(o.name))){
   const m=o.matrixWorld.clone(),a=o.geometry.attributes.position,targets=o.geometry.morphAttributes.position,points=[]
   for(let i=0;i<a.count;i++){const row=[];for(const at of [a,...targets]){v.fromBufferAttribute(at,i).applyMatrix4(m);row.push(v.y,v.z)}points.push(row)}
   supports.push(points)
  }
- sharedSupport=supports}
+ supportCache.set(supportKey,supports)}
 }
 function blend(t){const k=clamp(t,0,1)*4,i=Math.min(3,Math.floor(k)),f=k-i;return {i,f}}
 export function sleepRigPosition(q,t){
@@ -78,7 +79,7 @@ export function applySleepRig(model,t){
  const right=u1.clone().cross(f1).normalize(),up=f1.clone().cross(right).normalize(),q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,f1))
  for(const name of ['sleep-nose-bubble','sleep-nose-pop']){const o=model.getObjectByName(name);o.position.copy(anchor);o.quaternion.copy(q)}
  let low=Infinity,zlo=Infinity,zhi=-Infinity
- for(const points of sharedSupport)for(const a of points){const j=i*2,y=a[j]+(a[j+2]-a[j])*f,z=a[j+1]+(a[j+3]-a[j+1])*f;low=Math.min(low,y);zlo=Math.min(zlo,z);zhi=Math.max(zhi,z)}
+ for(const points of supportCache.get(model.userData.sleepSupportKey)||[])for(const a of points){const j=i*2,y=a[j]+(a[j+2]-a[j])*f,z=a[j+1]+(a[j+3]-a[j+1])*f;low=Math.min(low,y);zlo=Math.min(zlo,z);zhi=Math.max(zhi,z)}
  const [baseLo,baseHi]=model.userData.bounds,baseCenter=(baseLo[2]+baseHi[2])*.5,center=baseCenter+((zlo+zhi)*.5-baseCenter)*ease(0,.22,t);model.position.set(0,-low*model.scale.y,-center*model.scale.z)
  const info={t,low,center,anchor:anchor.toArray(),weights};appliedSleepRig.set(model,info);return {low,anchor:info.anchor,weights}
 }

@@ -11,7 +11,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail26-r16':'18.5'
+const version=detail?'18.5-detail26-r17':'18.5'
 await mkdir(output,{recursive:true})
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -511,14 +511,14 @@ if(detail){const audio=(await readdir('src/audio')).filter(n=>/^cozy-room-piano-
 // Retain the legacy base stylesheet unchanged; the detail release stylesheet
 // is an explicit versioned asset in docs/cozy-model-preview.
 if(detail){
- const aliases={'editor.js':'editor-detail26-r16.js','boot.js':'boot-detail26-r16.js','tips.js':'tips-detail26-r16.js','welcome.css':'welcome-detail26-r16.css'}
+ const aliases={'editor.js':'editor-detail26-r17.js','boot.js':'boot-detail26-r17.js','tips.js':'tips-detail26-r17.js','welcome.css':'welcome-detail26-r17.css'}
  for(const [a,b] of Object.entries(aliases))await copyFile(output+'/'+a,output+'/'+b)
- await copyFile('docs/style.css',output+'/style-detail26-r16.css')
+ await copyFile('docs/style.css',output+'/style-detail26-r17.css')
  let revised=await readFile(output+'/index.html','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r16.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r17.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
  await writeFile(output+'/index.html',revised)
  let worker=await readFile(output+'/sw.js','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r16.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
- worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r16.js?v='+VERSION)")
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r17.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
+ worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r17.js?v='+VERSION)")
  await writeFile(output+'/sw.js',worker)
 }
