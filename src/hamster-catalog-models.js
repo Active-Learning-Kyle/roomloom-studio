@@ -3,7 +3,9 @@ import {snackModel} from './hamster-snacks.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {makeAcrylicDropDoor,premiumAcrylicEnclosure,ensureAcrylicStyle} from './hamster-acrylic-enclosure.js'
 import * as T from 'three'
-import {CATALOG,customLayout,hasTerrace,hasTube,hasFeature,styleIndex} from './hamster-catalog.js'
+import {thematicShelter,themeWheel,THEME_PALETTES,themeBackScenery,themeDeck} from './hamster-theme-models.js'
+import {themeLayout} from './hamster-care.js'
+import {CATALOG,customLayout,hasTerrace,hasTube,hasFeature,styleIndex,moduleYaw} from './hamster-catalog.js'
 import {carnivalWheel} from './hamster-park-model.js'
 import {HABITAT_STATIONS} from './hamster-motion.js'
 import {habitatHeight} from './hamster-habitat-terrain.js'
@@ -58,9 +60,9 @@ export function bottleModel(g,x,z,style=0){const m=mat(colors[style]),glass=mat(
  const a=new T.Vector3(x,.060,z),b=new T.Vector3(x+.01,.044,z+.031),d=b.clone().sub(a),n=cy(g,mat('#9d9fa0',{metalness:.6}),...a.clone().lerp(b,.5).toArray(),.0027,d.length());n.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())
 }
 const beddingColors=[['#e8dccb','#fbf3e5','#d8c8b5'],['#d6b589','#e9d2ac','#be9f78'],['#cfc2a8','#eae2c9','#baae92']]
-function beddingMesh(style,terrace){const g=G(null,'catalog-bedding'),base=mat(beddingColors[style][0]);box(g,base,0,.0215,0,.526,.012,.31,'solid bedding foundation');const geo=new T.PlaneGeometry(.526,.31,55,34);geo.rotateX(-Math.PI/2);const surface=M(g,geo,base,0,.0355,0,'deformable bedding surface'),pos=geo.getAttribute('position'),rest=new Float32Array(pos.array)
+function beddingMesh(style,terrace,theme){const colors=THEME_PALETTES[theme]?.bed||beddingColors[style];const g=G(null,'catalog-bedding'),base=mat(colors[0]);box(g,base,0,.0215,0,.526,.012,.31,'solid bedding foundation');const geo=new T.PlaneGeometry(.526,.31,55,34);geo.rotateX(-Math.PI/2);const surface=M(g,geo,base,0,.0355,0,'deformable bedding surface'),pos=geo.getAttribute('position'),rest=new Float32Array(pos.array)
  const r=rnd(752),grain=beddingGrainGeometry(style),inst=new T.InstancedMesh(grain,mat('#ffffff',{side:T.DoubleSide,roughness:.93}),[3600,3100,2900][style]),points=[],dummy=new T.Object3D()
- for(let i=0;i<inst.count;i++){let x,z;do{x=(r()-.5)*.516;z=(r()-.5)*.30}while(terrace&&habitatHeight(x,z)>.0365);const y=.0362+r()*.0018;dummy.position.set(x,y,z);dummy.rotation.set((r()-.5)*.60,r()*6.28,(r()-.5)*.68);dummy.scale.set(.65+r()*.65,.82+r()*.49,.65+r()*.75);dummy.updateMatrix();const matrix=dummy.matrix.clone();points.push({x,y,z,matrix});inst.setMatrixAt(i,matrix);inst.setColorAt(i,new T.Color(beddingColors[style][i%3]))}
+ for(let i=0;i<inst.count;i++){let x,z;do{x=(r()-.5)*.516;z=(r()-.5)*.30}while(terrace&&habitatHeight(x,z)>.0365);const y=.0362+r()*.0018;dummy.position.set(x,y,z);dummy.rotation.set((r()-.5)*.60,r()*6.28,(r()-.5)*.68);dummy.scale.set(.65+r()*.65,.82+r()*.49,.65+r()*.75);dummy.updateMatrix();const matrix=dummy.matrix.clone();points.push({x,y,z,matrix});inst.setMatrixAt(i,matrix);inst.setColorAt(i,new T.Color(colors[i%3]))}
  inst.instanceMatrix.setUsage(T.DynamicDrawUsage);inst.name='catalog loose bedding particles';g.add(inst);g.userData.bedding=true;return {g,inst,points,surface,rest,prior:[],priorVertices:[]}}
 function localTunnel(){const g=G(null,'catalog-facility');const glass=mat('#c2b5d0',{transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false,roughness:.32}),rim=mat('#e4cfac');const w=M(g,new T.CylinderGeometry(.035,.035,.094,48,1,true),glass,0,.031,0);w.rotation.z=Math.PI/2;for(const x of [-.047,-.016,.016,.047]){const a=M(g,new T.TorusGeometry(.035,.0017,12,48),rim,x,.031,0);a.rotation.y=Math.PI/2}return g}
 function sandModel(style){const g=G(null,'catalog-sand'),m=mat(['#b49b7a','#e2d2ad','#c9b18b'][style]);const p=[[0,0],[.041,0],[.042,.002],[.040,.002],[.037,.001],[0,.001]].map(a=>new T.Vector2(...a));M(g,new T.LatheGeometry(p,48),mat('#b1b99f'));cy(g,m,0,.002,0,.038,.001);const r=rnd(127),inst=new T.InstancedMesh(new T.IcosahedronGeometry(.00085,0),mat(['#a88c6b','#ebddbc','#c9aa88'][style]),550),d=new T.Object3D();for(let i=0;i<inst.count;i++){const t=r()*6.28,b=Math.sqrt(r())*.037;d.position.set(Math.cos(t)*b,.003+ r()*.0007,Math.sin(t)*b);d.scale.set(1.15,.6,.8);d.updateMatrix();inst.setMatrixAt(i,d.matrix)}g.add(inst);return g}
@@ -68,12 +70,23 @@ function tintWheel(w,style){w.traverse(o=>{if(o.isMesh&&!o.material.transparent)
 export function buildCatalogSample(id,style=0){let g=G(null,'catalog sample');if(id==='cage'){g.add(premiumAcrylicEnclosure(style));makeAcrylicDropDoor(g);const bed=beddingMesh(0,false).g;g.add(bed);bowlModel(g,-.16,.065,0);bottleModel(g,.17,-.09,0)}if(id==='house')g.add(shelterModel(style));if(id==='wheel'){const w=carnivalWheel(g);w.position.set(.159,-.035,.101);tintWheel(w,style)}if(id==='sand')g.add(sandModel(style));if(id==='food'){bowlModel(g,0,0,style);g.position.y=-.035}if(id==='water'){bottleModel(g,0,0,style);g.position.y=-.035}if(id==='bedding'){const b=beddingMesh(style,false).g;b.scale.setScalar(.22);b.position.y=-.035*.22;g.add(b)}
  if(id==='facility'){if(style===1){g.add(localTunnel())}else{for(let i=0;i<9;i++)box(g,mat(style===2?'#b2c7be':wood),0,i*.003,i*.011,.09,.006,.011);box(g,mat(cream),0,.013,.075,.09,.026,.045)}}
  return g}
+export function buildThemeSample(id){
+ const l=themeLayout(id),g=G(null,'theme miniature '+id);if(!l)return buildCatalogSample('cage',0);
+ g.add(premiumAcrylicEnclosure(l.cageStyle||0));makeAcrylicDropDoor(g);g.add(beddingMesh(l.catalog.bedding,!!l.catalog.items.facility,id).g);g.add(themeBackScenery(id));
+ bowlModel(g,l.food,l.z.food,l.catalog.food);bottleModel(g,l.water,l.z.water,l.catalog.water);
+ const h=l.catalog.items.house,m=thematicShelter(id,()=>shelterModel(h.style));m.position.set(h.x,.035,h.z);g.add(m);
+ const w=l.catalog.items.wheel,v=carnivalWheel(g);v.position.set(w.x+.159,0,w.z+.101);tintWheel(v,w.style);themeWheel(v,id);
+ const sand=l.catalog.items.sand;if(sand){const m=sandModel(sand.style);m.position.set(sand.x,.034,sand.z);g.add(m)}
+ // Same supported walkable terrace slope as the live model; thumbnail only.
+ if(l.catalog.items.facility){const geo=new T.PlaneGeometry(.244,.132,30,18);geo.rotateX(-Math.PI/2);geo.translate(0,0,.066);const a=geo.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,habitatHeight(a.getX(i),a.getZ(i)));geo.computeVertexNormals();M(g,geo,mat('#d6ba91'),0,0,0,'supported terrace base');g.add(themeDeck(id,habitatHeight))}
+ return g
+}
 const refs=new WeakMap()
 const legacyNames=['bedding surface','three subtle bedding color zones','wood-shavings','Dream Carnival Village — approved B','complete-hollow-tunnel','pastel wheel with carved hub, solid tread and marquee lights']
 export function ensureDropDoor(root){return makeAcrylicDropDoor(root)}
-export function setDropDoor(root,f){const door=ensureDropDoor(root);door.rotation.x=Math.max(0,Math.min(1,f))*Math.PI*.5;return door}
+export function setDropDoor(root,f){const door=root.userData.detailedWorld?.door||ensureDropDoor(root);door.rotation.x=Math.max(0,Math.min(1,f))*Math.PI*.5;return door}
 export function syncCatalogVisuals(root,layout,preview=false){
- ensureAcrylicStyle(root,styleIndex(layout.cageStyle));ensureDropDoor(root);const custom=customLayout(layout),key=JSON.stringify([layout.cageStyle||0,layout.catalog||null]);let r=refs.get(root)
+ ensureAcrylicStyle(root,styleIndex(layout.cageStyle));ensureDropDoor(root);const custom=customLayout(layout),key=JSON.stringify([layout.cageStyle||0,layout.catalog||null,layout.theme||'custom']);let r=refs.get(root)
  if(!r){r={key:null,mode:null,group:G(root,'custom habitat catalogue'),foodStyle:-1,waterStyle:-1,beddingKey:'',itemsKey:'',bedding:null};refs.set(root,r)}
  if(r.key===key&&r.mode===custom)return r;
  if(r.mode!==custom){r.mode=custom;root.userData.catalogGraphChanged=true;for(const n of legacyNames){const a=root.getObjectByName(n);if(a)a.visible=!custom}r.group.visible=custom}
@@ -85,15 +98,16 @@ export function syncCatalogVisuals(root,layout,preview=false){
  // old care-food/care-water nodes remain the same object identity.
  for(const id of ['food','water'])if(r[id+'Style']!==palette[id]||r.key===null){const g=root.getObjectByName('care-'+id);if(g){const station=id==='food'?HABITAT_STATIONS.food:HABITAT_STATIONS.bottle;destroy(g);(id==='food'?bowlModel:bottleModel)(g,station.x,station.z,palette[id]);r[id+'Style']=palette[id];root.userData.catalogGraphChanged=true}}
  if(custom){
-  const bk=palette.bedding+':'+terrain;if(bk!==r.beddingKey){if(r.bedding){r.group.remove(r.bedding.g);destroy(r.bedding.g)}r.bedding=beddingMesh(palette.bedding,terrain);r.group.add(r.bedding.g);r.beddingKey=bk;root.userData.catalogGraphChanged=true}
-  const ik=JSON.stringify(palette.items);if(ik!==r.itemsKey){for(const g of [...r.group.children])if(g!==r.bedding.g){r.group.remove(g);/* shared park materials stay alive */}
-   for(const [id,p] of Object.entries(palette.items)){if(id==='house'){const m=shelterModel(p.style);m.position.set(p.x,.035,p.z);r.group.add(m)}
-    if(id==='wheel'){const w=G(r.group,'catalog-wheel'),v=carnivalWheel(w);v.position.set(p.x+.159,0,p.z+.101);const rotor=v.getObjectByName('lavender-wheel');if(rotor)rotor.name='catalog-wheel-rotor';tintWheel(v,p.style)}
-    if(id==='sand'){const m=sandModel(p.style);m.position.set(p.x,.034,p.z);r.group.add(m)}
+  const bk=palette.bedding+':'+terrain+':'+(layout.theme||'custom');if(bk!==r.beddingKey){if(r.bedding){r.group.remove(r.bedding.g);destroy(r.bedding.g)}r.bedding=beddingMesh(palette.bedding,terrain,layout.theme);r.group.add(r.bedding.g);r.beddingKey=bk;root.userData.catalogGraphChanged=true}
+  const ik=JSON.stringify([palette.items,layout.theme||'custom']);if(ik!==r.itemsKey){for(const g of [...r.group.children])if(g!==r.bedding.g){r.group.remove(g);/* shared park materials stay alive */}
+   if(layout.theme)r.group.add(themeBackScenery(layout.theme));
+   for(const [id,p] of Object.entries(palette.items)){if(id==='house'){const m=thematicShelter(layout.theme,()=>shelterModel(p.style));m.position.set(p.x,.035,p.z);m.rotation.y=moduleYaw(p);r.group.add(m)}
+    if(id==='wheel'){const w=G(r.group,'catalog-wheel'),v=carnivalWheel(w);w.position.set(p.x,0,p.z);w.rotation.y=moduleYaw(p);v.position.set(.159,0,.101);const rotor=v.getObjectByName('lavender-wheel');if(rotor)rotor.name='catalog-wheel-rotor';tintWheel(v,p.style);themeWheel(v,layout.theme)}
+    if(id==='sand'){const m=sandModel(p.style);m.position.set(p.x,.034,p.z);m.rotation.y=moduleYaw(p);r.group.add(m)}
     // The ramp and lookout use the exact original walkable sloped surface,
     // with flush plank detail rather than inaccessible decorative props.
-    if(id==='facility'&&p.style===1){const m=localTunnel();m.position.set(p.x,.035,p.z);r.group.add(m)}
-    if(id==='facility'&&p.style!==1){const m=G(r.group,'catalog-facility');for(let k=-3;k<=3;k++){const x=k*.022,z=.087;box(m,mat(p.style===2?'#a6b9b2':'#cfb088'),x,habitatHeight(x,z)+.0008,z,.019,.001,.026)}}
+    if(id==='facility'&&p.style===1){const m=localTunnel();m.position.set(p.x,.035,p.z);m.rotation.y=moduleYaw(p);r.group.add(m)}
+    if(id==='facility'&&p.style!==1){const m=G(r.group,'catalog-facility');if(layout.theme)m.add(themeDeck(layout.theme,habitatHeight));else for(let k=-3;k<=3;k++){const x=k*.022,z=.087;box(m,mat(p.style===2?'#a6b9b2':'#cfb088'),x,habitatHeight(x,z)+.0008,z,.019,.001,.026)}}
    }r.itemsKey=ik;root.userData.catalogGraphChanged=true}
  }
  r.key=key;return r

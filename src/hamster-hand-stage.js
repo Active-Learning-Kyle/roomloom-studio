@@ -74,18 +74,23 @@ function sculpt(kind){
  cache.set(kind,g);return g.clone()
 }
 function cuff(g){
- const profile=[[.025,-.010],[.030,-.005],[.038,.001],[.039,.022],[.036,.031],[.031,.034],[.027,.030]].map(p=>new T.Vector2(...p))
- const o=new T.Mesh(new T.LatheGeometry(profile,44),new T.MeshStandardMaterial({color:'#d9c8aa',roughness:.96}));o.rotation.x=Math.PI/2;o.scale.z=.68;o.position.set(0,-.016,.090);o.name='sculpted knit cuff';g.add(o)
- // Rounded knitted ribbing, genuine geometry rather than painted stripes.
- const m=new T.MeshStandardMaterial({color:'#e7d8bc',roughness:.93})
- for(let i=0;i<8;i++){const t=new T.Mesh(new T.TorusGeometry(.038,.00095,5,38),m);t.position.set(0,-.016,.093+i*.0034);t.scale.y=.68;g.add(t)}
+ // Closed-volume knit sleeve with a tapered wrist, no exposed hollow ring.
+ // The continuous palm/wrist penetrates the closed inner layer slightly;
+ // the cloth forearm extends beyond the game's restricted POV frame.
+ const profile=[[0,.071],[.026,.071],[.032,.079],[.037,.103],[.040,.150],[.045,.230],[.050,.340],[.057,.460],[.060,.690],[.064,.840],[0,.844]].map(p=>new T.Vector2(...p))
+ const sleeve=new T.Mesh(new T.LatheGeometry(profile,40),new T.MeshStandardMaterial({color:'#dfceb0',roughness:.95}));sleeve.rotation.x=Math.PI/2;sleeve.scale.z=.79;sleeve.position.y=-.018;sleeve.name='solid continuous knit forearm';g.add(sleeve)
+ const cuffMat=new T.MeshStandardMaterial({color:'#e9dbc2',roughness:.92})
+ for(let i=0;i<9;i++){const t=new T.Mesh(new T.TorusGeometry(.031+.00053*i,.00075,6,36),cuffMat);t.position.set(0,-.018,.078+i*.003);t.scale.y=.79;g.add(t)}
+ // Fine longitudinal knit seams over the fabric; supported by the sleeve.
+ for(let j=0;j<16;j++){const a=j*Math.PI/8,k=new T.CatmullRomCurve3([.113,.20,.30,.40,.455].map(z=>V(Math.cos(a)*(.036+(z-.113)*.060),-.018+Math.sin(a)*(.036+(z-.113)*.060)*.79,z)));const rib=new T.Mesh(new T.TubeGeometry(k,12,.00065,5,false),cuffMat);g.add(rib)}
 }
 function make(kind){
  const g=new T.Group(),skin=new T.MeshStandardMaterial({color:'#e9bfa8',roughness:.76})
  const body=new T.Mesh(sculpt(kind),skin);body.name='continuous-sculpted-palm';g.add(body);cuff(g)
  g.traverse(o=>{o.raycast=()=>{}});return g
 }
-export function virtualPalm(){const g=make('palm');g.name='virtual-palm-observation-hand';g.scale.setScalar(.82);return g}
+export function virtualPalm(side='right',size=.82){const g=make('palm');g.name='virtual-palm-observation-hand-'+side;g.scale.set(side==='left'?-size:size,size,size);return g}
+export function dualPalms(){const left=virtualPalm('left',.68),right=virtualPalm('right',.68);left.name='left supporting palm with continuous sleeve';right.name='right supporting palm with continuous sleeve';return {left,right}}
 export function cupPalm(g,value){const body=g.getObjectByName('continuous-sculpted-palm');if(body?.morphTargetInfluences)body.morphTargetInfluences[0]=clamp(value)}
 // The pivot for a second hand is the tip of its extended index finger.
 // Moving this pivot to the pet surface makes actual contact measurable.

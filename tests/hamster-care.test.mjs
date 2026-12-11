@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {defaultCare,lifeStage,displayScale,addResident,adoptResident,advanceCare,birthReason,createCareStore,fillSupply,consumeSupply,moveSupply,habitatObstacles,validHabitatLayout,MAX_RESIDENTS,BIRTH_COOLDOWN,SPEEDS,ADULT_DAY,SENIOR_DAY} from '../src/hamster-care.js'
+import {defaultCare,lifeStage,displayScale,addResident,adoptResident,advanceCare,birthReason,createCareStore,fillSupply,consumeSupply,moveSupply,habitatObstacles,validHabitatLayout,MAX_BREEDING_RESIDENTS,sendToNewHome,BIRTH_COOLDOWN,SPEEDS,ADULT_DAY,SENIOR_DAY} from '../src/hamster-care.js'
 import {createSocialHabitat} from '../src/hamster-social-motion.js'
 import {safeHamsterPoint,safeHamsterPath} from '../src/hamster-motion.js'
 import {TUBE_GATES,TUBE_SEGMENTS} from '../src/hamster-tube-route.js'
@@ -12,19 +12,19 @@ const advanceDays=(s,days)=>{const seconds=days*SPEEDS[s.speed];for(let i=0;i<Ma
 test('explicit birth adds exactly one, requires adults and cooldown; at most twenty, rare gold',()=>{
  const s=defaultCare();assert.equal(s.residents.length,2);assert.equal(addResident(s,()=>.05).resident.color,'gold');assert.equal(s.residents.length,3)
  assert.equal(addResident(s).reason,'cooldown')
- for(let i=0;i<MAX_RESIDENTS-3;i++){ready(s);assert.ok(addResident(s,()=>.5).ok)}
- assert.equal(s.residents.length,MAX_RESIDENTS);assert.equal(addResident(s).reason,'full')
- assert.equal(new Set(s.residents.map(p=>p.id)).size,MAX_RESIDENTS)
+ for(let i=0;i<MAX_BREEDING_RESIDENTS-3;i++){ready(s);assert.ok(addResident(s,()=>.5).ok)}
+ assert.equal(s.residents.length,MAX_BREEDING_RESIDENTS);assert.equal(addResident(s).reason,'breeding-full')
+ assert.equal(new Set(s.residents.map(p=>p.id)).size,MAX_BREEDING_RESIDENTS)
  s.residents=[s.residents[2]];ready(s);assert.equal(addResident(s).reason,'adults')
 })
-test('active game time only; young/adult/senior and natural departures create space for another birth',()=>{
+test('active game time only; healthy seniors live and rehoming opens breeding capacity',()=>{
  const s=defaultCare();s.speed='1x';const b=addResident(s,()=>.4).resident
  const before=b.age;advanceCare(s,1e9,false);assert.equal(b.age,before)
  advanceDays(s,ADULT_DAY);fillSupply(s,'food');fillSupply(s,'water');b.sex='male';assert.equal(lifeStage(b),'adult');assert.ok(displayScale(b)>.5)
  s.residents[0].age=SENIOR_DAY-.01;advanceDays(s,.02);assert.equal(lifeStage(s.residents[0]),'senior')
- for(let i=0;i<MAX_RESIDENTS-3;i++){ready(s);assert.ok(addResident(s,()=>.5).ok)}
- const old=s.residents[0];old.age=old.life-.015;advanceDays(s,.03);assert.ok(!s.residents.includes(old));assert.deepEqual(s.records[0].name,old.name);assert.equal(s.records[0].stage,'senior')
- ready(s);assert.ok(addResident(s,()=>.9).ok);assert.equal(s.residents.length,MAX_RESIDENTS)
+ for(let i=0;i<MAX_BREEDING_RESIDENTS-3;i++){ready(s);assert.ok(addResident(s,()=>.5).ok)}
+ const old=s.residents[0];old.age=old.life-.015;advanceDays(s,.03);assert.ok(s.residents.includes(old));assert.ok(old.age>old.life);assert.ok(sendToNewHome(s,[old.id]).ok);assert.deepEqual(s.records[0].name,old.name);assert.equal(s.records[0].stage,'senior');assert.equal(s.records[0].cause,'adopted')
+ ready(s);assert.ok(addResident(s,()=>.9).ok);assert.equal(s.residents.length,MAX_BREEDING_RESIDENTS)
 })
 test('empty habitat stays recoverable with one adult at a time, no automatic repopulation',()=>{
  const s=defaultCare();s.residents=[];assert.equal(birthReason(s),'adults');assert.ok(adoptResident(s).ok);assert.ok(adoptResident(s).ok);assert.equal(adoptResident(s).reason,'adopt');assert.equal(s.residents.length,2)

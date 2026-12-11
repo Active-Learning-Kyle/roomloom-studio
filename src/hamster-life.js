@@ -1,6 +1,6 @@
 import {appearanceOf,validAppearance,inheritAppearance,coatSpec,COATS} from './hamster-appearance.js'
 // Fictional two-locus illustration, not real species breeding information.
-import {ADULT_DAY,SENIOR_DAY,MONTH_DAYS,MAX_RESIDENTS,MAX_LITTER,HAPPINESS_READY,pairCareReady,healthy,happy,remainingFor,stableNumber,newVirtualVitals,finite,clamp,CLOCK_SCHEMA} from './hamster-clock.js'
+import {ADULT_DAY,SENIOR_DAY,MONTH_DAYS,MAX_RESIDENTS,MAX_BREEDING_RESIDENTS,MAX_LITTER,HAPPINESS_READY,pairCareReady,healthy,happy,remainingFor,stableNumber,newVirtualVitals,finite,clamp,CLOCK_SCHEMA} from './hamster-clock.js'
 export const PAIR_NEST_DAYS=2,PAIR_COOLDOWN_DAYS=MONTH_DAYS,MAX_VIRTUAL_RESIDENTS=MAX_RESIDENTS
 const ageAdult=p=>p.age>=ADULT_DAY&&p.age<SENIOR_DAY
 const adult=p=>ageAdult(p)&&healthy(p)
@@ -43,14 +43,14 @@ export function pairAdvice(state){
 export const pairCooldown=state=>{const delays=pairs(state).map(([a,b])=>Math.max(remainingFor(a,state.day),remainingFor(b,state.day)));return delays.length?Math.min(...delays):0}
 export function lifePairReason(state){
  if(state.pairing)return 'nesting'
- if(state.residents.length>=MAX_RESIDENTS)return 'full'
+ if(state.residents.length>=MAX_BREEDING_RESIDENTS)return 'breeding-full'
  if(!pairCareReady(state))return 'care'
  if(!pairs(state).length)return 'partners'
  if(!pairs(state).some(([a,b])=>happy(a)&&happy(b)))return 'happiness'
  if(!pairs(state,true).length)return 'cooldown'
  return null
 }
-export function litterRoll(random=Math.random){const r=clamp(finite(random(),.5),0,.999999999);return r<.34?1:r<.74?2:MAX_LITTER}
+export function litterRoll(random=Math.random){const r=clamp(finite(random(),.5),0,.999999999);return r<.46?1:MAX_LITTER}
 export function normalizeLife(state,raw=null){
  state.residents=state.residents.map(enrichResident)
  const familyById=new Map([...state.records.filter(r=>r.id),...state.residents].map(p=>[p.id,p]))
@@ -67,7 +67,7 @@ export function normalizeLife(state,raw=null){
  const p=raw?.pairing
  if(p&&['courtship','nesting'].includes(p.phase)&&ids.has(p.father)&&ids.has(p.mother)&&p.father!==p.mother){
   const modern=raw.clockSchema===CLOCK_SCHEMA,delivered=modern?Math.floor(clamp(finite(p.delivered),0,10)):0
-  const planned=Math.min(delivered+MAX_RESIDENTS-state.residents.length,modern?Math.floor(clamp(finite(p.planned,1),1,MAX_LITTER)):1)
+  const planned=Math.min(delivered+MAX_BREEDING_RESIDENTS-state.residents.length,modern?Math.floor(clamp(finite(p.planned,1),1,MAX_LITTER)):1)
   if(delivered>=MAX_LITTER){state.lastPairOutcome={reason:'complete',day:state.day,delivered};for(const q of state.residents)if(q.id===p.father||q.id===p.mother)q.cooldownUntil=Math.max(q.cooldownUntil||0,state.day+MONTH_DAYS)}
   if(planned>delivered){
    const rawBaby=p.pendingBaby,validBaby=rawBaby&&rawBaby.id==='hamster-baby-'+state.nextId&&!ids.has(rawBaby.id)&&COATS.some(c=>c.id===rawBaby.color)&&Number.isFinite(rawBaby.life)&&rawBaby.life>ADULT_DAY&&p.phase==='nesting'
@@ -81,7 +81,7 @@ export function normalizeLife(state,raw=null){
 export function selectedPairReason(state,ids){
  if(state.paused)return 'paused'
  if(state.pairing)return 'nesting'
- if(state.residents.length>=MAX_RESIDENTS)return 'full'
+ if(state.residents.length>=MAX_BREEDING_RESIDENTS)return 'breeding-full'
  if(!pairCareReady(state))return 'care'
  if(!Array.isArray(ids)||ids.length!==2||ids[0]===ids[1])return 'select-pair'
  const selected=ids.map(id=>state.residents.find(p=>p.id===id)).map(p=>p&&enrichResident(p))
@@ -101,7 +101,7 @@ export function beginPairing(state,random=Math.random,ids=null){
  const [a,b]=ids!==null?ids.map(id=>enrichResident(state.residents.find(p=>p.id===id))):pick(bonded.length&&random()<.72?bonded:options,random)
  const father=a.sex==='male'?a:b,mother=a.sex==='female'?a:b
  for(const p of state.residents){if(p.id===father.id)p.bond=mother.id;else if(p.id===mother.id)p.bond=father.id;else if([father.id,mother.id].includes(p.bond))p.bond=null}
- state.lastPairOutcome=null;state.pairing={father:father.id,mother:mother.id,phase:'courtship',planned:Math.min(litterRoll(random),MAX_RESIDENTS-state.residents.length),delivered:0,elapsedDays:0,bondDays:0,lastDay:state.day,dueDay:null,waitingSince:null,retryDay:state.day,pendingBaby:null}
+ state.lastPairOutcome=null;state.pairing={father:father.id,mother:mother.id,phase:'courtship',planned:Math.min(litterRoll(random),MAX_BREEDING_RESIDENTS-state.residents.length),delivered:0,elapsedDays:0,bondDays:0,lastDay:state.day,dueDay:null,waitingSince:null,retryDay:state.day,pendingBaby:null}
  return {ok:true,pairing:state.pairing}
 }
 function finishPair(state,pair,result){
@@ -111,21 +111,21 @@ function finishPair(state,pair,result){
  state.pairing=null;return result
 }
 export function cancelPairing(state){const p=state.pairing;if(!p)return {ok:false,reason:'nesting'};finishPair(state,p,{ok:false,reason:'cancelled',delivered:p.delivered});return {ok:true,stage:'cancelled',delivered:p.delivered}}
-export function advancePairing(state,seconds,active,ready,canPlace,random=Math.random){
+export function advancePairing(state,seconds,active,ready,canPlace,random=Math.random,navigationPending=false){
  if(!active||state.paused)return null
  if(!state.pairing){if(state.autoPair&&state.day>=.3&&!lifePairReason(state))return beginPairing(state,random);return null}
  const pair=state.pairing,a=state.residents.find(p=>p.id===pair.father),b=state.residents.find(p=>p.id===pair.mother)
  const delta=Math.max(0,Math.min(1,state.day-finite(pair.lastDay,state.day)));pair.lastDay=state.day
  if(!a||!b||a.age<ADULT_DAY||b.age<ADULT_DAY||!healthy(a)||!healthy(b)||a.sex===b.sex||!unrelated(a,b)||!pairCareReady(state))return finishPair(state,pair,{ok:false,reason:'care',delivered:pair.delivered})
- if(pair.delivered>=pair.planned||state.residents.length>=MAX_RESIDENTS)return finishPair(state,pair,{ok:true,stage:'complete',delivered:pair.delivered})
+ if(pair.delivered>=pair.planned||state.residents.length>=MAX_BREEDING_RESIDENTS)return finishPair(state,pair,{ok:true,stage:'complete',delivered:pair.delivered})
  if(pair.phase==='courtship'){
   pair.elapsedDays+=delta;pair.bondDays=ready?pair.bondDays+delta:Math.max(0,pair.bondDays-delta*.25)
-  if(pair.elapsedDays>=24&&pair.bondDays<.75)return finishPair(state,pair,{ok:false,reason:'space',delivered:pair.delivered})
+  if(pair.elapsedDays>=24&&pair.bondDays<.75&&!navigationPending)return finishPair(state,pair,{ok:false,reason:'space',delivered:pair.delivered})
   if(pair.elapsedDays>=1&&pair.bondDays>=.75){pair.phase='nesting';pair.dueDay=state.day+PAIR_NEST_DAYS;return {ok:true,stage:'nesting'}}
   return null
  }
  if(state.day+1e-8<pair.dueDay)return null
- if(pair.waitingSince===null)pair.waitingSince=state.day
+ if(pair.waitingSince===null||!ready&&navigationPending)pair.waitingSince=state.day
  if(state.day-pair.waitingSince>=15)return finishPair(state,pair,{ok:false,reason:'space',delivered:pair.delivered})
  if(!ready||state.day+1e-8<pair.retryDay)return null
  if(!pair.pendingBaby){
@@ -137,7 +137,7 @@ export function advancePairing(state,seconds,active,ready,canPlace,random=Math.r
  // The candidate and identity are rolled once; retrying a crowded scene
  // never changes its colour, sex, health, or lineage.
  state.nextId++;state.residents.push(baby);pair.delivered++;pair.dueDay=state.day+.65;pair.waitingSince=null;pair.retryDay=pair.dueDay;pair.pendingBaby=null
- const complete=pair.delivered>=pair.planned||state.residents.length>=MAX_RESIDENTS
+ const complete=pair.delivered>=pair.planned||state.residents.length>=MAX_BREEDING_RESIDENTS
  const event={ok:true,stage:'birth',resident:baby,delivered:pair.delivered,planned:pair.planned,complete}
  return complete?finishPair(state,pair,event):event
 }
@@ -152,6 +152,7 @@ export function inviteUnrelated(state,random=Math.random,canPlace=()=>true){
 export const reservedPups=state=>state.pairing?Math.max(0,state.pairing.planned-state.pairing.delivered):0
 export function inviteCoupleReason(state){
  if(state.residents.length+reservedPups(state)+2>MAX_RESIDENTS)return 'invite-capacity'
+ if(reservedPups(state)&&state.residents.length+reservedPups(state)+2>MAX_BREEDING_RESIDENTS)return 'invite-pending'
  if(!pairCareReady(state))return 'care'
  return null
 }

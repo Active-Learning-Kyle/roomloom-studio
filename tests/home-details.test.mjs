@@ -72,7 +72,7 @@ test('two adult sculpted hamsters and the actual connected tunnel fit the existi
  const g=hamsterCageModel(),pets=['gray','white'].map(coat=>g.getObjectByName('hamster-'+coat))
  assert.ok(g.getObjectByName('lavender-wheel'));assert.ok(g.getObjectByName('open-bore acrylic tube'));assert.equal(g.getObjectByName('hamster-gold'),undefined);assert.ok(g.getObjectByName('wood-shavings'))
  const b=bounds(g),v=b.getSize(new T.Vector3());assert.ok(v.x<=CAGE_SIZE[0]+.005&&v.y<=CAGE_SIZE[2]+.005&&v.z<=CAGE_SIZE[1]+.005)
- for(const p of pets){assert.ok(p);assert.ok(p.getObjectByName('continuous-sculpted-fur-body').geometry.index.count>10000)}
+ for(const p of pets){assert.ok(p);assert.ok(p.getObjectByName('continuous-sculpted-fur-body').geometry.index.count===2976*3)}
  const d=g.getObjectByName('transparent front');assert.ok(d.material.transparent)
  for(let n=0;n<600;n++){const s=updateHamster(g,.065);for(const a of s.agents){assert.ok(a.wheelPhase||a.tube||safeHamsterPoint(a.x,a.z,a.radius));assert.ok(Number.isFinite(a.y))}}
 })

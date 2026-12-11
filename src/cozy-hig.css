@@ -551,3 +551,56 @@ html[data-design=hig] #hamsterObservation:is([data-care-view=care],[data-holding
 #hamsterObservation .careLookGrid img{display:block;width:100%;aspect-ratio:1.25;object-fit:contain;background:#efe7da;border-radius:7px}
 #hamsterObservation .careLookGrid b{font-size:10px;line-height:1.3;white-space:normal}
 #hamsterObservation .careInviteFooter[data-gallery=true] [data-act=cancel-invite]{grid-column:1/-1}
+
+/* Detail 26.18: always reachable time controls, no duplicate toolbar. */
+#hamsterObservation .habitatClockDock{display:flex;align-items:center;gap:6px;pointer-events:auto;flex:0 0 auto}
+#hamsterObservation .habitatClockDock[hidden]{display:none!important}
+#hamsterObservation .habitatClockDock label{display:flex;align-items:center}
+#hamsterObservation .habitatClockDock label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#hamsterObservation .habitatClockDock select,#hamsterObservation .habitatClockDock button{min-height:44px;border:1px solid #dfd0bd;border-radius:12px;background:#fffaf1;color:#4c6454;font:600 14px inherit;padding:7px 9px}
+#hamsterObservation .habitatClockDock select{width:62px}#hamsterObservation .habitatClockDock button{width:44px}
+#hamsterObservation .careMeta{grid-template-columns:1fr;display:block}#hamsterObservation .careMeta #careSaved{display:block}
+#hamsterObservation .carePlayRow{display:none!important}
+#hamsterObservation .careThemeChooser{margin:0 0 7px;border:1px solid #e2d6c4;border-radius:13px;background:#fffaf2;padding:8px}
+#hamsterObservation .careThemeChooser summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:#3d5d4a;cursor:pointer}
+#hamsterObservation .careThemeChooser summary::after{content:'⌄';margin-left:auto}
+#hamsterObservation .careThemeChooser p{font-size:12px;color:#76624e;margin:1px 0 7px}
+#hamsterObservation .careThemeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#hamsterObservation .careThemeGrid button{display:flex;flex-direction:column;align-items:center;padding:5px;border:1px solid #dfd4c3;border-radius:10px;background:#fffdf7;gap:3px}
+#hamsterObservation .careThemeGrid img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:7px}
+#hamsterObservation .careThemeGrid b{font-size:12px;color:#48614e}
+#hamsterObservation .careThemeGrid button[data-active=true]{background:#e4eadf;border:2px solid #8da48d}
+#hamsterObservation #carePageLayout[data-fixed=true] :is(#careArrangeHint,.careCatalog,.carePlacementFeedback,.carePlacementActions,#careFixedHint,[data-act=switch-layout]){display:none!important}
+#hamsterObservation .careSendButton{width:100%;margin:5px 0;background:#fffdf8;border-color:#d3c4ac;color:#6c5341}
+#hamsterObservation .careCapacityHint{font-size:12px;line-height:1.4;color:#776650;margin:4px 0 10px}
+#hamsterObservation .careSendPanel{padding:10px;border-radius:12px;background:#f5eee2;border:1px solid #d9c7aa;margin:5px 0 10px}
+#hamsterObservation .careSendPanel[hidden]{display:none!important}
+#hamsterObservation .careSendPanel p{font-size:12px;line-height:1.45}
+#hamsterObservation .careSendList{max-height:180px;overflow:auto;display:grid;gap:4px;margin:7px 0}
+#hamsterObservation .careSendList label{min-height:44px;display:flex;align-items:center;gap:9px;background:#fffaf3;border-radius:8px;padding:6px 9px}
+#hamsterObservation .careSendList input{width:21px;height:21px;accent-color:#53725d;flex:0 0 auto}
+#hamsterObservation .careSendActions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+#hamsterObservation .careSendActions button{min-height:44px}
+#hamsterObservation #carePageResidents[data-sending=true] :is(#careRoster,#careInviteChooser,.careInviteButton,#careInviteCapacity,.careResidentInteraction,#carePairChooser,[data-act=auto-pair],.careResidentOptions){display:none!important}
+@media(orientation:portrait){
+ #hamsterObservation .habitatClockDock{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(var(--obsTop) + 52px);z-index:4}
+ html[data-design=hig] #hamsterObservation .careQuickHud{max-width:calc(100% - 136px)}
+ #hamsterObservation .habitatClockDock select{width:62px}
+ #hamsterObservation .careThemeGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(orientation:landscape){#hamsterObservation .habitatTop .habitatClockDock{position:static;order:4}#hamsterObservation .habitatTitle strong{font-size:clamp(15px,2vw,22px)}}
+#hamsterObservation .careQuickHud .careButtons .careSharedSnack{grid-column:1/-1;min-height:44px;display:block;text-align:center;font-weight:600;color:#5d725b;font-size:12px}
+@media(orientation:landscape){html[data-design=hig] #hamsterObservation .habitatTop .habitatTitle{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:34%;text-align:center}#hamsterObservation .habitatTop #habitatResidents{margin-left:auto}}
+#hamsterObservation[data-arranging=true] .careSharedSnack{display:none!important}
+@media(orientation:portrait){html[data-design=hig] #hamsterObservation .careQuickHud{max-width:calc(100% - 150px)}}
+/* Theme browsing is a distinct scroll surface. Sticky furniture controls
+   must never intercept cards, especially in a short landscape panel. */
+#hamsterObservation #carePageLayout[data-theme-browsing=true] :is(#careArrangeHint,.careCatalog,.carePlacementFeedback,.carePlacementActions,#careFixedHint,[data-act=switch-layout]){display:none!important}
+
+/* Complete backup rows retain the same shared settings surface. */
+html[data-design=hig] .higSettingsRows>.hint{padding:12px 14px;margin:0;color:var(--hig-muted);font-size:13px;border-bottom:1px solid var(--hig-line);line-height:1.5}
+html[data-design=hig] .higSettingsRows>button:disabled{opacity:.48;cursor:default}
+.backupPreview{padding:14px;border:1px solid #e0d5c5;border-radius:14px;background:#fbf8f2;line-height:1.5}
+.backupPreview>strong{display:block;font-size:18px;color:#554b3c;overflow-wrap:anywhere}
+.backupPreview .hint{margin:6px 0}
+.backupResidentPreview{max-height:130px;overflow:auto;padding:6px 24px;margin:8px 0;color:#5e6b59;font-size:14px}

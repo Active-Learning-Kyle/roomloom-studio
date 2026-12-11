@@ -26,7 +26,7 @@ test('old resident save preserves identity, age, lifespan, colour and adds genet
 })
 test('siblings and their direct parents cannot be paired; compatible partners and capacity are respected',()=>{
  const s=defaultCare();const a=enrichResident({id:'child1',age:38,color:'gray',sex:'male',parents:['oldA','oldB']}),b=enrichResident({id:'child2',age:38,color:'white',sex:'female',parents:['oldA','oldB']});s.residents=[a,b];assert.equal(pairs(s).length,0);assert.equal(lifePairReason(s),'partners');assert.ok(inviteUnrelated(s,()=>.99).ok);assert.ok(pairs(s).length>0)
- while(s.residents.length<20)s.residents.push(enrichResident({id:'extra'+s.residents.length,color:'gray',age:36}));assert.equal(beginPairing(s).reason,'full')
+ while(s.residents.length<20)s.residents.push(enrichResident({id:'extra'+s.residents.length,color:'gray',age:36}));assert.equal(beginPairing(s).reason,'breeding-full')
 })
 test('a tapped sleeping hamster safely wakes, turns and leaves other residents independent',()=>{
  const s=defaultCare(),m=createSocialHabitat(601,{managed:true,residents:s.residents,layout:s.layout,consume:()=>true})
@@ -44,13 +44,13 @@ test('rest is the majority across independent seeded schedules, with real meals 
 import {hamsterSculpt,animateHamsterSculpt,setHamsterFarewellFace,poseHamsterFarewell} from '../src/hamster-sculpt.js'
 test('sleep bubble pulses only while sleeping, and decorative X eyes are hidden on a live resident',()=>{
  const p=hamsterSculpt('white','test-pet'),s={behavior:'sleep',phase:'perform',walking:false,x:0,y:0,z:0,heading:0,clock:0,scale:.6,bob:0}
- for(let k=0;k<24;k++)animateHamsterSculpt(p,{...s,clock:k*.07},.07);const m=p.getObjectByName('hamster-pose-sleep'),b=m.getObjectByName('sleep-nose-bubble');assert.ok(b.visible);const q=b.scale.x
+ for(let k=0;k<24;k++)animateHamsterSculpt(p,{...s,clock:k*.07},.07);const m=p.getObjectByName('hamster-pose-unified'),b=m.getObjectByName('sleep-nose-bubble');assert.ok(b.visible);const q=b.scale.x
  animateHamsterSculpt(p,{...s,clock:1.2},.07);assert.notEqual(b.scale.x,q);let xs=0;m.traverse(o=>{if(o.name==='farewell-eye-cross'&&o.visible)xs++});assert.equal(xs,0)
  animateHamsterSculpt(p,{...s,behavior:'curious',clock:2},.07);assert.equal(b.visible,false)
 })
 
 test('farewell face visibly has two X marks on the live pose and no normal eyes or bubble',()=>{
- const p=hamsterSculpt('gray','farewell-test'),m=p.getObjectByName('hamster-pose-quad')
+ const p=hamsterSculpt('gray','farewell-test'),m=p.getObjectByName('hamster-pose-unified')
  setHamsterFarewellFace(p);let x=0,eyes=0;m.traverse(o=>{if(o.name==='farewell-eye-cross'&&o.visible)x++;if(o.name==='glossy-eye'&&o.visible)eyes++});assert.equal(x,2);assert.equal(eyes,0);assert.equal(m.getObjectByName('sleep-nose-bubble').visible,false)
 })
 
@@ -58,12 +58,12 @@ import * as T from 'three'
 test('finished farewell is an actual inverted quadruped with four paws up, grounded on its back',()=>{
  const p=hamsterSculpt('gray','roll-test'),base=.08
  poseHamsterFarewell(p,{heading:.6,roll:Math.PI,floorY:base,scale:.58})
- assert.ok(p.getObjectByName('hamster-pose-quad').visible);assert.equal(p.getObjectByName('hamster-pose-upright').visible,false)
+ assert.ok(p.getObjectByName('hamster-pose-unified').visible);assert.equal(p.children.length,1);assert.equal(p.userData.motion.rear,0)
  assert.ok(new T.Vector3(0,1,0).applyQuaternion(p.quaternion).y<-.999);assert.ok(p.position.y>base)
 })
-test('virtual natural departure waits until a safe floor position, without exceeding lifespan',()=>{
- const s=defaultCare();const p=s.residents[0];p.age=p.life-.0001
- assert.deepEqual(advanceCare(s,2,true,id=>id!==p.id),[]);assert.ok(p.age<p.life)
+test('deprivation departure waits until a safe floor position; healthy age is not capped',()=>{
+ const s=defaultCare();const p=s.residents[0];p.age=p.life-.0001;assert.deepEqual(advanceCare(s,2,true),[]);assert.ok(p.age>p.life);p.health=0;p.shortageDays=30;s.food=s.water=0
+ assert.deepEqual(advanceCare(s,2,true,id=>id!==p.id),[]);assert.ok(s.residents.includes(p))
  assert.deepEqual(advanceCare(s,2,true,()=>true),[p.id])
 })
 

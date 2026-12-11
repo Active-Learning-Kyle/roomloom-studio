@@ -7,8 +7,8 @@ import {createSocialHabitat} from '../src/hamster-social-motion.js'
 import {hamsterCageModel} from '../src/home-detail-models.js'
 import {syncCatalogVisuals,setDropDoor,deformBedding,bowlModel} from '../src/hamster-catalog-models.js'
 function add(l,id,style=0){const slot=catalogSlots(l,id,style)[0];assert.ok(slot,id+' legal position');const p=previewCatalog(l,id,style,...slot);assert.ok(p.ok);return p.layout}
-test('first visit starts with essential fixed supplies and eight groups of three styles; old saves retain the park',()=>{
- const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)},fresh=createCareStore(storage);assert.deepEqual(fresh.state.layout.catalog.items,{});assert.ok(validHabitatLayout(fresh.state.layout));assert.equal(Object.keys(CATALOG).length,8);assert.ok(Object.values(CATALOG).every(a=>a.styles.length===3));assert.equal(previewSupply(fresh.state.layout,'food',0,0,true).ok,false);assert.equal(previewSupply(fresh.state.layout,'water',0,0,true).ok,false)
+test('first visit starts with the cream theme, essential supplies and empty independent custom layout; old saves retain the park',()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)},fresh=createCareStore(storage);assert.equal(fresh.state.layout.theme,'cream');assert.deepEqual(fresh.state.customLayoutBackup.catalog.items,{});assert.ok(validHabitatLayout(fresh.state.layout));assert.equal(Object.keys(CATALOG).length,8);assert.ok(Object.values(CATALOG).every(a=>a.styles.length===3));assert.equal(previewSupply(fresh.state.layout,'food',0,0,true).ok,false);assert.equal(previewSupply(fresh.state.layout,'water',0,0,true).ok,false)
  const legacy=defaultCare();m.set('prior',JSON.stringify(legacy));assert.equal(createCareStore(storage,'prior').state.layout.catalog,undefined)
 })
 test('castle and wheel fit together; styles save independently; illegal overlap and front blockage fail',()=>{
@@ -28,5 +28,5 @@ test('local exploratory tunnel has two usable openings and is available with fix
  let l=emptyHabitatLayout(),r=previewCatalog(l,'facility',1);assert.ok(r.ok);l=r.layout;const state=defaultCare(),m=createSocialHabitat(44,{managed:true,residents:state.residents,layout:l,consume:()=>true});let visited=false;for(let i=0;i<10000;i++){for(const a of m.advance(.1).agents)if(a.behavior==='tunnel'&&a.phase==='perform')visited=true}assert.ok(visited)
 })
 test('new users have natural pairing enabled after guidance and both saved layouts survive sanitization',()=>{
- const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)},c=createCareStore(storage);assert.equal(c.state.autoPair,true);c.state.legacyLayout=defaultCare().layout;c.state.customLayoutBackup=add(c.state.layout,'house',2);c.changed();const back=createCareStore(storage).state;assert.deepEqual(back.legacyLayout,c.state.legacyLayout);assert.deepEqual(back.customLayoutBackup,c.state.customLayoutBackup)
+ const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)},c=createCareStore(storage);assert.equal(c.state.autoPair,true);c.state.legacyLayout=defaultCare().layout;c.state.customLayoutBackup=add(emptyHabitatLayout(),'house',2);c.changed();const back=createCareStore(storage).state;assert.deepEqual(back.legacyLayout,c.state.legacyLayout);assert.deepEqual(back.customLayoutBackup,c.state.customLayoutBackup)
 })

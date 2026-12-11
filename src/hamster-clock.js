@@ -1,5 +1,5 @@
 // Invented calendar for the virtual Cozy Room game, NOT animal-care data.
-export const CLOCK_SCHEMA=2,DAY_SECONDS=20,ADULT_DAY=30,SENIOR_DAY=120,MONTH_DAYS=30,MAX_RESIDENTS=20,MAX_LITTER=3,HAPPINESS_READY=70
+export const CLOCK_SCHEMA=2,DAY_SECONDS=20,ADULT_DAY=30,SENIOR_DAY=120,MONTH_DAYS=30,MAX_RESIDENTS=30,MAX_BREEDING_RESIDENTS=20,MAX_LITTER=2,HAPPINESS_READY=70
 export const SPEEDS=Object.freeze({'0.5x':40,'1x':20,'2x':10,'5x':4,'10x':2})
 export const normalizeSpeed=s=>Object.hasOwn(SPEEDS,s)?s:({gentle:'0.5x',normal:'1x',fast:'2x'})[s]||'1x'
 export const speedMultiplier=s=>DAY_SECONDS/SPEEDS[normalizeSpeed(s)]

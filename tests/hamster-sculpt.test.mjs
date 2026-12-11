@@ -6,12 +6,12 @@ import {hamsterCageModel,updateHamster} from '../src/home-detail-models.js'
 import {HAMSTER_RADIUS,safeHamsterPoint,BEDDING_Y} from '../src/hamster-motion.js'
 const coats=['gold','white','gray']
 const connected=g=>{const N=g.attributes.position.count,parent=Array.from({length:N},(_,i)=>i),find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};for(let i=0;i<g.index.count;i+=3){const a=g.index.getX(i),b=g.index.getX(i+1),c=g.index.getX(i+2);parent[find(a)]=find(b);parent[find(c)]=find(b)}return new Set(parent.map((_,i)=>find(i))).size===1}
-test('approved A actual indexed body meshes are continuous, three palettes, three genuine poses, and mobile-sized morph skins',()=>{
- const models=coats.map(hamsterSculpt)
+test('approved A actual indexed body meshes are continuous, three palettes, one retained topology for every pose and mobile-sized morph skins',()=>{
+ const models=coats.map(c=>hamsterSculpt(c));for(const p of models)assert.equal(p.children.length,1)
  for(const p of models)for(const o of p.children){
   const g=o.getObjectByName('continuous-sculpted-fur-body').geometry
-  assert.ok(connected(g));assert.ok(g.index.count/3>=6500&&g.index.count/3<=9000)
-  assert.ok(g.attributes.color.normalized);assert.ok(g.morphAttributes.position.length>=1);assert.ok(o.children.length<=12)
+  assert.ok(connected(g));assert.ok(g.index.count/3===2976)
+  assert.ok(g.attributes.color.normalized);assert.ok(g.morphAttributes.position.length===31);assert.equal(o.name,"hamster-pose-unified")
  }
  const colors=models.map(p=>p.getObjectByName('continuous-sculpted-fur-body').geometry.attributes.color.array)
  assert.notDeepEqual(colors[0],colors[1]);assert.notDeepEqual(colors[1],colors[2])

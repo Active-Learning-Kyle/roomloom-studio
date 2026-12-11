@@ -1587,7 +1587,7 @@ function plans() {
       if (!f.files.length) return
       if (f.files[0].size > 3e6) throw Error('备份超过 3 MB')
       const b = JSON.parse(await f.files[0].text())
-      if (b.format !== 'roomloom' || !validDoc(b.plan)) throw Error('无法识别这个窩居备份')
+      if (b.format !== 'roomloom' || b.version !== 1 || !validDoc(b.plan)) throw Error('无法识别这个窩居备份')
       leaveDraft(()=>{newPlan(b.plan);close();say('已导入为独立方案')})
     } catch (e) {
       say(e.message)

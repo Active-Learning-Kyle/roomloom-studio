@@ -2,7 +2,8 @@
 // use their original model sources, including their saved state keys.
 export const detailEffectCode=`
   const detailScreenAnimations=new Map(),detailKitchenAnimations=new Map()
-  let detailAnimationFrame=0,detailLast=null,detailPetLast=0,detailDeviceLast=0,detailTickLast=0,detailFrameSpan=16
+  let detailAnimationFrame=0,detailLast=null,detailPetLast=0,detailDeviceLast=0,detailTickLast=0,detailFrameSpan=16,detailCareWasActive=false
+  document.addEventListener('visibilitychange',()=>{detailLast=null;detailPetLast=0;detailCareWasActive=false})
   function refreshDetailScreen(root,item){
     const target=Number(!!item.open)
     if(root.userData.detailScreenTarget===undefined){root.userData.detailScreenTarget=target;setProjectorFraction(root,target);return}
@@ -46,10 +47,12 @@ export const detailEffectCode=`
         // The calendar uses elapsed active time, but the visible animal must
         // never traverse several unseen simulation steps between drawn poses.
         // On a slow device let motion temporarily slow rather than jump ahead.
-        const elapsed=detailLast==null?.033:Math.min(.5,(now-detailLast)/1000)
+        const activeCalendar=observation?.phase==='active'&&carePanel.clockAllowed&&!document.hidden
+        const elapsed=detailLast==null||activeCalendar!==detailCareWasActive?.033:Math.min(.5,(now-detailLast)/1000)
+        detailCareWasActive=activeCalendar
         const editing=observation?.phase==='active'&&carePanel.editSupply
         const dt=editing?0:Math.min(.075,elapsed)
-        const motion=observation?.phase==='active'&&holdVisual?cage.userData.socialState:updateHamster(cage,dt,observation?.phase==='active'&&carePanel.clockAllowed&&!document.hidden,editing?0:elapsed)
+        const motion=observation?.phase==='active'&&holdVisual?cage.userData.socialState:updateHamster(cage,dt,activeCalendar,editing?0:elapsed)
         for(const pet of cage.children.filter(o=>o.userData.newborn)){prep(pet);delete pet.userData.newborn;renderer.shadowMap.needsUpdate=true}
         cage.userData.petClock=motion?.clock;if(observation?.phase==='active')refreshObservationHud();needsFrame=true;detailLast=now;detailPetLast=now
       }else if(now-detailLast>500)detailLast=null

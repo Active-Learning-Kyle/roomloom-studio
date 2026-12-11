@@ -6,19 +6,19 @@ const ease=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 export function sleepWarp(x,y,z,t){
  const lower=ease(0,.32,t),roll=ease(.14,.82,t),bend=ease(.32,1,t)
  // Bring each short paw toward the belly without removing its geometry.
- const paw=(1-ease(.62,1.46,y))*ease(.35,1.0,Math.abs(z))*(1-ease(2.20,2.70,Math.abs(z)))
- let zz=z*(1-.07*bend-.18*paw*lower),xx=x*(1-.10*paw*lower)
+ const paw=(1-ease(.62,1.46,y))*ease(.35,1.0,Math.abs(z))*(1-ease(2.45,3.30,Math.abs(z)))
+ let zz=z*(1-.035*bend-.18*paw*lower),xx=x*(1-.16*paw*lower)
  const centerY=2.24+.37*ease(.6,2.6,zz)
- let dy=(y-centerY)*(1-.12*lower);dy+=(.18*lower+.20*roll)*paw
+ let dy=(y-centerY)*(1-.12*lower);dy+=(.22*lower+.23*roll)*paw
  // Use a broad arc whose radius exceeds the body cross-section; the
  // inner skin therefore remains ordered instead of folding through itself.
- const axis=.18,angle=1.55*bend,k=angle/6.6,theta=k*(zz-axis)+.16*bend
+ const axis=.10,angle=2.03*bend,k=angle/7.5,theta=k*(zz-axis)+.16*bend
  const len=zz-axis
  const cx=Math.abs(k)>1e-6?(Math.cos(.16*bend)-Math.cos(theta))/k:0
  const cz=Math.abs(k)>1e-6?(Math.sin(theta)-Math.sin(.16*bend))/k:len
- const phase=(.86+.13*ease(-1.4,2.1,zz))*Math.PI/180*67*roll
- const sx=xx*Math.cos(phase)-dy*Math.sin(phase),sy=(xx*Math.sin(phase)+dy*Math.cos(phase))*(1-.28*roll)
- const headDrop=.25*bend*ease(1.0,3.1,zz)
+ const phase=(.86+.13*ease(-1.4,2.1,zz))*Math.PI/180*75*roll
+ const sx=xx*Math.cos(phase)-dy*Math.sin(phase),sy=(xx*Math.sin(phase)+dy*Math.cos(phase))*(1-.32*roll)
+ const headDrop=.39*bend*ease(.8,3.7,zz)
  return [cx+Math.cos(theta)*sx,centerY*(1-.12*lower)-.20*roll-headDrop+sy,axis+cz-Math.sin(theta)*sx]
 }
 const levels=[0,.25,.5,.75,1]

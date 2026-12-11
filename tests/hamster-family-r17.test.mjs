@@ -16,17 +16,17 @@ test('two independently chosen adults are added atomically, including save/resto
  assert.deepEqual(r.residents.map(appearanceOf),choice);assert.equal(r.residents[0].sex,'male');assert.equal(r.residents[1].sex,'female');assert.equal(r.residents[0].bond,r.residents[1].id)
  const saved=sanitizeCare(JSON.parse(JSON.stringify(s)));assert.deepEqual(saved.residents.map(appearanceOf),s.residents.map(appearanceOf));assert.deepEqual(saved,s)
 })
-test('all 20 places include reserved pups, an invitation never silently inserts half a couple',()=>{
+test('20 breeding places and 30 resident places are distinct, with reserved pups and atomic invitation',()=>{
  const s=defaultCare();for(let i=0;i<15;i++)s.residents.push(enrichResident({...s.residents[i%2],id:'other'+i,parents:[],grandparents:[]}))
- assert.equal(beginPairing(s,()=>.99).pairing.planned,3);assert.equal(reservedPups(s),3);assert.equal(inviteCoupleReason(s),'invite-capacity')
- s.pairing=null;assert.ok(inviteCouple(s,choice).ok);assert.equal(s.residents.length,19);assert.equal(inviteCoupleReason(s),'invite-capacity');assert.equal(beginPairing(s,()=>.99).pairing.planned,1)
+ assert.equal(beginPairing(s,()=>.99).pairing.planned,2);assert.equal(reservedPups(s),2);assert.equal(inviteCoupleReason(s),'invite-pending')
+ s.pairing=null;assert.ok(inviteCouple(s,choice).ok);assert.equal(s.residents.length,19);assert.equal(inviteCoupleReason(s),null);assert.equal(beginPairing(s,()=>.99).pairing.planned,1)
 })
 test('natural families require sufficient happiness, food, water, maturity, health and actual active time',()=>{
  const s=defaultCare();s.residents.forEach(p=>p.happiness=65);s.day=1
  assert.equal(lifePairReason(s),'happiness');assert.equal(selectedPairReason(s,s.residents.map(p=>p.id)),'happiness');assert.equal(advancePairing(s,0,true,true,()=>true),null)
  s.residents.forEach(p=>p.happiness=75);s.food=0;assert.equal(lifePairReason(s),'care');s.food=100;s.water=100
  assert.equal(advancePairing(s,1,false,true,()=>true),null);s.paused=true;assert.equal(advancePairing(s,1,true,true,()=>true),null);s.paused=false
- assert.ok(advancePairing(s,1,true,true,()=>true,()=>.99).ok);assert.equal(s.pairing.planned,3)
+ assert.ok(advancePairing(s,1,true,true,()=>true,()=>.99).ok);assert.equal(s.pairing.planned,2)
 })
 test('visual inheritance mostly matches parent profiles with rare fictional variations',()=>{
  let seed=191,r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},mutated=0,colors=new Set(),fur=new Set(),breed=new Set()
@@ -36,19 +36,19 @@ test('visual inheritance mostly matches parent profiles with rare fictional vari
 test('old pending litter is capped without deleting delivered babies; legacy migration backs up original bytes',()=>{
  const s=defaultCare(),raw=JSON.parse(JSON.stringify(s));delete raw.familySchema;raw.autoPair=false;raw.pairing={father:s.residents[0].id,mother:s.residents[1].id,phase:'nesting',planned:8,delivered:2,dueDay:1,lastDay:0}
  const old=JSON.stringify(raw),map=new Map([[CARE_KEY,old]]),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},store=createCareStore(storage)
- assert.equal(store.state.autoPair,true);assert.equal(store.state.pairing.planned,3);assert.equal(store.state.pairing.delivered,2);store.save();assert.equal(map.get(CARE_KEY+'.pre26.17'),old)
+ assert.equal(store.state.autoPair,true);assert.equal(store.state.pairing,null);assert.equal(store.state.lastPairOutcome.delivered,2);store.save();assert.equal(map.get(CARE_KEY+'.pre26.17'),old)
  store.state.autoPair=false;store.changed();assert.equal(createCareStore(storage).state.autoPair,false)
  raw.pairing.delivered=4;let upgraded=sanitizeCare(raw);assert.equal(upgraded.pairing,null);assert.equal(upgraded.lastPairOutcome.delivered,4)
 })
 test('all selectable coats and long fur use actual welded meshes, not detached primitive bodies',()=>{
  assert.equal(COATS.length,10);assert.equal(BREEDS.length,30);assert.equal(VARIETIES.length,27);assert.equal(FURS.length,2)
  const boxes=[]
- for(const [i,c] of COATS.entries()){const a={color:c.id,breed:BREEDS[i%3].id,fur:i%2?'long':'short'},p=hamsterPortraitModel(a),body=p.getObjectByName('continuous-sculpted-fur-body');assert.ok(body.geometry.index.count>9000);assert.ok(body.geometry.attributes.color.count===body.geometry.attributes.position.count);boxes.push(new T.Box3().setFromObject(p).getSize(new T.Vector3()))}
+ for(const [i,c] of COATS.entries()){const a={color:c.id,breed:BREEDS[i%3].id,fur:i%2?'long':'short'},p=hamsterPortraitModel(a),body=p.getObjectByName('continuous-sculpted-fur-body');assert.ok(body.geometry.index.count===2976*3);assert.ok(body.geometry.attributes.color.count===body.geometry.attributes.position.count);boxes.push(new T.Box3().setFromObject(p).getSize(new T.Vector3()))}
  const short=hamsterPortraitModel({color:'black',breed:'classic',fur:'short'}),long=hamsterPortraitModel({color:'black',breed:'classic',fur:'long'});assert.ok(new T.Box3().setFromObject(long).getSize(new T.Vector3()).x>new T.Box3().setFromObject(short).getSize(new T.Vector3()).x)
  const pet=hamsterSculpt('piebald','pet',.58,{breed:'round',fur:'long'});for(let i=0;i<90;i++)animateHamsterSculpt(pet,{x:0,y:.035,z:0,heading:0,scale:.58,color:'piebald',clock:i*.05,behavior:'sleep',phase:'perform',walking:false,bob:0},.05);assert.ok(pet.position.y>=.0349)
 })
-test('20 dense adult residents restore visibly and remain collision safe in old and custom habitats',()=>{
- for(const seed of [601,27,911]){const s=defaultCare();for(let i=0;i<18;i++)s.residents.push(enrichResident({...s.residents[i%2],id:'x'+i,...choice[i%2],age:40,parents:[],grandparents:[]}))
+test('30 dense adult residents restore visibly and remain collision safe in old and custom habitats',()=>{
+ for(const seed of [601,27,911]){const s=defaultCare();for(let i=0;i<28;i++)s.residents.push(enrichResident({...s.residents[i%2],id:'x'+i,...choice[i%2],age:40,parents:[],grandparents:[]}))
   let custom=emptyHabitatLayout();for(const [id,k] of [['house',2],['wheel',0]])custom=previewCatalog(custom,id,k).layout
   for(const layout of [s.layout,custom]){const m=createSocialHabitat(seed,{managed:true,residents:s.residents,layout,consume:()=>true});for(let j=0;j<120;j++){const a=m.advance(.055).agents;assert.equal(a.length,MAX_RESIDENTS);for(let i=0;i<a.length;i++){const p=a[i];if(!p.tube&&!p.wheelPhase&&!p.hidePhase)assert.ok(safeHamsterPoint(p.x,p.z,p.radius,habitatObstacles(layout)));for(let k=i+1;k<a.length;k++){const b=a[k];assert.ok(Math.hypot(p.x-b.x,p.y-b.y,p.z-b.z)>=p.radius+b.radius+.0069)}}}}
  }
@@ -68,13 +68,13 @@ test('autonomous happy families run through actual courtship and nesting routes 
    if(s.food<30)s.food=100;if(s.water<30)s.water=100
    assert.ok(s.residents.length<=MAX_RESIDENTS)
   }
-  assert.ok(started);assert.ok(completed);assert.equal(arrivals.length,3);assert.equal(new Set(arrivals).size,3)
+  assert.ok(started);assert.ok(completed);assert.equal(arrivals.length,2);assert.equal(new Set(arrivals).size,2)
  }
 })
 
 test('all 27 reference look presets have original 3D geometry and distinctive labelled profiles',()=>{
  const labels=['布丁','奶茶','銀狐','紫倉','雪球','黃金','三線','一線','冥王','金絲熊','奶牛','黑熊','琥珀','巧克力','花斑','白熊','老公公','老婆婆','鼠球','紫衣','緞毛','天竺鼠紋','公婆類','黑腹','長毛熊','短尾侏儒','羅伯羅夫斯基']
  assert.deepEqual(VARIETIES.map(x=>x.zh),labels);assert.equal(new Set(VARIETIES.map(x=>x.id)).size,27)
- let patterns=new Set(),sizes=new Set();for(const v of VARIETIES){const profile={color:v.defaultColor,breed:v.id,fur:v.defaultFur};assert.ok(validAppearance(profile));assert.ok(LOOK_GROUPS.some(g=>g.id===v.group));const body=hamsterPortraitModel(profile).getObjectByName('continuous-sculpted-fur-body');assert.ok(body.geometry.index.count>9000);patterns.add(v.pattern);sizes.add(v.width+':'+v.length+':'+v.ear)}
+ let patterns=new Set(),sizes=new Set();for(const v of VARIETIES){const profile={color:v.defaultColor,breed:v.id,fur:v.defaultFur};assert.ok(validAppearance(profile));assert.ok(LOOK_GROUPS.some(g=>g.id===v.group));const body=hamsterPortraitModel(profile).getObjectByName('continuous-sculpted-fur-body');assert.ok(body.geometry.index.count===2976*3);patterns.add(v.pattern);sizes.add(v.width+':'+v.length+':'+v.ear)}
  assert.ok(patterns.size>=20&&sizes.size>=25)
 })

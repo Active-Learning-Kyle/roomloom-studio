@@ -11,7 +11,7 @@ import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
 import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
 const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail26-r17':'18.5'
+const version=detail?'18.5-detail26-r18-unified':'18.5'
 await mkdir(output,{recursive:true})
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
@@ -353,13 +353,74 @@ function guideTarget(step,photoPhase){
   // The independent preview intentionally never registers a service worker.
 `+s.slice(end)
  if(detail){
-  s="import {installCozyMusic} from './cozy-music.js'\nimport {motionPreference,setMotionPreference,systemReduced} from './cozy-motion.js'\n"+s
-  s=change(s,"function plans() {","const cozyMusic=installCozyMusic(t)\nfunction plans() {")
+  s="import {installCozyMusic} from './cozy-music.js'\nimport {motionPreference,setMotionPreference,systemReduced} from './cozy-motion.js'\nimport {makeFullBackup,parseFullBackup,summarizeFullBackup,restoreFullBackup,restorePreviousBackup,rollbackAvailable,MAX_BACKUP_BYTES} from './cozy-backup.js'\nimport {habitatCareSnapshot,flushHabitatCare,suspendHabitatPersistence} from './home-detail-models.js'\n"+s
+  s=change(s,"function plans() {",`const cozyMusic=installCozyMusic(t)
+const backupText=(zh,en)=>language()==='en'?en:zh
+function backupError(error){
+ const code=error?.message||''
+ const text={
+  'too-large':['備份檔案過大（上限 8 MB）','Backup exceeds 8 MB'],
+  'unknown-version':['不支援此備份版本，原有存檔未更改。','Unsupported backup version. Existing data was not changed.'],
+  'invalid-format':['這不是完整遊戲備份。房屋 JSON 請使用房屋備份入口。','Not a full game backup. Use the room backup option for room JSON.'],
+  'storage-failed':['瀏覽器儲存空間不足或無法寫入，原有存檔已保留。','Storage write failed. Your existing data has been preserved.'],
+  'rollback-failed':['儲存裝置發生錯誤，請保留備份檔案。','Storage error. Keep your backup file.'],
+  'invalid-current':['目前存檔無法驗證，請先保留房屋備份。','Current save could not be verified. Keep a room backup first.'],
+  'no-rollback':['找不到可恢復的上一份存檔。','No previous save is available.'],
+  'too-many-plans':['完整備份最多包含 50 個方案。','A complete backup supports up to 50 plans.']
+ }[code]||['備份資料不完整或損壞，原有存檔未更改。','Backup is incomplete or damaged. Existing data was not changed.']
+ say(backupText(...text),true,true)
+}
+function completeBackupDownload(){
+ if(lessonSnapshot){say(backupText('請先離開新手教學。','Leave the tutorial first.'));return}
+ try{
+  flushHabitatCare() // A download remains possible even if local storage is full.
+  const b=makeFullBackup(window.localStorage,{current,plan:doc,care:habitatCareSnapshot().state})
+  const url=URL.createObjectURL(new Blob([JSON.stringify(b)],{type:'application/json'})),a=el('a')
+  a.href=url;a.download='Cozy-Room-full-'+new Date().toISOString().slice(0,10)+'.json';a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),1800)
+  say(backupText('已匯出完整遊戲備份。','Full game backup exported.'))
+ }catch(error){backupError(error)}
+}
+function finishBackupRestore(action){
+ leaveDraft(()=>{
+  try{
+   if(!flushHabitatCare())throw Error('storage-failed')
+   action(window.localStorage)
+   suspendHabitatPersistence()
+   location.reload()
+  }catch(error){backupError(error)}
+ })
+}
+function fullBackupPreview(b){
+ const s=summarizeFullBackup(b),title=el('strong');title.textContent=s.name
+ const count=hint(backupText(s.plans+' 個方案 · '+s.rooms+' 個房間 · '+s.items+' 件物品',s.plans+' plans · '+s.rooms+' rooms · '+s.items+' items'))
+ const status=hint(backupText(s.residents+' 位倉鼠 · 遊戲第 '+s.day.toFixed(1)+' 日 · 糧食 '+Math.round(s.food)+'% · 水 '+Math.round(s.water)+'%',s.residents+' hamsters · day '+s.day.toFixed(1)+' · food '+Math.round(s.food)+'% · water '+Math.round(s.water)+'%'))
+ const theme=b.care.layout.theme||'custom',themeNames={cream:['奶油小屋','Cream Cottage'],circus:['馬戲團','Circus Village'],forest:['森林草原','Forest Meadow'],snow:['雪地聖誕','Snowy Christmas'],desert:['沙漠綠洲','Desert Oasis'],rainforest:['熱帶雨林','Tropical Rainforest'],lake:['湖畔幻想','Lakeside Fantasy'],custom:['自定義','Custom']}
+ const residents=el('ul');residents.className='backupResidentPreview'
+ for(const p of b.care.residents){const li=el('li');li.textContent=p.name+' · '+p.age.toFixed(1)+backupText(' 日',' days');residents.append(li)}
+ const yes=button(backupText('確認恢復完整存檔','Confirm restore'),()=>finishBackupRestore(storage=>restoreFullBackup(storage,b)),'primary');yes.id='fullBackupConfirm'
+ modal(backupText('預覽完整遊戲備份','Preview full game backup'),div('backupPreview',title,count,status,hint(backupText('主題：','Theme: ')+backupText(...(themeNames[theme]||themeNames.custom))),hint(backupText('檔案日期：','Saved: ')+new Date(b.createdAt).toLocaleString()),residents,hint(backupText('恢復將載入備份的倉鼠、進度及遊戲設定；原有房屋方案不會刪除，並會保留可一鍵恢復的上一份存檔。','Restoring loads the saved hamsters, progress and preferences. Existing room plans remain, and the previous save is kept for rollback.'))),div('row',button(backupText('取消','Cancel'),plans),yes))
+}
+function fullBackupControls(){
+ const f=input('file');f.hidden=true;f.id='fullBackupFile';f.accept='.json,application/json'
+ let fileGeneration=0
+ f.onchange=async()=>{const token=++fileGeneration;try{const file=f.files[0];if(!file)return;if(file.size>MAX_BACKUP_BYTES)throw Error('too-large');const b=parseFullBackup(await file.text());if(token===fileGeneration&&f.isConnected&&D.open)fullBackupPreview(b)}catch(error){if(token===fileGeneration&&f.isConnected&&D.open)backupError(error)}finally{if(token===fileGeneration)f.value=''}}
+ const exportButton=button(backupText('匯出完整遊戲備份','Export full game backup'),completeBackupDownload);exportButton.id='fullBackupExport'
+ const importButton=button(backupText('匯入完整遊戲備份','Import full game backup'),()=>{if(lessonSnapshot){say(backupText('請先離開新手教學。','Leave the tutorial first.'));return}f.click()});importButton.id='fullBackupImport'
+ const rollback=button(backupText('恢復上一份存檔','Restore previous save'),()=>{
+  const yes=button(backupText('確認恢復上一份','Confirm previous save'),()=>finishBackupRestore(restorePreviousBackup),'primary');yes.id='fullBackupRollbackConfirm'
+  modal(backupText('恢復上一份存檔？','Restore previous save?'),hint(backupText('將切回匯入前的倉鼠、進度、設定及房屋方案。現在的房屋方案仍會保留，這次恢復也可以再次撤回。','Switch back to your previous hamsters, progress, preferences and active plan. Current room plans are retained; this can be reversed again.')),div('row',button(backupText('取消','Cancel'),plans),yes))
+ });rollback.id='fullBackupRollback'
+ try{rollback.disabled=!rollbackAvailable(window.localStorage)}catch{rollback.disabled=true}
+ return [hint(backupText('保存所有房屋方案、倉鼠、遊戲進度及個人設定。文件只留在你的裝置；本機自選音樂檔不包含在內。','Save all room plans, hamsters, progress and preferences. The file stays on your device; locally selected music files are not included.')),exportButton,importButton,rollback,f]
+}
+function plans() {`)
   s=change(s,"modal('设置', actions, introSetting, f, more, hint(",`const hi = (zh,en)=>language()==='en'?en:zh
   const list=[...actions.children]
   const take=(...labels)=>list.filter(b=>labels.some(label=>b.textContent===t(label)))
   const languageRow=take('English','中文'),personal=take('界面布局','重新播放新手教学'),data=take('导入备份','导出备份'),returnRow=take('返回開始頁')
   if(languageRow[0])languageRow[0].textContent=hi('語言 · English','Language · 中文')
+  for(const b of data)b.textContent=b.textContent===t('导入备份')?hi('匯入房屋備份','Import room backup'):hi('匯出房屋備份','Export room backup')
   const reserved=new Set([...languageRow,...personal,...data,...returnRow])
   const settingGroup=(title,...children)=>div('higSettingsGroup',el('h3',title),div('higSettingsRows',...children))
   const music=cozyMusic.settingsPanel()
@@ -371,7 +432,8 @@ function guideTarget(step,photoPhase){
   const settings=div('higSettings',
    settingGroup(hi('遊戲體驗','Game experience'),music,introSetting,motionRow,...languageRow),
    settingGroup(hi('操作與個人化','Controls and personalization'),...personal),
-   settingGroup(hi('方案與資料','Plans and data'),...data,more,quick,...returnRow)
+   settingGroup(hi('完整遊戲備份','Full game backup'),...fullBackupControls()),
+   settingGroup(hi('房屋方案與資料','Room plans and data'),...data,more,quick,...returnRow)
   )
   modal('设置', settings, f, hint(`)
   s=change(s,"  switchLanguage()\n  localizeChrome()","  switchLanguage()\n  cozyMusic.refresh()\n  localizeChrome()")
@@ -414,7 +476,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
    if(detail){
     s="import {fitSceneHandles,fitSceneAction} from './cozy-hud-layout.js'\n"+s
     s="import {comfortActions,comfortPose,proximityTarget} from './cozy-immersive.js'\nimport {deviceProxyModel,installToiletLid,updateDeviceState,animateDevice} from './cozy-device-effects.js'\nimport {overlayPosition,hudObstacles} from './cozy-hud-layout.js'\n"+s
-    s="import {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\nimport {STUDIO_BACKGROUND,studioTableTexture,studioShadowTexture,createStudioShadows,trackPoint,followAmount} from './hamster-studio.js'\nimport {makeHabitatCarePanel} from './hamster-care-panel.js'\nimport {virtualPalm,virtualGestureHand,cupPalm,holdGeometry,blendPoint,smoothStep} from './hamster-hand-stage.js'\nimport {animateHamsterSculpt} from './hamster-sculpt.js'\nimport {habitatObstacles,supplyPosition,heldSnackReason} from './hamster-care.js'\nimport {applySupplyPose,refillingIds} from './hamster-care-effects.js'\nimport {snackModel,snackStyle} from './hamster-snacks.js'\nimport {setDropDoor} from './hamster-catalog-models.js'\nimport {hasTerrace} from './hamster-catalog.js'\nimport {habitatHeight} from './hamster-habitat-terrain.js'\nimport {language as habitatLanguage} from './i18n.js'\n"+s
+    s="import {supportedPalm,interactionHand,seatHamsterOnPalm,createAnatomicalFeeder,petHamsterGently} from './hamster-detailed/interaction.js'\nimport {prepareDetailedAssets,mountDetailedTheme,unmountDetailedTheme,detailedBounds} from './hamster-detailed/integration.js'\nimport {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\nimport {STUDIO_BACKGROUND,studioTableTexture,studioShadowTexture,createStudioShadows,trackPoint,followAmount} from './hamster-studio.js'\nimport {makeHabitatCarePanel} from './hamster-care-panel.js'\nimport {dualPalms,virtualPalm,virtualGestureHand,cupPalm,holdGeometry,blendPoint,smoothStep} from './hamster-hand-stage.js'\nimport {animateHamsterSculpt} from './hamster-sculpt.js'\nimport {habitatObstacles,supplyPosition,heldSnackReason} from './hamster-care.js'\nimport {applySupplyPose,refillingIds,cancelRefillEffects} from './hamster-care-effects.js'\nimport {snackModel,snackStyle} from './hamster-snacks.js'\nimport {setDropDoor} from './hamster-catalog-models.js'\nimport {hasTerrace} from './hamster-catalog.js'\nimport {habitatHeight} from './hamster-habitat-terrain.js'\nimport {language as habitatLanguage} from './i18n.js'\n"+s
     s=change(s,"  let cam = ortho,","  let observation=null\n  let cam = ortho,")
     s=change(s,"  function look() {",immersiveViewCode+"\n"+hamsterObservationCode+"\n  function look() {")
     s=change(s,"      let maps = 0","      if(observation){if(renderSize){renderer.setSize(...renderSize,false);renderSize=null}cam.updateMatrixWorld();if(observation.phase==='active')renderHabitatObservation();else renderer.render(scene,cam);return}\n      let maps = 0")
@@ -505,20 +567,20 @@ await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:
 await build({entryPoints:['src/cozy-tips.js'],bundle:true,minify:true,format:'iife',outfile:output+'/tips.js',target:'es2020',plugins:[plugin]})
 await build({entryPoints:['src/app.js'],bundle:true,minify:true,format:'iife',outfile:output+'/editor.js',target:'es2020',legalComments:'inline',plugins:[plugin]})
 
-if(detail){const audio=(await readdir('src/audio')).filter(n=>/^cozy-room-piano-slow-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
+if(detail){const audio=(await readdir('src/audio')).filter(n=>/^cozy-room-piano-slow-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const habitatDir=output+'/habitat-assets',habitatAssets=await readdir(habitatDir,{recursive:true,withFileTypes:true}).catch(()=>[]),habitatPaths=habitatAssets.filter(e=>e.isFile()&&/\.(jpg|webp|gltf|bin|glb)$/.test(e.name)&&(!e.name.endsWith('.jpg')||(e.parentPath||e.path).includes('/fern/'))).map(e=>(e.parentPath||e.path).replace(output+'/','')+'/'+e.name);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips,...habitatPaths];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
 // The original home's approved runtime has distinct filenames so its old
 // service-worker cache can never send the previous editor to the new shell.
 // Retain the legacy base stylesheet unchanged; the detail release stylesheet
 // is an explicit versioned asset in docs/cozy-model-preview.
 if(detail){
- const aliases={'editor.js':'editor-detail26-r17.js','boot.js':'boot-detail26-r17.js','tips.js':'tips-detail26-r17.js','welcome.css':'welcome-detail26-r17.css'}
+ const aliases={'editor.js':'editor-detail26-r18-unified.js','boot.js':'boot-detail26-r18-unified.js','tips.js':'tips-detail26-r18-unified.js','welcome.css':'welcome-detail26-r18-unified.css'}
  for(const [a,b] of Object.entries(aliases))await copyFile(output+'/'+a,output+'/'+b)
- await copyFile('docs/style.css',output+'/style-detail26-r17.css')
+ await copyFile('docs/style.css',output+'/style-detail26-r18-unified.css')
  let revised=await readFile(output+'/index.html','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r17.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r18-unified.css'}))revised=revised.replace(a+'?v='+version,b+'?v='+version)
  await writeFile(output+'/index.html',revised)
  let worker=await readFile(output+'/sw.js','utf8')
- for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r17.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
- worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r17.js?v='+VERSION)")
+ for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r18-unified.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
+ worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r18-unified.js?v='+VERSION)")
  await writeFile(output+'/sw.js',worker)
 }

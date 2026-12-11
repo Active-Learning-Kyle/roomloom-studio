@@ -49,3 +49,5 @@ test('offline MP3 requests produce correct 206 ranges and 416 for invalid ranges
  const head=await w.raw('cozy-room-piano-slow-loop.mp3','cors',null,'HEAD');assert.equal(head.status,200);assert.equal(head.headers.get('Content-Length'),'8');assert.equal((await head.arrayBuffer()).byteLength,0)
  const bad=await w.raw('cozy-room-piano-slow-loop.mp3','cors','bytes=8-9');assert.equal(bad.status,416);assert.equal(bad.headers.get('Content-Range'),'bytes */8')
 })
+
+test('release worker precaches the entire approved runtime habitat asset set, not just the hand',()=>{const code=privateOfflineWorker('test',['index.html','editor.js','habitat-assets/right-xr.glb','habitat-assets/ground-diff.webp','habitat-assets/fern/fern.gltf']);assert.match(code,/c\.addAll\(ASSETS\.map/);assert.doesNotMatch(code,/ASSETS\.filter/);assert.match(code,/ground-diff\.webp/)})

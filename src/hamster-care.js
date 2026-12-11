@@ -1,17 +1,17 @@
 import {COATS,appearanceOf,breedSpec} from './hamster-appearance.js'
 import {snackStyle} from './hamster-snacks.js'
-import {CATALOG,MODULES,initialCatalog,copyCatalog,customLayout,hasTube,hasTerrace,modulePoint,moduleBox,styleIndex,customTunnel,facilityAnchor,tunnelWalls} from './hamster-catalog.js'
+import {CATALOG,MODULES,initialCatalog,copyCatalog,customLayout,hasTube,hasTerrace,modulePoint,moduleBox,styleIndex,customTunnel,facilityAnchor,tunnelWalls,turnIndex,rotatedPoint} from './hamster-catalog.js'
 // Local, fictional game rules. No elapsed wall-clock/offline aging.
 import {HABITAT,HABITAT_OBSTACLES,HABITAT_STATIONS,safeHamsterPoint,safeHamsterPath} from './hamster-motion.js'
 import {habitatHeight} from './hamster-habitat-terrain.js'
 import {TUBE_GATES} from './hamster-tube-route.js'
 import {enrichResident,normalizeLife,pairCooldown,pairs,lifePairReason,inviteUnrelated,FAMILY_SCHEMA} from './hamster-life.js'
-import {CLOCK_SCHEMA,ADULT_DAY,SENIOR_DAY,MONTH_DAYS,MAX_RESIDENTS,SPEEDS,normalizeSpeed,virtualDays,ageFromLegacy,newVirtualVitals,lifeStage,RESCUE_DAYS,LOSS_GAP_DAYS,stableNumber,pairCareReady,finite} from './hamster-clock.js'
-export {ADULT_DAY,SENIOR_DAY,MAX_RESIDENTS,SPEEDS,lifeStage,MONTH_DAYS}
+import {CLOCK_SCHEMA,ADULT_DAY,SENIOR_DAY,MONTH_DAYS,MAX_RESIDENTS,MAX_BREEDING_RESIDENTS,SPEEDS,normalizeSpeed,virtualDays,ageFromLegacy,newVirtualVitals,lifeStage,RESCUE_DAYS,LOSS_GAP_DAYS,stableNumber,pairCareReady,finite} from './hamster-clock.js'
+export {ADULT_DAY,SENIOR_DAY,MAX_RESIDENTS,MAX_BREEDING_RESIDENTS,SPEEDS,lifeStage,MONTH_DAYS}
 export const CARE_KEY='cozy.habitat.care.v1',BIRTH_COOLDOWN=MONTH_DAYS
 export const SUPPLIES={food:{name:'食盆',x:.075,z:-.111,half:.037,depth:.037,min:-.185,max:.185},water:{name:'水瓶',x:-.055,z:-.108,half:.0215,depth:.026,min:-.196,max:.196},toy:{name:'木質玩具',x:.005,z:-.116,half:.012,depth:.012,min:-.208,max:.208}}
 export const DEFAULT_LAYOUT=Object.freeze({...Object.fromEntries(Object.entries(SUPPLIES).map(([id,s])=>[id,s.x])),z:Object.freeze(Object.fromEntries(Object.entries(SUPPLIES).map(([id,s])=>[id,s.z]))),stored:Object.freeze([])})
-export const copyLayout=l=>({...Object.fromEntries(Object.keys(SUPPLIES).map(id=>[id,l[id]])),z:{...DEFAULT_LAYOUT.z,...l.z},stored:[...(l.stored||[])],...(l.catalog?{catalog:copyCatalog(l.catalog)}:{}),...(styleIndex(l.cageStyle)>0?{cageStyle:styleIndex(l.cageStyle)}:{})})
+export const copyLayout=l=>({...Object.fromEntries(Object.keys(SUPPLIES).map(id=>[id,l[id]])),z:{...DEFAULT_LAYOUT.z,...l.z},stored:[...(l.stored||[])],...(l.catalog?{catalog:copyCatalog(l.catalog)}:{}),...(styleIndex(l.cageStyle)>0?{cageStyle:styleIndex(l.cageStyle)}:{}),...(fixedTheme(l.theme)?{theme:l.theme}:{})})
 export const supplyPosition=(l,id)=>({x:l[id],z:l.z?.[id]??SUPPLIES[id].z,stored:l.stored?.includes(id)||false})
 const available=(s,id,n=0)=>!s.layout.stored?.includes(id)&&s[id]>=n
 export const careReady=pairCareReady
@@ -20,8 +20,8 @@ export const remainingCooldown=pairCooldown
 const bounded=(v,lo,hi,fallback)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):fallback
 export const residentVitals=p=>({...p,health:bounded(p.health,0,100,100),happiness:bounded(p.happiness,0,100,82),lastAffectionDay:bounded(p.lastAffectionDay,-1,1e10,-1),shortageDays:bounded(p.shortageDays,0,1000,0),cooldownUntil:Math.max(0,finite(p.cooldownUntil)),frail:!!p.frail,snackReadyDay:Math.max(0,finite(p.snackReadyDay))})
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),round=n=>Math.round(n*1000)/1000
-export const displayScale=(p,population=2)=>{const normal=lifeStage(p)==='young'?.33+.23*(p.age/ADULT_DAY):lifeStage(p)==='senior'?.56:.58;return normal*(breedSpec(p.breed).size||1)*(1-.34*clamp((population-10)/10,0,1))}
-export const defaultCare=()=>normalizeLife({version:1,clockSchema:CLOCK_SCHEMA,auditSchema:1,guideSeen:false,paused:false,pendingSnack:null,lastSnackOutcome:null,layoutRepaired:false,day:0,speed:'1x',food:80,water:80,nextId:1,activeSeconds:0,lastLossDay:-LOSS_GAP_DAYS,layout:copyLayout(DEFAULT_LAYOUT),residents:[
+export const displayScale=(p,population=2)=>{const normal=lifeStage(p)==='young'?.33+.23*(p.age/ADULT_DAY):lifeStage(p)==='senior'?.56:.58;return normal*(breedSpec(p.breed).size||1)*(1-.49*clamp((population-10)/20,0,1))}
+export const defaultCare=()=>normalizeLife({version:1,clockSchema:CLOCK_SCHEMA,auditSchema:1,themeSchema:1,detailedMemory:{},guideSeen:false,paused:false,pendingSnack:null,lastSnackOutcome:null,layoutRepaired:false,day:0,speed:'1x',food:80,water:80,nextId:1,activeSeconds:0,lastLossDay:-LOSS_GAP_DAYS,layout:copyLayout(DEFAULT_LAYOUT),residents:[
  {id:'hamster-gray',name:'灰灰',color:'gray',age:82,life:158,role:'father'},
  {id:'hamster-white',name:'雪球',color:'white',age:77,life:170,role:'mother'}
 ].map(residentVitals),records:[]})
@@ -35,6 +35,38 @@ export function habitatObstacles(layout=DEFAULT_LAYOUT){
  return [...(customLayout(layout)?[...(hasTube(layout)?fixed.filter(o=>!['wheel stand','wood hide'].includes(o.name)):[]),...(customTunnel(layout)?tunnelWalls(customTunnel(layout)):[]),...['house','wheel'].filter(id=>layout.catalog.items[id]).map(id=>moduleBox(id,layout.catalog.items[id]))]:fixed),...Object.keys(SUPPLIES).filter(id=>!supplyPosition(layout,id).stored).map(id=>supplyBox(layout,id))]
 }
 const intersects=(a,b,gap=.004)=>a.x[0]<b.x[1]+gap&&a.x[1]>b.x[0]-gap&&a.z[0]<b.z[1]+gap&&a.z[1]>b.z[0]-gap
+export const HABITAT_THEMES=Object.freeze([
+ {id:'cream',zh:'奶油小屋',en:'Cream Cottage',bedding:0,house:2,wheel:0,food:0,water:0,facility:null,cage:0},
+ {id:'circus',zh:'馬戲團',en:'Circus Village',bedding:0,house:0,wheel:2,food:2,water:0,facility:0,cage:0},
+ {id:'forest',zh:'森林草原',en:'Forest Meadow',bedding:2,house:1,wheel:1,food:1,water:1,facility:2,cage:1},
+ {id:'snow',zh:'雪地聖誕',en:'Snowy Christmas',bedding:0,house:0,wheel:0,food:2,water:0,facility:0,cage:0},
+ {id:'desert',zh:'沙漠綠洲',en:'Desert Oasis',bedding:1,house:0,wheel:2,food:0,water:0,facility:2,cage:1},
+ {id:'rainforest',zh:'熱帶雨林',en:'Tropical Rainforest',bedding:2,house:1,wheel:1,food:1,water:1,facility:0,cage:2},
+ {id:'lake',zh:'湖畔幻想',en:'Lakeside Fantasy',bedding:0,house:0,wheel:0,food:1,water:1,facility:2,cage:0}
+])
+export const fixedTheme=id=>HABITAT_THEMES.some(t=>t.id===id)
+export const themeSpec=id=>HABITAT_THEMES.find(t=>t.id===id)||HABITAT_THEMES[0]
+export function themeLayout(id){
+ if(!fixedTheme(id))return null
+ const t=themeSpec(id),l=emptyHabitatLayout();l.theme=id;if(t.cage)l.cageStyle=t.cage
+ Object.assign(l.catalog,{bedding:t.bedding,food:t.food,water:t.water})
+ const add=(id,style,x,z)=>l.catalog.items[id]={style,x,z}
+ add('house',t.house,.055,-.09);add('wheel',t.wheel,-.14,-.10)
+ if(t.facility!==null)add('facility',t.facility,0,.068)
+ if(id==='desert')add('sand',2,.18,.015)
+ return l
+}
+export function selectHabitatTheme(state,id){
+ if(id!=='custom'&&id!=='legacy'&&!fixedTheme(id))return {ok:false,reason:'theme-invalid'}
+ if((state.layout.theme||'custom')===id&&customLayout(state.layout))return {ok:false,reason:'edge'}
+ if(!fixedTheme(state.layout.theme)){
+  if(customLayout(state.layout))state.customLayoutBackup=copyLayout(state.layout)
+  else state.legacyLayout=copyLayout(state.layout)
+ }
+ const target=id==='legacy'?state.legacyLayout:id==='custom'?(state.customLayoutBackup||emptyHabitatLayout()):themeLayout(id)
+ if(!target||!validHabitatLayout(target))return {ok:false,reason:'blocked'}
+ state.layout=copyLayout(target);state.themeSchema=1;return {ok:true,layout:state.layout}
+}
 export function emptyHabitatLayout(){const l=copyLayout(DEFAULT_LAYOUT);l.catalog=initialCatalog();l.stored=['toy'];l.food=-.18;l.z.food=.065;l.water=.185;l.z.water=-.095;return l}
 function validCustom(l){
  if(!l.catalog||l.catalog.version!==1||!l.catalog.items||typeof l.catalog.items!=='object'||Array.isArray(l.catalog.items)||Object.keys(l.catalog.items).some(id=>!MODULES.includes(id))||!Array.isArray(l.stored)||l.stored.some(id=>id!=='toy'))return false
@@ -44,8 +76,8 @@ function validCustom(l){
  for(const [id,p] of Object.entries(l.catalog.items)){
   const spec=CATALOG[id];if(![0,1,2].includes(p.style)||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false
   if(spec.fixed){const a=facilityAnchor(p.style);if(Math.abs(p.x-a[0])>.001||Math.abs(p.z-a[1])>.001)return false;if(p.style===1)boxes.push({name:'local tunnel',x:[p.x-.047,p.x+.047],z:[p.z-.037,p.z+.037]});continue}
-  if(Math.abs(p.x)+spec.half>.224||Math.abs(p.z)+spec.depth>.135)return false
-  const b=moduleBox(id,p);if(b.z[1]>.047&&b.x[0]<.070&&b.x[1]>-.070)return false
+  if(p.turn!==undefined&&(!Number.isInteger(p.turn)||p.turn<0||p.turn>3))return false
+  const b=moduleBox(id,p);if(b.x[0]<-.224||b.x[1]>.224||b.z[0]<-.135||b.z[1]>.135)return false;if(b.z[1]>.047&&b.x[0]<.070&&b.x[1]>-.070)return false
   boxes.push(b)
  }
  for(let i=0;i<boxes.length;i++){if(boxes.slice(0,i).some(b=>intersects(b,boxes[i],.005)))return false}
@@ -54,20 +86,20 @@ function validCustom(l){
  if(!safeHamsterPoint(...front,r,obs))return false
  if(hasTube(l)&&boxes.some(b=>fixed.filter(x=>!['wheel stand','wood hide'].includes(x.name)).some(x=>intersects(b,x,.002))))return false
  const goals=[{...supplyPosition(l,'food'),reach:.105},{...supplyPosition(l,'water'),reach:.085}]
- if(l.catalog.items.house){const p=l.catalog.items.house;goals.push({x:p.x,z:p.z+.08,reach:.027})}
- if(l.catalog.items.wheel){const p=l.catalog.items.wheel;goals.push({x:p.x,z:p.z+.084,reach:.035})}
+ if(l.catalog.items.house){const p=l.catalog.items.house;goals.push({...rotatedPoint(p,0,.08),reach:.027})}
+ if(l.catalog.items.wheel){const p=l.catalog.items.wheel;goals.push({...rotatedPoint(p,0,.084),reach:.035})}
  if(hasTube(l))for(const p of TUBE_GATES)goals.push({...p,reach:.025})
  const local=customTunnel(l);const nodes=[front];if(local){for(let x=local.x-.080;x<=local.x+.081;x+=.020)if(safeHamsterPoint(x,local.z,r,obs))nodes.push([x,local.z]);goals.push({x:local.x,z:local.z,reach:.018})}for(let x=-.18;x<=.181;x+=.024)for(let z=-.096;z<=.0961;z+=.024)if(safeHamsterPoint(x,z,r,obs))nodes.push([x,z])
  const queue=[front],seen=new Set([front]);while(queue.length){const a=queue.shift();for(const b of nodes)if(!seen.has(b)&&Math.hypot(b[0]-a[0],b[1]-a[1])<.039&&safeHamsterPath(a,b,r,obs)){seen.add(b);queue.push(b)}}
  return seen.size>=18&&goals.every(g=>[...seen].some(p=>Math.hypot(p[0]-g.x,p[1]-g.z)<=g.reach))
 }
-export function previewCatalog(layout,id,style,x,z,remove=false){
- if((!customLayout(layout)&&id!=='cage')||!CATALOG[id]||!Number.isInteger(style)||style<0||style>2)return {ok:false,reason:'blocked'}
+export function previewCatalog(layout,id,style,x,z,remove=false,turn=undefined){
+ if(fixedTheme(layout.theme)||(!customLayout(layout)&&id!=='cage')||!CATALOG[id]||!Number.isInteger(style)||style<0||style>2)return {ok:false,reason:'blocked'}
  if(id==='cage'){const next=copyLayout(layout);if(style)next.cageStyle=style;else delete next.cageStyle;return {ok:validHabitatLayout(next),reason:null,layout:next,position:null}}
  const next=copyLayout(layout),c=next.catalog,s=CATALOG[id]
  if(!MODULES.includes(id))c[id]=style
  else if(remove)delete c.items[id]
- else {const prior=modulePoint(next,id);const a=s.fixed?facilityAnchor(style):s.anchor;c.items[id]={x:s.fixed?a[0]:round(Number.isFinite(x)?x:prior.x),z:s.fixed?a[1]:round(Number.isFinite(z)?z:prior.z),style}}
+ else {const prior=modulePoint(next,id);const a=s.fixed?facilityAnchor(style):s.anchor;c.items[id]={x:s.fixed?a[0]:round(Number.isFinite(x)?x:prior.x),z:s.fixed?a[1]:round(Number.isFinite(z)?z:prior.z),style,...(!s.fixed&&turnIndex(turn??prior.turn)>0?{turn:turnIndex(turn??prior.turn)}:{})}}
  const ok=validCustom(next)
  return {ok,reason:ok?null:'blocked',layout:next,position:MODULES.includes(id)?c.items[id]:null}
 }
@@ -94,6 +126,7 @@ export function validHabitatLayout(candidate){
  return safeHamsterPath(left,right,.045,obs)&&safeHamsterPath(left,[-.159,-.012],.045,obs)&&safeHamsterPath(right,[.177,-.018],.045,obs)
 }
 export function previewSupply(layout,id,x,z=undefined,stored=false){
+ if(fixedTheme(layout.theme))return {ok:false,reason:'fixed-theme'}
  if(!SUPPLIES[id]||!Number.isFinite(x)||z!==undefined&&!Number.isFinite(z))return {ok:false,reason:'blocked'}
  const s=SUPPLIES[id],next=copyLayout(layout)
  if(customLayout(layout)&&['food','water'].includes(id))return {ok:false,reason:'blocked'}
@@ -111,12 +144,14 @@ export function moveSupply(state,id,x,z,stored=false){
  state.layout=result.layout;return result
 }
 export function replaceSupplyLayout(state,next){
+ if(fixedTheme(state.layout.theme))return {ok:false,reason:'fixed-theme'}
  if(!validHabitatLayout(next))return {ok:false,reason:'blocked'}
  state.layout=copyLayout(next);return {ok:true,layout:state.layout}
 }
 export function repairHabitatLayout(raw){
+ if(fixedTheme(raw?.theme)){const preset=themeLayout(raw.theme);if(validHabitatLayout(preset))return preset}
  if(validHabitatLayout(raw))return copyLayout(raw)
- if(customLayout(raw)){let l=emptyHabitatLayout(),c=copyCatalog(raw.catalog);if(styleIndex(raw.cageStyle)>0)l.cageStyle=styleIndex(raw.cageStyle);if(c){for(const id of ['bedding','food','water'])l.catalog[id]=c[id];for(const [id,p] of Object.entries(c.items)){const r=previewCatalog(l,id,p.style,p.x,p.z);if(r.ok)l=r.layout}}return l}
+ if(customLayout(raw)){let l=emptyHabitatLayout(),c=copyCatalog(raw.catalog);if(styleIndex(raw.cageStyle)>0)l.cageStyle=styleIndex(raw.cageStyle);if(c){for(const id of ['bedding','food','water'])l.catalog[id]=c[id];for(const [id,p] of Object.entries(c.items)){const r=previewCatalog(l,id,p.style,p.x,p.z,false,p.turn);if(r.ok)l=r.layout}}return l}
  if(!raw||typeof raw!=='object'||Object.keys(SUPPLIES).some(id=>!Number.isFinite(raw[id]))||raw.stored&&!Array.isArray(raw.stored))return copyLayout(DEFAULT_LAYOUT)
  const l=copyLayout(raw),ids=Object.keys(SUPPLIES),active=ids.filter(id=>!l.stored.includes(id)),work=copyLayout(l)
  // A new fixed facility may invalidate a formerly valid location. Preserve
@@ -164,19 +199,20 @@ export function sanitizeCare(raw){
  const modern=raw.clockSchema===CLOCK_SCHEMA,day=Math.max(0,finite(raw.day))*(modern?1:5)
  const oldLeft=Number.isFinite(raw.nextBirthAt)?clamp(raw.nextBirthAt-finite(raw.activeSeconds),0,30):clamp((finite(raw.nextBirth)-finite(raw.day))/1.65*30,0,30)
  const ages=n=>modern?n:ageFromLegacy(n),ids=new Set()
- const residents=raw.residents.filter(p=>p&&typeof p.id==='string'&&!ids.has(p.id.slice(0,64))&&p.id.length>0&&COATS.some(c=>c.id===p.color)&&Number.isFinite(p.age)&&Number.isFinite(p.life)&&p.age>=0&&p.life>p.age&&(ids.add(p.id.slice(0,64)),true)).slice(0,MAX_RESIDENTS).map(p=>residentVitals(enrichResident({id:p.id.slice(0,64),name:String(p.name||'小豆').slice(0,22),...appearanceOf(p),happiness:p.happiness,lastAffectionDay:p.lastAffectionDay,age:ages(p.age),life:Math.max(ages(p.age)+.00001,ages(p.life)),role:['father','mother'].includes(p.role)?p.role:'resident',sex:p.sex,genes:p.genes,parents:p.parents,grandparents:p.grandparents,bond:p.bond,health:p.health,shortageDays:modern?p.shortageDays:finite(p.shortageSeconds)*.2,cooldownUntil:modern?p.cooldownUntil:day+(p.age>=4?oldLeft:0),frail:p.frail,snackReadyDay:modern?p.snackReadyDay:0})))
- const records=Array.isArray(raw.records)?raw.records.filter(r=>r&&typeof r.name==='string'&&Number.isFinite(r.age)).slice(-80).map(r=>({name:r.name.slice(0,22),...(typeof r.id==='string'?{id:r.id.slice(0,64),parents:Array.isArray(r.parents)?r.parents.filter(x=>typeof x==='string').slice(0,2):[],grandparents:Array.isArray(r.grandparents)?r.grandparents.filter(x=>typeof x==='string').slice(0,4):[]}:{}),age:round(ages(r.age)),stage:['young','adult','senior'].includes(r.stage)?r.stage:'senior',cause:['shortage','frail'].includes(r.cause)?r.cause:'age',day:Math.max(0,finite(r.day))*(modern?1:5)})):[]
+ const residents=raw.residents.filter(p=>p&&typeof p.id==='string'&&!ids.has(p.id.slice(0,64))&&p.id.length>0&&COATS.some(c=>c.id===p.color)&&Number.isFinite(p.age)&&Number.isFinite(p.life)&&p.age>=0&&p.life>0&&(ids.add(p.id.slice(0,64)),true)).slice(0,MAX_RESIDENTS).map(p=>residentVitals(enrichResident({id:p.id.slice(0,64),name:String(p.name||'小豆').slice(0,22),...appearanceOf(p),happiness:p.happiness,lastAffectionDay:p.lastAffectionDay,age:ages(p.age),life:Math.max(1,ages(p.life)),role:['father','mother'].includes(p.role)?p.role:'resident',sex:p.sex,genes:p.genes,parents:p.parents,grandparents:p.grandparents,bond:p.bond,health:p.health,shortageDays:modern?p.shortageDays:finite(p.shortageSeconds)*.2,cooldownUntil:modern?p.cooldownUntil:day+(p.age>=4?oldLeft:0),frail:p.frail,snackReadyDay:modern?p.snackReadyDay:0})))
+ const records=Array.isArray(raw.records)?raw.records.filter(r=>r&&typeof r.name==='string'&&Number.isFinite(r.age)).slice(-80).map(r=>({name:r.name.slice(0,22),...(typeof r.id==='string'?{id:r.id.slice(0,64),parents:Array.isArray(r.parents)?r.parents.filter(x=>typeof x==='string').slice(0,2):[],grandparents:Array.isArray(r.grandparents)?r.grandparents.filter(x=>typeof x==='string').slice(0,4):[]}:{}),age:round(ages(r.age)),stage:['young','adult','senior'].includes(r.stage)?r.stage:'senior',cause:['shortage','frail','adopted'].includes(r.cause)?r.cause:'age',day:Math.max(0,finite(r.day))*(modern?1:5)})):[]
  const historicalIds=[...residents,...records].flatMap(p=>[p.id,...(p.parents||[]),...(p.grandparents||[])])
  const boundedNextId=Number.isSafeInteger(raw.nextId)&&raw.nextId>0&&raw.nextId<Number.MAX_SAFE_INTEGER-100?raw.nextId:1
  const pending=raw.pendingSnack&&residents.some(p=>p.id===raw.pendingSnack.id)?{id:raw.pendingSnack.id,day:clamp(finite(raw.pendingSnack.day,day),0,day)}:null
  const snackOut=raw.lastSnackOutcome
  const lastSnackOutcome=snackOut&&typeof snackOut.id==='string'&&['fed','cancelled','food','space'].includes(snackOut.reason)&&Number.isFinite(snackOut.day)?{id:snackOut.id,day:clamp(snackOut.day,0,day),reason:snackOut.reason,gain:clamp(finite(snackOut.gain),0,8),...(snackOut.style?{style:snackStyle(snackOut.style)}:{})}:null
- return normalizeLife({...base,...(raw.legacyLayout&&validHabitatLayout(raw.legacyLayout)&&!customLayout(raw.legacyLayout)?{legacyLayout:copyLayout(raw.legacyLayout)}:{}),...(raw.customLayoutBackup&&validHabitatLayout(raw.customLayoutBackup)&&customLayout(raw.customLayoutBackup)?{customLayoutBackup:copyLayout(raw.customLayoutBackup)}:{}),residents,records,day,lastSnackOutcome,layoutRepaired:!!raw.layoutRepaired||!!raw.layout&&!validHabitatLayout(raw.layout),guideSeen:!!raw.guideSeen,paused:!!raw.paused,pendingSnack:pending,speed:normalizeSpeed(raw.speed),food:clamp(finite(raw.food,80),0,100),water:clamp(finite(raw.water,80),0,100),nextId:Math.max(1,boundedNextId,...historicalIds.map(id=>{const n=Number(String(id).match(/^hamster-baby-(\d+)$/)?.[1]);return Number.isSafeInteger(n)&&n>0&&n<Number.MAX_SAFE_INTEGER-100?n+1:1})),activeSeconds:bounded(raw.activeSeconds,0,1e10,0),lastLossDay:modern?bounded(raw.lastLossDay,-LOSS_GAP_DAYS,day,-LOSS_GAP_DAYS):day-LOSS_GAP_DAYS,layout:repairHabitatLayout(raw.layout)},raw)
+ const detailedMemory=Object.fromEntries(HABITAT_THEMES.filter(t=>raw.detailedMemory?.[t.id]).map(t=>{const m=raw.detailedMemory[t.id];return [t.id,{stash:Math.floor(clamp(finite(m.stash),0,36)),dig:clamp(finite(m.dig),0,1),carried:Object.fromEntries(residents.filter(p=>Number.isFinite(m.carried?.[p.id])).map(p=>[p.id,Math.floor(clamp(m.carried[p.id],0,6))]))}]}))
+ return normalizeLife({...base,detailedMemory,...(raw.legacyLayout&&validHabitatLayout(raw.legacyLayout)&&!customLayout(raw.legacyLayout)?{legacyLayout:copyLayout(raw.legacyLayout)}:{}),...(raw.customLayoutBackup&&validHabitatLayout(raw.customLayoutBackup)&&customLayout(raw.customLayoutBackup)?{customLayoutBackup:copyLayout(raw.customLayoutBackup)}:{}),residents,records,day,lastSnackOutcome,layoutRepaired:!!raw.layoutRepaired||!!raw.layout&&!validHabitatLayout(raw.layout),guideSeen:!!raw.guideSeen,paused:!!raw.paused,pendingSnack:pending,speed:normalizeSpeed(raw.speed),food:clamp(finite(raw.food,80),0,100),water:clamp(finite(raw.water,80),0,100),nextId:Math.max(1,boundedNextId,...historicalIds.map(id=>{const n=Number(String(id).match(/^hamster-baby-(\d+)$/)?.[1]);return Number.isSafeInteger(n)&&n>0&&n<Number.MAX_SAFE_INTEGER-100?n+1:1})),activeSeconds:bounded(raw.activeSeconds,0,1e10,0),lastLossDay:modern?bounded(raw.lastLossDay,-LOSS_GAP_DAYS,day,-LOSS_GAP_DAYS):day-LOSS_GAP_DAYS,layout:repairHabitatLayout(raw.layout)},raw)
 }
 // Single-arrival helper retained for offline simulation fixtures. Live
 // pairing always uses the transactional litter state machine in hamster-life.
 export function birthReason(state){
- if(state.residents.length>=MAX_RESIDENTS)return 'full'
+ if(state.residents.length>=MAX_BREEDING_RESIDENTS)return 'breeding-full'
  if(state.residents.filter(p=>lifeStage(p)==='adult').length<2)return 'adults'
  return lifePairReason(state)
 }
@@ -217,14 +253,29 @@ function ageStep(state,days,canDepart,departed){
   // Care changes health/survival, not the definition of a game day.
   p.age+=days
   if(Math.abs(p.age-ADULT_DAY)<1e-8)p.age=ADULT_DAY;if(Math.abs(p.age-SENIOR_DAY)<1e-8)p.age=SENIOR_DAY
-  const ageEnd=p.age>=p.life,careEnd=p.health<=0
-  if(!ageEnd&&!careEnd)continue
-  if(state.day-state.lastLossDay<LOSS_GAP_DAYS-1e-8||!canDepart(p.id)){p.age=Math.min(p.age,p.life-.00001);continue}
+  const careEnd=missing&&p.shortageDays>=grace&&p.health<=0
+  if(!careEnd)continue
+  if(state.day-state.lastLossDay<LOSS_GAP_DAYS-1e-8||!canDepart(p.id)){continue}
   state.lastLossDay=state.day
-  state.records.push({id:p.id,parents:[...(p.parents||[])],grandparents:[...(p.grandparents||[])],name:p.name,age:round(Math.min(p.age,p.life)),stage:lifeStage(p),cause:careEnd?(p.frail&&p.age<ADULT_DAY?'frail':'shortage'):'age',day:round(state.day)})
+  state.records.push({id:p.id,parents:[...(p.parents||[])],grandparents:[...(p.grandparents||[])],name:p.name,age:round(p.age),stage:lifeStage(p),cause:p.frail&&p.age<ADULT_DAY?'frail':'shortage',day:round(state.day)})
   departed.push(p.id)
  }
  if(departed.length){if(departed.includes(state.pendingSnack?.id))state.pendingSnack=null;state.residents=state.residents.filter(p=>!departed.includes(p.id));for(const p of state.residents)if(departed.includes(p.bond))p.bond=null;state.records=state.records.slice(-80)}
+}
+export function sendToNewHome(state,ids,canRelease=()=>true){
+ if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return {ok:false,reason:'send-select'}
+ const selected=ids.map(id=>state.residents.find(p=>p.id===id))
+ if(selected.some(p=>!p))return {ok:false,reason:'resident'}
+ if(selected.some(p=>!canRelease(p.id)))return {ok:false,reason:'send-busy'}
+ const gone=new Set(ids)
+ if(state.pairing&&(gone.has(state.pairing.father)||gone.has(state.pairing.mother))){
+  const pair=state.pairing;for(const p of state.residents.filter(p=>!gone.has(p.id)&&(p.id===pair.father||p.id===pair.mother)))p.cooldownUntil=Math.max(p.cooldownUntil||0,state.day+(pair.delivered?MONTH_DAYS:3))
+  state.lastPairOutcome={reason:'cancelled',day:state.day,delivered:pair.delivered};state.pairing=null
+ }
+ for(const p of selected)state.records.push({id:p.id,parents:[...(p.parents||[])],grandparents:[...(p.grandparents||[])],name:p.name,age:round(p.age),stage:lifeStage(p),cause:'adopted',day:round(state.day)})
+ state.residents=state.residents.filter(p=>!gone.has(p.id));for(const p of state.residents)if(gone.has(p.bond))p.bond=null
+ if(gone.has(state.pendingSnack?.id))state.pendingSnack=null
+ state.records=state.records.slice(-80);return {ok:true,residents:selected}
 }
 export function advanceCare(state,seconds,active,canDepart=()=>true){
  if(!active||state.paused||!Number.isFinite(seconds)||seconds<=0)return []
@@ -263,7 +314,7 @@ export function giveHeldSnack(state,id,style='seed'){const reason=heldSnackReaso
 export function createCareStore(storage,key=CARE_KEY){
  let raw=null,original=null,readFailed=false
  try{original=storage?.getItem(key)||null;raw=JSON.parse(original||'null')}catch{readFailed=true}
- const state=sanitizeCare(raw);if(!original&&!readFailed){state.layout=emptyHabitatLayout();state.autoPair=true}const migratedLayout=!!original&&!!raw?.layout&&!validHabitatLayout(raw.layout);let dirty=!!original&&(raw?.auditSchema!==1||raw?.familySchema!==FAMILY_SCHEMA||migratedLayout),elapsed=0,persisted=!!storage&&!readFailed
+ const state=sanitizeCare(raw);if(!original&&!readFailed){state.layout=themeLayout('cream');state.customLayoutBackup=emptyHabitatLayout();state.autoPair=true}const migratedLayout=!!original&&!!raw?.layout&&!validHabitatLayout(raw.layout);let dirty=!!original&&(raw?.auditSchema!==1||raw?.familySchema!==FAMILY_SCHEMA||raw?.themeSchema!==1||migratedLayout),elapsed=0,persisted=!!storage&&!readFailed
  // Remove any obsolete individually queued bowl request without charging it.
  if(state.pendingSnack){state.lastSnackOutcome={id:state.pendingSnack.id,day:state.day,reason:'cancelled',gain:0};state.pendingSnack=null;dirty=true}
  const backupKey=key+'.pre26.8'
@@ -274,6 +325,7 @@ export function createCareStore(storage,key=CARE_KEY){
    // Retain the exact previous local bytes once before replacing them.
    if(original&&!storage.getItem(backupKey))storage.setItem(backupKey,original)
    if(original&&raw?.familySchema!==FAMILY_SCHEMA&&!storage.getItem(key+'.pre26.17'))storage.setItem(key+'.pre26.17',original)
+   if(original&&raw?.themeSchema!==1&&!storage.getItem(key+'.pre26.18'))storage.setItem(key+'.pre26.18',original)
    if(migratedLayout&&!storage.getItem(key+'.pre26.11'))storage.setItem(key+'.pre26.11',original)
    storage.setItem(key,JSON.stringify(state));dirty=false;persisted=true;return true
   }catch{persisted=false;return false}
