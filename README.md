@@ -9,7 +9,7 @@
   <p><sub>實際遊戲畫面 · 從全屋預覽開始，走進專屬的小家。</sub></p>
 </div>
 
-> 七套原創微縮主題、四面可見地下世界、自然生活、完整遊戲備份與真實手部互動，全部在同一個 Cozy Room 小窩內。
+> 四套微縮場景可隨時切換。從雨林的草地走到別墅的泳池邊，看看小住客今天在忙什麼。
 
 ## 你的家，你的生活方式
 
@@ -53,7 +53,7 @@
 
 ### 04　打造自己的倉鼠小世界
 
-走近倉鼠籠並看向它，選擇「觀察倉鼠」。新玩家從奶油小屋開始，食盆與水壺固定備好。主題圖鑑提供七套固定小世界，也可切換獨立保存的自定義空籠。四個操作指引介紹主題、照料及住客。觀察、佈置、住客三個主要模式讓畫面以 3D 世界為主；食水快捷入口永遠容易找到，住客頁可直接選擇個體、邀請新夫婦或指定配對；自然繁衍開關清楚可見，時間倍率及暫停／恢復固定於右上角，生命紀錄在住客頁的更多選項。
+走近倉鼠籠，看向籠子並選「觀察倉鼠」。第一次會從熱帶雨林開始，食盆和水壺已經備好。點一下住客，再點想去的位置，牠會沿著可走的路線前進。連點幾個地點，就能排出一條散步路線。
 
 ![奶油圓角底座、透明亞克力下翻門和雙弧形支撐腳的倉鼠小屋](assets/screenshots/cozy-room-acrylic-enclosure.webp)
 
@@ -70,23 +70,20 @@
 
 ![實際遊戲內新版亞克力小屋、照料快捷卡與觀察模式](assets/screenshots/cozy-room-detailed-desert.webp)
 
-- **主題及自由佈置：** 奶油小屋、馬戲團、森林草原、雪地聖誕、沙漠綠洲、熱帶雨林及湖畔幻想七套原創精細 3D 微縮場景，使用有厚度的地層、原創建築、植栽、PBR 材質和真實通行路線。四面透明亞克力可看到連通地下環道、暖燈洞室和上層入口；沙漠及雪地可挖掘，湖畔具有動態水面、游泳及漂浮圈的虛構玩法。固定套裝不能逐件編輯，切回自定義不覆蓋原佈置、住客或食水。自定義提供八類各三款 3D 選擇：籠子、墊料、小屋、跑輪、遊樂設施、沙浴區、食盆及水壺。選款、預覽合法位置、可移動物件 90° 旋轉、確認／取消、移除及撤銷；固定路徑不可拆斷。食水固定保留且可獨立更換外觀。分類列固定在面板頂端，下面的款式和布置內容可獨立滾動。
-| 奶油小屋 | 森林草原 |
+- **主題及自由佈置**　從「佈置」打開主題圖鑑，選擇下方四種場景。想自己搭配時，切到自定義就能更換籠子、墊料、小屋、跑輪、遊樂設施、沙浴區、食盆和水壺。移動或旋轉後先看預覽，再確認或取消。
+
+| 熱帶雨林 | 晴灣別墅 |
 | :---: | :---: |
-| ![實際奶油主題](docs/cozy-model-preview/habitat-assets/theme-cream.webp) | ![實際森林主題](docs/cozy-model-preview/habitat-assets/theme-forest.webp) |
-| 馬戲團 | 熱帶雨林 |
-| ![實際馬戲團](docs/cozy-model-preview/habitat-assets/theme-circus.webp) | ![實際熱帶雨林](docs/cozy-model-preview/habitat-assets/theme-rainforest.webp) |
+| ![熱帶雨林](docs/cozy-model-preview/habitat-assets/theme-r23-rainforest.webp) | ![晴灣別墅](docs/cozy-model-preview/habitat-assets/theme-r23-lake.webp) |
 | 雪地聖誕 | 沙漠綠洲 |
 | ![實際雪地](docs/cozy-model-preview/habitat-assets/theme-snow.webp) | ![實際沙漠](docs/cozy-model-preview/habitat-assets/theme-desert.webp) |
-| 湖畔幻想 | 觀察模式實際畫面 |
-| ![實際湖畔](docs/cozy-model-preview/habitat-assets/theme-lake.webp) | ![原遊戲內詳細地層](assets/screenshots/cozy-room-detailed-desert.webp) |
 
-- **生活與照料：** 住客自然睡覺、探索及進食、洗臉、理毛、乾沙浴、頰囊搬糧、洞內卸糧與發現儲糧；可見喚醒後伸懶腰、短距離追逐和回避。局部挖掘讓墊料產生凹陷和顆粒位移。相同連續身體支援蜷睡、趴睡、仰睡及經接觸驗證的依偎睡姿，呼吸與鼻泡各自獨立。所有住客共用食盆、水壺，各自尋找安全接觸位置，不指定單一住客喂食。紙絮、木屑和纖維的獨立折疊形狀與局部凹陷讓近景更有質感。混合糧包真正有開口，落下的不同食粒與食量同步；水瓶有可開的蓋、開口、實底及水位，加糧、加水與少量共享零食（+10 食物）採容器自行傾倒，不使用手部模型，食粒落下與水位同步；補給時鏡頭靠近並於完成後復原。
+- **生活與照料**　所有住客共用食盆和水壺。加糧後可以看牠們靠近食盆、取食和搬糧。入睡時，牠們會收爪趴睡或仰睡，每隻的呼吸與鼻泡節奏都不同。
 | 共用糧食補給 | 共用水壺補給 |
 | :---: | :---: |
 | ![糧袋倒入食盆](assets/screenshots/cozy-room-detailed-food-pour.webp) | ![移開瓶蓋並注水](assets/screenshots/cozy-room-detailed-water-pour.webp) |
 
-- **安靜觀察：** 柔和光影讓透明籠中的小世界更有立體感。點住客卡的「跟隨觀察」，可以近距離跟著牠活動、自由環視和縮放，再返回全景；不會強制住客移動或醒來。
+- **跟隨觀察**　選擇住客後開啟跟隨，拖曳可以環視，雙指或滾輪可以縮放。想看近一點，輕聲呼喚牠到門前，再選「捧起觀察」。
  
 | 柔和場景光影 | 近景跟隨觀察 |
 | :---: | :---: |
@@ -102,18 +99,18 @@
 | :---: | :---: |
 | ![真實遊戲入口手上觀察](assets/screenshots/cozy-room-detailed-hold.webp) | ![真實遊戲入口右手遞食](assets/screenshots/cozy-room-detailed-feed.webp) |
 
-- **邀請新夫婦：** 在「住客」選擇邀請或再邀請，各自挑選27 款原創外觀圖鑑、十種毛色、三款自訂基礎體型和長短毛，查看實際 3D 預覽，兩位一起確認入住。容量或安全位置不足會清楚提示，不會只加入一位。
-- **成長與家庭：** 幸福度達 70、成年、健康、共享食水充足及冷卻結束後自然繁衍，也可指定非近親成年異性。每胎 1–2 隻，繁衍最高 20 位（已預留幼鼠計入）；邀請新夫婦的總住客硬上限為 30。20 位以上停止繁衍，降至 19 位或以下且條件達標即可恢復。幼鼠外觀由虛構親本外觀組合和少量自然變化產生。
+- **邀請新夫婦**　在「住客」裡分別挑選兩位新住客，從 30 款外觀選擇，再調整毛色和長短毛。確認前可看 3D 預覽。
+- **成長與家庭**　幼鼠會慢慢長大、變圓，成年後最飽滿，年老時保持身長、逐漸變瘦。可以指定符合條件的成年配對，也可以開啟自然繁衍。每胎 1–2 隻，繁衍上限 20 隻，總住客上限 30 隻。
 - **生命與送養：** 健康老年住客沒有年齡硬上限；只有長期缺食或缺水、寬限期後健康耗盡才會自然離世。住客列表可多選幼年、成年或老年，確認送往虛擬新家；送養紀錄與自然死亡分開。遊戲模型舒適建議為成年 6–10 位、幼鼠 0–4 位；超過 10 位模型平滑縮小，30 位為遊戲上限而非現實飼養建議。離開觀察或離線時時間停止。
-| 雙人邀請與獨立外觀 | 27 款實際模型圖鑑 |
+
+| 邀請住客 | 外觀選擇示例 |
 | :---: | :---: |
 | ![雙人邀請](assets/screenshots/cozy-room-family-invite.webp) | ![外觀圖鑑](assets/screenshots/cozy-room-family-gallery.webp) |
 
-每套精細主題都有會發光的地下巢室與兩個側巢位；母鼠走進洞室後，幼鼠在小巢出現，並逐步沿各自路線離開，洞口會自然禮讓。
 
 ![住客選擇與指定配對](assets/screenshots/cozy-room-resident-pair.webp)
 
-- **保留原遊樂園：** 舊玩家原有布置依然保留在自定義主題；七套固定佈景與自定義之間切換不覆蓋原佈置、住客或食水。
+- **延續舊存檔**　先前使用已移除主題的小窩會轉到熱帶雨林。住客、食水與自定義布置會保留。
 
 | 時間倍率及暫停 | 多選送往新家 |
 | :---: | :---: |
@@ -124,7 +121,6 @@
 | [![選擇小屋並預覽安全位置](assets/screenshots/cozy-room-catalog-arrange.webp)](assets/screenshots/cozy-room-catalog-arrange.webp) | [![手掌上的小住客](assets/screenshots/cozy-room-detailed-hold.webp)](assets/screenshots/cozy-room-detailed-hold.webp) |
 
 
-既有遊樂園實際錄影：[走向遊樂設施](assets/videos/detail26-11-hamster-walk-to-play.mp4) · [入睡動畫](https://github.com/Active-Learning-Kyle/roomloom-studio/blob/2f0a231026056b90ff0e12fa3a79af943fb28cc6/assets/videos/detail26-4-hamster-walk-to-sleep.mp4)。
 
 > 倉鼠小世界採用虛構遊戲規則，不是現實動物飼養或繁殖指南。
 
@@ -181,8 +177,8 @@
 - Three views: 3D overview, 2D floor plan and first-person experience.
 - Furniture library, precise placement, resizing, recoloring and local photo-based approximate objects.
 - Interactive household objects, lighting, piano soundtrack and a guided tutorial.
-- Start a new habitat with essential supplies, choose one of seven detailed diorama themes, or build a separate custom habitat. The original carnival layout remains recoverable.
-- Observe connected underground passages, independent sleep, natural activities, and fictional lake floats. The gate opens automatically; a left palm supports the resident, and an anatomically articulated right hand offers food or gentle petting. Return safely and close the gate.
+- Choose Rainy Jungle, Sunbay Villa, Yule Village or Desert Oasis. Your custom layout is saved separately.
+- Select a hamster and tap a path for it to follow. Orbit and zoom while following, or call the hamster to the door to pick it up.
 - Hamster care, collision-aware arrangement, selected or automatic compatible pairing, fictional family life and adjustable game time.
 - Placement markers follow the selected surface. The piano track restarts on each home entry while respecting saved music preferences.
 - Desktop and mobile layouts, Chinese and English, browser-local saves, complete portable backups with preview and rollback, and offline support after caching.
