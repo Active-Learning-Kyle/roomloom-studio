@@ -62,6 +62,8 @@
 | **雪地聖誕 · Yule Village** | **沙漠綠洲 · Desert Oasis** |
 | ![雪地聖誕實際遊戲美景](assets/screenshots/cozy26-r26-theme-snow.webp) | ![沙漠綠洲實際遊戲美景](assets/screenshots/cozy26-r26-theme-desert.webp) |
 
+<p align="center"><a href="assets/screenshots/cozy26-r26-habitat-gallery.webp">查看／下載四大主題高清合圖</a></p>
+
 ### 認識每位小住客
 
 - **照料與生活：** 補給共用食盆與水壺，觀察探索、跑輪、飲食、洗臉、刨地、收爪趴睡及仰睡等動作。
