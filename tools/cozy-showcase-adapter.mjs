@@ -254,6 +254,11 @@ export const adapter=`
     }
     try{
      cv.style.opacity='';if(instant)clock=duration;draw();if(!instant)await new Promise(resolve=>{
+      const audio=window.cozyMusicRuntime?.entry
+      const tail=(audio?.bellSeconds??.84)+1
+      const threshold=Math.max(.48,lead-tail)
+      let rang=false,atDoor=false,synced=false
+
       const done=()=>{cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);resolve()}
       const tick=now=>{
        if(signal?.aborted){done();return}
@@ -268,6 +273,21 @@ export const adapter=`
         // and the closed doorway once before moving on.
         const checkpoint=approach&&[approach.turn,lead].find(t=>clock<t&&next>t)
         clock=checkpoint||next
+       }
+       // Let the camera travel for the two notes and one more second.
+       // Sync to the audio clock without pausing on the closed doorway.
+       if(!rang&&clock>=threshold&&lead>threshold){
+        rang=true
+        synced=!!audio?.ring()
+        if(synced)clock=threshold
+       }
+       if(synced&&!atDoor){
+        const elapsed=audio.sinceBell()
+        if(Number.isFinite(elapsed))clock=threshold+(lead-threshold)*Math.min(1,elapsed/tail)
+        else synced=false
+       }
+       if(!atDoor&&clock>=lead-1e-6){
+        atDoor=true;clock=lead;performance.mark?.('cozy-entry-doorway')
        }
        last=now;draw();if(clock>=duration)done();else raf=requestAnimationFrame(tick)
       }

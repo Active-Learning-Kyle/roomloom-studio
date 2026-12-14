@@ -1,3 +1,4 @@
+import {waterOutlet,drinkPoint,savedWaterTanks,savedSupplyTanks} from './hamster-supply.js'
 import {COATS,appearanceOf,breedSpec} from './hamster-appearance.js'
 import {snackStyle} from './hamster-snacks.js'
 import {CATALOG,MODULES,initialCatalog,copyCatalog,customLayout,hasTube,hasTerrace,modulePoint,moduleBox,styleIndex,customTunnel,facilityAnchor,tunnelWalls,turnIndex,rotatedPoint} from './hamster-catalog.js'
@@ -20,7 +21,8 @@ export const remainingCooldown=pairCooldown
 const bounded=(v,lo,hi,fallback)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):fallback
 export const residentVitals=p=>({...p,health:bounded(p.health,0,100,100),happiness:bounded(p.happiness,0,100,82),lastAffectionDay:bounded(p.lastAffectionDay,-1,1e10,-1),shortageDays:bounded(p.shortageDays,0,1000,0),cooldownUntil:Math.max(0,finite(p.cooldownUntil)),frail:!!p.frail,snackReadyDay:Math.max(0,finite(p.snackReadyDay))})
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),round=n=>Math.round(n*1000)/1000
-export const displayScale=(p,population=2)=>{const normal=lifeStage(p)==='young'?.33+.23*(p.age/ADULT_DAY):lifeStage(p)==='senior'?.56:.58;return normal*(breedSpec(p.breed).size||1)*(1-.49*clamp((population-10)/20,0,1))}
+import {ageShape} from './hamster-age-shape.js'
+export const displayScale=(p,population=2)=>{const normal=ageShape(p.age).scale;return normal*(breedSpec(p.breed).size||1)*(1-.49*clamp((population-10)/20,0,1))}
 export const defaultCare=()=>normalizeLife({version:1,clockSchema:CLOCK_SCHEMA,auditSchema:1,themeSchema:1,detailedMemory:{},guideSeen:false,paused:false,pendingSnack:null,lastSnackOutcome:null,layoutRepaired:false,day:0,speed:'1x',food:80,water:80,nextId:1,activeSeconds:0,lastLossDay:-LOSS_GAP_DAYS,layout:copyLayout(DEFAULT_LAYOUT),residents:[
  {id:'hamster-gray',name:'灰灰',color:'gray',age:82,life:158,role:'father'},
  {id:'hamster-white',name:'雪球',color:'white',age:77,life:170,role:'mother'}
@@ -34,15 +36,25 @@ function supplyBox(layout,id){
 export function habitatObstacles(layout=DEFAULT_LAYOUT){
  return [...(customLayout(layout)?[...(hasTube(layout)?fixed.filter(o=>!['wheel stand','wood hide'].includes(o.name)):[]),...(customTunnel(layout)?tunnelWalls(customTunnel(layout)):[]),...['house','wheel'].filter(id=>layout.catalog.items[id]).map(id=>moduleBox(id,layout.catalog.items[id]))]:fixed),...Object.keys(SUPPLIES).filter(id=>!supplyPosition(layout,id).stored).map(id=>supplyBox(layout,id))]
 }
+// Keep saved placements intact. Choose the open-facing nozzle orientation
+// from the same legal floor mask used by the resident planner.
+export function waterLayoutOutlet(layout){
+ const p=supplyPosition(layout,'water');if(p.stored)return null;
+ const obs=habitatObstacles(layout),yaw=Math.atan2(-p.x,-p.z);
+ for(const delta of [0,.35,-.35,.70,-.70,1.05,-1.05,1.4,-1.4]){
+  const t=waterOutlet(p.x,p.z,{x:Math.sin(yaw+delta),z:Math.cos(yaw+delta)}),q=drinkPoint(t,.61),r=.027;
+  if(!safeHamsterPoint(q.x,q.z,r,obs))continue;
+  const end={x:q.x+t.dx*.018,z:q.z+t.dz*.018};
+  if(safeHamsterPath([q.x,q.z],[end.x,end.z],r,obs))return t;
+ }
+ return null
+}
 const intersects=(a,b,gap=.004)=>a.x[0]<b.x[1]+gap&&a.x[1]>b.x[0]-gap&&a.z[0]<b.z[1]+gap&&a.z[1]>b.z[0]-gap
 export const HABITAT_THEMES=Object.freeze([
- {id:'cream',zh:'奶油小屋',en:'Cream Cottage',bedding:0,house:2,wheel:0,food:0,water:0,facility:null,cage:0},
- {id:'circus',zh:'馬戲團',en:'Circus Village',bedding:0,house:0,wheel:2,food:2,water:0,facility:0,cage:0},
- {id:'forest',zh:'森林草原',en:'Forest Meadow',bedding:2,house:1,wheel:1,food:1,water:1,facility:2,cage:1},
- {id:'snow',zh:'雪地聖誕',en:'Snowy Christmas',bedding:0,house:0,wheel:0,food:2,water:0,facility:0,cage:0},
+ {id:'snow',zh:'雪地聖誕',en:'Yule Village',bedding:0,house:0,wheel:0,food:2,water:0,facility:0,cage:0},
  {id:'desert',zh:'沙漠綠洲',en:'Desert Oasis',bedding:1,house:0,wheel:2,food:0,water:0,facility:2,cage:1},
- {id:'rainforest',zh:'熱帶雨林',en:'Tropical Rainforest',bedding:2,house:1,wheel:1,food:1,water:1,facility:0,cage:2},
- {id:'lake',zh:'湖畔幻想',en:'Lakeside Fantasy',bedding:0,house:0,wheel:0,food:1,water:1,facility:2,cage:0}
+ {id:'rainforest',zh:'熱帶雨林',en:'Rainy Jungle',bedding:2,house:1,wheel:1,food:1,water:1,facility:0,cage:2},
+ {id:'lake',zh:'晴灣別墅',en:'Sunbay Villa',bedding:0,house:0,wheel:0,food:1,water:1,facility:2,cage:0}
 ])
 export const fixedTheme=id=>HABITAT_THEMES.some(t=>t.id===id)
 export const themeSpec=id=>HABITAT_THEMES.find(t=>t.id===id)||HABITAT_THEMES[0]
@@ -93,6 +105,22 @@ function validCustom(l){
  const queue=[front],seen=new Set([front]);while(queue.length){const a=queue.shift();for(const b of nodes)if(!seen.has(b)&&Math.hypot(b[0]-a[0],b[1]-a[1])<.039&&safeHamsterPath(a,b,r,obs)){seen.add(b);queue.push(b)}}
  return seen.size>=18&&goals.every(g=>[...seen].some(p=>Math.hypot(p[0]-g.x,p[1]-g.z)<=g.reach))
 }
+// New placements include projecting eaves, the back of the spinning
+// wheel and the entire round dish. Keep the original route grid and
+// deserialisation rules for already saved layouts.
+function fitsVisibleProps(layout,changed){
+ if(!customLayout(layout))return true
+ const boxes=[]
+ for(const id of ['food','water','toy'])if(!supplyPosition(layout,id).stored)boxes.push({...supplyBox(layout,id),id})
+ for(const [id,p] of Object.entries(layout.catalog.items)){
+  if(id==='facility'&&p.style!==1)continue
+  let [w,d]=id==='wheel'?[.0812,.0401]:id==='sand'?[.042,.042]:id==='house'?[[.0681,.0448],[.066,.0423],[.069,.0436]][p.style]:[.047,.037]
+  if(turnIndex(p.turn)%2)[w,d]=[d,w]
+  boxes.push({id,x:[p.x-w,p.x+w],z:[p.z-d,p.z+d]})
+ }
+ const target=boxes.find(b=>b.id===changed)
+ return !target||!boxes.some(b=>b!==target&&intersects(b,target,.0005))
+}
 export function previewCatalog(layout,id,style,x,z,remove=false,turn=undefined){
  if(fixedTheme(layout.theme)||(!customLayout(layout)&&id!=='cage')||!CATALOG[id]||!Number.isInteger(style)||style<0||style>2)return {ok:false,reason:'blocked'}
  if(id==='cage'){const next=copyLayout(layout);if(style)next.cageStyle=style;else delete next.cageStyle;return {ok:validHabitatLayout(next),reason:null,layout:next,position:null}}
@@ -100,7 +128,7 @@ export function previewCatalog(layout,id,style,x,z,remove=false,turn=undefined){
  if(!MODULES.includes(id))c[id]=style
  else if(remove)delete c.items[id]
  else {const prior=modulePoint(next,id);const a=s.fixed?facilityAnchor(style):s.anchor;c.items[id]={x:s.fixed?a[0]:round(Number.isFinite(x)?x:prior.x),z:s.fixed?a[1]:round(Number.isFinite(z)?z:prior.z),style,...(!s.fixed&&turnIndex(turn??prior.turn)>0?{turn:turnIndex(turn??prior.turn)}:{})}}
- const ok=validCustom(next)
+ const ok=validCustom(next)&&fitsVisibleProps(next,id)&&!!waterLayoutOutlet(next)
  return {ok,reason:ok?null:'blocked',layout:next,position:MODULES.includes(id)?c.items[id]:null}
 }
 export function catalogSlots(layout,id,style){if(!MODULES.includes(id))return [];const spec=CATALOG[id];if(spec.fixed){const a=facilityAnchor(style);return previewCatalog(layout,id,style,...a).ok?[a]:[];}const out=[spec.anchor];for(let x=-.18;x<=.181;x+=.04)for(let z=-.09;z<=.092;z+=.035)out.push([round(x),round(z)]);return out.filter(([x,z])=>previewCatalog(layout,id,style,x,z).ok)}
@@ -134,7 +162,7 @@ export function previewSupply(layout,id,x,z=undefined,stored=false){
  next.z[id]=z===undefined?supplyPosition(layout,id).z:round(clamp(Math.round((z-s.z)/.01)*.01+s.z,-.117,.116-s.depth))
  next.stored=next.stored.filter(k=>k!==id);if(stored)next.stored.push(id)
  const onFloor=stored||z===undefined||x>=s.min-.005&&x<=s.max+.005&&z>=-.122&&z<=.121-s.depth
- const ok=onFloor&&validHabitatLayout(next)
+ const ok=onFloor&&validHabitatLayout(next)&&fitsVisibleProps(next,id)&&(next.stored.includes('water')||!!waterLayoutOutlet(next))
  return {ok,reason:ok?null:'blocked',layout:next,position:supplyPosition(next,id)}
 }
 export function moveSupply(state,id,x,z,stored=false){
@@ -149,6 +177,7 @@ export function replaceSupplyLayout(state,next){
  state.layout=copyLayout(next);return {ok:true,layout:state.layout}
 }
 export function repairHabitatLayout(raw){
+ if(['cream','forest','circus'].includes(raw?.theme))return themeLayout('rainforest')
  if(fixedTheme(raw?.theme)){const preset=themeLayout(raw.theme);if(validHabitatLayout(preset))return preset}
  if(validHabitatLayout(raw))return copyLayout(raw)
  if(customLayout(raw)){let l=emptyHabitatLayout(),c=copyCatalog(raw.catalog);if(styleIndex(raw.cageStyle)>0)l.cageStyle=styleIndex(raw.cageStyle);if(c){for(const id of ['bedding','food','water'])l.catalog[id]=c[id];for(const [id,p] of Object.entries(c.items)){const r=previewCatalog(l,id,p.style,p.x,p.z,false,p.turn);if(r.ok)l=r.layout}}return l}
@@ -207,7 +236,7 @@ export function sanitizeCare(raw){
  const snackOut=raw.lastSnackOutcome
  const lastSnackOutcome=snackOut&&typeof snackOut.id==='string'&&['fed','cancelled','food','space'].includes(snackOut.reason)&&Number.isFinite(snackOut.day)?{id:snackOut.id,day:clamp(snackOut.day,0,day),reason:snackOut.reason,gain:clamp(finite(snackOut.gain),0,8),...(snackOut.style?{style:snackStyle(snackOut.style)}:{})}:null
  const detailedMemory=Object.fromEntries(HABITAT_THEMES.filter(t=>raw.detailedMemory?.[t.id]).map(t=>{const m=raw.detailedMemory[t.id];return [t.id,{stash:Math.floor(clamp(finite(m.stash),0,36)),dig:clamp(finite(m.dig),0,1),carried:Object.fromEntries(residents.filter(p=>Number.isFinite(m.carried?.[p.id])).map(p=>[p.id,Math.floor(clamp(m.carried[p.id],0,6))]))}]}))
- return normalizeLife({...base,detailedMemory,...(raw.legacyLayout&&validHabitatLayout(raw.legacyLayout)&&!customLayout(raw.legacyLayout)?{legacyLayout:copyLayout(raw.legacyLayout)}:{}),...(raw.customLayoutBackup&&validHabitatLayout(raw.customLayoutBackup)&&customLayout(raw.customLayoutBackup)?{customLayoutBackup:copyLayout(raw.customLayoutBackup)}:{}),residents,records,day,lastSnackOutcome,layoutRepaired:!!raw.layoutRepaired||!!raw.layout&&!validHabitatLayout(raw.layout),guideSeen:!!raw.guideSeen,paused:!!raw.paused,pendingSnack:pending,speed:normalizeSpeed(raw.speed),food:clamp(finite(raw.food,80),0,100),water:clamp(finite(raw.water,80),0,100),nextId:Math.max(1,boundedNextId,...historicalIds.map(id=>{const n=Number(String(id).match(/^hamster-baby-(\d+)$/)?.[1]);return Number.isSafeInteger(n)&&n>0&&n<Number.MAX_SAFE_INTEGER-100?n+1:1})),activeSeconds:bounded(raw.activeSeconds,0,1e10,0),lastLossDay:modern?bounded(raw.lastLossDay,-LOSS_GAP_DAYS,day,-LOSS_GAP_DAYS):day-LOSS_GAP_DAYS,layout:repairHabitatLayout(raw.layout)},raw)
+ const tanks=savedWaterTanks(raw),foodTanks=savedSupplyTanks(raw,'food');return normalizeLife({...base,detailedMemory,...(tanks?{waterTanks:tanks}:{}),...(foodTanks?{foodTanks}:{}),...(raw.legacyLayout&&!raw.legacyLayout.theme&&validHabitatLayout(raw.legacyLayout)&&!customLayout(raw.legacyLayout)?{legacyLayout:copyLayout(raw.legacyLayout)}:{}),...(raw.customLayoutBackup&&!raw.customLayoutBackup.theme&&validHabitatLayout(raw.customLayoutBackup)&&customLayout(raw.customLayoutBackup)?{customLayoutBackup:copyLayout(raw.customLayoutBackup)}:{}),residents,records,day,lastSnackOutcome,layoutRepaired:!!raw.layoutRepaired||!!raw.layout&&!validHabitatLayout(raw.layout),guideSeen:!!raw.guideSeen,paused:!!raw.paused,pendingSnack:pending,speed:normalizeSpeed(raw.speed),food:clamp(finite(raw.food,80),0,100),water:clamp(finite(raw.water,80),0,100),nextId:Math.max(1,boundedNextId,...historicalIds.map(id=>{const n=Number(String(id).match(/^hamster-baby-(\d+)$/)?.[1]);return Number.isSafeInteger(n)&&n>0&&n<Number.MAX_SAFE_INTEGER-100?n+1:1})),activeSeconds:bounded(raw.activeSeconds,0,1e10,0),lastLossDay:modern?bounded(raw.lastLossDay,-LOSS_GAP_DAYS,day,-LOSS_GAP_DAYS):day-LOSS_GAP_DAYS,layout:repairHabitatLayout(raw.layout)},raw)
 }
 // Single-arrival helper retained for offline simulation fixtures. Live
 // pairing always uses the transactional litter state machine in hamster-life.
@@ -232,13 +261,13 @@ export function dailyUsage(state){
  const units=state.residents.reduce((n,p)=>n+(lifeStage(p)==='young'?.45+.55*clamp(p.age/ADULT_DAY,0,1):lifeStage(p)==='senior'?.8:1),0)
  return {food:units*.45,water:units*.60}
 }
-function ageStep(state,days,canDepart,departed){
+function ageStep(state,days,canDepart,departed,physical=false){
  state.day+=days
  if(state.pendingSnack&&state.day-state.pendingSnack.day>=12){state.lastSnackOutcome={id:state.pendingSnack.id,day:state.day,reason:'space',gain:0};state.pendingSnack=null}
  const integrated=age=>age<=ADULT_DAY?.45*age+.275*age*age/ADULT_DAY:.725*ADULT_DAY+Math.min(age-ADULT_DAY,SENIOR_DAY-ADULT_DAY)+.8*Math.max(0,age-SENIOR_DAY)
  const units=state.residents.reduce((n,p)=>n+integrated(p.age+days)-integrated(p.age),0)
  const usage={food:units*.45,water:units*.60}
- for(const id of ['food','water'])if(!state.layout.stored?.includes(id))state[id]=Math.max(0,state[id]-usage[id])
+ if(!physical)for(const id of ['food','water'])if(!state.layout.stored?.includes(id))state[id]=Math.max(0,state[id]-usage[id])
  const missing=shortage(state)
  for(const p of state.residents){
   if(!Number.isFinite(p.health))p.health=100
@@ -277,11 +306,11 @@ export function sendToNewHome(state,ids,canRelease=()=>true){
  if(gone.has(state.pendingSnack?.id))state.pendingSnack=null
  state.records=state.records.slice(-80);return {ok:true,residents:selected}
 }
-export function advanceCare(state,seconds,active,canDepart=()=>true){
+export function advanceCare(state,seconds,active,canDepart=()=>true,physical=false){
  if(!active||state.paused||!Number.isFinite(seconds)||seconds<=0)return []
  const dt=Math.min(seconds,2),d=virtualDays(dt,state.speed),steps=Math.max(1,Math.ceil(d/.1)),departed=[]
  state.activeSeconds=(state.activeSeconds||0)+dt
- for(let i=0;i<steps;i++)ageStep(state,d/steps,canDepart,departed)
+ for(let i=0;i<steps;i++)ageStep(state,d/steps,canDepart,departed,physical)
  return departed
 }
 export function fillSupply(state,id){if(!['food','water'].includes(id)||state.layout.stored?.includes(id))return false;state[id]=100;return true}
@@ -314,7 +343,7 @@ export function giveHeldSnack(state,id,style='seed'){const reason=heldSnackReaso
 export function createCareStore(storage,key=CARE_KEY){
  let raw=null,original=null,readFailed=false
  try{original=storage?.getItem(key)||null;raw=JSON.parse(original||'null')}catch{readFailed=true}
- const state=sanitizeCare(raw);if(!original&&!readFailed){state.layout=themeLayout('cream');state.customLayoutBackup=emptyHabitatLayout();state.autoPair=true}const migratedLayout=!!original&&!!raw?.layout&&!validHabitatLayout(raw.layout);let dirty=!!original&&(raw?.auditSchema!==1||raw?.familySchema!==FAMILY_SCHEMA||raw?.themeSchema!==1||migratedLayout),elapsed=0,persisted=!!storage&&!readFailed
+ const state=sanitizeCare(raw);if(!original&&!readFailed){state.layout=themeLayout('rainforest');state.customLayoutBackup=emptyHabitatLayout();state.autoPair=true}const migratedLayout=!!original&&!!raw?.layout&&!validHabitatLayout(raw.layout);let dirty=!!original&&(raw?.auditSchema!==1||raw?.familySchema!==FAMILY_SCHEMA||raw?.themeSchema!==1||['cream','circus','forest'].some(k=>raw?.layout?.theme===k||raw?.detailedMemory?.[k])||migratedLayout),elapsed=0,persisted=!!storage&&!readFailed
  // Remove any obsolete individually queued bowl request without charging it.
  if(state.pendingSnack){state.lastSnackOutcome={id:state.pendingSnack.id,day:state.day,reason:'cancelled',gain:0};state.pendingSnack=null;dirty=true}
  const backupKey=key+'.pre26.8'
@@ -330,5 +359,5 @@ export function createCareStore(storage,key=CARE_KEY){
    storage.setItem(key,JSON.stringify(state));dirty=false;persisted=true;return true
   }catch{persisted=false;return false}
  }
- return {state,save,get saved(){return persisted},changed(immediate=true){dirty=true;return immediate?save():true},tick(dt,active,canDepart){if(!active||state.paused)return [];const departed=advanceCare(state,dt,true,canDepart);elapsed+=dt;dirty=true;if(elapsed>=5||departed.length){elapsed=0;save()}return departed}}
+ return {state,save,get saved(){return persisted},changed(immediate=true){dirty=true;return immediate?save():true},tick(dt,active,canDepart,physical=false){if(!active||state.paused)return [];const departed=advanceCare(state,dt,true,canDepart,physical);elapsed+=dt;dirty=true;if(elapsed>=5||departed.length){elapsed=0;save()}return departed}}
 }

@@ -2,7 +2,7 @@
 // not real hamster species classifications or animal breeding advice.
 export const COATS=Object.freeze([
  {id:'gold',zh:'金黃',en:'Golden',name:'金豆',palette:['#c99354','#a97538','#f1dfca','#e0ad72']},
- {id:'white',zh:'雪白',en:'Snow white',name:'雪球',palette:['#eee9e1','#ddd7ce','#fff9ee','#f2e7dc']},
+ {id:'white',zh:'雪白',en:'Snow white',name:'雪球',palette:['#efeeeb','#dfdfdc','#faf9f6','#f3f2ef']},
  {id:'gray',zh:'灰白',en:'Ash gray',name:'灰豆',palette:['#766c68','#4d4947','#e7dcd1','#a2958c']},
  {id:'black',zh:'墨黑',en:'Ink black',name:'墨墨',palette:['#34302f','#1e1d1d','#bab0a2','#77706d']},
  {id:'cream',zh:'奶油',en:'Cream',name:'奶糖',palette:['#e2c99c','#c7a879','#fff2d9','#eacda9']},

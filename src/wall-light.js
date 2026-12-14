@@ -75,7 +75,16 @@ export function wallLightFallback() {
     install(material) {
       if (!material.isMeshStandardMaterial || wired.has(material)) return
       wired.add(material)
-      material.onBeforeCompile = shader => {
+      // The home and closeup share one renderer. Preserve the resident's
+      // coat pipeline, and never reuse the wall variant in the standalone cage.
+      const coat = material.userData?.ownedProfile === true
+      const prepareCoat = coat ? material.onBeforeCompile : null
+      if (coat) {
+        const key = material.customProgramCacheKey()
+        material.customProgramCacheKey = () => key + '|home-wall-light'
+      }
+      material.onBeforeCompile = (shader, renderer) => {
+        if (prepareCoat) prepareCoat.call(material, shader, renderer)
         shader.uniforms.roomloomWalls=map
         shader.uniforms.roomloomWallCount=count
         shader.fragmentShader=shader.fragmentShader

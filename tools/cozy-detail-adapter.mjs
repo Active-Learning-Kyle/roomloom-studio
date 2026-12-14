@@ -38,7 +38,7 @@ export const detailEffectCode=`
       if(q===1)detailKitchenAnimations.delete(part)
     }
     const cage=nodes.get(CAGE_ID)
-    if(!previewOwnsFrame&&(!observation||observation.phase==='active')&&doc&&cage?.visible&&!cage.userData.qaPetPaused&&!document.hidden&&mode!=='plan'){
+    if(!previewOwnsFrame&&(!observation||observation.phase==='active'&&!observation.warming&&!carePanel.editSupply&&observationGPUReady())&&doc&&cage?.visible&&!cage.userData.qaPetPaused&&!document.hidden&&mode!=='plan'){
       const center=cage.getWorldPosition(new T.Vector3());center.y+=.175*cage.scale.y;const cameraPos=cam.getWorldPosition(new T.Vector3());cam.updateMatrixWorld(true)
       const p=center.clone().project(cam),distance=center.distanceTo(cameraPos)
       // In full-house views the pet is too small to see. Do not require

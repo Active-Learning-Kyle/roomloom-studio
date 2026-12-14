@@ -13,14 +13,14 @@ function visual(id,touch){
  return '<div class="tip-shot"><img src="tips/'+name+'.webp" alt="" decoding="async">'+(id==='walk'?'':pointer)+'</div>'
 }
 // The first paint module and real renderer both consult this exact live room.
-const body=document.body,touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
+const body=document.body,touch=matchMedia('(pointer:coarse)').matches||(!matchMedia('(pointer:fine)').matches&&navigator.maxTouchPoints>0)
 const refined=document.documentElement.dataset.welcomeLayout==='refined'
 // Short, functional text for the refined start screen. Keep the earlier
 // preview's wording intact when building that independent edition.
 const enCopy={
  lighting:['Light switches','Click near the bulb or shade to switch it on or off.'],
  group:['Move items together','Double-click several objects, then drag any selected object.'],
- walk:['Walk around','WASD moves; drag to look, right-click to crouch or sit.','Left joystick moves; swipe on the right to look.'],
+ walk:['Walk around','Move with WASD, drag to look, right-click to crouch.','Left joystick moves; swipe on the right to look.'],
  precision:['Precise movement','Choose 1, 2, 5 or 10 cm grid steps.'],
  interact:['Open and close','Click doors, cabinet fronts or curtains to interact.'],
  views:['Switch views','3D overview, 2D plan or walk inside.'],
@@ -41,20 +41,23 @@ let index=0,timer,active=true,sceneRoom=order[0].room
 function setSceneRoom(room){
  sceneRoom=room
  $('coverRoomLabel').textContent=body.dataset.phase==='loading'?(language()==='en'?'Preparing model':'準備模型'):room==='whole'?(language()==='en'?'Full home':'全屋預覽'):COVER_ROOM_NAMES[room]||'小窩'
- $('coverHint').textContent=refined?(room==='whole'?(language()==='en'?(touch?'Swipe to rotate · Pinch to zoom':'Drag to rotate · Scroll to zoom'):(touch?'滑動旋轉，雙指縮放':'拖曳旋轉，滾輪縮放')):''):(room==='whole'?(touch?'拖動旋轉 · 雙指縮放':'拖動旋轉 · 滾輪縮放'):'你的 3D 小窩')
+ $('coverHint').textContent=refined?(room==='whole'?(language()==='en'?(touch?'Swipe to rotate · Pinch to zoom':'Drag to rotate · Scroll to zoom'):(touch?'滑動旋轉・雙指縮放':'拖曳旋轉・滾輪縮放')):''):(room==='whole'?(touch?'拖動旋轉 · 雙指縮放':'拖動旋轉 · 滾輪縮放'):'你的 3D 小窩')
 }
 function show(){
+ clearTimeout(timer)
+ const entry=body.dataset.phase==='entry'
+ if(entry)index=order.findIndex(x=>x.id==='lighting')
  const tip=tipForDevice(order[index],touch)
  const copy=refined&&(language()==='en'?enCopy:refinedCopy)[tip.id]
  if(copy){tip.title=copy[0];tip.copy=touch&&copy[2]?copy[2]:copy[1]}
  $('tipTitle').textContent=tip.title;$('tipCopy').textContent=tip.copy;setSceneRoom(sceneRoom)
- $('cozyTipVisual').innerHTML=visual(tip.id,touch)
+ $('cozyTipVisual').innerHTML=tip.id==='lighting'?'<svg class="homeTipBulb" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 26v-4c0-2-2-3-4-5a12 12 0 1 1 18 0c-2 2-4 3-4 5v4H11Zm0 4h10m-8 4h6"/></svg>':visual(tip.id,touch)
  $('loadingTips').dataset.tip=tip.id;$('loadingTips').dataset.room=tip.room
  if(!reduced)$('loadingTips').animate(refined?[{opacity:.55},{opacity:1}]:[{opacity:.35,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:430,easing:'ease-out'})
- timer=setTimeout(()=>{if(!active)return;index=(index+1)%order.length;show()},4600)
+ if(!entry)timer=setTimeout(()=>{if(!active)return;index=(index+1)%order.length;show()},4600)
 }
 const observer=new MutationObserver(()=>{
- if(!['loading','processing','entry'].includes(body.dataset.phase)||body.dataset.error==='true'){active=false;clearTimeout(timer);observer.disconnect()}
+ if(!['loading','processing','entry'].includes(body.dataset.phase)||body.dataset.error==='true'){active=false;clearTimeout(timer);observer.disconnect()}else if(body.dataset.phase==='entry')show()
 })
 body.dataset.coverActive='true';observer.observe(body,{attributes:true,attributeFilter:['data-phase','data-error']})
 window.cozyOpeningTips={room:()=>sceneRoom,tip:()=>order[index].id,active:()=>active,setSceneRoom}

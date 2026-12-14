@@ -46,7 +46,7 @@ export function createStudioShadows(root,layer){
   for(const a of agents||[]){present.add(a.id);const p=root.children.find(o=>o.name===a.id&&o.userData.coat);if(!p)continue
    let m=pets.get(a.id);if(!m){m=plane(.52);pets.set(a.id,m)}
    const y=ground(p.position.x,p.position.z),distance=p.position.y-y
-   m.visible=p.visible&&a.id!==holding&&!a.tube&&a.wheelPhase==null&&distance<.035
+   m.visible=!(a.behavior==="sleep"&&p.userData.sleepStamp)&&p.visible&&a.id!==holding&&!a.tube&&a.wheelPhase==null&&distance<.035
    if(m.visible){m.position.set(p.position.x,y,p.position.z);const age=p.scale.x||.58;m.scale.set(.095*age,.124*age,1);m.rotation.set(-Math.PI/2,0,-(a.heading||0));m.material.opacity=.54*(1-clamp(distance/.035,0,1))}
   }
   for(const [id,m] of pets)if(!present.has(id)){remove(m);pets.delete(id)}

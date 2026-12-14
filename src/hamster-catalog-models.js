@@ -1,10 +1,12 @@
+import {waterOutlet,NOZZLE_Y} from './hamster-supply.js'
+import {mixedFeedModel} from './hamster-snacks.js'
 import {beddingGrainGeometry} from './hamster-bedding-shapes.js'
 import {snackModel} from './hamster-snacks.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {makeAcrylicDropDoor,premiumAcrylicEnclosure,ensureAcrylicStyle} from './hamster-acrylic-enclosure.js'
 import * as T from 'three'
 import {thematicShelter,themeWheel,THEME_PALETTES,themeBackScenery,themeDeck} from './hamster-theme-models.js'
-import {themeLayout} from './hamster-care.js'
+import {themeLayout,supplyPosition,waterLayoutOutlet} from './hamster-care.js'
 import {CATALOG,customLayout,hasTerrace,hasTube,hasFeature,styleIndex,moduleYaw} from './hamster-catalog.js'
 import {carnivalWheel} from './hamster-park-model.js'
 import {HABITAT_STATIONS} from './hamster-motion.js'
@@ -47,22 +49,52 @@ export function shelterModel(style=0){
  for(let i=-3;i<=3;i++)box(g,grain,i*.008,.003,d/2-.005,.006,.002,.009)
  return g
 }
-export const FOOD_PIECE_COUNT=36
+export const FOOD_PIECE_COUNT=48
 export function bowlModel(g,x,z,style=0){const m=mat(colors[style]),p=[[0,0],[.024,0],[.030,.002],[.034,.006],[.034,.016],[.0328,.017],[.0305,.015],[.025,.004],[0,.004]].map(a=>new T.Vector2(...a));M(g,new T.LatheGeometry(p,64),m,x,.035,z,'solid ceramic bowl and interior');tor(g,mat(gold),x,.052,z,.032,.0008)
- const r=rnd(213);for(let i=0;i<FOOD_PIECE_COUNT;i++){const a=i*2.39996,rr=.025*Math.sqrt((i%18+.5)/18),type=['seed','oat','cookie'][i%3],o=snackModel(type);o.position.set(x+Math.cos(a)*rr,.041+Math.floor(i/18)*.004+r()*.0015,z+Math.sin(a)*rr);o.rotation.set(.1*r(),a,.3*r());o.name='care-pellet-'+i;g.add(o)}
+ const r=rnd(213);for(let i=0;i<FOOD_PIECE_COUNT;i++){const a=i*2.39996,rr=.025*Math.sqrt((i%24+.5)/24),o=mixedFeedModel(i);o.position.set(x+Math.cos(a)*rr,.041+Math.floor(i/24)*.004+r()*.0015,z+Math.sin(a)*rr);o.rotation.set(.1*r(),a,.3*r());o.name='care-pellet-'+i;g.add(o)}
 }
-export function bottleModel(g,x,z,style=0){const m=mat(colors[style]),glass=mat('#e4eff0',{transparent:true,opacity:.20,depthWrite:false,roughness:.19,side:T.DoubleSide});
- M(g,new RoundedBoxGeometry(.042,.008,.044,3,.003),m,x,.039,z);M(g,new RoundedBoxGeometry(.006,.114,.009,2,.0015),m,x,.095,z-.017);
+export function bottleModel(g,x,z,style=0,orient){const t=waterOutlet(x,z,orient);g.userData.outlet=t;const m=mat(colors[style]),glass=mat('#e4eff0',{transparent:true,opacity:.20,depthWrite:false,roughness:.19,side:T.DoubleSide});
+ M(g,new RoundedBoxGeometry(.042,.008,.044,3,.003),m,x,.039,z);M(g,new RoundedBoxGeometry(.006,.114,.009,2,.0015),m,x-t.dx*.019,.095,z-t.dz*.019);
  // Hollow shell with closed bottom and actual open neck under the removable cap.
- const profile=[[0,0],[.013,0],[.015,.003],[.015,.090],[.013,.094],[.010,.094],[.010,.089],[.012,.087],[.012,.005],[0,.005]].map(a=>new T.Vector2(...a));M(g,new T.LatheGeometry(profile,48),glass,x,.060,z,'clear bottle with open neck and solid bottom')
- const water=cy(g,mat('#a9d3db',{transparent:true,opacity:.78,roughness:.18,depthWrite:false}),x,.1055,z,.0118,.081,.0118,'care-water-fill');water.userData.fillHeight=.081
- cy(g,m,x,.060,z,.016,.010);tor(g,glass,x,.154,z,.012,.0012);cy(g,m,x,.161,z,.016,.011,.017,'care-water-cap');
- const a=new T.Vector3(x,.060,z),b=new T.Vector3(x+.01,.044,z+.031),d=b.clone().sub(a),n=cy(g,mat('#9d9fa0',{metalness:.6}),...a.clone().lerp(b,.5).toArray(),.0027,d.length());n.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())
+ const profile=[[0,0],[.017,0],[.019,.003],[.019,.090],[.017,.094],[.014,.094],[.014,.089],[.016,.087],[.016,.005],[0,.005]].map(a=>new T.Vector2(...a));M(g,new T.LatheGeometry(profile,48),glass,x,.060,z,'clear bottle with open neck and solid bottom')
+ const water=cy(g,mat('#75afc3',{transparent:true,opacity:.79,roughness:.18,depthWrite:false}),x,.1055,z,.0157,.081,.0157,'care-water-fill');water.userData.fillHeight=.081;water.userData.fillBase=.065;cy(g,mat('#7eb9ca',{transparent:true,opacity:.86,roughness:.18,depthWrite:false}),x,.146,z,.0157,.001,.0157,'care-water-meniscus')
+ cy(g,m,x,.060,z,.020,.010);tor(g,glass,x,.154,z,.016,.0012);cy(g,m,x,.161,z,.020,.011,.021,'care-water-cap');
+ const a=new T.Vector3(x,.060,z),b=new T.Vector3(t.x,NOZZLE_Y,t.z),d=b.clone().sub(a),n=cy(g,mat('#9d9fa0',{metalness:.6}),...a.clone().lerp(b,.5).toArray(),.0027,d.length());n.name='care-water-nozzle';n.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());M(g,new T.SphereGeometry(.00165,12,8),mat('#b7c0c0',{metalness:.65}),t.x,t.y,t.z,'care-water-ball-valve')
 }
 const beddingColors=[['#e8dccb','#fbf3e5','#d8c8b5'],['#d6b589','#e9d2ac','#be9f78'],['#cfc2a8','#eae2c9','#baae92']]
-function beddingMesh(style,terrace,theme){const colors=THEME_PALETTES[theme]?.bed||beddingColors[style];const g=G(null,'catalog-bedding'),base=mat(colors[0]);box(g,base,0,.0215,0,.526,.012,.31,'solid bedding foundation');const geo=new T.PlaneGeometry(.526,.31,55,34);geo.rotateX(-Math.PI/2);const surface=M(g,geo,base,0,.0355,0,'deformable bedding surface'),pos=geo.getAttribute('position'),rest=new Float32Array(pos.array)
+// Small fibres under the instanced folded pieces. The same surface is
+// compressed under a resting resident, so the details do not float above it.
+const beddingTiles=[]
+function beddingTile(style){
+ if(typeof document==='undefined')return null
+ if(beddingTiles[style])return beddingTiles[style]
+ const tile=document.createElement('canvas'),N=512
+ tile.width=tile.height=N
+ const c=tile.getContext('2d'),r=rnd(848+style)
+ if(!c)return null
+ c.fillStyle=style===2?'#ad9980':'#ceae8e';c.fillRect(0,0,N,N)
+ for(let i=0;i<5400;i++){
+  const x=r()*N,y=r()*N,a=r()*Math.PI*2,w=5+r()*7,h=2.2+r()*5
+  const f=177+Math.floor(r()*75),d=style===2?20:11
+  for(const xx of [x,...(x<18?[x+N]:x>N-18?[x-N]:[])]){
+   for(const yy of [y,...(y<18?[y+N]:y>N-18?[y-N]:[])]){
+    c.setTransform(Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),xx,yy)
+    c.fillStyle='rgba(95,54,24,.25)';c.fillRect(-w+1,-h+1,w*2,h*2)
+    c.beginPath();c.moveTo(-w,-h*.46);c.lineTo(-w*.16,-h);c.lineTo(w,-h*.81)
+    c.lineTo(w*.83,.71*h);c.lineTo(-w*.68,h);c.lineTo(-w*.99,.28*h);c.closePath()
+    c.fillStyle='rgb('+f+','+(f-d)+','+(f-d*2)+')';c.fill()
+    c.fillStyle='rgba(255,249,230,.29)';c.fillRect(-.8*w,-.48*h,1.22*w,1.22)
+   }
+  }
+ }
+ const tex=new T.CanvasTexture(tile)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(6.2,3.65);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ return beddingTiles[style]=tex
+}
+
+function beddingMesh(style,terrace,theme){const colors=THEME_PALETTES[theme]?.bed||beddingColors[style];const g=G(null,'catalog-bedding'),base=mat(colors[0],{map:beddingTile(style)});box(g,base,0,.0215,0,.526,.012,.31,'solid bedding foundation');const geo=new T.PlaneGeometry(.526,.31,96,56);geo.rotateX(-Math.PI/2);const surface=M(g,geo,base,0,.0355,0,'deformable bedding surface'),pos=geo.getAttribute('position'),rest=new Float32Array(pos.array)
  const r=rnd(752),grain=beddingGrainGeometry(style),inst=new T.InstancedMesh(grain,mat('#ffffff',{side:T.DoubleSide,roughness:.93}),[3600,3100,2900][style]),points=[],dummy=new T.Object3D()
- for(let i=0;i<inst.count;i++){let x,z;do{x=(r()-.5)*.516;z=(r()-.5)*.30}while(terrace&&habitatHeight(x,z)>.0365);const y=.0362+r()*.0018;dummy.position.set(x,y,z);dummy.rotation.set((r()-.5)*.60,r()*6.28,(r()-.5)*.68);dummy.scale.set(.65+r()*.65,.82+r()*.49,.65+r()*.75);dummy.updateMatrix();const matrix=dummy.matrix.clone();points.push({x,y,z,matrix});inst.setMatrixAt(i,matrix);inst.setColorAt(i,new T.Color(colors[i%3]))}
+ for(let i=0;i<inst.count;i++){let x,z;do{x=(r()-.5)*.516;z=(r()-.5)*.30}while(terrace&&habitatHeight(x,z)>.0365);const y=.03565+r()*.00113;dummy.position.set(x,y,z);dummy.rotation.set((r()-.5)*.60,r()*6.28,(r()-.5)*.68);dummy.scale.set(.34+r()*.36,.53+r()*.25,.31+r()*.42);dummy.updateMatrix();const matrix=dummy.matrix.clone();points.push({x,y,z,matrix});inst.setMatrixAt(i,matrix);inst.setColorAt(i,new T.Color(colors[i%3]))}
  inst.instanceMatrix.setUsage(T.DynamicDrawUsage);inst.name='catalog loose bedding particles';g.add(inst);g.userData.bedding=true;return {g,inst,points,surface,rest,prior:[],priorVertices:[]}}
 function localTunnel(){const g=G(null,'catalog-facility');const glass=mat('#c2b5d0',{transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false,roughness:.32}),rim=mat('#e4cfac');const w=M(g,new T.CylinderGeometry(.035,.035,.094,48,1,true),glass,0,.031,0);w.rotation.z=Math.PI/2;for(const x of [-.047,-.016,.016,.047]){const a=M(g,new T.TorusGeometry(.035,.0017,12,48),rim,x,.031,0);a.rotation.y=Math.PI/2}return g}
 function sandModel(style){const g=G(null,'catalog-sand'),m=mat(['#b49b7a','#e2d2ad','#c9b18b'][style]);const p=[[0,0],[.041,0],[.042,.002],[.040,.002],[.037,.001],[0,.001]].map(a=>new T.Vector2(...a));M(g,new T.LatheGeometry(p,48),mat('#b1b99f'));cy(g,m,0,.002,0,.038,.001);const r=rnd(127),inst=new T.InstancedMesh(new T.IcosahedronGeometry(.00085,0),mat(['#a88c6b','#ebddbc','#c9aa88'][style]),550),d=new T.Object3D();for(let i=0;i<inst.count;i++){const t=r()*6.28,b=Math.sqrt(r())*.037;d.position.set(Math.cos(t)*b,.003+ r()*.0007,Math.sin(t)*b);d.scale.set(1.15,.6,.8);d.updateMatrix();inst.setMatrixAt(i,d.matrix)}g.add(inst);return g}
@@ -86,17 +118,18 @@ const legacyNames=['bedding surface','three subtle bedding color zones','wood-sh
 export function ensureDropDoor(root){return makeAcrylicDropDoor(root)}
 export function setDropDoor(root,f){const door=root.userData.detailedWorld?.door||ensureDropDoor(root);door.rotation.x=Math.max(0,Math.min(1,f))*Math.PI*.5;return door}
 export function syncCatalogVisuals(root,layout,preview=false){
- ensureAcrylicStyle(root,styleIndex(layout.cageStyle));ensureDropDoor(root);const custom=customLayout(layout),key=JSON.stringify([layout.cageStyle||0,layout.catalog||null,layout.theme||'custom']);let r=refs.get(root)
+ ensureAcrylicStyle(root,styleIndex(layout.cageStyle));ensureDropDoor(root);const custom=customLayout(layout),key=JSON.stringify([layout.cageStyle||0,layout.catalog||null,layout.theme||'custom',layout.water,layout.z?.water]);let r=refs.get(root)
  if(!r){r={key:null,mode:null,group:G(root,'custom habitat catalogue'),foodStyle:-1,waterStyle:-1,beddingKey:'',itemsKey:'',bedding:null};refs.set(root,r)}
  if(r.key===key&&r.mode===custom)return r;
  if(r.mode!==custom){r.mode=custom;root.userData.catalogGraphChanged=true;for(const n of legacyNames){const a=root.getObjectByName(n);if(a)a.visible=!custom}r.group.visible=custom}
+ const waterDirection=waterLayoutOutlet(layout),directionKey=JSON.stringify([layout.water,layout.z?.water,waterDirection?.dx,waterDirection?.dz]);
  const palette=layout.catalog||{bedding:1,food:0,water:0,items:{}};const terrain=hasTerrace(layout)
  for(const n of ['two-level gently sloped oak terrace','subtle terrace plank seams']){const a=root.getObjectByName(n);if(a)a.visible=terrain}
  const tube=root.getObjectByName('complete-hollow-tunnel');if(tube)tube.visible=hasTube(layout)
  const legacyWheel=root.getObjectByName('pastel wheel with carved hub, solid tread and marquee lights');if(legacyWheel)legacyWheel.visible=!custom
  // Legacy care supplies keep exact saved positions. Replace just meshes; the
  // old care-food/care-water nodes remain the same object identity.
- for(const id of ['food','water'])if(r[id+'Style']!==palette[id]||r.key===null){const g=root.getObjectByName('care-'+id);if(g){const station=id==='food'?HABITAT_STATIONS.food:HABITAT_STATIONS.bottle;destroy(g);(id==='food'?bowlModel:bottleModel)(g,station.x,station.z,palette[id]);r[id+'Style']=palette[id];root.userData.catalogGraphChanged=true}}
+ for(const id of ['food','water'])if(r[id+'Style']!==palette[id]||r.key===null||id==='water'&&r.waterPosition!==directionKey){const g=root.getObjectByName('care-'+id);if(g){const station=id==='food'?HABITAT_STATIONS.food:HABITAT_STATIONS.bottle;destroy(g);if(id==='water'){const p=supplyPosition(layout,id);bottleModel(g,station.x,station.z,palette[id],waterDirection?{x:waterDirection.dx,z:waterDirection.dz}:{x:-p.x,z:-p.z});r.waterPosition=directionKey}else bowlModel(g,station.x,station.z,palette[id]);r[id+'Style']=palette[id];root.userData.catalogGraphChanged=true}}
  if(custom){
   const bk=palette.bedding+':'+terrain+':'+(layout.theme||'custom');if(bk!==r.beddingKey){if(r.bedding){r.group.remove(r.bedding.g);destroy(r.bedding.g)}r.bedding=beddingMesh(palette.bedding,terrain,layout.theme);r.group.add(r.bedding.g);r.beddingKey=bk;root.userData.catalogGraphChanged=true}
   const ik=JSON.stringify([palette.items,layout.theme||'custom']);if(ik!==r.itemsKey){for(const g of [...r.group.children])if(g!==r.bedding.g){r.group.remove(g);/* shared park materials stay alive */}
@@ -114,9 +147,44 @@ export function syncCatalogVisuals(root,layout,preview=false){
 }
 export function deformBedding(root,agents){
  const b=refs.get(root)?.bedding;if(!b)return
- const pos=b.surface.geometry.attributes.position,active=agents.filter(a=>a.dig>.005).map(a=>({x:a.x,z:a.z,d:a.dig}));if(!active.length&&!b.prior.length&&!b.priorVertices.length)return
+ const pos=b.surface.geometry.attributes.position,active=agents.filter(a=>a.dig>.005).map(a=>({x:a.x,z:a.z,d:a.dig}))
+ const beds=[]
+ for(const pet of root.children){
+  const stamp=pet.userData.sleepStamp
+  if(!stamp||!pet.visible||pet.position.y<.031||pet.position.y>.039)continue
+  const {x,y,z}=pet.position,c=Math.cos(pet.rotation.y),s=Math.sin(pet.rotation.y)
+  beds.push({...stamp,x,y,z,c,s})
+ }
+ const key=beds.map(a=>[a.x,a.y,a.z,a.rx,a.rz,a.c,a.s,a.k].map(n=>Math.round(n*10000)).join('/')).join('|')
+ if(key===b.lastBeds&&!active.length)return
+ b.lastBeds=active.length?null:key
+ if(!beds.length&&!active.length&&!b.prior.length&&!b.priorVertices.length)return
  const m=new T.Matrix4();for(const i of b.prior)b.inst.setMatrixAt(i,b.points[i].matrix);b.prior=[];for(const i of b.priorVertices)pos.setY(i,b.rest[i*3+1]);b.priorVertices=[]
- for(let i=0;i<b.points.length;i++){const p=b.points[i];for(const a of active){let dx=p.x-a.x,dz=p.z-a.z,r=Math.hypot(dx,dz);if(r>.038)continue;const q=(1-r/.038)*a.d;m.copy(p.matrix);m.elements[12]+=dx*q*.85;m.elements[14]+=dz*q*.85;m.elements[13]+=.006*Math.sin(r/.038*Math.PI)*q-.009*q;b.inst.setMatrixAt(i,m);b.prior.push(i);break}}
- for(let i=0;i<pos.count;i++)for(const a of active){const r=Math.hypot(b.rest[i*3]-a.x,b.rest[i*3+2]-a.z);if(r<.030){pos.setY(i,b.rest[i*3+1]-.006*(1-r/.030)**2*a.d);b.priorVertices.push(i);break}}
+ function pressure(x,z,margin){
+  let q=0
+  for(const a of beds){
+   const u=x-a.x,v=z-a.z
+   if(Math.abs(u)>.044||Math.abs(v)>.044)continue
+   const d=Math.hypot((a.c*u-a.s*v)/(a.rx+margin),(a.s*u+a.c*v)/(a.rz+margin))
+   const k=Math.max(0,Math.min(1,(1.26-d)/.29))
+   q=Math.max(q,a.k*k*k*(3-2*k))
+  }
+  return q
+ }
+ for(let i=0;i<b.points.length;i++){
+  const p=b.points[i],k=pressure(p.x,p.z,.0035)
+  if(k>0){
+   // Flatten folded shavings, including the tilt of their long axis.
+   m.copy(p.matrix);for(const n of [1,5,9])m.elements[n]*=1-.98*k
+   for(const n of [0,2,4,6,8,10])m.elements[n]*=1-.45*k;m.elements[13]+=(.03496-p.y)*k;b.inst.setMatrixAt(i,m);b.prior.push(i);continue
+  }
+  for(const a of active){let dx=p.x-a.x,dz=p.z-a.z,r=Math.hypot(dx,dz);if(r>.038)continue;const q=(1-r/.038)*a.d;m.copy(p.matrix);m.elements[12]+=dx*q*.85;m.elements[14]+=dz*q*.85;m.elements[13]+=.006*Math.sin(r/.038*Math.PI)*q-.009*q;b.inst.setMatrixAt(i,m);b.prior.push(i);break}
+ }
+ for(let i=0;i<pos.count;i++){
+  const x=b.rest[i*3],z=b.rest[i*3+2],k=pressure(x,z,.003)
+  let h=-.00057*k
+  if(k===0)for(const a of active){const r=Math.hypot(x-a.x,z-a.z);if(r<.030){h=-.006*(1-r/.030)**2*a.d;break}}
+  if(h!==0){pos.setY(i,b.rest[i*3+1]+h);b.priorVertices.push(i)}
+ }
  b.inst.instanceMatrix.needsUpdate=true;pos.needsUpdate=true;b.surface.geometry.computeVertexNormals()
 }

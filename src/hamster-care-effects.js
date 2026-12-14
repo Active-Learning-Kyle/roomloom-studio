@@ -1,3 +1,5 @@
+import {waterTanks,setTankWater,supplyTanks,setTankSupply} from './hamster-supply.js'
+import {mixedFeedModel} from './hamster-snacks.js'
 import * as T from 'three'
 import {smoothStep} from './hamster-hand-stage.js'
 import {snackModel} from './hamster-snacks.js'
@@ -29,14 +31,14 @@ export function enqueueRefill(root,id,before,kind='refill'){if(refillingIds(root
  if(Object.keys(root.userData.careRefills||{}).length)(root.userData.careRefillQueue||(root.userData.careRefillQueue=[])).push({id,kind});else beginRefillEffect(root,id,before,kind)
  return true
 }
-export function beginRefillEffect(root,id,before,kind='refill'){
- const effects=root.userData.careRefills||(root.userData.careRefills={});if(effects[id])return;const host=root.userData.detailedWorld?.[id]||root.getObjectByName('care-'+id);if(!host)return
+export function beginRefillEffect(root,id,before,kind='refill',stationIndex=0){
+ const effects=root.userData.careRefills||(root.userData.careRefills={});if(effects[id])return;const host=root.userData.detailedWorld?.[id+'Stations']?.[stationIndex]?.model||root.userData.detailedWorld?.[id]||root.getObjectByName('care-'+id);if(!host)return
  const group=new T.Group();group.name='care-refill-'+id;host.add(group);const food=id==='food',asset=food?makeBag():makeJug(),vessel=asset.g;vessel.name='care-pouring-vessel';group.add(vessel)
  const target=kind==='snack'?Math.min(100,before+10):100,count=food?(kind==='snack'?9:Math.max(14,Math.ceil((target-before)*.34))):12,grains=[]
- for(let i=0;i<count;i++){const o=food?snackModel(['seed','oat','cookie'][i%3]):new T.Mesh(new T.SphereGeometry(.0018,10,8),water);group.add(o);o.name='refill-particle-'+i;o.visible=false;o.rotation.y=i*2.4;grains.push({mesh:o,i,start:null,landed:false})}
+ for(let i=0;i<count;i++){const o=food?mixedFeedModel(i):new T.Mesh(new T.SphereGeometry(.0018,10,8),water);group.add(o);o.name='refill-particle-'+i;o.visible=false;o.rotation.y=i*2.4;grains.push({mesh:o,i,start:null,landed:false})}
  let stream=null;const cap=host.getObjectByName('care-water-cap')
  if(!food){stream=mesh(group,new T.CylinderGeometry(.0017,.0013,1,12),water,0,0,0,'water stream from spout into bottle');stream.visible=false}
- group.traverse(o=>{o.layers.mask=host.layers.mask;o.raycast=()=>{}});effects[id]={group,time:0,before,target,kind,pitcher:vessel,mouth:asset.mouth,flap:asset.flap,grains,stream,cap,capY:cap?.position.y??0,capX:cap?.position.x??0,capZ:cap?.position.z??0,landed:0}
+ group.traverse(o=>{o.layers.mask=host.layers.mask;o.raycast=()=>{}});effects[id]={group,time:0,before,target,kind,stationIndex,pitcher:vessel,mouth:asset.mouth,flap:asset.flap,grains,stream,cap,capY:cap?.position.y??0,capX:cap?.position.x??0,capZ:cap?.position.z??0,landed:0}
 }
 const clamp=t=>Math.max(0,Math.min(1,t)),E=t=>smoothStep(clamp(t))
 function clearEffect(e){if(e.cap){e.cap.position.set(e.capX,e.capY,e.capZ)}e.group.removeFromParent();e.group.traverse(o=>{if(o.geometry)o.geometry.dispose();/* Shared skin/palette materials are retained. */})}
@@ -44,7 +46,7 @@ export function cancelRefillEffects(root){for(const e of Object.values(root.user
 export function tickRefillEffects(root,state,dt){
  const completed=[]
  for(const [id,e] of Object.entries(root.userData.careRefills||{})){
- const food=id==='food',station=root.userData.detailedWorld?.[id+'Site']||SUPPLIES[id],duration=food?3.6:3.8;e.time+=Math.max(0,Math.min(.1,dt||0));const t=e.time,v=e.pitcher
+ const food=id==='food',world=root.userData.detailedWorld,count=world?.[id+'Stations']?.length||1,site=world?.[id+'Stations']?.[e.stationIndex]?.site||world?.[id+'Site']||SUPPLIES[id],station=site.modelX!==undefined?{...site,x:site.modelX,z:site.modelZ}:site,duration=food?3.6:3.8;e.time+=Math.max(0,Math.min(.1,dt||0));const t=e.time,v=e.pitcher
  const incoming=E(t/.45),tilt=E((t-.82)/.43),out=E((t-2.83)/.55),angle=-1.98*tilt*(1-out)
  if(food){
   v.visible=true;v.rotation.z=angle;const source=V(station.x-.035*(1-tilt),.146+.075*(1-incoming)+.07*out,station.z);v.position.copy(source.sub(e.mouth.clone().applyEuler(v.rotation)))
@@ -63,13 +65,18 @@ export function tickRefillEffects(root,state,dt){
    const u=clamp(elapsed/particle.flight);o.visible=u<1;o.position.copy(particle.start).lerp(particle.end,u);o.position.y=particle.start.y+(particle.end.y-particle.start.y)*u*u;o.rotation.x=particle.i*.7+u*4
    if(u>=1&&!particle.landed){particle.landed=true;e.landed++}
   }
-  state.food=e.before+(e.target-e.before)*e.landed/e.grains.length
+  if(e.beforeTank===undefined)e.beforeTank=supplyTanks(state,'food',count)[e.stationIndex];const target=Math.min(100/count,e.kind==='snack'?e.beforeTank+10/count:100/count);setTankSupply(state,'food',count,e.stationIndex,e.beforeTank+(target-e.beforeTank)*e.landed/e.grains.length)
  }else{
   const pouring=t>1.27&&t<2.70;const d=end.clone().sub(source);e.stream.visible=pouring;e.stream.position.copy(source).lerp(end,.5);e.stream.scale.y=d.length();e.stream.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())
   for(const p of e.grains){const u=clamp((t-1.28-(p.i*.10))/.25);p.mesh.visible=pouring&&u>0&&u<1;p.mesh.position.copy(source).lerp(end,u)}
-  state.water=e.before+(100-e.before)*clamp((t-1.27)/1.43)
+  if(e.beforeTank===undefined)e.beforeTank=waterTanks(state,count)[e.stationIndex];setTankWater(state,count,e.stationIndex,e.beforeTank+(100/count-e.beforeTank)*clamp((t-1.27)/1.43))
  }
- if(t>=duration||state.layout.stored?.includes(id)){if(!state.layout.stored?.includes(id)){state[id]=e.target;completed.push(id)}clearEffect(e);delete root.userData.careRefills[id]}
+ if(t>=duration||state.layout.stored?.includes(id)){
+  const stored=state.layout.stored?.includes(id);if(!stored){if(food)setTankSupply(state,'food',count,e.stationIndex,Math.min(100/count,e.kind==='snack'?(e.beforeTank??0)+10/count:100/count));else setTankWater(state,count,e.stationIndex,100/count)}
+  clearEffect(e);delete root.userData.careRefills[id];
+  if(!stored&&e.stationIndex+1<count){beginRefillEffect(root,id,state[id],e.kind,e.stationIndex+1)}
+  else if(!stored)completed.push(id)
+ }
  }
  if(!Object.keys(root.userData.careRefills||{}).length&&root.userData.careRefillQueue?.length){const q=root.userData.careRefillQueue.shift(),id=typeof q==='string'?q:q.id;if(!state.layout.stored?.includes(id)&&state[id]<99.5)beginRefillEffect(root,id,state[id],q.kind||'refill')}
  return completed

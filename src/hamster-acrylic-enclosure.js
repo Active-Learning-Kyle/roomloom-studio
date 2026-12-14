@@ -138,10 +138,10 @@ export function makeAcrylicDropDoor(root){
  surround.lineTo(-cut,cutTop-r);surround.quadraticCurveTo(-cut,cutTop,-cut+r,cutTop);surround.lineTo(cut-r,cutTop);surround.quadraticCurveTo(cut,cutTop,cut,cutTop-r);surround.lineTo(cut,low);surround.lineTo(outer-.003,low);surround.quadraticCurveTo(outer,low,outer,low+.003);surround.lineTo(outer,top-.003);surround.quadraticCurveTo(outer,top,outer-.003,top);surround.lineTo(-outer+.003,top);surround.quadraticCurveTo(-outer,top,-outer,top-.003);surround.lineTo(-outer,low+.003);surround.quadraticCurveTo(-outer,low,-outer+.003,low);surround.closePath()
  const front=mesh(g,new T.ExtrudeGeometry(surround,{depth:.0016,steps:1,bevelEnabled:true,bevelSize:.0006,bevelThickness:.0006,bevelSegments:2,curveSegments:16}),[acrylicFace,polishedEdge],0,0,z-.0008,'one-piece clear acrylic front with actual door opening');front.renderOrder=2
  door=G(g,'habitat-drop-door');door.position.set(0,y,z)
- const p=acrylicPanel(door,w-.002,h-.002,.0034,.0080,0,h/2,0,0,'single full-view acrylic drop door',false)
+ const p=acrylicPanel(door,w-.002,h-.004,.0034,.0080,0,h/2+.001,0,0,'single full-view acrylic drop door',false)
  // Visible bevel seam on all four sides, no horizontal rods. The seam
  // rotates as part of the actual slab, keeping the opening unambiguous.
- outline(p,w-.001,h-.001,.0080,.0019,'drop door seam',smokedSeam,.00105)
+ outline(p,w-.003,h-.0056,.0080,.0019,'drop door seam',smokedSeam,.00105)
  outline(p,w-.005,h-.005,.0069,.0020,'inner polished bevel highlight',bevelHighlight,.00048)
  // A small low-profile rounded latch, in the same coordinate system that
  // the existing fingertip animation follows (top minus 10 mm).
@@ -150,7 +150,7 @@ export function makeAcrylicDropDoor(root){
  // Matched two lower pivot hinges. Bearings on the shell, leaf on the door.
  for(const x of [-.070,.070]){
   const b=mesh(g,new T.CylinderGeometry(.0036,.0036,.019,28),champagne,x,y,z,'bottom pivot bearing');b.rotation.z=Math.PI/2
-  rounded(door,champagne,x,.005,.002,.017,.010,.005,.002,'moving door hinge leaf')
+  rounded(door,champagne,x,.006,.002,.017,.008,.005,.002,'moving door hinge leaf')
   rounded(g,champagne,x,y-.005,z-.001,.020,.008,.008,.0025,'stationary rounded hinge bracket')
  }
  return door

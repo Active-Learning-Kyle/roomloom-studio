@@ -383,7 +383,7 @@ html[data-design=hig] #hamsterObservation[data-hand-ready=true] .habitatCare{top
 html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-hand-ready=true] .habitatBottom{right:var(--obsSide);bottom:calc(var(--obsBottom) + 116px)}
 #hamsterObservation[data-hand-ready=true] .habitatZoom{visibility:visible;pointer-events:auto}
 @media(orientation:landscape) and (max-height:520px){html[data-design=hig] #hamsterObservation[data-hand-ready=true] .habitatCare{width:min(420px,calc(100% - 24px));max-height:116px}html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-hand-ready=true] .habitatBottom{bottom:calc(var(--obsBottom) + 110px)}}
-#hamsterObservation[data-hand-ready=true]:not([data-hand-phase=held]) .habitatZoom{visibility:hidden;pointer-events:none}
+#hamsterObservation[data-hand-ready=true]:not([data-hand-phase=held]):not([data-hand-phase=snack-eat]) .habitatZoom{visibility:hidden;pointer-events:none}
 @media(orientation:landscape) and (max-height:520px){
  #hamsterObservation[data-care-view=layout][data-tutorial=true] .careInside{padding:4px 10px}
  #hamsterObservation[data-care-view=layout][data-tutorial=true] #careArrangeHint,
@@ -604,3 +604,47 @@ html[data-design=hig] .higSettingsRows>button:disabled{opacity:.48;cursor:defaul
 .backupPreview>strong{display:block;font-size:18px;color:#554b3c;overflow-wrap:anywhere}
 .backupPreview .hint{margin:6px 0}
 .backupResidentPreview{max-height:130px;overflow:auto;padding:6px 24px;margin:8px 0;color:#5e6b59;font-size:14px}
+
+/* Keep held/feeding camera controls reachable, including short landscape. */
+@media(orientation:landscape) and (max-height:520px){
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-hand-ready=true] .habitatBottom{bottom:calc(var(--obsBottom) + 14px)!important;right:var(--obsSide);left:auto;width:auto;z-index:8;gap:5px}
+ #hamsterObservation[data-hand-ready=true] .habitatBottom #habitatGesture{display:none}
+ #hamsterObservation[data-hand-ready=true] .habitatZoom{display:grid;grid-template-columns:44px;gap:6px}
+ html[data-design=hig] #hamsterObservation[data-hand-ready=true] .habitatCare{width:min(420px,calc(100% - 132px))}
+}
+
+/* Action-gated first-time storybook lesson. Spotlight is visual only; actual
+   controls remain native and keyboard reachable. Keep the lesson above it. */
+#hamsterObservation .careTutorHint{grid-column:1/-1;font-size:12px;line-height:1.45;margin:0;color:#725a44}
+#hamsterObservation .careTutor{position:relative;z-index:11;background:#fbf7ee;border-radius:12px}
+#hamsterObservation .careTutor strong{font-size:15px;color:#694c36}
+#hamsterObservation .careTutorialSpot{position:fixed;z-index:10;border:2px solid #bd8657;border-radius:12px;box-shadow:0 0 0 3px #fcf0dd,0 0 0 200vmax rgba(27,32,27,.24);pointer-events:none}
+#hamsterObservation .careTutorialSpot[hidden]{display:none}
+#hamsterObservation .careTutorialSpot span{position:absolute;top:-27px;left:50%;transform:translateX(-50%);font-size:26px;color:#805536;filter:drop-shadow(0 2px 2px #fff8e8)}
+@media(orientation:landscape) and (max-height:520px){#hamsterObservation .careTutorHint{font-size:12px}#hamsterObservation .careTutor{padding:5px 9px}}
+
+#hamsterObservation .careTutorialSpot[data-done=true]{z-index:14;box-shadow:0 0 0 3px #fcf0dd,0 2px 10px #a3734540}
+#hamsterObservation .careTutorialSpot span{font-size:34px;top:-35px;color:#805536;text-shadow:0 1px 2px #fff8e8}
+
+/* Clear pet portraits, stable tap targets and glanceable care. */
+#hamsterObservation #careRoster .careResident .careVitals{display:block;font-size:11px;line-height:1.4;color:#46624e;white-space:normal;word-break:keep-all;text-wrap:balance;overflow-wrap:anywhere;font-weight:500}
+#hamsterObservation #careRoster .careResident .careVitals[data-low=true]{color:#954321;font-weight:700}
+#hamsterObservation #careRoster .careResident{grid-template-rows:auto auto auto;align-content:start;min-height:83px;row-gap:3px;padding:7px 6px}
+#hamsterObservation #careRoster .careResidentPortrait{object-fit:cover;border-radius:14px}
+#hamsterObservation .careQuickHud button:is([data-level=low],[data-level=empty]){background:#fff1df;border-color:#b87544}
+#hamsterObservation .careQuickHud button:is([data-level=low],[data-level=empty]) progress::-webkit-progress-value{background:#ae592a}
+#hamsterObservation .careQuickHud button[data-level=empty] .quickAction{font-weight:750;color:#8c331a}
+#hamsterObservation .careQuickHud .careButtons button[data-act=fill-snack]{min-height:44px}
+#hamsterObservation :is(summary,button,select):focus-visible{outline:3px solid #688663;outline-offset:-3px}
+#hamsterObservation #carePageResidents summary{min-height:44px;box-sizing:border-box}
+#hamsterObservation .careQuickHud[hidden]{display:none!important}
+#hamsterObservation .careQuickHud .quickAction{font-size:12px}
+#hamsterObservation .careQuickHud .careButtons button{font-variant-numeric:tabular-nums}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation .careQuickHud .careButtons button:not(.careSharedSnack){min-height:63px;padding:5px 8px}
+ html[data-design=hig] #hamsterObservation .careQuickHud .careButtons{gap:5px}
+}
+@media(max-width:365px) and (orientation:portrait){
+ html[data-design=hig] #hamsterObservation .careQuickHud .careButtons button:not(.careSharedSnack){padding:5px 4px}
+ #hamsterObservation .careQuickHud .careButtons button>div{font-size:11px;gap:2px}
+}

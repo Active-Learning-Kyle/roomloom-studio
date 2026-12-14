@@ -1,3 +1,4 @@
+import {entryAudio} from './cozy-entry-audio.js'
 // One native media player, independent from plan storage. iOS uses its native
 // playback session rather than a Web Audio graph that can report running while silent.
 export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=73.326825,DEFAULT_MUSIC_VOLUME=.24
@@ -39,7 +40,7 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
  function pause(reason=hidden()?'background':!pref.enabled?'off':volume()===0?'muted':'ready'){
   token++;pending=null;playPromise='idle';media.pause();applyVolume();setStatus(reason);notify()
  }
- function watch(id){delay(()=>{if(id===token&&desired()&&status!=='playing')setStatus('retry','NoPlaybackProgress')},8500)}
+ function watch(id){delay(()=>{if(id===token&&desired()&&status==='loading')setStatus('retry','NoPlaybackProgress')},8500)}
  function play(gesture=false,force=false,autoplay=false){
   if(!desired()){pause();return Promise.resolve(false)}
   if(!attempted&&!gesture&&!autoplay)return Promise.resolve(false)
@@ -120,18 +121,20 @@ export function installCozyMusic(t){
  if(window.cozyMusicRuntime){window.cozyMusicRuntime.setTranslator(t);return window.cozyMusicRuntime}
  const d=document,quick=d.createElement('button'),retry=d.createElement('button'),media=d.createElement('audio')
  quick.id='cozyMusicQuick';quick.type='button';retry.id='cozyMusicRetry';retry.type='button';retry.hidden=true
- media.id='cozyMusicPlayer';media.preload='none';media.loop=true;media.setAttribute('playsinline','');media.setAttribute('webkit-playsinline','');media.setAttribute('aria-hidden','true')
+ media.id='cozyMusicPlayer';media.preload='auto';media.loop=true;media.setAttribute('playsinline','');media.setAttribute('webkit-playsinline','');media.setAttribute('aria-hidden','true')
  d.getElementById('cozyWelcome')?.append(quick);d.body.append(media,retry)
- let controller,customBlob='',customName=''
+ let entry,controller,customBlob='',customName=''
  // iPhone/iPad hardware volume is not reliably writable by script. Native
  // gain-scaled assets make the web slider genuinely change the music level.
  let stepped=isAppleTouchMedia(navigator)
  if(!stepped)try{media.volume=.24;stepped=Math.abs(media.volume-.24)>.01;media.volume=1}catch{stepped=true}
  const labels={off:'音樂已關閉',muted:'音量為零',playing:'播放中',retry:'等待點擊播放',error:'音樂載入失敗',loading:'音樂載入中',background:'音樂暫停',ready:'準備播放'}
  function refresh(s){
+  entry?.changed(s)
   const waiting=s.enabled&&s.effectiveVolume>0&&!s.running
   quick.dataset.waiting=String(waiting)
-  quick.textContent=waiting?'♪ '+t('點一下播放音樂'):s.enabled?'♪ '+t('音樂'):'♪̸ '+t('音樂已關閉')
+  const playLabel=t('點一下播放音樂')
+  quick.textContent=waiting?'♪ '+(playLabel==='點一下播放音樂'?'播放音樂':playLabel):(s.enabled?'♪ ':'♪̸ ')+t('音樂')
   quick.setAttribute('aria-pressed',String(s.enabled))
   quick.title=t(waiting?'點一下播放音樂':s.enabled?'關閉背景音樂':'開啟背景音樂');quick.setAttribute('aria-label',quick.title)
   retry.hidden=!(s.enabled&&s.attempted&&s.blocked);retry.textContent='♪ '+t('點一下播放音樂')
@@ -165,10 +168,17 @@ export function installCozyMusic(t){
 
  const trackURL=name=>customBlob||new URL(name+'?v='+MUSIC_ASSET_VERSION,d.baseURI).href
  controller=createMusicController({storage,media,stepped,trackURL,primeMediaURL,resolveMediaURL,hidden:()=>d.hidden,changed:refresh,activateSession})
+ entry=entryAudio(media,controller)
  controller.preload();refresh(controller.snapshot())
  // An allowed native autoplay can begin while the lobby is still loading.
  // Never promise audible autoplay on browsers that require a gesture.
- primeMediaURL(controller.snapshot().asset).then(()=>{const state=controller.snapshot();if(state.enabled&&!state.attempted&&state.effectiveVolume>0)controller.tryAutoplay()})
+ const tryLobby=()=>{
+  const s=controller.snapshot()
+  if(s.enabled&&!s.attempted&&s.effectiveVolume>0&&!d.hidden)controller.tryAutoplay()
+ }
+ tryLobby()
+ d.addEventListener('visibilitychange',tryLobby)
+ window.addEventListener('pageshow',tryLobby)
  if(stepped)primeMediaURL(controller.snapshot().asset).then(()=>{const warm=()=>MOBILE_MUSIC_LEVELS.filter(v=>v>0).forEach(v=>primeMediaURL(trackURL(musicTrack(v,true))));if('requestIdleCallback'in window)requestIdleCallback(warm,{timeout:6000});else setTimeout(warm,1500)})
  // A very early tap may use the native network URL before its full Blob is
  // ready. Do not let a newly claiming worker interrupt an unfinished stream.
@@ -194,12 +204,12 @@ export function installCozyMusic(t){
  retry.onclick=()=>controller.retry()
  const gesture=e=>{
   if(e.type==='keydown'&&!['Enter',' '].includes(e.key))return
-  if(!e.isTrusted||e.type==='pointerup'&&e.pointerType==='mouse'||e.type!=='click'&&navigator.userActivation&&!navigator.userActivation.isActive)return
+  if(!e.isTrusted||e.type==='pointerdown'&&e.pointerType!=='mouse')return
   const musicControl=e.target?.closest?.('#cozyMusicQuick,#cozyMusicRetry,#cozyMusicEnabled,#cozyMusicTry,#cozyMusicVolume,#cozyLocalMusic,#cozyLocalChoose,#cozyLocalRestore,#enterHome,#cozyTutorialEntry')
   if(musicControl)return
-  const state=controller.snapshot();if(state.enabled&&state.effectiveVolume>0&&!state.running)controller.play(true,state.blocked)
+  const state=controller.snapshot();if(state.enabled&&state.effectiveVolume>0&&!state.running&&(media.paused||state.blocked||!state.attempted))controller.play(true,state.state==='error')
  }
- d.addEventListener('pointerup',gesture,true);d.addEventListener('touchend',gesture,true);d.addEventListener('click',gesture,true);d.addEventListener('keydown',gesture,true)
+ d.addEventListener('pointerdown',gesture,true);d.addEventListener('pointerup',gesture,true);d.addEventListener('touchend',gesture,true);d.addEventListener('click',gesture,true);d.addEventListener('keydown',gesture,true)
  d.addEventListener('visibilitychange',controller.visibility);window.addEventListener('pagehide',()=>controller.pause('background'));window.addEventListener('pageshow',controller.visibility)
  function settingsPanel(){
   const section=d.createElement('section');section.className='cozyMusicSettings';section.innerHTML='<div class="cozyMusicHeading"><div><b></b><small></small></div><label class="musicSwitch"><input type="checkbox" id="cozyMusicEnabled"><span></span></label></div><div class="cozyVolumeRow"><label for="cozyMusicVolume"></label><input id="cozyMusicVolume" type="range" min="0" max="100" step="1"><span id="cozyMusicVolumeValue"></span></div><small id="cozyMusicVolumeHint"></small><div class="cozyMusicFoot"><small id="cozyMusicStatus" role="status" aria-live="polite"></small><button type="button" id="cozyMusicTry"></button></div>'
@@ -242,7 +252,7 @@ export function installCozyMusic(t){
   queueMicrotask(()=>refresh(controller.snapshot()));return section
  }
  if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa'))window.__cozyMusicQA=()=>controller.snapshot()
- const runtime={settingsPanel,restartForEntry:()=>controller.restartForEntry(true),refresh:()=>refresh(controller.snapshot()),setTranslator(next){t=next;refresh(controller.snapshot())}}
+ const runtime={entry,settingsPanel,restartForEntry:()=>controller.restartForEntry(true),refresh:()=>refresh(controller.snapshot()),setTranslator(next){t=next;refresh(controller.snapshot())}}
  window.cozyMusicRuntime=runtime
  return runtime
 }

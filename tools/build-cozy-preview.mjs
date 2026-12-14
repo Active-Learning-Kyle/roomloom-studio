@@ -8,11 +8,20 @@ import {immersiveViewCode} from './cozy-immersive-adapter.mjs'
 import {hamsterObservationCode} from './cozy-hamster-observation-adapter.mjs'
 import {privateOfflineWorker} from './cozy-detail-offline.mjs'
 import {BED_MEASURED,CLOSET_MEASURED} from '../src/home-detail-layout.js'
-import {readFile,writeFile,mkdir,copyFile,readdir} from 'node:fs/promises'
+import {readFile,writeFile,mkdir,copyFile,readdir,cp} from 'node:fs/promises'
 const detail=process.env.COZY_MODEL_PREVIEW==='1'
-const output=detail?'docs/cozy-model-preview':'docs/cozy-preview'
-const version=detail?'18.5-detail26-r18-unified':'18.5'
+const natural=detail&&process.env.COZY_NATURAL_PREVIEW==='1';
+const editorOnly=process.env.COZY_EDITOR_ONLY==='1';
+const output=natural?'docs/cozy-natural-preview':detail?'docs/cozy-model-preview':'docs/cozy-preview'
+const version=natural?'18.5-detail26-r19-apple-home-candidate-age-uniform-local':detail?'18.5-detail26-r18-unified':'18.5'
 await mkdir(output,{recursive:true})
+if(natural&&!editorOnly){
+ await mkdir(output+'/hand-source',{recursive:true});await cp('docs/cozy-model-preview/habitat-assets',output+'/habitat-assets',{recursive:true,force:false});
+ for(const file of ['hand_l.gltf','hand_r.gltf','Godot-CC0.txt','LICENSE-source.txt'])await copyFile('qa-unified/natural-shape/hand-source/'+file,output+'/hand-source/'+file)
+ for(const file of ['catalog.glb','catalog-thumbs.webp','welcome-model-wide.webp','welcome-model-tall.webp'])await copyFile('docs/cozy-model-preview/'+file,output+'/'+file)
+ const thumbDir='src/hamster-storybook-thumbs';
+ for(const file of await readdir(thumbDir).catch(()=>[]))if(/^(?:theme-[a-z]+\.webp|card-[a-z]+-[a-z0-9]+\.png|cave-[a-z]+\.gz)$/.test(file))await copyFile(thumbDir+'/'+file,output+'/habitat-assets/'+file)
+}
 let html=(await readFile('src/index.html','utf8')).replace('蹲下/坐下','蹲下')
 let welcome=await readFile('src/cozy-welcome-markup.html','utf8')
 if(detail){
@@ -37,13 +46,15 @@ if(detail){
  const tipsTag='<script src="tips.js?v='+version+'" defer></script>'
  html=change(html,tipsTag,'<script data-cozy-music-bootstrap>'+source+'</script>'+tipsTag)
 }
+if(!editorOnly){
 await writeFile(output+'/index.html',html)
-if(detail)await writeFile(output+'/welcome.css',(await readFile('src/cozy-preview.css','utf8'))+'\n'+(await readFile('src/cozy-detail-progress.css','utf8'))+'\n'+(await readFile('src/cozy-hig.css','utf8')))
+if(detail)await writeFile(output+'/welcome.css',(await readFile('src/cozy-preview.css','utf8'))+'\n'+(await readFile('src/cozy-detail-progress.css','utf8'))+'\n'+(await readFile('src/cozy-hig.css','utf8'))+'\n'+(await readFile('src/cozy-homepage.css','utf8')))
 else await copyFile('src/cozy-preview.css',output+'/welcome.css')
 await copyFile('src/preview-brand-a2.png',output+'/brand-a2.png')
 if(detail)await copyFile('src/cozy-welcome-diorama.webp',output+'/welcome-diorama.webp')
 await mkdir(output+'/tips',{recursive:true})
 for(const name of await readdir('src/cozy-tip-assets'))await copyFile('src/cozy-tip-assets/'+name,output+'/tips/'+name)
+}
 function previewApp(s){
  if(detail){
   s="import {detailedSample,isProjector,projectorSolids,prepareProjectionScreen} from './home-detail-layout.js'\n"+s
@@ -479,6 +490,21 @@ const plugin={name:'cozy-isolated-preview',setup(b){
     s="import {supportedPalm,interactionHand,seatHamsterOnPalm,createAnatomicalFeeder,petHamsterGently} from './hamster-detailed/interaction.js'\nimport {prepareDetailedAssets,mountDetailedTheme,unmountDetailedTheme,detailedBounds} from './hamster-detailed/integration.js'\nimport {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\nimport {STUDIO_BACKGROUND,studioTableTexture,studioShadowTexture,createStudioShadows,trackPoint,followAmount} from './hamster-studio.js'\nimport {makeHabitatCarePanel} from './hamster-care-panel.js'\nimport {dualPalms,virtualPalm,virtualGestureHand,cupPalm,holdGeometry,blendPoint,smoothStep} from './hamster-hand-stage.js'\nimport {animateHamsterSculpt} from './hamster-sculpt.js'\nimport {habitatObstacles,supplyPosition,heldSnackReason} from './hamster-care.js'\nimport {applySupplyPose,refillingIds,cancelRefillEffects} from './hamster-care-effects.js'\nimport {snackModel,snackStyle} from './hamster-snacks.js'\nimport {setDropDoor} from './hamster-catalog-models.js'\nimport {hasTerrace} from './hamster-catalog.js'\nimport {habitatHeight} from './hamster-habitat-terrain.js'\nimport {language as habitatLanguage} from './i18n.js'\n"+s
     s=change(s,"  let cam = ortho,","  let observation=null\n  let cam = ortho,")
     s=change(s,"  function look() {",immersiveViewCode+"\n"+hamsterObservationCode+"\n  function look() {")
+    if(natural){
+     s="import {setAnatomicalRenderSize} from './hamster-anatomical-avatar.js'\n"+s;
+     s=s.replace("from './hamster-detailed/interaction.js'","from './hamster-detailed/natural-interaction.js'").replace("import {supportedPalm,interactionHand,seatHamsterOnPalm,createAnatomicalFeeder,petHamsterGently}","import {supportedPalm,interactionHand,seatHamsterOnPalm,createAnatomicalFeeder,petHamsterGently,cupPalm,handStageScale,syncR3Candidate,r3Diagnostics}").replace("virtualGestureHand,cupPalm,holdGeometry","virtualGestureHand,holdGeometry");
+     s="import {enableNaturalVisual} from './hamster-natural-visual.js'\nenableNaturalVisual();\n"+s;
+     s=s.replaceAll("petPosition.y+.027","petPosition.y+.027*handStageScale").replaceAll("const radius=Math.max(.225,habitatViewRadius","const radius=handStageScale*Math.max(.225,habitatViewRadius").replaceAll("rad=clamp(h.orbit.rad,.20,.66)","rad=clamp(h.orbit.rad,.20*handStageScale,.66*handStageScale)").replaceAll("Math.max(.135,rad*.49)","Math.max(.135*handStageScale,rad*.49)").replaceAll("observationControls.minDistance+.075,Math.min(.88,rad*1.65)","observationControls.minDistance+.075*handStageScale,Math.min(.88*handStageScale,rad*1.65)").replaceAll("V(.003,.010,.014).multiplyScalar(.84)","V(.003,.010,.014).multiplyScalar(.84*handStageScale)").replaceAll("p.position.clone().add(V(.018,.035,.006))","p.position.clone().add(V(.018,.035,.006).multiplyScalar(handStageScale))").replaceAll("host.clientWidth<host.clientHeight?.24:.185","handStageScale*(host.clientWidth<host.clientHeight?.24:.185)");
+     s=s.replace("updateHandPresentation();updateRefillCamera();updateFollowCamera();","for(const resident of observation.root.children.filter(o=>o.userData.coat)){const close=holdVisual?.id===resident.name||followState?.id===resident.name;syncR3Candidate(resident,close?'close':'normal')}updateHandPresentation();updateRefillCamera();updateFollowCamera();");
+     // Diagnostic access only in the explicit local QA entry; the
+     // actual runtime still uses the same model and actions.
+     s=s.replace("function updateHandPresentation(manualDt=null){","function updateHandPresentation(manualDt=null){if(location.hostname==='127.0.0.1'&&window.__cozyR3Freeze&&manualDt==null)return;");
+     s=s.replace("  function renderHabitatObservation(){",`  if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa'))window.__cozyMochiQA=()=>{const root=observation?.root,pet=root?.children.find(o=>o.name===(holdVisual?.id||'hamster-gray')&&o.userData.coat);return pet?{...r3Diagnostics(root,pet,holdVisual?.left,holdVisual?.right,anatomicalFeeder),phase:holdVisual?.phase||null,elapsed:holdVisual?.elapsed||0,productionNatural:true}:null};
+     if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa'))window.__cozyAnatomicalResidentsQA=()=>observation?.root?.children.filter(o=>o.userData.coat).map(o=>({id:o.name,avatar:o.userData.anatomicalAvatar||null,scale:o.scale.toArray(),motion:o.userData.motion}))||[];
+     if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa'))window.__cozyZoomDiagnostics=()=>({phase:holdVisual?.phase,orbit:holdVisual?.orbit,manual:holdVisual?.manualCamera,min:observationControls?.minDistance,max:observationControls?.maxDistance,distance:observationCamera?.position.distanceTo(observationControls.target),refill:!!refillShot,edit:carePanel.editSupply,enabled:observationControls?.enabled});
+     function renderHabitatObservation(){`);
+
+    }
     s=change(s,"      let maps = 0","      if(observation){if(renderSize){renderer.setSize(...renderSize,false);renderSize=null}cam.updateMatrixWorld();if(observation.phase==='active')renderHabitatObservation();else renderer.render(scene,cam);return}\n      let maps = 0")
     s=change(s,"    eye.updateProjectionMatrix()\n    const current = renderer.getSize","    eye.updateProjectionMatrix()\n    if(observation?.phase==='active')observationResize()\n    const current = renderer.getSize")
     s=change(s,"  function walk(side, forward, turn = 0) {\n    if (mode !== 'inside') return","  function walk(side, forward, turn = 0) {\n    if(observation||mode !== 'inside')return")
@@ -539,6 +565,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   return {contents:s,loader:'js'}
  })
 }}
+if(!editorOnly){
 const shell=buildPreviewShell('docs',{includeFurniture:false})
 const bootShell=detail?{rooms:shell.rooms.map(r=>r.id==='bed'?{...r,bounds:BED_MEASURED.bounds}:r.id==='closet'?{...r,bounds:CLOSET_MEASURED.bounds}:r),sizes:shell.sizes}:shell
 // Preview-only first paint also keeps the whole architectural model visible.
@@ -565,9 +592,11 @@ await build({entryPoints:['src/opening-boot.js'],bundle:true,minify:true,format:
  b.onLoad({filter:/[/\\]src[/\\]opening-boot\.js$/},async a=>({contents:continuousBoot(await readFile(a.path,'utf8')),loader:'js'}))
 }}]})
 await build({entryPoints:['src/cozy-tips.js'],bundle:true,minify:true,format:'iife',outfile:output+'/tips.js',target:'es2020',plugins:[plugin]})
+}
 await build({entryPoints:['src/app.js'],bundle:true,minify:true,format:'iife',outfile:output+'/editor.js',target:'es2020',legalComments:'inline',plugins:[plugin]})
+if(!editorOnly){
 
-if(detail){const audio=(await readdir('src/audio')).filter(n=>/^cozy-room-piano-slow-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const habitatDir=output+'/habitat-assets',habitatAssets=await readdir(habitatDir,{recursive:true,withFileTypes:true}).catch(()=>[]),habitatPaths=habitatAssets.filter(e=>e.isFile()&&/\.(jpg|webp|gltf|bin|glb)$/.test(e.name)&&(!e.name.endsWith('.jpg')||(e.parentPath||e.path).includes('/fern/'))).map(e=>(e.parentPath||e.path).replace(output+'/','')+'/'+e.name);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips,...habitatPaths];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
+if(detail){const audio=(await readdir('src/audio')).filter(n=>/^cozy-room-piano-slow-loop(?:-\d+)?\.mp3$/.test(n));for(const file of audio)await copyFile('src/audio/'+file,output+'/'+file);const tips=(await readdir(output+'/tips')).map(n=>'tips/'+n);const habitatDir=output+'/habitat-assets',habitatAssets=await readdir(habitatDir,{recursive:true,withFileTypes:true}).catch(()=>[]),habitatPaths=habitatAssets.filter(e=>e.isFile()&&/\.(jpg|webp|gltf|bin|glb)$/.test(e.name)&&(!e.name.endsWith('.jpg')||(e.parentPath||e.path).includes('/fern/'))).map(e=>(e.parentPath||e.path).replace(output+'/','')+'/'+e.name);const assets=['index.html','editor.js','boot.js','tips.js','welcome.css','brand-a2.png','welcome-diorama.webp','welcome-model-wide.webp','welcome-model-tall.webp','catalog.glb','catalog-thumbs.webp',...audio,'../home.json','../home.glb','../walls.glb','../style.css','../icon.svg','../open-mobile.png',...tips,...habitatPaths,...(natural?['hand-source/hand_l.gltf','hand-source/hand_r.gltf']:[])];await writeFile(output+'/sw.js',privateOfflineWorker(version,assets))}
 // The original home's approved runtime has distinct filenames so its old
 // service-worker cache can never send the previous editor to the new shell.
 // Retain the legacy base stylesheet unchanged; the detail release stylesheet
@@ -583,4 +612,6 @@ if(detail){
  for(const [a,b] of Object.entries({...aliases,'../style.css':'style-detail26-r18-unified.css'}))worker=worker.replaceAll('"'+a+'"','"'+b+'"')
  worker=worker.replaceAll("includes('editor.js?v='+VERSION)","includes('editor-detail26-r18-unified.js?v='+VERSION)")
  await writeFile(output+'/sw.js',worker)
+}
+
 }

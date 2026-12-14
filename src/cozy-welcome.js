@@ -10,13 +10,8 @@ export async function runCozyWelcome(scene,doc,signal,{entrance=true}={}){
  let cover,choice='film'
  if(language()==='en'){const h=document.querySelector('.cozyLaunchCopy h2'),p=document.querySelector('.cozyLaunchCopy p');if(h)h.innerHTML='Make home feel<br>like you.';if(p)p.textContent='Every arrangement opens a new possibility.'}
  const hig=(id,zh,en)=>{const n=$(id);if(n)n.textContent=language()==='en'?en:zh}
- const syncHig=ready=>{
-  hig('higEntryEyebrow','我的溫馨小家','My cozy home')
-  hig('higEntryLead',ready?'今天想怎麼布置？':'正在把每個空間布置妥當。',ready?'How will you make it yours?':'Getting each room ready.')
-  hig('higEntryStatus','全屋已準備就緒','Your home is ready')
- }
- syncHig(false);hig('coverRoomLabel','準備模型','Preparing model')
- const controller=new AbortController(),abort=()=>controller.abort()
+ hig('coverRoomLabel','準備模型','Preparing model')
+ const controller=new AbortController(),abort=()=>{controller.abort();window.cozyMusicRuntime?.entry?.stop()}
  signal?.addEventListener('abort',abort,{once:true})
  for(const [id,label] of [['cozyStartHeading','正在準備你的小窩'],['tipTitle',''],['tipCopy','']])if(label)$(id).textContent=t(label)
  $('enterHome').querySelector('span').textContent=t('進入小窩')
@@ -34,7 +29,7 @@ export async function runCozyWelcome(scene,doc,signal,{entrance=true}={}){
   // Real downloading has finished. This is the actual room construction
   // sequence, not an invented loading percentage; no entry before it ends.
   await cover.ready
-  body.dataset.showcaseReadyAt=String(performance.now());phase('entry');cover.unlock();$('cozyStartHeading').textContent=language()==='en'?'Welcome home':'歡迎回家';syncHig(true)
+  body.dataset.showcaseReadyAt=String(performance.now());phase('entry');cover.unlock();$('cozyStartHeading').textContent='';$('cozyStartHeading').hidden=true
   for(const id of ['enterHome','cozyTutorialEntry'])$(id).disabled=false
   choice=await new Promise(resolve=>{
    const buttons={enterHome:'film',cozyTutorialEntry:'tutorial'}
@@ -44,7 +39,7 @@ export async function runCozyWelcome(scene,doc,signal,{entrance=true}={}){
    for(const [id,value] of Object.entries(buttons))$(id).onclick=()=>{
     // Synchronous in the user's entry gesture; do not wait until the
     // cinematic has completed, and do not restart on room changes.
-    window.cozyMusicRuntime?.restartForEntry?.()
+    window.cozyMusicRuntime?.entry?.start(language())
     finish(value)
    }
    controller.signal.addEventListener('abort',cancel,{once:true})
@@ -57,8 +52,10 @@ export async function runCozyWelcome(scene,doc,signal,{entrance=true}={}){
     body.dataset.buildPhase=v.phase;body.dataset.entryGate=String(v.gate);body.dataset.entryWood=String(v.wood);body.dataset.entryElapsed=String(v.elapsed)
    }})
   }
+  if(!controller.signal.aborted)window.cozyMusicRuntime?.entry?.arrive()
   phase('done');return choice
  }catch(error){
+  window.cozyMusicRuntime?.entry?.stop()
   cover?.stop();boot?.stop();body.dataset.error='true';$('cozyFail').hidden=false
   for(const id of ['enterHome','cozyTutorialEntry'])$(id).disabled=true
   throw error

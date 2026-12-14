@@ -12,3 +12,9 @@ export function sleepBubbleState(traits,clock,elapsed){
  const reappear=Math.min(1,cycle/.30)
  return {size:traits.size*(.72+.56*(.5+.5*Math.sin(clock*traits.rate+traits.phase)))*(.32+.68*reappear),visible:!pop,pop,progress}
 }
+
+// One weighted draw per sleep episode, not per render or breath.
+export const SLEEP_POSES=Object.freeze(['prone','belly'])
+export function chooseSleepPose(rng=Math.random){
+ const n=rng();return n<.58?'prone':'belly'
+}

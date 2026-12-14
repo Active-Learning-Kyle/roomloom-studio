@@ -16,3 +16,14 @@ export function snackModel(id,large=false){
  else{const a=M(g,new T.TorusGeometry(.003,.0014,9,24),'#d5a871');a.rotation.x=Math.PI/2;for(let i=0;i<5;i++){const t=i*Math.PI*2/5;M(g,new T.SphereGeometry(.00045,7,5),'#b78b59',.003*Math.cos(t),.00135,.003*Math.sin(t))}}
  g.scale.setScalar(k);g.traverse(o=>o.raycast=()=>{});return g
 }
+
+// Distinct virtual mixed-ration kernels. Shared palette and compact geometry.
+export function mixedFeedModel(i){
+ const type=i%6;if(type<2)return snackModel(type===0?'seed':'oat');
+ const g=new T.Group();g.name='mixed-feed-'+type;
+ if(type===2){const a=M(g,new T.SphereGeometry(1,10,7),'#d8b969');a.scale.set(.0019,.0016,.0023)}
+ if(type===3){const a=M(g,new T.CapsuleGeometry(.0014,.0033,3,8),'#aa875b');a.rotation.x=Math.PI/2}
+ if(type===4){const a=M(g,new T.DodecahedronGeometry(.0025,0),'#858f57');a.scale.y=.62}
+ if(type===5){const c=new T.CatmullRomCurve3([new T.Vector3(-.003,0,0),new T.Vector3(-.001,0,.0015),new T.Vector3(.001,0,.002),new T.Vector3(.003,0,0)]);M(g,new T.TubeGeometry(c,8,.0009,5),'#bd955d')}
+ return g
+}

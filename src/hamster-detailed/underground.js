@@ -1,3 +1,5 @@
+import {downstairs} from './estates.js'
+import {soilMesh} from './soil-cache.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 export const LIFT=.108
@@ -24,9 +26,8 @@ cream:['#a68e72','#baa587','#d7bea0','#e1ceb1','#f3e3c7'],
 circus:['#9f8063','#b6916b','#c9a679','#e0ba89','#e8ccaa'],
 lake:['#9b8972','#b3a089','#c7b293','#dec7a2','#e5d5b6']
 };
-export function buildUnderground(world,assets){
- const root=new T.Group();root.name='deep transparent four-side burrow';world.root.add(root)
- const id=world.id,H=world.height, palette=colors[id].map(c=>new T.Color(c)),h0=-.045;
+// Shared exact cavity field for physical supply/furniture placement.
+export function burrowField(world){const H=world.height,h0=-.045;
  const lakeEntry=world.cfg.water?[-.102,.066]:[-.121,.091],a=V(lakeEntry[0],H(...lakeEntry)+.004,lakeEntry[1]),b=V(.141,H(.141,.129)+.004,.129)
  // Long sloped entries start outside the central door ramp and meet the outer loop.
  const entry=descent([a,world.cfg.water?V(-.143,0,.028):V(-.164,0,.065),V(-.183,0,-.005),V(-.152,0,-.061),V(-.190,0,-.082),V(-.226,0,-.102)],a.y,h0+.003,.22)
@@ -57,6 +58,7 @@ export function buildUnderground(world,assets){
  // Profile min of capsules and chambers. Returned signed distance is negative
  // in the free space, positive in soil. Small noise on the wall only.
  const voidField=(x,y,z)=>{
+  if(world.id==='lake')return Math.max(x+.099,-.206-x,.008-z,z-.082);
   let low=Infinity;
   for(let list of segments){let best=Infinity,floor=0;for(let p of list){let ax=x-p.x,az=z-p.z;if(Math.abs(ax)>.085||Math.abs(az)>.085)continue;
     let t=clamp((ax*p.dx+az*p.dz)/p.den,0,1),u=ax-p.dx*t,w=az-p.dz*t,d=u*u+w*w;
@@ -67,6 +69,26 @@ export function buildUnderground(world,assets){
   for(let r of rooms){let d=((x-r.x)/r.rx)**2+((y-r.y)/r.ry)**2+((z-r.z)/r.rz)**2;low=Math.min(low,d)}
   return (Math.sqrt(low)-1)*RY;
  }
+ return {a,b,entry,main,rear,exit,inner,upper,rooms,voidField};
+}
+export function buildUnderground(world,assets){
+ if(world.id==="lake"){const result=downstairs(world),root=result.root;
+ const shell=world.shell;for(let o of [...shell.children]){
+  if(o.name.includes('stand')||o.name.includes('base')||o.name.includes('tray lip')||o.name.includes('inlay')){o.position.y-=LIFT}
+ }
+ let glass=new T.MeshPhysicalMaterial({color:'#d8e9e6',transparent:true,opacity:.065,roughness:.22,clearcoat:1,side:T.DoubleSide,depthWrite:false});
+ let edge=mat('#a0b7ae',{transparent:true,opacity:.75,depthWrite:false,metalness:.15,roughness:.3});
+ function box(w,h,d,ma,p,r=.001){return mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/3,h/3,d/3)),ma,root,p)}
+ for(let z of [-.165,.165]){box(.544,LIFT+.003,.0028,glass,V(0,.034-LIFT/2,z)).renderOrder=2;box(.543,.0016,.0038,edge,V(0,.034-LIFT,z)).renderOrder=4}
+ for(let x of [-.272,.272]){box(.0028,LIFT+.003,.326,glass,V(x,.034-LIFT/2,0)).renderOrder=2;box(.0038,.0016,.327,edge,V(x,.034-LIFT,0)).renderOrder=4}
+ for(let x of [-.271,.271])for(let z of [-.164,.164])box(.0023,LIFT+.002,.0023,edge,V(x,.034-LIFT/2,z)).renderOrder=4;
+return result}
+
+ const root=new T.Group();root.name='deep transparent four-side burrow';world.root.add(root)
+ const id=world.id,H=world.height, palette=colors[id].map(c=>new T.Color(c)),h0=-.045;
+ const {a,b,entry,main,rear,exit,inner,upper,rooms,voidField}=burrowField(world);
+ let geo=soilMesh(T,id)
+ if(!geo){
  const field=(x,y,z)=>{
   const v=voidField(x,y,z);
   const rough=.00115*Math.sin(x*173+z*84)*Math.sin(y*195-z*93);
@@ -108,7 +130,8 @@ export function buildUnderground(world,assets){
    if(ins.length===1){let a=ins[0];tri(...outs.map(b=>vertex(v[a],v[b])))}else if(outs.length===1){let a=outs[0];tri(...ins.map(b=>vertex(v[b],v[a])))}else{let [a,b]=ins,[c,d]=outs,u=vertex(v[a],v[c]),w=vertex(v[a],v[d]),x=vertex(v[b],v[c]),y=vertex(v[b],v[d]);tri(u,w,x);tri(w,y,x)}
   }
  }
- let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));
+ geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));
+ }
  const rockMap=assets.map[id==='snow'?'snow_03':id==='desert'?'sand_02':'ground'];
  let soilMat=mat('#ffffff',{vertexColors:true,map:rockMap.d,normalMap:rockMap.n,normalScale:new T.Vector2(.52,.52),side:T.DoubleSide});
  const earth=mesh(geo,soilMat,root);earth.name='actual excavated volumetric solid; interconnected cavities';earth.castShadow=false;
@@ -130,7 +153,7 @@ export function buildUnderground(world,assets){
  for(let x of [-.271,.271])for(let z of [-.164,.164])box(.0023,LIFT+.002,.0023,edge,V(x,.034-LIFT/2,z)).renderOrder=4;
  // Beveled mouth surrounds make the two sloping holes visually legible.
  const rimMat=mat(id==='snow'?'#dde7ea':id==='desert'?'#b58b62':'#a49072',{map:rockMap.d,normalMap:rockMap.n});
- for(let p of [a,b]){for(let i=0;i<13;i++){let th=i/13*Math.PI*2,xx=p.x+.039*Math.cos(th),zz=p.z+.039*Math.sin(th);if(Math.abs(zz)>D-.003||voidField(xx,H(xx,zz),zz)<.000)continue;let o=mesh(new T.IcosahedronGeometry(.008,1),rimMat,root,V(xx,H(xx,zz)+.001,zz));o.scale.set(1.3,.65,1);o.rotation.set(i*.71,i*.5,i*.33)}}
+ for(let p of [a,b]){for(let i=0;i<13;i++){let th=i/13*Math.PI*2,xx=p.x+.039*Math.cos(th),zz=p.z+.039*Math.sin(th);if(Math.abs(zz)>D-.003||voidField(xx,H(xx,zz),zz)<.000)continue;let o=mesh(new T.IcosahedronGeometry(.008,1),rimMat,root,V(xx,H(xx,zz)+.001,zz));o.scale.set(1.3,.65,1);o.rotation.set(i*.71,i*.5,i*.33);o.userData.supplyDecor=true}}
  // Chamber dressing: a tiny warm fantasy lantern, shallow nesting pad and
  // separate grains at the back side of the chamber, out of the walking path.
  const room=rooms[0],cy=h0-.001,cz=.112,cx=.082;
@@ -157,5 +180,5 @@ export function buildUnderground(world,assets){
  route.entry[0]=a.clone();route.exit[route.exit.length-1]=b.clone();
  // Exact common junctions (same sampled x/z/y) for continuous actions.
  route.front[0]=route.entry.at(-1).clone();route.rear[0]=route.front.at(-1).clone();route.rear[route.rear.length-1]=route.front[0].clone();route.exit[0]=route.front.at(-1).clone();
- return {root,earth,rooms,route,portals:[a,b],voidField,floorAt,base:B,triangles:pos.length/9,lift:LIFT,light,entry,main,rear,exit};
+ return {root,earth,rooms,route,portals:[a,b],voidField,floorAt,base:B,triangles:(geo.index?.count??geo.attributes.position.count)/3,lift:LIFT,light,entry,main,rear,exit};
 }
