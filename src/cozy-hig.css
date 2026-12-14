@@ -648,3 +648,43 @@ html[data-design=hig] .higSettingsRows>button:disabled{opacity:.48;cursor:defaul
  html[data-design=hig] #hamsterObservation .careQuickHud .careButtons button:not(.careSharedSnack){padding:5px 4px}
  #hamsterObservation .careQuickHud .careButtons button>div{font-size:11px;gap:2px}
 }
+
+/* 26.25: residents have a dedicated roster and a fixed contextual interaction view. */
+#hamsterObservation #carePageResidents:not([data-detail=true])>.careResidentInteraction,
+#hamsterObservation #carePageResidents:not([data-detail=true])>#carePairChooser,
+#hamsterObservation #carePageResidents[data-detail=true]>:is(#careRoster,.careRosterTools,.careCapacityHint,.careResidentOptions,[data-act=auto-pair],#careBirthHint,[data-act=cancel-pair]),
+#hamsterObservation #carePageResidents[data-detail=true]:not([data-held=true])>.careInviteChooser[hidden],
+#hamsterObservation #carePageResidents[data-sending=true]>.careRosterTools,
+#hamsterObservation #carePageResidents[data-sending=true]>.careCapacityHint,
+#hamsterObservation #carePageResidents[data-inviting=true]>.careRosterTools,
+#hamsterObservation #carePairChooser .carePairRow,
+#hamsterObservation #carePairChooser>summary,
+#hamsterObservation [data-act=finish-layout]{display:none!important}
+#hamsterObservation .careRosterTools{display:grid;grid-template-columns:1.25fr 1fr;gap:7px;align-items:center;margin:4px 0 6px}
+#hamsterObservation .careRosterTools>button{min-height:44px;width:100%;margin:0;font-size:12px}
+#hamsterObservation .careRosterTools>#careInviteCapacity{grid-column:1/-1;margin:0;text-align:start}
+#hamsterObservation .careDetailBack{min-height:44px;width:100%;border:0;background:transparent;text-align:left;font-weight:650;color:#46634e}
+#hamsterObservation .careResidentSwitch{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;margin:0 0 9px;padding:2px 1px 4px;scrollbar-width:thin}
+#hamsterObservation .careResidentSwitch[hidden]{display:none}
+#hamsterObservation .careResidentSwitch>button{display:flex;flex:0 0 70px;flex-direction:column;align-items:center;gap:2px;min-height:65px;padding:4px;border:1px solid #e0d2bb;border-radius:12px;font-size:10px;white-space:nowrap;overflow:hidden}
+#hamsterObservation .careResidentSwitch>button img{width:52px;height:36px;object-fit:contain;pointer-events:none}
+#hamsterObservation .careResidentSwitch>button[aria-pressed=true],#hamsterObservation .carePairCandidate[aria-pressed=true]{background:#e2ebdd;border-color:#78957a}
+#hamsterObservation #carePageResidents[data-detail=true] .careResidentInteraction{margin:0 0 4px}
+#hamsterObservation #carePairChooser:not([open]){display:none!important}
+#hamsterObservation #carePairChooser[open]{padding:10px}
+#hamsterObservation .carePairGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:6px 0}
+#hamsterObservation .carePairCandidate{display:flex;flex-direction:column;align-items:center;min-width:0;min-height:92px;text-align:center;padding:5px;border-radius:11px;border:1px solid #e1d3bb;background:#fffaf2}
+#hamsterObservation .carePairCandidate>img{display:block;width:100%;height:48px;object-fit:contain;pointer-events:none}
+#hamsterObservation .carePairCandidate>b{font-size:11px;overflow:hidden;max-width:100%;text-overflow:ellipsis;white-space:nowrap}
+#hamsterObservation .carePairCandidate>small{font-size:10px;line-height:1.25;color:#52694f;overflow-wrap:anywhere}
+#hamsterObservation .carePairCandidate:disabled{opacity:.60}
+#hamsterObservation .carePairClose{width:100%;min-height:44px;margin-top:5px}
+#hamsterObservation #carePageResidents[data-detail=true] .careIndividualActions{grid-template-columns:repeat(3,minmax(0,1fr))}
+#hamsterObservation #carePageResidents[data-detail=true] .careIndividualActions>button{min-height:44px}
+#hamsterObservation .careTabs [data-tab=layout][data-active=true]{background:#486957;color:white}
+#hamsterObservation #carePageResidents[data-pairing=true]>.careResidentInteraction{display:none!important}
+#hamsterObservation .carePairFooter{display:grid;grid-template-columns:1fr 1.3fr;gap:6px;flex:0 0 auto;padding:7px 12px 9px;border-top:1px solid #e6dccd;background:#fcf8ef}
+#hamsterObservation .carePairFooter[hidden]{display:none!important}
+#hamsterObservation .carePairFooter>#carePairReason{grid-column:1/-1;font-size:11px;color:#685945;line-height:1.35}
+#hamsterObservation .carePairFooter>button{min-height:44px;width:100%;margin:0}
+#hamsterObservation #carePageResidents[data-pairing=true] .carePairPortraits img{max-height:46px}

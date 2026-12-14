@@ -100,3 +100,21 @@ test('entry invalidates a still-pending lobby autoplay and starts from zero befo
  const entry=c.restartForEntry(),entryResolve=settle;assert.notEqual(oldResolve,entryResolve);assert.equal(m.currentTime,0);assert.deepEqual(m.calls.slice(-2).map(x=>x[0]),['pause','play'])
  oldResolve();assert.equal(await old,false);entryResolve();assert.equal(await entry,true);m.advance(.3);assert.equal(c.snapshot().running,true);assert.equal(c.snapshot().position,.3)
 })
+
+test('three scene tracks use the same native element, preserve global volume, and resume the original room position',async()=>{
+ const storage=memory(),m=new MockMedia(),c=createMusicController({storage,media:m,initialScene:'lobby',stepped:true,delay:()=>{}})
+ c.preload();assert.equal(c.snapshot().asset,'cozy-amberlight-24.mp3');await c.tryAutoplay();m.advance(.25);assert.equal(c.snapshot().scene,'lobby')
+ await c.setScene('home',{restart:true});m.dispatchEvent(new Event('loadedmetadata'));assert.equal(m.src,'cozy-room-piano-slow-loop-24.mp3');assert.equal(m.currentTime,0);assert.equal(m.playbackRate,1)
+ m.advance(.2);m.currentTime=19.25
+ await c.setScene('habitat',{restart:true,gesture:true});m.dispatchEvent(new Event('loadedmetadata'));assert.equal(m.src,'cozy-echoes-of-home-24.mp3');assert.equal(m.currentTime,0);m.advance(.2)
+ await c.setScene('home');m.dispatchEvent(new Event('loadedmetadata'));assert.equal(m.currentTime,19.25);assert.equal(m.src,'cozy-room-piano-slow-loop-24.mp3')
+ assert.equal(c.snapshot().effectiveVolume,.24);assert.equal(c.snapshot().entryRestartCount,1)
+ assert.deepEqual(readMusicPreference(storage),{enabled:true,volume:.24})
+ for(let i=0;i<m.calls.length;i++)if(m.calls[i][0]==='src')assert.equal(m.calls[i-1][0],'pause')
+})
+test('scene switching while music is off never plays; a blocked source switch can recover with a real gesture; the entry mute gate survives volume changes',async()=>{
+ const m=new MockMedia(),storage=memory(),c=createMusicController({storage,media:m,initialScene:'lobby',delay:()=>{}});c.preload();await c.tryAutoplay();c.setSilenced(true)
+ await c.setVolume(.35,true);assert.equal(m.muted,true);await c.setScene('home',{restart:true});assert.equal(m.muted,true);c.setSilenced(false);assert.equal(m.muted,false)
+ await c.setEnabled(false,true);const count=m.calls.filter(x=>x[0]==='play').length;await c.setScene('habitat',{restart:true});assert.equal(m.calls.filter(x=>x[0]==='play').length,count);assert.equal(c.snapshot().scene,'habitat')
+ m.reject=true;await c.setEnabled(true,true);assert.equal(c.snapshot().blocked,true);m.reject=false;await c.play(true);m.advance(.2);assert.equal(m.src,'cozy-echoes-of-home.mp3');assert.equal(c.snapshot().running,true)
+})

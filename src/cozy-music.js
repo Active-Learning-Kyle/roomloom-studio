@@ -4,35 +4,39 @@ import {entryAudio} from './cozy-entry-audio.js'
 export const MUSIC_PREF_KEY='cozy.detailPreview5.music.v1',MUSIC_LOOP_SECONDS=73.326825,DEFAULT_MUSIC_VOLUME=.24
 export const MUSIC_TRACK_LABEL='鋼琴配樂 · Piano Theme'
 export const MUSIC_ASSET_VERSION='18.5-detail26-r18-unified'
+export const SCENE_MUSIC_VERSION='18.5-detail26-r25'
+export const SCENE_TRACKS=Object.freeze({lobby:'Amberlight · Scott Buckley',home:MUSIC_TRACK_LABEL,habitat:'Echoes Of Home · Scott Buckley'})
+const trackBases={lobby:'cozy-amberlight',home:'cozy-room-piano-slow-loop',habitat:'cozy-echoes-of-home'}
+
 export const MOBILE_MUSIC_LEVELS=Object.freeze([0,.12,.24,.5,.75,1])
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0))
 export const nearestMusicLevel=v=>clamp(v)===0?0:MOBILE_MUSIC_LEVELS.slice(1).reduce((a,b)=>Math.abs(b-clamp(v))<Math.abs(a-clamp(v))?b:a)
 export const isAppleTouchMedia=(nav={})=>/iPhone|iPad|iPod/i.test(nav.userAgent||'')||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1)
-export function musicTrack(volume,stepped=false){
+export function musicTrack(volume,stepped=false,scene='home'){
  const v=stepped?nearestMusicLevel(volume):1
- return 'cozy-room-piano-slow-loop'+(v>0&&v<1?'-'+Math.round(v*100):'')+'.mp3'
+ return (trackBases[scene]||trackBases.home)+(v>0&&v<1?'-'+Math.round(v*100):'')+'.mp3'
 }
 export function readMusicPreference(storage){
  try{const p=JSON.parse(storage?.getItem(MUSIC_PREF_KEY)||'null');if(p&&typeof p.enabled==='boolean'&&Number.isFinite(p.volume))return {enabled:p.enabled,volume:clamp(p.volume)}}catch{}
  return {enabled:true,volume:DEFAULT_MUSIC_VOLUME}
 }
-export function createMusicController({storage,media,stepped=false,trackURL=name=>name,primeMediaURL=()=>{},resolveMediaURL=url=>url,hidden=()=>false,changed=()=>{},activateSession=()=>{},delay=(f,ms)=>setTimeout(f,ms)}){
+export function createMusicController({storage,media,stepped=false,initialScene='home',trackURL=name=>name,primeMediaURL=()=>{},resolveMediaURL=url=>url,hidden=()=>false,changed=()=>{},activateSession=()=>{},delay=(f,ms)=>setTimeout(f,ms)}){
  const pref=readMusicPreference(storage)
- let attempted=false,startCount=0,progress=0,lastTime=0,status='ready',error='',playPromise='idle',pending=null,pendingGesture=false,token=0,asset='',mediaURL='',failedMediaURL='',seekAt=0,restartPending=false,entryRestartCount=0
+ let scene=Object.hasOwn(trackBases,initialScene)?initialScene:'home',mediaScene=null,transportMuted=false,nextSeek=null;const positions={};let attempted=false,startCount=0,progress=0,lastTime=0,status='ready',error='',playPromise='idle',pending=null,pendingGesture=false,token=0,asset='',mediaURL='',failedMediaURL='',seekAt=0,restartPending=false,entryRestartCount=0
  const volume=()=>stepped?nearestMusicLevel(pref.volume):pref.volume
  const desired=()=>pref.enabled&&volume()>0&&!hidden()
  const persist=()=>{try{storage?.setItem(MUSIC_PREF_KEY,JSON.stringify(pref))}catch{}}
- const snapshot=()=>({enabled:pref.enabled,volume:pref.volume,effectiveVolume:volume(),stepped,attempted,blocked:status==='retry'||status==='error',backend:'native-media',state:status,context:status==='playing'?'running':media.paused?'suspended':'loading',running:status==='playing'&&desired()&&!media.paused,startCount,entryRestartCount,sourceAlive:startCount>0,loop:!!media.loop,duration:Number.isFinite(media.duration)?media.duration:0,playSeconds:progress,position:Number(media.currentTime)||0,paused:!!media.paused,muted:!!media.muted,readyState:media.readyState,networkState:media.networkState,playPromise,error,asset,mediaURLKind:mediaURL.startsWith('blob:')?'blob':mediaURL?'network':'none'})
+ const snapshot=()=>({scene,transportMuted,enabled:pref.enabled,volume:pref.volume,effectiveVolume:volume(),stepped,attempted,blocked:status==='retry'||status==='error',backend:'native-media',state:status,context:status==='playing'?'running':media.paused?'suspended':'loading',running:status==='playing'&&desired()&&!media.paused,startCount,entryRestartCount,sourceAlive:startCount>0,loop:!!media.loop,duration:Number.isFinite(media.duration)?media.duration:0,playSeconds:progress,position:Number(media.currentTime)||0,paused:!!media.paused,muted:!!media.muted,readyState:media.readyState,networkState:media.networkState,playPromise,error,asset,mediaURLKind:mediaURL.startsWith('blob:')?'blob':mediaURL?'network':'none'})
  const notify=()=>changed(snapshot())
  function setStatus(v,reason=''){if(status!==v||error!==reason){status=v;error=reason;notify()}}
- function applyVolume(){media.muted=volume()===0;try{media.volume=stepped?1:volume()}catch{}}
+ function applyVolume(){media.muted=transportMuted||volume()===0;try{media.volume=stepped?1:volume()}catch{}}
  function prepare(force=false){
-  const next=trackURL(musicTrack(volume(),stepped))
+  const next=trackURL(musicTrack(volume(),stepped,scene))
   primeMediaURL(next)
   const prepared=resolveMediaURL(next),physical=force&&prepared===failedMediaURL&&prepared!==next?next:prepared
   if(!force&&asset===next&&mediaURL){applyVolume();if(!media.paused||mediaURL===physical)return false}
-  seekAt=restartPending?0:Number(media.currentTime)||0;lastTime=0;asset=next;mediaURL=physical
-  token++;pending=null;media.pause();media.src=physical;media.loop=true
+  seekAt=nextSeek!==null?nextSeek:(restartPending?0:Number(media.currentTime)||0);nextSeek=null;lastTime=0;asset=next;mediaURL=physical;mediaScene=scene
+  token++;pending=null;media.pause();media.src=physical;media.loop=true;try{media.playbackRate=1}catch{}
   applyVolume()
   if(force)try{media.load()}catch{}
   return true
@@ -45,7 +49,7 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
   if(!desired()){pause();return Promise.resolve(false)}
   if(!attempted&&!gesture&&!autoplay)return Promise.resolve(false)
   attempted=true
-  if(force||media.error||!mediaURL||asset!==trackURL(musicTrack(volume(),stepped)))prepare(force||!!media.error)
+  if(force||media.error||!mediaURL||asset!==trackURL(musicTrack(volume(),stepped,scene)))prepare(force||!!media.error)
   if(!force&&status==='playing'&&!media.paused)return Promise.resolve(true)
   if(!force&&pending&&status!=='retry'&&status!=='error'&&(!gesture||pendingGesture&&!media.paused))return pending
   // The actual native play call happens in THIS stack frame of the trusted
@@ -73,11 +77,23 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
   entryRestartCount++;restartPending=true;seekAt=0;lastTime=0
   token++;pending=null;pendingGesture=false;playPromise='idle'
   media.pause()
-  if(desired()&&(media.error||status==='error'||!mediaURL||asset!==trackURL(musicTrack(volume(),stepped))))prepare(!!media.error||status==='error')
+  if(desired()&&(media.error||status==='error'||!mediaURL||asset!==trackURL(musicTrack(volume(),stepped,scene))))prepare(!!media.error||status==='error')
   try{media.currentTime=0;if(media.readyState>0&&Math.abs(Number(media.currentTime)||0)<.05)restartPending=false}catch{}
   seekAt=0;lastTime=0
   if(!desired()){pause();return Promise.resolve(false)}
   setStatus('ready');notify()
+  return play(gesture,false,true)
+ }
+ function setSilenced(value){transportMuted=!!value;applyVolume()}
+ function setScene(next,{restart=false,gesture=false}={}){
+  if(!Object.hasOwn(trackBases,next))return Promise.resolve(false)
+  if(next===scene&&!restart)return desired()?play(gesture,false,true):Promise.resolve(false)
+  if(mediaScene===scene&&mediaURL)positions[scene]=Number(media.currentTime)||0
+  scene=next;nextSeek=restart?0:positions[next]||0;restartPending=nextSeek===0;seekAt=nextSeek
+  if(restart&&scene==='home')entryRestartCount++
+  token++;pending=null;pendingGesture=false;playPromise='idle';setStatus(!pref.enabled?'off':volume()===0?'muted':'ready');media.pause()
+  if(!desired()){asset=trackURL(musicTrack(volume(),stepped,scene));mediaURL='';mediaScene=null;primeMediaURL(asset);notify();return Promise.resolve(false)}
+  prepare(true);try{media.currentTime=seekAt}catch{}
   return play(gesture,false,true)
  }
  function setEnabled(value,gesture=false){pref.enabled=!!value;persist();if(!pref.enabled){pause('off');return Promise.resolve(false)}notify();return play(gesture)}
@@ -91,7 +107,7 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
   return Promise.resolve(status==='playing')
  }
  function visibility(){if(hidden())pause('background');else if(pref.enabled&&attempted&&volume()>0)play(false);else{setStatus(!pref.enabled?'off':volume()===0?'muted':'ready');notify()}}
- function preload(){asset=trackURL(musicTrack(volume(),stepped));primeMediaURL(asset);applyVolume();setStatus(!pref.enabled?'off':volume()===0?'muted':'ready');notify()}
+ function preload(){asset=trackURL(musicTrack(volume(),stepped,scene));primeMediaURL(asset);applyVolume();setStatus(!pref.enabled?'off':volume()===0?'muted':'ready');notify()}
  media.addEventListener('loadedmetadata',()=>{
   if(restartPending){try{media.currentTime=0;restartPending=false}catch{}}
   else if(seekAt>0&&Number.isFinite(media.duration)&&media.duration>0){try{media.currentTime=seekAt%media.duration}catch{}}
@@ -113,7 +129,7 @@ export function createMusicController({storage,media,stepped=false,trackURL=name
  })
  media.addEventListener('error',()=>{failedMediaURL=mediaURL;if(desired()&&attempted){playPromise='rejected';setStatus('error','MediaError '+(media.error?.code||0))}})
  function resetSource(){token++;pending=null;media.pause();mediaURL='';asset='';seekAt=0;lastTime=0;preload()}
- return {snapshot,preload,resetSource,play,restartForEntry,tryAutoplay:()=>play(false,false,true),retry:()=>play(true,true),setEnabled,setVolume,visibility,pause}
+ return {snapshot,preload,resetSource,play,restartForEntry,setScene,setSilenced,tryAutoplay:()=>play(false,false,true),retry:()=>play(true,true),setEnabled,setVolume,visibility,pause}
 }
 export function installCozyMusic(t){
  // The opening HTML boots audio before any model download. The editor reuses
@@ -139,10 +155,10 @@ export function installCozyMusic(t){
   quick.title=t(waiting?'點一下播放音樂':s.enabled?'關閉背景音樂':'開啟背景音樂');quick.setAttribute('aria-label',quick.title)
   retry.hidden=!(s.enabled&&s.attempted&&s.blocked);retry.textContent='♪ '+t('點一下播放音樂')
   const on=d.getElementById('cozyMusicEnabled'),vol=d.getElementById('cozyMusicVolume'),num=d.getElementById('cozyMusicVolumeValue'),status=d.getElementById('cozyMusicStatus'),tryButton=d.getElementById('cozyMusicTry')
-  if(on)on.checked=s.enabled;if(vol)vol.disabled=!!customBlob&&s.stepped;if(vol&&document.activeElement!==vol)vol.value=String(Math.round(s.effectiveVolume*100));if(num)num.textContent=Math.round(s.effectiveVolume*100)+'%'
+  if(on)on.checked=s.enabled;if(vol)vol.disabled=!!customBlob&&s.stepped&&s.scene==='home';if(vol&&document.activeElement!==vol)vol.value=String(Math.round(s.effectiveVolume*100));if(num)num.textContent=Math.round(s.effectiveVolume*100)+'%'
   if(status){const value=t(labels[s.state]||labels.ready);if(status.textContent!==value)status.textContent=value;status.dataset.state=s.state;status.title=s.error||''}
   const track=d.querySelector('.cozyMusicHeading small'),restore=d.getElementById('cozyLocalRestore'),localHint=d.getElementById('cozyLocalHint')
-  if(track)track.textContent=customName||t(MUSIC_TRACK_LABEL)
+  if(track)track.textContent=(s.scene==='home'&&customName)||t(SCENE_TRACKS[s.scene]||MUSIC_TRACK_LABEL)
   if(restore)restore.hidden=!customBlob
   if(localHint)localHint.textContent=t(customBlob&&s.stepped?'本機配樂請使用裝置音量鍵。':'本機音樂僅本次使用，不會上傳。')
   if(tryButton){tryButton.hidden=!s.enabled||s.effectiveVolume===0;tryButton.textContent=t(s.running?'重新播放音樂':'點一下播放音樂')}
@@ -166,8 +182,8 @@ export function installCozyMusic(t){
   inflight.set(url,job);return job
  }
 
- const trackURL=name=>customBlob||new URL(name+'?v='+MUSIC_ASSET_VERSION,d.baseURI).href
- controller=createMusicController({storage,media,stepped,trackURL,primeMediaURL,resolveMediaURL,hidden:()=>d.hidden,changed:refresh,activateSession})
+ const trackURL=name=>name.startsWith(trackBases.home)&&customBlob?customBlob:new URL(name+'?v='+(name.startsWith(trackBases.home)?MUSIC_ASSET_VERSION:SCENE_MUSIC_VERSION),d.baseURI).href
+ controller=createMusicController({storage,media,stepped,initialScene:'lobby',trackURL,primeMediaURL,resolveMediaURL,hidden:()=>d.hidden,changed:refresh,activateSession})
  entry=entryAudio(media,controller)
  controller.preload();refresh(controller.snapshot())
  // An allowed native autoplay can begin while the lobby is still loading.
@@ -179,7 +195,24 @@ export function installCozyMusic(t){
  tryLobby()
  d.addEventListener('visibilitychange',tryLobby)
  window.addEventListener('pageshow',tryLobby)
- if(stepped)primeMediaURL(controller.snapshot().asset).then(()=>{const warm=()=>MOBILE_MUSIC_LEVELS.filter(v=>v>0).forEach(v=>primeMediaURL(trackURL(musicTrack(v,true))));if('requestIdleCallback'in window)requestIdleCallback(warm,{timeout:6000});else setTimeout(warm,1500)})
+ // Warm only the next likely scene at the current effective volume. Never
+ // download every gain variant of both full-length songs at startup.
+ const warmScene=scene=>primeMediaURL(trackURL(musicTrack(controller.snapshot().effectiveVolume,stepped,scene)))
+ primeMediaURL(controller.snapshot().asset).then(()=>warmScene('home'))
+ let warmedHabitat=false
+ const sceneChange=(next,opts={})=>{
+  const p=controller.setScene(next,opts)
+  if(next==='home'&&!warmedHabitat){warmedHabitat=true;warmScene('habitat')}
+  return p
+ }
+ // This event is dispatched at the actual habitat entry/return boundary,
+ // not on a UI timer. The same native player keeps its own gesture unlock.
+ document.addEventListener('cozy:music-scene',e=>{
+  const next=e.detail?.scene;if(next==='habitat')sceneChange('habitat',{restart:true,gesture:!!e.detail?.gesture})
+  else if(next==='home')sceneChange('home',{restart:false,gesture:!!e.detail?.gesture})
+ })
+ document.addEventListener('cozy:music-prewarm',()=>{if(!warmedHabitat){warmedHabitat=true;warmScene('habitat')}})
+
  // A very early tap may use the native network URL before its full Blob is
  // ready. Do not let a newly claiming worker interrupt an unfinished stream.
  function registerWhenAudioSafe(){
@@ -213,7 +246,10 @@ export function installCozyMusic(t){
  d.addEventListener('visibilitychange',controller.visibility);window.addEventListener('pagehide',()=>controller.pause('background'));window.addEventListener('pageshow',controller.visibility)
  function settingsPanel(){
   const section=d.createElement('section');section.className='cozyMusicSettings';section.innerHTML='<div class="cozyMusicHeading"><div><b></b><small></small></div><label class="musicSwitch"><input type="checkbox" id="cozyMusicEnabled"><span></span></label></div><div class="cozyVolumeRow"><label for="cozyMusicVolume"></label><input id="cozyMusicVolume" type="range" min="0" max="100" step="1"><span id="cozyMusicVolumeValue"></span></div><small id="cozyMusicVolumeHint"></small><div class="cozyMusicFoot"><small id="cozyMusicStatus" role="status" aria-live="polite"></small><button type="button" id="cozyMusicTry"></button></div>'
-  section.querySelector('.cozyMusicHeading b').textContent=t('背景音樂');section.querySelector('label[for=cozyMusicVolume]').textContent=t('音量')
+  section.querySelector('.cozyMusicHeading b').textContent=t('背景音樂');
+  const credits=d.createElement('small');credits.className='cozyMusicCredits';credits.style.cssText='display:block;font-size:11px;line-height:1.5;margin:8px 0;color:#78664f';
+  for(const [name,url] of [['Amberlight','https://www.scottbuckley.com.au/library/amberlight/'],['Echoes Of Home','https://www.scottbuckley.com.au/library/echoes-of-home/']]){const link=d.createElement('a');link.textContent=name;link.href=url;link.target='_blank';link.rel='noopener noreferrer';if(credits.childNodes.length)credits.append(' · ');credits.append(link)}
+  const lic=d.createElement('a');lic.textContent='CC BY 4.0';lic.href='https://creativecommons.org/licenses/by/4.0/';lic.target='_blank';lic.rel='noopener noreferrer';credits.append(' — Scott Buckley · ',lic,' · full mix / original speed, re-encoded & gain variants');section.append(credits);section.querySelector('label[for=cozyMusicVolume]').textContent=t('音量')
   const checkbox=section.querySelector('#cozyMusicEnabled'),slider=section.querySelector('#cozyMusicVolume'),num=section.querySelector('#cozyMusicVolumeValue')
   section.querySelector('#cozyMusicVolumeHint').textContent=t(stepped?'iPhone／iPad 音量分段調整，也可使用實體音量鍵。':'若無聲，請確認裝置媒體音量及音訊輸出。')
   checkbox.setAttribute('aria-label',t('背景音樂'));checkbox.checked=controller.snapshot().enabled;slider.value=String(Math.round(controller.snapshot().effectiveVolume*100));num.textContent=slider.value+'%'
@@ -237,6 +273,7 @@ export function installCozyMusic(t){
   choose.onclick=()=>file.click()
   function selectLocal(next,name=''){
     const old=customBlob;customBlob=next;customName=name
+    if(controller.snapshot().scene!=='home'){if(old)URL.revokeObjectURL(old);refresh(controller.snapshot());return}
     try{media.currentTime=0}catch{}
     // Only a Blob URL is used. No network or plan writes, no audio uploads.
     controller.resetSource();if(controller.snapshot().enabled)controller.retry()
@@ -252,7 +289,7 @@ export function installCozyMusic(t){
   queueMicrotask(()=>refresh(controller.snapshot()));return section
  }
  if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('qa'))window.__cozyMusicQA=()=>controller.snapshot()
- const runtime={entry,settingsPanel,restartForEntry:()=>controller.restartForEntry(true),refresh:()=>refresh(controller.snapshot()),setTranslator(next){t=next;refresh(controller.snapshot())}}
+ const runtime={entry,settingsPanel,sceneChange,restartForEntry:()=>controller.restartForEntry(true),refresh:()=>refresh(controller.snapshot()),setTranslator(next){t=next;refresh(controller.snapshot())}}
  window.cozyMusicRuntime=runtime
  return runtime
 }

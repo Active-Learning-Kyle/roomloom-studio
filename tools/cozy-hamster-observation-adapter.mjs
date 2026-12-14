@@ -8,10 +8,11 @@ export const hamsterObservationCode=`
   observationPanel.innerHTML='<div class="habitatTop"><button type="button" id="leaveHabitat"><span aria-hidden="true">←</span><b></b></button><div class="habitatTitle"><small>COZY ROOM</small><strong></strong></div><button type="button" id="habitatResidents"><span class="residentDot"></span><b></b><span aria-hidden="true">›</span></button></div><div class="habitatBottom"><span id="habitatGesture"></span><button id="habitatStopFollow" type="button" hidden></button><button id="habitatStopGuide" type="button" hidden style="background:#f9f5eb;color:#395f49;border:1px solid #97ad91;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:650;white-space:nowrap;font-size:13px;flex-shrink:0"></button><div class="habitatZoom"><button id="habitatZoomOut" type="button" aria-label="縮小">−</button><button id="habitatRecenter" type="button" aria-label="回到正面">↺</button><button id="habitatZoomIn" type="button" aria-label="放大">＋</button></div></div><div id="habitatTransition" aria-hidden="true"></div>'
   host.append(observationPanel)
   const obGet=id=>observationPanel.querySelector('#'+id)
-  const carePanel=makeHabitatCarePanel(observationPanel,{language:habitatLanguage,read:()=>({...habitatCareSnapshot(),calling:guideState?.call?guideState.id:null,held:currentHeld(),refilling:observation?.root?refillingIds(observation.root):[]}),command:(action,value)=>{
+  const carePanel=makeHabitatCarePanel(observationPanel,{language:habitatLanguage,read:()=>({...habitatCareSnapshot(),held:currentHeld(),refilling:observation?.root?refillingIds(observation.root):[]}),command:(action,value)=>{
    if(observation?.phase!=='active')return {ok:false,reason:'blocked'}
-   if(action==='call'&&guideState?.call&&guideState.id===value){stopPointGuide();refreshObservationHud(true);paint();return {ok:true}}
-   if(action==='guide'||action==='call'){if(followState)stopResidentFollow(true);if(guideState)stopPointGuide();const m=observation.root.userData.hamsterMotion;if(m?.beginGuideMode&&!m.beginGuideMode(value,action==='call'))return {ok:false,reason:'blocked'};guideState={id:value,call:action==='call'};refreshObservationHud(true);paint();return {ok:true}}
+   if(action==='call')return {ok:false,reason:'blocked'}
+   if(action==='stop-follow'){stopResidentFollow(true);return {ok:true}}
+   if(action==='guide'){if(guideState)stopPointGuide();const m=observation.root.userData.hamsterMotion;if(m?.beginGuideMode&&!m.beginGuideMode(value,false))return {ok:false,reason:'blocked'};guideState={id:value};refreshObservationHud(true);paint();return {ok:true}}
    if(guideState&&['hold','theme','arrange-start'].includes(action))stopPointGuide();
    if(action==='follow'){return {ok:startResidentFollow(value)}}
    if(['fill','hold'].includes(action)&&followState)stopResidentFollow(true)
@@ -30,7 +31,7 @@ export const hamsterObservationCode=`
    if(['preview','catalog-preview','catalog-draft'].includes(action))return result
    for(const pet of observation.root.children.filter(o=>o.userData.newborn)){prep(pet);delete pet.userData.newborn}
    if(result.ok&&action!=='preview'){renderer.shadowMap.needsUpdate=true;paint()}return result
-  },onLayout:(id,draft)=>applyArrangeMode(id,draft),onSelect:id=>{if(guideState&&guideState.id!==id&&(!guideState.call||id))stopPointGuide();if(followState&&followState.id!==id)stopResidentFollow(false);selectedResidentId=id;paint()}})
+  },onLayout:(id,draft)=>applyArrangeMode(id,draft),onSelect:id=>{if(guideState&&guideState.id!==id)stopPointGuide();if(followState&&followState.id!==id)stopResidentFollow(false);selectedResidentId=id;paint()}})
   function currentHeld(){
    if(holdVisual)return {id:holdVisual.id,busy:!!holdVisual.touch,status:holdVisual.phase==='held'?'held':['return','handover','disembark','withdraw','closing','unfocus'].includes(holdVisual.phase)?'returning':'lifting'}
    return observation?.root?.userData.hamsterMotion?.held||null
@@ -73,13 +74,13 @@ export const hamsterObservationCode=`
    if(!start.body)p.traverse(m=>{if(m.isMesh&&m.name.startsWith('New_awake'))start.body=m})
    const body=start.body,origin=p.getWorldPosition(V(0,0,0))
    const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)}
-   const t=feed.t,front=ease((t-3.12)/.92)*(1-ease((t-6.98)/.94))
+   const t=feed.t,front=ease(t/.55)*(1-ease((t-6.98)/.94))
    const facing=V(0,0,1).transformDirection(p.matrixWorld)
    const back=root.localToWorld(V(-.64,.98,1)).sub(root.localToWorld(V(0,0,0))).normalize().lerp(facing,front).normalize()
    const right=V(0,1,0).cross(back).normalize(),up=back.clone().cross(right)
-   const a=V(0,0,0)
+   const a=V(0,0,0),reuseFraming=!!start.fixed&&t>=1.65&&t<6.98
    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,z0=Infinity,z1=-Infinity
-   if(body){
+   if(body&&!reuseFraming){
     body.updateWorldMatrix(true,false)
     for(let i=0;i<body.geometry.attributes.position.count;i+=19){
      body.getVertexPosition(i,a);a.applyMatrix4(body.matrixWorld).sub(origin)
@@ -88,9 +89,9 @@ export const hamsterObservationCode=`
     }
    }
    const zoom=feed.zoom
-   const focus=origin.clone()
-   let radius=start.p.distanceTo(start.target)
-   if(body){
+   const focus=reuseFraming?start.fixed.center.clone():origin.clone()
+   let radius=reuseFraming?start.fixed.radius:start.p.distanceTo(start.target)
+   if(body&&!reuseFraming){
     const halfY=(y1-y0)*.5,halfX=(x1-x0)*.5,depth=(z1-z0)*.5
     focus.addScaledVector(right,(x0+x1)*.5+.24*(1-front)*halfX).addScaledVector(up,(y0+y1)*.5).addScaledVector(back,(z0+z1)*.5)
     const view=cam.view,cy=height*.5-(view?.enabled?view.offsetY:0)
@@ -106,7 +107,7 @@ export const hamsterObservationCode=`
     if(!start.orbit){start.orbit=cam.position.clone().sub(controls.target);start.focus=controls.target.clone();start.rotate=controls.enableRotate}
     controls.enableRotate=false
     controls.minAzimuthAngle=-Infinity;controls.maxAzimuthAngle=Infinity;controls.minPolarAngle=0;controls.maxPolarAngle=Math.PI
-    const fixed=start.fixed||(front>=1?start.fixed={center:focus.clone(),radius}:null)
+    const fixed=start.fixed||(front>=1?start.fixed={center:focus.clone(),radius}:null);if(fixed&&t<1.65){fixed.center.lerp(focus,1-Math.exp(-15*dt));fixed.radius=Math.max(fixed.radius,radius)}
     const distance=start.manualRange??fixed?.radius??radius
     const offset=start.orbit.clone().lerp(back.clone().multiplyScalar(distance),front)
     controls.target.copy(start.focus).lerp(fixed?.center??focus,front)
@@ -344,9 +345,9 @@ export const hamsterObservationCode=`
    obGet('habitatGesture').textContent=active?(holdVisual?(habitatLanguage()==='en'?'Drag to orbit · pinch to zoom · return when ready':'拖動環視 · 雙指縮放 · 完成後放回小屋'):carePanel.editSupply?(carePanel.editSupply==='cage'?(habitatLanguage()==='en'?'Choose a shell · preview and confirm':'選擇籠子 · 預覽並確認'):(habitatLanguage()==='en'?'Floor grid · tap green spots · confirm or cancel':'地面格點 · 點綠色位置 · 確認或取消')):(habitatLanguage()==='en'?'Tap a hamster · drag to orbit · pinch to zoom':'輕點倉鼠互動 · 拖動旋轉 · 雙指縮放')):t(observation.phase==='returning'?'回到小窩中…':'正在靠近小小世界…')
    const status=observationPanel.querySelector('.habitatTitle small'),clock=active?habitatCareSnapshot().state:null,showClock=!!clock&&!holdVisual&&carePanel.view==='care'&&(clock.paused||clock.speed!=='1x');status.textContent=showClock?(clock.paused?(habitatLanguage()==='en'?'Time paused':'時間已暫停'):(habitatLanguage()==='en'?'Game time ':'遊戲時間 ')+clock.speed):'COZY ROOM';observationPanel.dataset.clockStatus=String(showClock)
    if(selectedResidentId&&!guideState&&!followState&&!currentHeld()&&carePanel.view!=='layout')obGet('habitatGesture').textContent=habitatLanguage()==='en'?'Tap the ground to move':'點地面就能走過去'
-   const stop=obGet('habitatStopFollow');stop.hidden=!followState;const gs=obGet('habitatStopGuide');gs.hidden=!guideState||(guideState.call&&carePanel.view==='residents'&&selectedResidentId===guideState.id);if(guideState){const en=habitatLanguage()==='en',n=observation.root.userData.hamsterMotion?.orders?.points.length||0;
-    gs.textContent=guideState.call?(en?'Stop calling':'取消呼喚'):(en?'Cancel guide':'取消引導')+(n?' · '+n:'')
-    obGet('habitatGesture').textContent=guideState.call?(en?'Near the door':'門邊活動中'):(en?'Tap to add stops':'連點地面排路線');observationPanel.dataset.guiding='true'}
+   const stop=obGet('habitatStopFollow');stop.hidden=!followState;const gs=obGet('habitatStopGuide');gs.hidden=!guideState;if(guideState){const en=habitatLanguage()==='en',n=observation.root.userData.hamsterMotion?.orders?.points.length||0;
+    gs.textContent=(en?'Cancel guide':'取消引導')+(n?' · '+n:'')
+    obGet('habitatGesture').textContent=en?'Tap to add stops':'連點地面排路線';observationPanel.dataset.guiding='true'}
    if(followState){const person=habitatCareSnapshot().state.residents.find(p=>p.id===followState.id),raw=person?.name||'',n=habitatLanguage()==='en'?({'灰灰':'Gray','雪球':'Snowball','金豆':'Goldie','奶糖':'Cream','芝麻':'Sesame','灰豆':'Graybean'}[raw]||raw):raw;observationPanel.querySelector('.habitatTitle strong').textContent=(habitatLanguage()==='en'?'Following · ':'跟隨 · ')+n;stop.textContent=habitatLanguage()==='en'?'← Wide view':'← 返回全景';stop.setAttribute('aria-label',stop.textContent)}
    observationPanel.dataset.following=String(!!followState)
    observationPanel.dataset.phase=observation.phase;observationPanel.dataset.handPhase=holdVisual?.phase||''
@@ -400,7 +401,7 @@ export const hamsterObservationCode=`
    if(observationControls){observationControls.minDistance=observationFit*.41;observationControls.maxDistance=observationFit*2.25;observationControls.target.copy(c);if(!arranging)observationControls.update()}
   }
   function refreshObservationHud(force=false){
-   const failed=observation?.root?.userData.hamsterMotion?.takeHoldFailure?.();if(failed)carePanel.guideNotice(habitatLanguage()==='en'?'The way to the door is blocked. Try calling again.':'通往門口的路被擋住了，請再輕聲呼喚。',false);
+   const failed=observation?.root?.userData.hamsterMotion?.takeHoldFailure?.();if(failed)carePanel.guideNotice(habitatLanguage()==='en'?'The way to the door is blocked. Try picking up again shortly.':'通往門口的路被擋住了，請稍候再捧起。',false);
    if(observation?.phase!=='active')return
    const now=performance.now();if(force||now-lastObservationHudAt>=200){lastObservationHudAt=now;observationLabel();updateCareOutline()}
   }
@@ -418,11 +419,23 @@ export const hamsterObservationCode=`
     if(k>=1){refillShot=null;observationControls.enabled=true;observationControls.update();delete observationPanel.dataset.refilling}
    }
   }
+  function followFraming(p){
+   const target=observation.root.localToWorld(p.position.clone().add(V(0,.022*p.scale.x/.58,0)))
+   p.updateWorldMatrix(true,false)
+   const facing=V(0,0,1).transformDirection(p.matrixWorld);facing.y=0;facing.normalize()
+   const left=facing.clone().applyAxisAngle(V(0,1,0),.86),right=facing.clone().applyAxisAngle(V(0,1,0),-.86)
+   const front=observation.plan.front.clone();front.y=0;front.normalize()
+   const dir=(left.dot(front)>=right.dot(front)?left:right).normalize()
+   const lower=observation.root.userData.detailedWorld?.id==='lake'&&p.position.y<.025
+   dir.y=lower?.115:.23;dir.normalize()
+   const portrait=host.clientWidth<host.clientHeight,radius=portrait?.205:.255
+   return {target,dir,radius,lower}
+  }
   function startResidentFollow(id){
    if(!observationControls||currentHeld()||arrangeRoot||refillShot)return false
    const p=observation.root.children.find(o=>o.name===id&&o.userData.coat);if(!p)return false
-   followState={id,last:performance.now(),elapsed:0};observationControls.minAzimuthAngle=-Infinity;observationControls.maxAzimuthAngle=Infinity;observationControls.minDistance=.083;observationControls.maxDistance=.80;observationPanel.dataset.following='true'
-   if(cozyReducedMotion()&&p.visible){const target=observation.root.localToWorld(p.position.clone().add(V(0,.022*p.scale.x/.58,0))),dir=observation.plan.front.clone().addScaledVector(observation.plan.right,.34).add(V(0,.58,0)).normalize();observationControls.target.copy(target);observationCamera.position.copy(target).addScaledVector(dir,host.clientWidth<host.clientHeight?.235:.29);observationCamera.lookAt(target);followState.elapsed=2}
+   const framing=followFraming(p);followState={id,last:performance.now(),elapsed:0,framing};observationControls.minAzimuthAngle=-Infinity;observationControls.maxAzimuthAngle=Infinity;observationControls.minDistance=.083;observationControls.maxDistance=.80;observationPanel.dataset.following='true'
+   if(cozyReducedMotion()&&p.visible){observationControls.target.copy(framing.target);observationCamera.position.copy(framing.target).addScaledVector(framing.dir,framing.radius);observationCamera.lookAt(framing.target);followState.elapsed=2}
    refreshObservationHud(true);paint();return true
   }
   function stopResidentFollow(recenter=false){
@@ -438,7 +451,8 @@ export const hamsterObservationCode=`
    const target=observation.root.localToWorld(pet.position.clone().add(V(0,.022*pet.scale.x/.58,0))),prior=observationControls.target.clone(),next=trackPoint(prior,target,dt),offset=observationCamera.position.clone().sub(prior)
    // Smoothly approach the chosen individual; after the initial approach
    // the player can orbit or zoom while the tracking anchor follows them.
-   if(f.elapsed<1.6){const portrait=host.clientWidth<host.clientHeight,r=portrait?.235:.29,d=offset.length(),desired=observation.plan.front.clone().addScaledVector(observation.plan.right,.34).add(V(0,.58,0)).normalize();offset.normalize().lerp(desired,followAmount(dt,.42)).normalize().multiplyScalar(d+(r-d)*followAmount(dt,.32))}
+   if(f.elapsed<1.6){const {radius,dir,lower}=f.framing,d=offset.length(),desired=dir.clone();offset.normalize().lerp(desired,followAmount(dt,.42)).normalize().multiplyScalar(d+(radius-d)*followAmount(dt,.32));if(lower&&f.elapsed>.5)offset.y=Math.min(offset.y,.038)}
+   if(!f.manual&&observation.root.userData.detailedWorld?.id==='lake'&&pet.position.y<.025)offset.y=Math.min(offset.y,.038)
    observationControls.target.copy(next);observationCamera.position.copy(next).add(offset);observationCamera.lookAt(next);observationCamera.updateMatrixWorld(true)
   }
   // Never queue another expensive cage draw behind an unfinished one.
@@ -555,7 +569,7 @@ export const hamsterObservationCode=`
    observation.mount={parent:root.parent,position:root.position.clone(),quaternion:root.quaternion.clone(),scale:root.scale.clone()}
    observationScene.attach(root)
    root.traverse(o=>o.layers.enable(observationLayer));lastObservationHudAt=0;observation.phase='active';configureObservationGPU(observation);document.body.classList.add('cozyHamsterObservation');document.body.classList.remove('cozyHabitatTransition');cam=observationCamera;observationCamera.layers.set(observationLayer);refreshDetailedBounds();updateHamster(observation.root,0,false);for(const pet of observation.root.children.filter(o=>o.userData.newborn)){prep(pet);delete pet.userData.newborn}carePanel.show()
-   observationControls=new OrbitControls(observationCamera,cv);observationControls.enablePan=false;observationControls.enableZoom=true;observationControls.enableRotate=true;observationControls.minPolarAngle=.20;observationControls.maxPolarAngle=Math.PI/2+.05;observationControls.rotateSpeed=.78;observationControls.zoomSpeed=.85;observationControls.touches.ONE=T.TOUCH.ROTATE;observationControls.touches.TWO=T.TOUCH.DOLLY_PAN;observationControls.mouseButtons.RIGHT=null;observationControls.addEventListener('change',paint);observationControls.addEventListener('start',()=>{observationPanel.dispatchEvent(new Event('care-guide-camera'));if(followState)followState.elapsed=2;if(holdVisual&&['held','snack-eat'].includes(holdVisual.phase))holdVisual.manualCamera=true})
+   observationControls=new OrbitControls(observationCamera,cv);observationControls.enablePan=false;observationControls.enableZoom=true;observationControls.enableRotate=true;observationControls.minPolarAngle=.20;observationControls.maxPolarAngle=Math.PI/2+.05;observationControls.rotateSpeed=.78;observationControls.zoomSpeed=.85;observationControls.touches.ONE=T.TOUCH.ROTATE;observationControls.touches.TWO=T.TOUCH.DOLLY_PAN;observationControls.mouseButtons.RIGHT=null;observationControls.addEventListener('change',paint);observationControls.addEventListener('start',()=>{observationPanel.dispatchEvent(new Event('care-guide-camera'));if(holdVisual&&['held','snack-eat'].includes(holdVisual.phase))holdVisual.manualCamera=true})
    observationResize(true);size();observationLabel();obGet('leaveHabitat').focus({preventScroll:true});carePanel.focusStart();renderer.shadowMap.needsUpdate=true;warmObservationPrograms();paint()
   }
   function beginHamsterObservation(item){
@@ -566,7 +580,7 @@ export const hamsterObservationCode=`
    cancelAnimationFrame(stanceFrame);stanceFrame=0
    const old={pos:eye.position.clone(),quaternion:eye.quaternion.clone(),yaw,pitch,standingEye,crouched,eyeOffset,walkingWidth,up:eye.up.clone(),focus,mode,controller:control.enabled,ratio:renderer.getPixelRatio()}
    observation={id:item.id,root,plan:null,old,phase:'approaching'};nearAction.hidden=true;nearTarget=null;activeInteraction='';interactionAnchor=null;nearSignature='';control.enabled=false
-   document.body.classList.add('cozyHabitatFocus','cozyHabitatTransition');observationPanel.hidden=false;observationLabel();obGet('leaveHabitat').focus({preventScroll:true})
+   document.body.classList.add('cozyHabitatFocus','cozyHabitatTransition');document.dispatchEvent(new CustomEvent('cozy:music-scene',{detail:{scene:'habitat',gesture:true}}));observationPanel.hidden=false;observationLabel();obGet('leaveHabitat').focus({preventScroll:true})
    // Let the browser paint the feedback before computing the camera route.
    // Only same-room obstructions can intersect this in-room camera path.
    const job=observation;observationPrepareTimer=setTimeout(()=>{
@@ -591,13 +605,13 @@ export const hamsterObservationCode=`
    o.warmToken=(o.warmToken||0)+1;observationPanel.removeAttribute('aria-busy');clearTimeout(o.throttleTimer);if(o.old.ratio&&renderer.getPixelRatio()!==o.old.ratio)renderer.setPixelRatio(o.old.ratio);if(o.gpuFence){try{renderer.getContext().deleteSync(o.gpuFence)}catch{}o.gpuFence=null;}if(typeof setAnatomicalRenderSize==='function')setAnatomicalRenderSize(o.root,observationCamera,host.clientHeight,o.root.children.map(c=>c.name));cancelAnimationFrame(observationFrame);clearTimeout(observationPrepareTimer);observationPrepareTimer=0;observationFrame=0
    restoreArrangement();cancelRefillEffects(o.root);anatomicalFeeder?.dispose();anatomicalFeeder=null;unmountDetailedTheme(o.root);if(o.mount){const m=o.mount;m.parent.add(o.root);o.root.position.copy(m.position);o.root.quaternion.copy(m.quaternion);o.root.scale.copy(m.scale);o.root.updateMatrixWorld(true);o.mount=null}
    refillShot=null;delete observationPanel.dataset.refilling;observationControls?.dispose();observationControls=null;carePanel.hide();flushHabitatCare();careDrag=null
-   const restore=()=>{cam=eye;eye.position.copy(o.old.pos);eye.quaternion.copy(o.old.quaternion);eye.up.copy(o.old.up);yaw=o.old.yaw;pitch=o.old.pitch;standingEye=o.old.standingEye;crouched=o.old.crouched;eyeOffset=o.old.eyeOffset;walkingWidth=o.old.walkingWidth;focus=o.old.focus;mode=o.old.mode;updateCrouch();control.enabled=o.old.controller;observation=null;observationPanel.hidden=true;document.body.classList.remove('cozyHabitatFocus','cozyHamsterObservation','cozyHabitatTransition');nearSignature='';nearTarget=null;document.dispatchEvent(new Event('cozy:observation'));renderer.shadowMap.needsUpdate=true;size();cv.focus({preventScroll:true});paint()}
+   const restore=()=>{cam=eye;eye.position.copy(o.old.pos);eye.quaternion.copy(o.old.quaternion);eye.up.copy(o.old.up);yaw=o.old.yaw;pitch=o.old.pitch;standingEye=o.old.standingEye;crouched=o.old.crouched;eyeOffset=o.old.eyeOffset;walkingWidth=o.old.walkingWidth;focus=o.old.focus;mode=o.old.mode;updateCrouch();control.enabled=o.old.controller;observation=null;observationPanel.hidden=true;document.body.classList.remove('cozyHabitatFocus','cozyHamsterObservation','cozyHabitatTransition');document.dispatchEvent(new CustomEvent('cozy:music-scene',{detail:{scene:'home'}}));nearSignature='';nearTarget=null;document.dispatchEvent(new Event('cozy:observation'));renderer.shadowMap.needsUpdate=true;size();cv.focus({preventScroll:true});paint()}
    if(immediate){restore();return true}
    const wasActive=o.phase==='active';o.phase='returning';document.body.classList.remove('cozyHamsterObservation');document.body.classList.add('cozyHabitatTransition');cam=eye;observationLabel();size()
    const from=eye.position.clone(),q=eye.quaternion.clone()
    observationAnimation(680,k=>{eye.position.copy(wasActive?approachPoint(o.plan.points,1-k):from.clone().lerp(o.old.pos,k));eye.quaternion.copy(q).slerp(o.old.quaternion,k)},restore);return true
   }
-  function observationZoom(f){observationPanel.dispatchEvent(new Event('care-guide-camera'));if(followState)followState.elapsed=2;if(observation?.phase!=='active'||carePanel.editSupply||refillShot||holdVisual&&!['held','snack-eat'].includes(holdVisual.phase))return;if(holdVisual?.feedCamera?.fixed&&holdVisual.phase==='snack-eat'&&holdVisual.elapsed<6.98){const a=holdVisual.feedCamera;a.manualRange=clamp((a.manualRange??a.fixed.radius)*f,observationControls.minDistance,observationControls.maxDistance);return}
+  function observationZoom(f){observationPanel.dispatchEvent(new Event('care-guide-camera'));if(followState){followState.elapsed=2;followState.manual=true}if(observation?.phase!=='active'||carePanel.editSupply||refillShot||holdVisual&&!['held','snack-eat'].includes(holdVisual.phase))return;if(holdVisual?.feedCamera?.fixed&&holdVisual.phase==='snack-eat'&&holdVisual.elapsed<6.98){const a=holdVisual.feedCamera;a.manualRange=clamp((a.manualRange??a.fixed.radius)*f,observationControls.minDistance,observationControls.maxDistance);return}
    if(holdVisual)holdVisual.manualCamera=true;const c=observationControls.target,d=observationCamera.position.clone().sub(c),length=clamp(d.length()*f,observationControls.minDistance,observationControls.maxDistance);observationCamera.position.copy(c).addScaledVector(d.normalize(),length);observationControls.update();paint()}
   window.addEventListener('pagehide',flushHabitatCare)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flushHabitatCare()})
@@ -628,37 +642,53 @@ export const hamsterObservationCode=`
   // Use only the visible deforming body, not the hidden standing/sleep rigs,
   // for a forgiving touch hit area on small displays.
   function residentBodyPoint(p,view){
-   const pose=p.children.find(x=>x.visible&&x.name.startsWith('hamster-pose-')),skin=pose?.getObjectByName('continuous-sculpted-fur-body')
-   if(!skin)return null
-   const world=new T.Box3().setFromObject(skin,true).getCenter(V()),pt=world.project(view),r=cv.getBoundingClientRect()
+   // Game units: adult length approx .105; the live root includes age scaling.
+   // The visible pose's central mass is a reliable fallback even for the anatomical GLB.
+   const r=cv.getBoundingClientRect(),center=p.localToWorld(V(0,.030,0)),pt=center.clone().project(view)
    if(pt.z< -1||pt.z>1)return null
-   return {x:r.left+(pt.x+1)*r.width/2,y:r.top+(1-pt.y)*r.height/2}
+   const edge=center.clone().addScaledVector(V(1,0,0).transformDirection(view.matrixWorld),.052*Math.max(.36,p.scale.x/.58)).project(view)
+   return {x:r.left+(pt.x+1)*r.width/2,y:r.top+(1-pt.y)*r.height/2,r:Math.max(13,Math.abs(edge.x-pt.x)*r.width/2),depth:pt.z}
   }
-  let residentTap=null
-  cv.addEventListener('pointerdown',e=>{if(!e.isPrimary){residentTap=null;return}if(observation?.phase==='active'&&!carePanel.editSupply&&!currentHeld()&&e.button===0)residentTap={id:e.pointerId,x:e.clientX,y:e.clientY,guideId:selectedResidentId,guideHit:selectedResidentId&&!guideState?.call&&carePanel.view!=='layout'?guideSurface(e):undefined}, window.__cozyGuideDownTrace=window.__cozyGuideRayTrace},true)
-  cv.addEventListener('pointercancel',()=>residentTap=null,true)
-  cv.addEventListener('pointermove',e=>{if(residentTap&&Math.hypot(e.clientX-residentTap.x,e.clientY-residentTap.y)>9)residentTap=null},true)
+  function pickResident(e){
+   careRayAt(e);
+   const pets=observation.root.children.filter(o=>o.visible&&o.userData.coat),touch=e.pointerType==='touch'
+   const candidates=pets.map(p=>({p,screen:residentBodyPoint(p,observationCamera)})).filter(x=>x.screen).map(x=>({...x,d:Math.hypot(x.screen.x-e.clientX,x.screen.y-e.clientY)})).filter(x=>x.d<x.screen.r*(touch?1.6:1.35)+8)
+   const bodyMeshes=[]
+   for(const {p} of candidates){
+    const skin=p.getObjectByName('New_awake_anatomical_continuous_target')||p.children.find(x=>x.visible&&x.name.startsWith('hamster-pose-'))?.getObjectByName('continuous-sculpted-fur-body')
+    if(skin?.visible)bodyMeshes.push(skin)
+   }
+   for(const h of careRay.intersectObjects(bodyMeshes,false)){
+    let o=h.object,visible=true;while(o&&o!==observation.root&&!o.userData.coat){if(!o.visible){visible=false;break}o=o.parent}
+    if(visible&&pets.includes(o))return o
+   }
+   if(touch){const near=candidates.filter(x=>x.d<=Math.max(15,x.screen.r*.82)).sort((a,b)=>a.d/a.screen.r-b.d/b.screen.r||a.screen.depth-b.screen.depth);return near[0]?.p||null}
+   return null
+  }
+  let residentTap=null,followDrag=null
+  cv.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary){residentTap=null;if(followState){followState.elapsed=2;followState.manual=true}return}
+   followDrag={x:e.clientX,y:e.clientY};
+   if(observation?.phase!=='active'||carePanel.editSupply||currentHeld()||refillShot||e.button!==0)return;
+   const pet=pickResident(e);residentTap={id:e.pointerId,x:e.clientX,y:e.clientY,petId:pet?.name,guideId:selectedResidentId,guideHit:!pet&&selectedResidentId&&carePanel.view!=='layout'?guideSurface(e):undefined};
+  },true)
+  cv.addEventListener('pointercancel',()=>{residentTap=null;followDrag=null},true)
+  cv.addEventListener('wheel',()=>{if(followState){followState.elapsed=2;followState.manual=true}},{passive:true})
+  cv.addEventListener('pointermove',e=>{if(followDrag&&Math.hypot(e.clientX-followDrag.x,e.clientY-followDrag.y)>6&&followState){followState.elapsed=2;followState.manual=true}if(residentTap&&Math.hypot(e.clientX-residentTap.x,e.clientY-residentTap.y)>9)residentTap=null},true)
   cv.addEventListener('pointerup',e=>{
-   const start=residentTap;residentTap=null
+   const start=residentTap;residentTap=null;followDrag=null
    if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>9||observation?.phase!=='active'||carePanel.editSupply||currentHeld())return
    if(carePanel.view==='layout'||refillShot)return
-   const extendingRoute=!!guideState&&!guideState.call&&!!start.guideHit
-   careRayAt(e);const pets=observation.root.children.filter(o=>o.userData.coat),hit=extendingRoute?null:careRay.intersectObjects(pets,true).find(h=>{for(let o=h.object;o&&o!==observation.root;o=o.parent)if(!o.visible)return false;return true})
-   let pet=hit?.object;while(pet&&!pet.userData.coat)pet=pet.parent
-   if(!extendingRoute&&!pet&&e.pointerType==='touch'){
-    let nearest=15
-    for(const p of pets){if(!p.visible)continue;const screen=residentBodyPoint(p,observationCamera);if(!screen)continue;const d=Math.hypot(screen.x-e.clientX,screen.y-e.clientY);if(d<nearest){nearest=d;pet=p}}
-   }
+   const pets=observation.root.children.filter(o=>o.visible&&o.userData.coat),pet=pets.find(p=>p.name===start.petId)
    if(!pet||!pets.includes(pet)){
     if(!selectedResidentId||selectedResidentId!==start.guideId)return
     const en=habitatLanguage()==='en'
-    if(guideState?.call){carePanel.guideNotice(en?'Stop calling before setting a route.':'先取消呼喚，再點地面。',false);return}
     if(!start.guideHit){carePanel.guideNotice(en?'Tap open ground.':'請點選空地。',false);return}
     const m=observation.root.userData.hamsterMotion
     const first=!guideState
     if(first){
      if(!m?.beginGuideMode?.(selectedResidentId,false)){carePanel.guideNotice(en?'Wait until the current action ends.':'請等目前動作結束。',false);return}
-     guideState={id:selectedResidentId,call:false}
+     guideState={id:selectedResidentId}
     }
     guideAt(e,start.guideHit)
     if(first&&!m.orders?.points.length)stopPointGuide()
@@ -668,7 +698,7 @@ export const hamsterObservationCode=`
    if(r.ok){const resident=habitatCareSnapshot().state.residents.find(p=>p.id===pet.name);carePanel.reacted(resident?.name||'小住客');paint()}
   },true)
 
-  observationPanel.addEventListener('care-view-change',()=>{if(observation?.phase==='active'){if(guideState&&carePanel.view==='layout')stopPointGuide();if(followState&&carePanel.view!=='care')stopResidentFollow(true);observationResize(false);paint()}})
+  observationPanel.addEventListener('care-view-change',()=>{if(observation?.phase==='active'){if(guideState&&carePanel.view==='layout')stopPointGuide();if(followState&&carePanel.view==='layout')stopResidentFollow(true);observationResize(false);paint()}})
   obGet('habitatStopGuide').onclick=()=>{stopPointGuide();refreshObservationHud(true);paint()}
   obGet('habitatStopFollow').onclick=()=>stopResidentFollow(true)
   obGet('leaveHabitat').onclick=()=>finishObservation()

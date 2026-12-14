@@ -1,30 +1,47 @@
-// Reuse one native piano and one graph for the life of this page.
+import {BELL_SECONDS,traditionalBellSamples} from './cozy-doorbell-chime.js'
+// One native media element. Web Audio is opened only by the entry gesture;
+// it handles the music envelope and the separately synthesized doorbell.
 export function entryAudio(media,controller){
- let ctx,music,source,bell,visit=null
+ let ctx,music,source,bell,visit=null,pendingFade=false
  const enabled=()=>{const s=controller.snapshot();return s.enabled&&s.effectiveVolume>0&&!document.hidden}
  const mark=name=>performance.mark?.('cozy-entry-'+name)
- function ramp(level,seconds){
-  if(!source){media.muted=level===0||controller.snapshot().effectiveVolume===0;return}
+ function ramp(level,seconds=0){
+  if(!source){controller.setSilenced(level===0);return}
   const p=music.gain,t=ctx.currentTime
   p.cancelScheduledValues(t);p.setValueAtTime(p.value,t)
   if(seconds)p.linearRampToValueAtTime(level,t+seconds)
   else p.setValueAtTime(level,t)
  }
+ function silenceNode(v){
+  if(v?.node){v.node.onended=null;try{v.node.stop()}catch{};v.node.disconnect();v.node=null}
+  if(v?.fx){v.fx.disconnect();v.fx=null}
+ }
  function stop(){
-  if(!visit)return
-  if(visit.node){visit.node.onended=null;try{visit.node.stop()}catch{};visit.node.disconnect()}
-  visit.fx?.disconnect();visit=null;ramp(1,0)
+  silenceNode(visit);visit=null;pendingFade=false
+  controller.setSilenced(false);ramp(1)
  }
  function changed(s){
-  if(!visit)return
-  if(!s.enabled||!s.effectiveVolume){stop();return}
-  if(visit.fx)visit.fx.gain.value=s.effectiveVolume
+  if(visit){
+   // Muting mid-entry cancels the doorbell but never unmutes the lobby BGM
+   // or ends the entry isolation gate.
+   if(!s.enabled||!s.effectiveVolume){silenceNode(visit);return}
+   if(visit.fx)visit.fx.gain.value=s.effectiveVolume
+   return
+  }
+  if(pendingFade&&s.scene!=='home'){pendingFade=false;controller.setSilenced(false);ramp(1,.24)}
+  if(pendingFade&&s.scene==='home'&&s.running){
+   pendingFade=false;mark('fade-in');controller.setSilenced(false);ramp(1,.62)
+  }
+ }
+ const bellSeconds=BELL_SECONDS
+ function twoNotes(){
+  const samples=traditionalBellSamples(ctx.sampleRate),buf=ctx.createBuffer(1,samples.length,ctx.sampleRate);buf.copyToChannel(samples,0);return buf
  }
  function start(){
   stop()
-  if(!enabled())return
   const audible=!media.paused&&!media.muted
   visit={rang:false}
+  if(!enabled()){controller.setSilenced(true);if(source)ramp(0);return}
   try{
    ctx??=new (window.AudioContext||window.webkitAudioContext)()
    if(ctx.state!=='running')ctx.resume().catch(()=>{})
@@ -33,34 +50,15 @@ export function entryAudio(media,controller){
     source=ctx.createMediaElementSource(media);source.connect(music)
    }
    visit.fx=ctx.createGain();visit.fx.connect(ctx.destination);visit.fx.gain.value=controller.snapshot().effectiveVolume
+   bell??=twoNotes()
   }catch{}
-  // When autoplay was denied, unlock in the entry click at zero gain.
-  // A still-loading theme must not leak a piano note over the bell.
-  if(!audible&&source)ramp(0,0)
+  // Unlock synchronously in the real entry gesture. If the graph is unavailable
+  // retain a silent native element; never allow a dry BGM leak during the bell.
+  if(source){if(!audible)ramp(0);controller.setSilenced(false)}
+  else controller.setSilenced(true)
   controller.play(true,false,true)
   mark('fade-out');ramp(0,audible?.34:0)
  }
- const bellSeconds=1.94
- function twoNotes(){
-  const rate=ctx.sampleRate,n=Math.ceil(rate*bellSeconds),buf=ctx.createBuffer(1,n,rate),out=buf.getChannelData(0)
-  // A pair of struck brass bars. The partials decay before the resonant tone.
-  const note=(t,f,decay)=>{
-   if(t<0)return 0
-   const a=2*Math.PI*f*t
-   return (1-Math.exp(-t*330))*(
-     (Math.sin(a)+.19*Math.sin(a*1.0021))*Math.exp(-t*decay)
-     +.22*Math.sin(a*2.008)*Math.exp(-t*5.6)
-     +.11*Math.sin(a*2.754)*Math.exp(-t*9)
-     +.046*Math.sin(a*5.407)*Math.exp(-t*22))
-  }
-  const ring=t=>note(t,659.255,3.22)+.96*note(t-.60,493.883,2.53)
-  for(let i=0;i<n;i++){
-   const t=i/rate,fade=Math.min(1,(bellSeconds-t)/.25)
-   out[i]=.49*(ring(t)+.076*ring(t-.037)+.039*ring(t-.071))*fade*fade*(3-2*fade)
-  }
-  return buf
- }
-
  function ring(){
   const v=visit
   if(!v||v.rang||!enabled()||!v.fx||ctx.state!=='running')return false
@@ -76,16 +74,16 @@ export function entryAudio(media,controller){
   return Math.max(0,ctx.currentTime-visit.began)
  }
  function arrive(){
-  const v=visit;if(!v)return
-  v.fx?.disconnect();visit=null
-  if(!enabled()){ramp(1,0);return}
-  try{media.currentTime=0}catch{}
-  if(media.paused)controller.play(false,false,true)
-  mark('fade-in');ramp(1,.62)
+  // Called only after the actual entry film has completed and the real room
+  // camera has been restored. The old source is silent before switching.
+  silenceNode(visit);visit=null
+  pendingFade=true;ramp(0)
+  controller.setScene('home',{restart:true})
+  document.dispatchEvent(new Event('cozy:music-prewarm'))
+  if(!enabled()){pendingFade=false;controller.setSilenced(false);ramp(1)}
  }
  const resume=()=>{if(source&&ctx.state!=='running'&&enabled())ctx.resume().catch(()=>{})}
- document.addEventListener('visibilitychange',()=>{if(document.hidden){if(visit?.node)try{visit.node.stop()}catch{}}else resume()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){silenceNode(visit)}else resume()})
  document.addEventListener('click',resume,true);window.addEventListener('pagehide',stop)
  return {start,changed,stop,ring,arrive,sinceBell,bellSeconds}
 }
-

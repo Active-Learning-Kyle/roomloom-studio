@@ -4,6 +4,7 @@ export const adapter=`
   async function prepareAssemblyEntry(){
     await prepareInterior()
     if(!cutShell||!cutWalls||!fullShell)throw Error('完整的小窩模型未能載入')
+    prepareEntranceHand()
   }
   async function startAssemblyCover({initialPose,initialRoom,reduced=false}={}){
     previewOwnsFrame=true;cancel();control.enabled=false;faces.setEnabled(false);active.clear()
@@ -213,7 +214,8 @@ export const adapter=`
     const saved=leaves.map(s=>({o:s.o,position:s.o.position.clone(),rotation:s.o.rotation.clone()}))
     const a=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),initial=assemblyPoses(T,doc,a,0)
     const approach=startPose&&!reduced?buildEntranceApproach(doc.rooms,a,startPose,initial):null
-    const lead=approach?.duration||0,duration=lead+frontEntryFrame(0).duration
+    const bellModel=ensureEntranceBell(fullShell,door),doorDelay=instant?0:BELL_SHOT.total,lead=approach?.duration||0,duration=lead+doorDelay+frontEntryFrame(0).duration
+    const pressHand=instant?null:await makeEntryPressHand(scene,bellModel)
     let full=mode==='inside',clock=0,last=null,raf=0,shadowAt=-Infinity,poseAspect=a,poseCache=initial,slowFrames=0,lastDoorProgress=-1
     const ratio=renderer.getPixelRatio()
     // Moving shots do not need a full retina buffer. Keep frame time down,
@@ -225,7 +227,8 @@ export const adapter=`
       if(aspect!==poseAspect){poseAspect=aspect;poseCache=assemblyPoses(T,doc,aspect,0)}
       const poses=poseCache
       const beforeFront=approach&&clock<lead,flight=beforeFront?entranceApproachFrame(approach,clock):null
-      const frame=frontEntryFrame(Math.max(0,clock-lead)),t=frame.time,p=flight?.pose||assemblyCamera('B',t,poses)
+      const duringBell=!beforeFront&&clock<lead+doorDelay,shot=duringBell&&bellModel?bellShotFrame(clock-lead,poses.front,bellModel.anchor,aspect):null
+      const frame=frontEntryFrame(Math.max(0,clock-lead-doorDelay)),t=frame.time,p=flight?.pose||shot?.pose||assemblyCamera('B',t,poses)
       // Cutaway remains visible during the aligned bird's-eye shot. Change
       // to the full shell only after the camera is safely outside the home.
       if(!full&&(!flight||flight.full)){
@@ -239,7 +242,9 @@ export const adapter=`
        if(!host)continue
        const p=doorPose(host,wooden?f.wood:f.gate,s.i);s.o.position.x=p.x;s.o.position.z=p.z;s.o.rotation.y=p.angle*Math.PI/180
       }
-      const stage=flight?.phase||assemblyPhase('B',t)
+      if(bellModel)applyBellShot(bellModel,pressHand,shot||{depression:0,handVisible:false})
+      document.body.dataset.entryDoorbell=JSON.stringify({mounted:!!bellModel,wall:bellModel?.wall,anchor:bellModel?.anchor,hand:!!pressHand,press:shot?.depression||0,visible:!!pressHand?.hand?.visible})
+      const stage=flight?.phase||shot?.phase||assemblyPhase('B',t)
       onProgress?.({phase:stage,gate:f.gate,wood:f.wood,elapsed:clock})
       eye.aspect=aspect;eye.fov=p.fov;eye.updateProjectionMatrix();eye.position.set(...p.position);lookAt(...p.target)
       const sz=renderer.getSize(new T.Vector2());if(sz.x!==w||sz.y!==h||renderSize){renderer.setSize(w,h,false);renderSize=null}
@@ -255,10 +260,8 @@ export const adapter=`
     try{
      cv.style.opacity='';if(instant)clock=duration;draw();if(!instant)await new Promise(resolve=>{
       const audio=window.cozyMusicRuntime?.entry
-      const tail=(audio?.bellSeconds??.84)+1
-      const threshold=Math.max(.48,lead-tail)
-      let rang=false,atDoor=false,synced=false
-
+      const atPress=lead+BELL_SHOT.press,points=[approach?.turn,lead,lead+BELL_SHOT.pushEnd,atPress,lead+BELL_SHOT.release,lead+BELL_SHOT.returnEnd,lead+doorDelay].filter(Number.isFinite).sort((a,b)=>a-b)
+      let rang=false,atDoor=false,rangAt=0
       const done=()=>{cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);resolve()}
       const tick=now=>{
        if(signal?.aborted){done();return}
@@ -266,34 +269,24 @@ export const adapter=`
         const dt=Math.max(0,(now-last)/1000)
         slowFrames=dt>.22?slowFrames+1:Math.max(0,slowFrames-1)
         if(slowFrames>=3&&motionRatio>1.01){motionRatio=Math.max(1,motionRatio*.88);renderer.setPixelRatio(motionRatio);renderSize=null;slowFrames=0}
-        // Keep pace with elapsed time, rather than artificially slowing the
-        // film on devices that occasionally miss a frame. Guard long tab sleeps.
         const step=Math.min(2.5,dt),next=Math.min(duration,clock+step)
-        // On an especially slow first turn, paint the aligned reference view
-        // and the closed doorway once before moving on.
-        const checkpoint=approach&&[approach.turn,lead].find(t=>clock<t&&next>t)
-        clock=checkpoint||next
+        // Render the arrival, closeup, physical contact, and withdrawn
+        // doorway even on a sluggish device. No door motion before the bell.
+        const checkpoint=points.find(t=>clock+1e-6<t&&next>t)
+        clock=checkpoint??next
        }
-       // Let the camera travel for the two notes and one more second.
-       // Sync to the audio clock without pausing on the closed doorway.
-       if(!rang&&clock>=threshold&&lead>threshold){
-        rang=true
-        synced=!!audio?.ring()
-        if(synced)clock=threshold
-       }
-       if(synced&&!atDoor){
-        const elapsed=audio.sinceBell()
-        if(Number.isFinite(elapsed))clock=threshold+(lead-threshold)*Math.min(1,elapsed/tail)
-        else synced=false
-       }
-       if(!atDoor&&clock>=lead-1e-6){
-        atDoor=true;clock=lead;performance.mark?.('cozy-entry-doorway')
-       }
-       last=now;draw();if(clock>=duration)done();else raf=requestAnimationFrame(tick)
+       if(!atDoor&&clock>=lead-1e-6){atDoor=true;performance.mark?.('cozy-entry-doorway')}
+       // A late/muted audio graph must not trap the user at the door.
+       if(rang&&clock>=lead+doorDelay){const elapsed=audio?.sinceBell?.();if(Number.isFinite(elapsed)&&elapsed<(audio?.bellSeconds??0)&&now-rangAt<((audio?.bellSeconds??0)+.8)*1000)clock=lead+doorDelay-1e-5}
+       last=now;draw()
+       if(!rang&&clock>=atPress-1e-6){rang=true;rangAt=performance.now();performance.mark?.('cozy-entry-bell-contact');audio?.ring()}
+       if(clock>=duration)done();else raf=requestAnimationFrame(tick)
       }
       signal?.addEventListener('abort',done,{once:true});raf=requestAnimationFrame(tick)
      })
     }finally{
+     if(bellModel)applyBellShot(bellModel,pressHand,{depression:0,handVisible:false});pressHand?.dispose()
+     delete document.body.dataset.entryDoorbell
      for(const s of saved){s.o.position.copy(s.position);s.o.rotation.copy(s.rotation)}
      cv.style.opacity='';renderer.setPixelRatio(ratio);Object.assign(layers,originalLayers);previewOwnsFrame=false
      mode='inside';cam=eye;focus=destination.id;controls();shellVisible();custom()
