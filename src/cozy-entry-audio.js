@@ -2,7 +2,7 @@ import {BELL_SECONDS,traditionalBellSamples} from './cozy-doorbell-chime.js'
 // One native media element. Web Audio is opened only by the entry gesture;
 // it handles the music envelope and the separately synthesized doorbell.
 export function entryAudio(media,controller){
- let ctx,music,source,bell,visit=null,pendingFade=false
+ let ctx,music,source,bell,visit=null
  const enabled=()=>{const s=controller.snapshot();return s.enabled&&s.effectiveVolume>0&&!document.hidden}
  const mark=name=>performance.mark?.('cozy-entry-'+name)
  function ramp(level,seconds=0){
@@ -17,7 +17,8 @@ export function entryAudio(media,controller){
   if(v?.fx){v.fx.disconnect();v.fx=null}
  }
  function stop(){
-  silenceNode(visit);visit=null;pendingFade=false
+  silenceNode(visit);visit=null
+  controller.cancelEntryHome?.()
   controller.setSilenced(false);ramp(1)
  }
  function changed(s){
@@ -27,10 +28,6 @@ export function entryAudio(media,controller){
    if(!s.enabled||!s.effectiveVolume){silenceNode(visit);return}
    if(visit.fx)visit.fx.gain.value=s.effectiveVolume
    return
-  }
-  if(pendingFade&&s.scene!=='home'){pendingFade=false;controller.setSilenced(false);ramp(1,.24)}
-  if(pendingFade&&s.scene==='home'&&s.running){
-   pendingFade=false;mark('fade-in');controller.setSilenced(false);ramp(1,.62)
   }
  }
  const bellSeconds=BELL_SECONDS
@@ -61,13 +58,17 @@ export function entryAudio(media,controller){
  }
  function ring(){
   const v=visit
-  if(!v||v.rang||!enabled()||!v.fx||ctx.state!=='running')return false
+  if(!v||v.rang)return false
   v.rang=true
+  // The lobby is already faded out. Stage the piano in the same element
+  // but keep it PAUSED while the bell and doorway sequence run. This avoids
+  // decoder initialization on arrival without silently advancing the score.
+  if(!enabled()||!v.fx||ctx.state!=='running'){controller.parkEntryHome();return false}
   try{
    const node=v.node=ctx.createBufferSource();node.buffer=bell??=twoNotes();node.connect(v.fx)
    node.onended=()=>{node.disconnect();v.node=null;mark('door-end')}
    node.start();v.began=ctx.currentTime;mark('door');return true
-  }catch{return false}
+  }catch{return false}finally{controller.parkEntryHome()}
  }
  function sinceBell(){
   if(visit?.began==null||ctx.state!=='running')return Infinity
@@ -77,10 +78,14 @@ export function entryAudio(media,controller){
   // Called only after the actual entry film has completed and the real room
   // camera has been restored. The old source is silent before switching.
   silenceNode(visit);visit=null
-  pendingFade=true;ramp(0)
-  controller.setScene('home',{restart:true})
+  // Stop the outgoing element before opening the music path. Do not wait
+  // for timeupdate/"running": rendering can delay that notification by
+  // several seconds while the native player has already consumed the intro.
+  controller.pause()
+  controller.setSilenced(false);ramp(1)
+  mark('home-start')
+  controller.releaseEntryHome()
   document.dispatchEvent(new Event('cozy:music-prewarm'))
-  if(!enabled()){pendingFade=false;controller.setSilenced(false);ramp(1)}
  }
  const resume=()=>{if(source&&ctx.state!=='running'&&enabled())ctx.resume().catch(()=>{})}
  document.addEventListener('visibilitychange',()=>{if(document.hidden){silenceNode(visit)}else resume()})

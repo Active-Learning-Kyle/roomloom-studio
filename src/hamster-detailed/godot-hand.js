@@ -35,9 +35,6 @@ export function createGodotHand(side='left'){
     const c=chains[f];rotateJointToward(c[1],()=>pad(f),hand.localToWorld(tip),26,.44)
    }
   }
-  else if(kind==='bell-press'){
-   curl('Index',[2,3,2]);curl('Middle',[47,55,24]);curl('Ring',[53,61,27]);curl('Little',[57,65,30]);curl('Thumb',[25,37,24])
-  }
   else if(kind==='pinch'){
    curl('Middle',[52,56,21]);curl('Ring',[55,61,24]);curl('Little',[56,60,26])
    curl('Index',[17-12*extension,28-21*extension,5])

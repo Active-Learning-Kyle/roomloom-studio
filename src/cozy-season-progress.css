@@ -1,37 +1,57 @@
-/* Approved 26.25 season journey: full-field illustration, one season at a time. */
-html[data-design=hig] body.cozyWelcome #liveProgress .cozySeasonStory{width:100%;height:var(--season-h,clamp(108px,18dvh,154px));min-height:0;position:relative;overflow:hidden;border-radius:17px;background:#f1e9dc;margin:0 0 6px;isolation:isolate}
-html[data-design=hig] body.cozyWelcome #liveProgress .seasonScene{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .64s ease;overflow:hidden}
-html[data-design=hig] body.cozyWelcome #liveProgress .seasonScene picture,html[data-design=hig] body.cozyWelcome #liveProgress .seasonScene img{display:block;width:100%;height:100%;object-fit:cover}
-html[data-design=hig] body.cozyWelcome #liveProgress :is([data-current=spring]>.season-spring,[data-current=summer]>.season-summer,[data-current=autumn]>.season-autumn,[data-current=winter]>.season-winter){opacity:1;z-index:1}
-#cozySeasonStory .seasonParticles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-#cozySeasonStory .seasonParticles i{position:absolute;left:var(--x);top:var(--y);height:7px;width:10px;display:block;background:#efb6b8;border-radius:70% 35% 70% 35%;opacity:.7;animation:cozySeasonFloat 5s infinite ease-in-out;animation-delay:var(--d);animation-play-state:paused}
-#cozySeasonStory .season-summer .seasonParticles i{width:3px;height:3px;border-radius:50%;background:#fff6c7;animation:cozySeasonGlimmer 3s infinite alternate;animation-delay:var(--d);animation-play-state:paused}
-#cozySeasonStory .season-autumn .seasonParticles i{background:#ce8751;border-radius:20% 70% 30% 70%}
-#cozySeasonStory .season-winter .seasonParticles i{width:4px;height:4px;border-radius:50%;background:#fff}
-#cozySeasonStory:is([data-current=spring]) .season-spring .seasonParticles i,#cozySeasonStory:is([data-current=summer]) .season-summer .seasonParticles i,#cozySeasonStory:is([data-current=autumn]) .season-autumn .seasonParticles i,#cozySeasonStory:is([data-current=winter]) .season-winter .seasonParticles i{animation-play-state:running}
-@keyframes cozySeasonFloat{0%,100%{transform:translate(0,-9px) rotate(-15deg)}50%{transform:translate(19px,21px) rotate(35deg)}}
-@keyframes cozySeasonGlimmer{0%{opacity:.25}100%{opacity:.85}}
-html[data-design=hig] body.cozyWelcome #liveProgress .download-track{border-radius:999px!important;overflow:hidden!important;height:8px!important;background:#e5ded1!important}
-html[data-design=hig] body.cozyWelcome #liveProgress .download-track::after{display:none!important}
-html[data-design=hig] body.cozyWelcome #liveProgress .download-track i{background:linear-gradient(90deg,#a7b995,#668976)!important;border-radius:999px!important;box-shadow:none!important}
-html[data-design=hig] body.cozyWelcome #liveProgress .download-meta{margin-top:8px;line-height:1.24}
-@media (orientation:portrait),(max-width:759px){
- html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #stage{--season-h:clamp(105px,18dvh,154px);--bar-width:calc(100% - var(--outer-left) - var(--outer-right));--frame-bottom:calc(var(--safe-bottom) + var(--season-h) + 45px)}
- html[data-design=hig] body.cozyWelcome #liveProgress .cozySeasonStory{margin-bottom:6px;border-radius:16px}
+/* Full-screen seasonal paper behind the real, transparent welcome renderer.
+   No decorative model, vignette card, or fake progress loop. */
+#cozySeasonStory{display:none}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage>#cozySeasonStory{position:absolute;inset:0;display:block!important;isolation:isolate;overflow:hidden;z-index:1;pointer-events:none;background:#f4ebdd}
+#cozySeasonStory .seasonScene{position:absolute;inset:0;opacity:0;transition:opacity 1.8s ease-in-out;pointer-events:none}
+#cozySeasonStory .seasonScene picture,#cozySeasonStory .seasonScene img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+#cozySeasonStory .season-spring{opacity:1}
+#cozySeasonStory:is([data-current=summer],[data-current=autumn],[data-current=winter]) .season-summer,
+#cozySeasonStory:is([data-current=autumn],[data-current=winter]) .season-autumn,
+#cozySeasonStory[data-current=winter] .season-winter{opacity:1}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage{background:#f4ebdd!important;--frame-radius:0px}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #cozyWelcome{background:transparent!important}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage::before{display:none!important}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage>canvas{background:transparent!important;border:none!important;border-radius:0!important;box-shadow:none!important}
+html[data-design=hig] body.cozyWelcome #cozyPendingHero{display:none!important}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) .cozy-brand img{display:none}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) .cozy-brand b{font-family:Georgia,'Noto Serif CJK TC','Songti TC','PMingLiU',serif;color:#393531;letter-spacing:.04em;font-weight:780;font-size:clamp(26px,3.2vw,44px)}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) .cozy-brand span{color:#635b4f;font-weight:650;font-size:clamp(10px,1.2vw,15px);letter-spacing:.05em;text-transform:uppercase}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #cozyMusicQuick{background:#fffaf0d9;border:1px solid #bdb3a570;color:#554b40}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #loadingTips .cozy-tip-visual{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#675d4c;overflow:visible}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #loadingTips .tip-shot{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) .cozy-hero-label{visibility:hidden!important}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #entryScreen{background:none!important}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #cozyStartHeading{display:block!important;font-family:Georgia,'Noto Serif CJK TC','Songti TC','PMingLiU',serif;font-size:clamp(28px,3vw,42px);line-height:1.15;color:#393531;letter-spacing:.04em;font-weight:750;margin:0 0 10px}
+html[data-design=hig] body.cozyWelcome #liveProgress{--season-fill:#b78b8a;--season-ink:#9b666c;--season-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='white' d='M8 2C3-1 0 4 3 7C-1 11 4 15 8 11C12 15 17 10 13 7C16 3 11-1 8 2Z'/%3E%3C/svg%3E")}
+html[data-design=hig] body.cozyWelcome #liveProgress[data-current=summer]{--season-fill:#829476;--season-ink:#526f49;--season-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='white' d='M2 14C1 4 6 0 15 1C14 10 9 15 2 14Z'/%3E%3C/svg%3E")}
+html[data-design=hig] body.cozyWelcome #liveProgress[data-current=autumn]{--season-fill:#b27c56;--season-ink:#8d563b;--season-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='white' d='M8 0L10 4L14 3L13 7L16 9L11 11L9 15L7 11L1 12L3 8L0 5L6 5Z'/%3E%3C/svg%3E")}
+html[data-design=hig] body.cozyWelcome #liveProgress[data-current=winter]{--season-fill:#8998b1;--season-ink:#526b8b;--season-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath stroke='white' stroke-width='1.1' stroke-linecap='round' d='M8 1v14M2 4.5l12 7M2 11.5l12-7M6 3l2 2 2-2M6 13l2-2 2 2M2 7l3-.3-1.1-2.4M14 9l-3 .3 1.1 2.4M2 9l3 .3-1.1 2.4M14 7l-3-.3 1.1-2.4'/%3E%3C/svg%3E")}
+html[data-design=hig] body.cozyWelcome #liveProgress .download-track{height:clamp(15px,2.4dvh,25px)!important;position:relative!important;overflow:hidden!important;border-radius:999px!important;background:#dcd0bf!important;box-shadow:inset 0 1px 2px #7a64561e!important;isolation:isolate}
+html[data-design=hig] body.cozyWelcome #liveProgress .download-track::after,html[data-design=hig] body.cozyWelcome #liveProgress .download-marker{display:none!important}
+html[data-design=hig] body.cozyWelcome #liveProgress .download-track i.season-fill{display:block;position:absolute;inset:0 auto 0 0;width:var(--progress-offset,0%)!important;height:100%;transform:none!important;border-radius:999px!important;background:linear-gradient(180deg,#fff3 0%,transparent 50%,#0001 100%) var(--season-fill)!important;transition:width .28s ease,background-color 1.8s ease!important;overflow:hidden!important;box-shadow:none!important;isolation:isolate}
+.seasonParticles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.seasonParticles b{position:absolute;left:var(--x);top:var(--y);display:block;width:var(--size);height:var(--size);background:#fffcdd;mask:var(--season-shape) center/contain no-repeat;-webkit-mask:var(--season-shape) center/contain no-repeat;opacity:.78;animation:seasonBarDrift 3.8s linear infinite;animation-delay:var(--d)}
+.seasonParticles b:nth-child(3n){border-radius:50%;mask:none;-webkit-mask:none;width:2px;height:2px;background:#fff4d7}
+.season-fill::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,#fff7 48%,transparent 65%);transform:translateX(-120%);animation:seasonBarShine 4.6s ease-in-out infinite}
+@keyframes seasonBarDrift{from{transform:translate(-9px,-3px) rotate(-18deg);opacity:0}18%{opacity:.85}82%{opacity:.7}to{transform:translate(13px,4px) rotate(20deg);opacity:0}}
+@keyframes seasonBarShine{0%,28%{transform:translateX(-120%)}70%,100%{transform:translateX(130%)}}
+html[data-design=hig] body.cozyWelcome #liveProgress .download-meta{margin-top:clamp(11px,2dvh,22px);font-size:clamp(12px,1.35vw,17px);color:#6b5f50}
+html[data-design=hig] body.cozyWelcome #liveProgress #livePercent{color:var(--season-ink);transition:color 1.8s ease}
+@media(orientation:portrait),(max-width:759px){
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage{--frame-left:0px;--frame-right:0px;--frame-top:clamp(86px,15dvh,138px);--frame-bottom:clamp(132px,23dvh,220px);--hero-left:0px;--hero-right:0px;--hero-top:var(--frame-top);--hero-bottom:var(--frame-bottom);--bar-width:84%;--rise:0px}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) .cozy-brand,html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #cozyMusicQuick{top:max(22px,calc(env(safe-area-inset-top) + 18px))!important;transform:none!important;translate:none!important}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #loadingTips{top:clamp(74px,11dvh,103px);height:auto;width:86%;min-height:30px;padding:0;gap:6px}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #loadingTips .cozy-tip-visual{width:24px;height:26px;flex:0 0 24px}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #loadingTips h2{font-size:12px}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #loadingTips p{font-size:11px}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #entryScreen{position:absolute!important;left:8%!important;right:8%!important;top:auto!important;bottom:max(clamp(56px,8.6dvh,90px),calc(env(safe-area-inset-bottom) + 26px))!important;width:84%!important;height:auto!important;margin:0!important;gap:7px!important;transform:none!important;align-items:stretch!important}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #coverProgress{display:block!important}
+ html[data-design=hig] body.cozyWelcome[data-phase=entry] #entryScreen{top:auto!important;bottom:max(24px,calc(env(safe-area-inset-bottom) + 18px))!important;left:8%!important;right:8%!important;width:84%!important;gap:8px!important;transform:none!important}
 }
-@media (orientation:landscape) and (min-width:760px){
- html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage{
-  --season-side:clamp(250px,33vw,575px);--season-gap:clamp(12px,1.7vw,28px);--frame-right:calc(var(--outer-right) + var(--season-side) + var(--season-gap));--frame-bottom:calc(var(--safe-bottom) + clamp(14px,2.6dvh,34px));--hero-left:calc(var(--frame-left) + 4px);--hero-right:calc(var(--frame-right) + 4px);--hero-top:calc(var(--frame-top) + 5px);--hero-bottom:calc(var(--frame-bottom) + 5px);--rise:0px;
- }
- html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #entryScreen{left:auto;right:var(--outer-right);top:var(--frame-top);bottom:var(--frame-bottom);width:var(--season-side);height:auto;margin:0;justify-content:center;align-items:stretch;flex-direction:column;min-height:0}
- html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #coverProgress{display:flex;flex:1 1 auto;min-height:0}
- html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #liveProgress{display:flex;flex-direction:column;flex:1;min-height:0}
- html[data-design=hig] body.cozyWelcome #liveProgress .cozySeasonStory{flex:1 1 auto;height:auto;min-height:0;border-radius:20px}
- html[data-design=hig] body.cozyWelcome #liveProgress .download-track{flex:0 0 8px}
- html[data-design=hig] body.cozyWelcome #liveProgress .download-meta{flex:0 0 auto}
- html[data-design=hig] body.cozyWelcome[data-phase=entry] #entryScreen{gap:clamp(6px,1.4dvh,16px);justify-content:center}
- html[data-design=hig] body.cozyWelcome[data-phase=entry] :is(#enterHome,#cozyTutorialEntry){width:100%}
+@media(orientation:landscape) and (min-width:760px){
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage{--frame-left:0px;--frame-right:clamp(270px,31vw,510px);--frame-top:clamp(65px,13dvh,110px);--frame-bottom:clamp(20px,6dvh,60px);--hero-left:var(--frame-left);--hero-right:var(--frame-right);--hero-top:var(--frame-top);--hero-bottom:var(--frame-bottom);--rise:0px}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #entryScreen{left:auto!important;right:4vw!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;width:clamp(230px,25vw,420px)!important;height:auto!important;align-items:stretch!important;justify-content:center}
 }
-@media(prefers-reduced-motion:reduce){#cozySeasonStory .seasonScene{transition:none!important}#cozySeasonStory .seasonParticles i{animation:none!important}}
-html[data-cozy-motion=reduced] #cozySeasonStory .seasonScene{transition:none!important}
-html[data-cozy-motion=reduced] #cozySeasonStory .seasonParticles i{animation:none!important}
+@media(prefers-reduced-motion:reduce){#cozySeasonStory .seasonScene,#liveProgress .season-fill,#liveProgress #livePercent{transition:none!important}.seasonParticles b,.season-fill::after{animation:none!important}}
+html[data-cozy-motion=reduced] #cozySeasonStory .seasonScene,html[data-cozy-motion=reduced] #liveProgress .season-fill,html[data-cozy-motion=reduced] #liveProgress #livePercent{transition:none!important}
+html[data-cozy-motion=reduced] .seasonParticles b,html[data-cozy-motion=reduced] .season-fill::after{animation:none!important}

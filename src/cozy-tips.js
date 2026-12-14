@@ -53,7 +53,7 @@ function show(){
  $('tipTitle').textContent=tip.title;$('tipCopy').textContent=tip.copy;setSceneRoom(sceneRoom)
  $('cozyTipVisual').innerHTML=tip.id==='lighting'?'<svg class="homeTipBulb" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 26v-4c0-2-2-3-4-5a12 12 0 1 1 18 0c-2 2-4 3-4 5v4H11Zm0 4h10m-8 4h6"/></svg>':visual(tip.id,touch)
  $('loadingTips').dataset.tip=tip.id;$('loadingTips').dataset.room=tip.room
- if(!reduced)$('loadingTips').animate(refined?[{opacity:.55},{opacity:1}]:[{opacity:.35,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:430,easing:'ease-out'})
+ if(!reduced)$('loadingTips')?.animate(refined?[{opacity:.55},{opacity:1}]:[{opacity:.35,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:430,easing:'ease-out'})
  if(!entry)timer=setTimeout(()=>{if(!active)return;index=(index+1)%order.length;show()},4600)
 }
 const observer=new MutationObserver(()=>{

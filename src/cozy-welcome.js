@@ -8,12 +8,11 @@ const phase=v=>document.body.dataset.phase=v
 export async function runCozyWelcome(scene,doc,signal,{entrance=true}={}){
  const body=document.body,boot=window.cozyOpeningBoot,reduced=reducedMotion()
  let cover,choice='film'
- if(language()==='en'){const h=document.querySelector('.cozyLaunchCopy h2'),p=document.querySelector('.cozyLaunchCopy p');if(h)h.innerHTML='Make home feel<br>like you.';if(p)p.textContent='Every arrangement opens a new possibility.'}
  const hig=(id,zh,en)=>{const n=$(id);if(n)n.textContent=language()==='en'?en:zh}
  hig('coverRoomLabel','準備模型','Preparing model')
  const controller=new AbortController(),abort=()=>{controller.abort();window.cozyMusicRuntime?.entry?.stop()}
  signal?.addEventListener('abort',abort,{once:true})
- for(const [id,label] of [['cozyStartHeading','正在準備你的小窩'],['tipTitle',''],['tipCopy','']])if(label)$(id).textContent=t(label)
+ for(const [id,label] of [['cozyStartHeading','準備回家'],['tipTitle',''],['tipCopy','']])if(label)$(id).textContent=t(label)
  $('enterHome').querySelector('span').textContent=t('進入小窩')
  const lesson=$('cozyTutorialEntry').querySelector('span')||$('cozyTutorialEntry');lesson.textContent=t('新手教學')
  $('cozyRetry').onclick=()=>location.reload()

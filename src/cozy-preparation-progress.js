@@ -8,15 +8,20 @@ export function preparationValue({resources=0,core=false,scene=0,interior=false,
 }
 export const SEASONS=['spring','summer','autumn','winter']
 export function seasonIndex(percent){return Math.max(0,Math.min(3,Math.floor(Math.max(0,Math.min(100,percent))/25)))}
-export function seasonStory(element,{now=()=>performance.now(),delay=(f,ms)=>setTimeout(f,ms),holdMs=440}={}){
+export const SEASON_TRANSITION_MS=1800
+export function seasonStory(element,{now=()=>performance.now(),delay=(f,ms)=>setTimeout(f,ms),holdMs=SEASON_TRANSITION_MS,onChange=()=>{}}={}){
  let current=0,target=0,last=now(),pending=false
- const update=()=>{pending=false;if(current>=target||!element?.isConnected)return;const wait=holdMs-(now()-last);if(wait>0){pending=true;delay(update,wait);return}current++;last=now();element.dataset.current=SEASONS[current];if(current<target){pending=true;delay(update,holdMs)}}
- return {progress(percent){target=Math.max(target,seasonIndex(percent));if(target>current&&!pending)update()},get current(){return SEASONS[current]}}
+ function select(index){current=index;last=now();if(element)element.dataset.current=SEASONS[current];onChange(SEASONS[current])}
+ const update=()=>{pending=false;if(current>=target||!element?.isConnected)return;const wait=holdMs-(now()-last);if(wait>0){pending=true;delay(update,wait);return}select(current+1);if(current<target){pending=true;delay(update,holdMs)}}
+ onChange(SEASONS[0])
+ return {progress(percent){target=Math.max(target,seasonIndex(percent));if(percent>=100||holdMs===0){if(target!==current)select(target);return}if(target>current&&!pending)update()},get current(){return SEASONS[current]}}
 }
+
 const names={living:'客廳',bed:'臥室',closet:'衣帽間',bath:'衛生間',kitchen:'廚房'}
 export function mountDetailProgress(){
  const body=document.body,bar=document.getElementById('liveProgress'),percent=document.getElementById('livePercent'),stage=document.getElementById('liveStage')
- const story=seasonStory(document.getElementById('cozySeasonStory'));let state={resources:0,core:false,scene:0,interior:false,complete:false},room='',last=0
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.cozyMotion==='reduced';
+ const story=seasonStory(document.getElementById('cozySeasonStory'),{holdMs:reduce?0:SEASON_TRANSITION_MS,onChange:s=>{bar.dataset.current=s;body.dataset.loadingSeason=s}});let state={resources:0,core:false,scene:0,interior:false,complete:false},room='',last=0
  function render(){
   last=Math.max(last,preparationValue(state))
   body.dataset.preparationPercent=String(last)

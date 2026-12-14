@@ -22,7 +22,7 @@ export function readMusicPreference(storage){
 }
 export function createMusicController({storage,media,stepped=false,initialScene='home',trackURL=name=>name,primeMediaURL=()=>{},resolveMediaURL=url=>url,hidden=()=>false,changed=()=>{},activateSession=()=>{},delay=(f,ms)=>setTimeout(f,ms)}){
  const pref=readMusicPreference(storage)
- let scene=Object.hasOwn(trackBases,initialScene)?initialScene:'home',mediaScene=null,transportMuted=false,nextSeek=null;const positions={};let attempted=false,startCount=0,progress=0,lastTime=0,status='ready',error='',playPromise='idle',pending=null,pendingGesture=false,token=0,asset='',mediaURL='',failedMediaURL='',seekAt=0,restartPending=false,entryRestartCount=0
+ let scene=Object.hasOwn(trackBases,initialScene)?initialScene:'home',mediaScene=null,transportMuted=false,nextSeek=null,entryHold=false;const positions={};let attempted=false,startCount=0,progress=0,lastTime=0,status='ready',error='',playPromise='idle',pending=null,pendingGesture=false,token=0,asset='',mediaURL='',failedMediaURL='',seekAt=0,restartPending=false,entryRestartCount=0
  const volume=()=>stepped?nearestMusicLevel(pref.volume):pref.volume
  const desired=()=>pref.enabled&&volume()>0&&!hidden()
  const persist=()=>{try{storage?.setItem(MUSIC_PREF_KEY,JSON.stringify(pref))}catch{}}
@@ -46,6 +46,7 @@ export function createMusicController({storage,media,stepped=false,initialScene=
  }
  function watch(id){delay(()=>{if(id===token&&desired()&&status==='loading')setStatus('retry','NoPlaybackProgress')},8500)}
  function play(gesture=false,force=false,autoplay=false){
+  if(entryHold)return Promise.resolve(false)
   if(!desired()){pause();return Promise.resolve(false)}
   if(!attempted&&!gesture&&!autoplay)return Promise.resolve(false)
   attempted=true
@@ -85,17 +86,21 @@ export function createMusicController({storage,media,stepped=false,initialScene=
   return play(gesture,false,true)
  }
  function setSilenced(value){transportMuted=!!value;applyVolume()}
- function setScene(next,{restart=false,gesture=false}={}){
+ function setScene(next,{restart=false,gesture=false,hold=false,prepareOnly=false}={}){
   if(!Object.hasOwn(trackBases,next))return Promise.resolve(false)
-  if(next===scene&&!restart)return desired()?play(gesture,false,true):Promise.resolve(false)
+  entryHold=hold
+  if(next===scene&&!restart)return !hold&&!prepareOnly&&desired()?play(gesture,false,true):Promise.resolve(false)
   if(mediaScene===scene&&mediaURL)positions[scene]=Number(media.currentTime)||0
   scene=next;nextSeek=restart?0:positions[next]||0;restartPending=nextSeek===0;seekAt=nextSeek
   if(restart&&scene==='home')entryRestartCount++
   token++;pending=null;pendingGesture=false;playPromise='idle';setStatus(!pref.enabled?'off':volume()===0?'muted':'ready');media.pause()
   if(!desired()){asset=trackURL(musicTrack(volume(),stepped,scene));mediaURL='';mediaScene=null;primeMediaURL(asset);notify();return Promise.resolve(false)}
   prepare(true);try{media.currentTime=seekAt}catch{}
-  return play(gesture,false,true)
+  return hold||prepareOnly?Promise.resolve(false):play(gesture,false,true)
  }
+ function parkEntryHome(){return setScene('home',{restart:true,hold:true})}
+ function releaseEntryHome(){return entryHold?setScene('home'):setScene('home',{restart:true})}
+ function cancelEntryHome(){if(entryHold)setScene('lobby',{prepareOnly:true})}
  function setEnabled(value,gesture=false){pref.enabled=!!value;persist();if(!pref.enabled){pause('off');return Promise.resolve(false)}notify();return play(gesture)}
  function setVolume(value,gesture=false){
   pref.volume=stepped?nearestMusicLevel(value):clamp(value);persist();applyVolume()
@@ -129,7 +134,7 @@ export function createMusicController({storage,media,stepped=false,initialScene=
  })
  media.addEventListener('error',()=>{failedMediaURL=mediaURL;if(desired()&&attempted){playPromise='rejected';setStatus('error','MediaError '+(media.error?.code||0))}})
  function resetSource(){token++;pending=null;media.pause();mediaURL='';asset='';seekAt=0;lastTime=0;preload()}
- return {snapshot,preload,resetSource,play,restartForEntry,setScene,setSilenced,tryAutoplay:()=>play(false,false,true),retry:()=>play(true,true),setEnabled,setVolume,visibility,pause}
+ return {snapshot,preload,resetSource,play,restartForEntry,setScene,parkEntryHome,releaseEntryHome,cancelEntryHome,setSilenced,tryAutoplay:()=>play(false,false,true),retry:()=>play(true,true),setEnabled,setVolume,visibility,pause}
 }
 export function installCozyMusic(t){
  // The opening HTML boots audio before any model download. The editor reuses

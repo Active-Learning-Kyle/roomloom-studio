@@ -4,7 +4,7 @@ body.cozyWelcome{background:#f4f0e9!important;color:#5e4435;overflow:hidden}
 body.cozyWelcome>header,body.cozyWelcome #editorRail,body.cozyWelcome #browser{display:none!important}
 body.cozyWelcome>main{display:block!important;height:100dvh!important}
 body.cozyWelcome #stage{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;min-width:0!important;overflow:hidden!important;background:#eee9e2!important;--hero-left:3vw;--hero-right:39vw;--hero-top:84px;--hero-bottom:30px}
-body.cozyWelcome #stage>:not(canvas):not(#cozyWelcome):not(#cozyFilm){display:none!important}
+body.cozyWelcome #stage>:not(canvas):not(#cozyWelcome):not(#cozyFilm):not(#cozySeasonStory){display:none!important}
 body.cozyWelcome #stage>canvas{position:absolute!important;inset:0;width:100%;height:100%;pointer-events:none!important}
 body.cozyWelcome[data-cover-active="true"] #stage>canvas{inset:var(--hero-top) var(--hero-right) var(--hero-bottom) var(--hero-left);width:calc(100% - var(--hero-left) - var(--hero-right));height:calc(100% - var(--hero-top) - var(--hero-bottom));border-radius:0;box-shadow:none}
 body.cozyWelcome #stage>canvas:not(#bootModel):not(#coverDissolve){opacity:0}

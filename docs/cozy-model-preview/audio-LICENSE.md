@@ -1,10 +1,11 @@
-# Soundtrack credits — Detail 26.25
+# Soundtrack credits — Detail 26.26
 
 * [Amberlight](https://www.scottbuckley.com.au/library/amberlight/) by Scott Buckley — opening / preparation and live house preview.
 * [Echoes Of Home](https://www.scottbuckley.com.au/library/echoes-of-home/) by Scott Buckley — hamster habitat.
 * Both full mixes are licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). Downloaded directly from the composer's official pages; see [Scott Buckley Music Library](https://www.scottbuckley.com.au).
 * These browser distribution files are re-encoded stereo MP3s at their original playback speed, with five gain levels (12/24/50/75/100%). No excerpts, tempo change or musical edit of the source mix. The re-encoding recipe is `tools/prepare-cozy-scene-music.py`. The game loops these complete mixes.
 * B doorbell is an independent original two-note synthesized game sound, not Amberlight or an excerpt of either Buckley track.
+* In Detail 26.26 the doorbell button animates without a hand model. During the bell the identical approved piano asset is prepared while paused at time zero, and playback begins only after arrival. No recording, gain variant, tempo, or licensing change.
 * Inside the house the previously approved piano recording is unchanged. Its earlier authorization and render details follow.
 
 # Piano Theme · 鋼琴配樂

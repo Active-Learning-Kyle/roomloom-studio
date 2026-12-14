@@ -118,3 +118,18 @@ test('scene switching while music is off never plays; a blocked source switch ca
  await c.setEnabled(false,true);const count=m.calls.filter(x=>x[0]==='play').length;await c.setScene('habitat',{restart:true});assert.equal(m.calls.filter(x=>x[0]==='play').length,count);assert.equal(c.snapshot().scene,'habitat')
  m.reject=true;await c.setEnabled(true,true);assert.equal(c.snapshot().blocked,true);m.reject=false;await c.play(true);m.advance(.2);assert.equal(m.src,'cozy-echoes-of-home.mp3');assert.equal(c.snapshot().running,true)
 })
+
+test('entry stages piano during the bell while paused, and releases the same ready source from zero without reload',async()=>{
+ const m=new MockMedia(),c=createMusicController({storage:memory(),media:m,initialScene:'lobby',delay:()=>{}})
+ c.preload();await c.tryAutoplay();m.advance(.5)
+ await c.parkEntryHome();assert.equal(m.src,'cozy-room-piano-slow-loop.mp3');assert.ok(m.paused);assert.equal(m.currentTime,0)
+ const plays=m.calls.filter(x=>x[0]==='play').length,loads=m.calls.filter(x=>x[0]==='load').length
+ m.dispatchEvent(new Event('loadedmetadata'));c.visibility();await c.play(true);await c.setVolume(.35,true)
+ assert.ok(m.paused);assert.equal(m.currentTime,0);assert.equal(m.calls.filter(x=>x[0]==='play').length,plays)
+ await c.releaseEntryHome();assert.equal(m.currentTime,0);assert.equal(m.calls.filter(x=>x[0]==='load').length,loads);assert.equal(m.calls.filter(x=>x[0]==='play').length,plays+1);m.advance(.2);assert.ok(c.snapshot().running)
+})
+test('staged home respects saved off and abort releases the entry hold without starting music',async()=>{
+ const m=new MockMedia(),c=createMusicController({storage:memory(),media:m,initialScene:'lobby',delay:()=>{}})
+ c.preload();await c.tryAutoplay();await c.parkEntryHome();await c.setEnabled(false,true);await c.releaseEntryHome();assert.ok(m.paused)
+ await c.setEnabled(true,true);await c.parkEntryHome();c.cancelEntryHome();assert.equal(c.snapshot().scene,'lobby');assert.ok(m.paused)
+})

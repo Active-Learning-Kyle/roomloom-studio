@@ -4,7 +4,6 @@ export const adapter=`
   async function prepareAssemblyEntry(){
     await prepareInterior()
     if(!cutShell||!cutWalls||!fullShell)throw Error('完整的小窩模型未能載入')
-    prepareEntranceHand()
   }
   async function startAssemblyCover({initialPose,initialRoom,reduced=false}={}){
     previewOwnsFrame=true;cancel();control.enabled=false;faces.setEnabled(false);active.clear()
@@ -12,8 +11,12 @@ export const adapter=`
     Object.assign(layers,{walls:true,ceiling:false,lights:false})
     shellVisible();custom();for(const i of doc.items)refreshItem(i)
     eye.up.set(0,1,0)
-    const body=document.body,savedGround=ground.material.color.clone(),savedBackground=scene.background,ratio=renderer.getPixelRatio()
-    scene.background=new T.Color('#eee9e2');ground.material.color.set('#eee5d5')
+    const body=document.body,savedGroundMaterial=ground.material,savedBackground=scene.background,ratio=renderer.getPixelRatio()
+    const savedClear=renderer.getClearColor(new T.Color()).clone(),savedAlpha=renderer.getClearAlpha()
+    // Transparent world only while the welcome owns the camera. Preserve
+    // real geometry/light and the ground's true shadow without an opaque card.
+    const seasonalShadow=new T.ShadowMaterial({color:'#7a6b60',opacity:.19,depthWrite:false})
+    scene.background=null;renderer.setClearColor(0,0);ground.material=seasonalShadow
     // Budget pixels instead of using a fixed sub-CSS-resolution buffer.
     // 1x is the quality floor; retina phones use their available 1.6x cap.
     const coverTarget=(w,h)=>Math.min(ratio,1.6,Math.max(1,Math.sqrt(1350000/Math.max(1,w*h))))
@@ -183,7 +186,7 @@ export const adapter=`
     body.dataset.showcaseCompleted='';body.dataset.showcaseProgress='0';body.dataset.showcaseRevealed='0';body.dataset.showcaseTotal=String(ordered[sequence[0]]?.length||0)
     draw(performance.now())
     function restoreCover(){
-      restoreItems();renderer.clippingPlanes=[];cv.style.opacity='';ground.material.color.copy(savedGround);scene.background=savedBackground;clearCoverDissolve()
+      restoreItems();renderer.clippingPlanes=[];cv.style.opacity='';ground.material=savedGroundMaterial;seasonalShadow.dispose();scene.background=savedBackground;renderer.setClearColor(savedClear,savedAlpha);clearCoverDissolve()
       renderer.setPixelRatio(ratio);delete body.dataset.coverInteractive
     }
     return {ready,unlock(){
@@ -215,7 +218,6 @@ export const adapter=`
     const a=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),initial=assemblyPoses(T,doc,a,0)
     const approach=startPose&&!reduced?buildEntranceApproach(doc.rooms,a,startPose,initial):null
     const bellModel=ensureEntranceBell(fullShell,door),doorDelay=instant?0:BELL_SHOT.total,lead=approach?.duration||0,duration=lead+doorDelay+frontEntryFrame(0).duration
-    const pressHand=instant?null:await makeEntryPressHand(scene,bellModel)
     let full=mode==='inside',clock=0,last=null,raf=0,shadowAt=-Infinity,poseAspect=a,poseCache=initial,slowFrames=0,lastDoorProgress=-1
     const ratio=renderer.getPixelRatio()
     // Moving shots do not need a full retina buffer. Keep frame time down,
@@ -242,8 +244,8 @@ export const adapter=`
        if(!host)continue
        const p=doorPose(host,wooden?f.wood:f.gate,s.i);s.o.position.x=p.x;s.o.position.z=p.z;s.o.rotation.y=p.angle*Math.PI/180
       }
-      if(bellModel)applyBellShot(bellModel,pressHand,shot||{depression:0,handVisible:false})
-      document.body.dataset.entryDoorbell=JSON.stringify({mounted:!!bellModel,wall:bellModel?.wall,anchor:bellModel?.anchor,hand:!!pressHand,press:shot?.depression||0,visible:!!pressHand?.hand?.visible})
+      if(bellModel)applyBellShot(bellModel,shot||{depression:0})
+      document.body.dataset.entryDoorbell=JSON.stringify({mounted:!!bellModel,wall:bellModel?.wall,anchor:bellModel?.anchor,hand:false,press:shot?.depression||0,visible:false})
       const stage=flight?.phase||shot?.phase||assemblyPhase('B',t)
       onProgress?.({phase:stage,gate:f.gate,wood:f.wood,elapsed:clock})
       eye.aspect=aspect;eye.fov=p.fov;eye.updateProjectionMatrix();eye.position.set(...p.position);lookAt(...p.target)
@@ -270,7 +272,7 @@ export const adapter=`
         slowFrames=dt>.22?slowFrames+1:Math.max(0,slowFrames-1)
         if(slowFrames>=3&&motionRatio>1.01){motionRatio=Math.max(1,motionRatio*.88);renderer.setPixelRatio(motionRatio);renderSize=null;slowFrames=0}
         const step=Math.min(2.5,dt),next=Math.min(duration,clock+step)
-        // Render the arrival, closeup, physical contact, and withdrawn
+        // Render the arrival, closeup, button depression, and returned
         // doorway even on a sluggish device. No door motion before the bell.
         const checkpoint=points.find(t=>clock+1e-6<t&&next>t)
         clock=checkpoint??next
@@ -285,7 +287,7 @@ export const adapter=`
       signal?.addEventListener('abort',done,{once:true});raf=requestAnimationFrame(tick)
      })
     }finally{
-     if(bellModel)applyBellShot(bellModel,pressHand,{depression:0,handVisible:false});pressHand?.dispose()
+     if(bellModel)applyBellShot(bellModel,{depression:0})
      delete document.body.dataset.entryDoorbell
      for(const s of saved){s.o.position.copy(s.position);s.o.rotation.copy(s.rotation)}
      cv.style.opacity='';renderer.setPixelRatio(ratio);Object.assign(layers,originalLayers);previewOwnsFrame=false

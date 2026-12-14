@@ -3,191 +3,131 @@
   <h1>窩居 · Cozy Room</h1>
   <p><strong>把家，住成喜歡的樣子。</strong></p>
   <p>3D 家居布置 × 沉浸式生活 × 倉鼠小世界</p>
+  <p><strong>Detail 26.26 · 四季迎家</strong>　2026-12-14</p>
   <p><a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><strong>▶ 立即體驗 · Play now</strong></a>　·　<a href="#快速開始">快速開始</a>　·　<a href="#english">English</a>　·　<a href="CHANGELOG.md">更新日誌</a></p>
   <p>電腦・手機・中英文・無須註冊</p>
-  <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><img src="assets/screenshots/cozy-room-lobby.webp" alt="窩居正式遊戲大廳：完整住宅模型、進入小窩和新手教學"></a>
-  <p><sub>實際遊戲畫面 · 從全屋預覽開始，走進專屬的小家。</sub></p>
+  <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><img src="assets/screenshots/cozy26-r26-desktop-ready.webp" alt="窩居 26.26 冬季全屏入口：完整真實住宅模型及進入小窩"></a>
+  <p><sub>26.26 實際遊戲畫面 · 全屋可拖曳旋轉、縮放，再走進自己的小窩。</sub></p>
 </div>
 
-> 四套微縮場景可隨時切換。從雨林的草地走到別墅的泳池邊，看看小住客今天在忙什麼。
+## 最新版本 · 四季迎家
+
+真正的 3D 住宅在準備過程中逐室布置，家具依序出場；春花、夏葉、秋楓和冬雪在模型後方慢慢交替。季節由真實資源與場景準備進度驅動，粒子與柔光只在進度條內移動。換季使用約 1.8 秒的淡變，完成即可入屋，不為裝飾動畫增加等待。
+
+<table>
+<tr>
+<td align="center" width="50%"><strong>春 · 花開迎家</strong><br><img width="270" src="assets/screenshots/cozy26-r26-spring.webp" alt="手機春季載入，真實空住宅開始布置"></td>
+<td align="center" width="50%"><strong>夏 · 綠意盈窗</strong><br><img width="270" src="assets/screenshots/cozy26-r26-summer.webp" alt="手機夏季載入，家具逐件出場"></td>
+</tr>
+<tr>
+<td align="center"><strong>秋 · 楓葉暖光</strong><br><img width="270" src="assets/screenshots/cozy26-r26-autumn.webp" alt="手機秋季載入，廚房家具準備中"></td>
+<td align="center"><strong>冬 · 雪枝靜好</strong><br><img width="270" src="assets/screenshots/cozy26-r26-winter.webp" alt="手機冬季載入，住宅準備接近完成"></td>
+</tr>
+</table>
+<p align="center"><sub>全部取自已驗收的實際遊戲渲染，不是概念圖或靜態替代房屋。</sub></p>
+
+門口的白色門鈴按鍵自行下壓、響起原創長音叮咚，再回彈；鏡頭退回、開門，待進屋完成才從原鋼琴曲第一個音開始播放。沒有手指模型或人聲歡迎語。開場與倉鼠世界分別使用《Amberlight》及《Echoes Of Home》，維持同一音樂開關和音量設定。([曲目及授權](docs/cozy-model-preview/audio-LICENSE.md))
 
 ## 你的家，你的生活方式
 
-窩居是一款直接在瀏覽器運行的 3D 家居布置與生活模擬遊戲。自由搭配家具、感受房間的日夜變化，在溫馨的空間裡走走，也可以照顧遊樂小鎮裡可愛的虛擬住客。
+窩居是一款直接在瀏覽器運行的 3D 家居布置與生活模擬遊戲。自由搭配家具、感受房間的日夜變化，在溫馨的空間裡走走，也可以照顧微縮世界裡的小住客。
 
 ### 01　看見空間的每一面
 
-在三種視圖之間切換：**3D 鳥瞰**看立體空間，**2D 平面**看家具配置，**室內體驗**從第一人稱感受自己的房間。
+在 **3D 鳥瞰、2D 平面、室內體驗** 三種視圖之間切換：看立體空間、精確安排家具，或用第一人稱走進房間。
 
 | 3D 鳥瞰 | 2D 平面 |
 | :---: | :---: |
-| [![3D 客廳鳥瞰實際畫面](assets/screenshots/cozy-room-room-3d.webp)](assets/screenshots/cozy-room-room-3d.webp) | [![全屋 2D 平面及室內家具分布](assets/screenshots/cozy-room-floor-plan.webp)](assets/screenshots/cozy-room-floor-plan.webp) |
-| 自由旋轉、縮放及切換房間 | 查看全屋布局及物品位置 |
+| ![實際客廳 3D 鳥瞰](assets/screenshots/cozy-room-room-3d.webp) | ![全屋平面及家具布局](assets/screenshots/cozy-room-floor-plan.webp) |
 
 ### 02　布置每個喜歡的角落
 
-拖動、旋轉、縮放家具，精確調整厘米尺寸與可改色的材質；支援多選整組移動、吸附放置、撤銷和重做。
+拖動、旋轉、縮放家具，精確調整厘米尺寸與可改色的材質；支援多選整組移動、吸附放置、撤銷及重做。家具、燈具、掛畫與植物皆可依分類挑選，也可在本機使用多角度照片建立近似 3D 物件。
 
-![家具編輯：編織地毯的尺寸、旋轉、物品色彩與位置](assets/screenshots/cozy-room-furniture-editor.webp)
-
-<table>
-  <tr>
-    <td width="39%" align="center"><a href="assets/screenshots/cozy-room-catalog.webp"><img src="assets/screenshots/cozy-room-catalog.webp" alt="添加物品面板，包含放置面、照片上傳、分類、款式、搜尋及家具圖片" width="300"></a></td>
-    <td width="61%">
-      <h3>家具與裝飾庫</h3>
-      <ul>
-        <li>家具、燈具、掛畫、植物與各類裝飾品，可依分類及樣式挑選。</li>
-        <li>先選擇地面、牆面、天花板或家具表面，再添加物品；放置圓圈會貼合實際表面。</li>
-        <li>使用多角度照片建立可編輯的近似 3D 物件，在本機處理照片。</li>
-        <li>保存個人方案、收納暫時不用的物品，隨時修改。</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+![實際家具編輯](assets/screenshots/cozy-room-furniture-editor.webp)
 
 ### 03　不只是看，還能住進去
 
-使用 WASD 或手機搖桿走進房間。開門、開關燈和電器、轉換日間與夜間模式；靠近沙發或床時，選擇坐下、躺下，從自己的視角看看家裡。
+使用 WASD 或手機搖桿走進房間。開關門窗、燈光和電器，轉換日夜；靠近沙發或床時，可坐下、躺下，從自己的視角欣賞家裡。
 
-![室內體驗，靠近沙發出現坐下及躺下操作](assets/screenshots/cozy-room-interior.webp)
+![真實住宅室內體驗](assets/screenshots/cozy-room-interior.webp)
 
-### 04　打造自己的倉鼠小世界
+## 倉鼠的小世界
 
-走近倉鼠籠，看向籠子並選「觀察倉鼠」。第一次會從熱帶雨林開始，食盆和水壺已經備好。點一下住客，再點想去的位置，牠會沿著可走的路線前進。連點幾個地點，就能排出一條散步路線。
+走近倉鼠籠，選擇「觀察倉鼠」。四套精心佈置的固定主題可以隨時切換，原有住客、食水及獨立的自由佈置均保留。
 
-![奶油圓角底座、透明亞克力下翻門和雙弧形支撐腳的倉鼠小屋](assets/screenshots/cozy-room-acrylic-enclosure.webp)
-
-- **三款全景亞克力外殼：** 奶油全景、原木小屋和鼠尾草綠鼠鼠樂園，均保留無欄杆透明板材、實體下翻門和可支撐的底座；預覽／確認／取消不會重置住客、食水或家具位置。
-
-[![亞克力下翻門實際 3D 模型](assets/screenshots/cozy-room-acrylic-door.webp)](assets/screenshots/cozy-room-acrylic-door.webp)
-
-<sub>上方兩張為已確認的外殼模型渲染，籠內布置示範可自由更換。</sub>
-
-| 奶油全景 | 淺原木小屋 | 鼠尾草綠樂園 |
-| :---: | :---: | :---: |
-| ![奶油全景](assets/screenshots/cozy-room-cage-cream.webp) | ![淺原木小屋](assets/screenshots/cozy-room-cage-oak.webp) | ![鼠尾草綠樂園](assets/screenshots/cozy-room-cage-sage.webp) |
-| 實際選款畫面 | 實際外殼預覽 | 實際外殼預覽 |
-
-![實際遊戲內新版亞克力小屋、照料快捷卡與觀察模式](assets/screenshots/cozy-room-detailed-desert.webp)
-
-- **主題及自由佈置**　從「佈置」打開主題圖鑑，選擇下方四種場景。想自己搭配時，切到自定義就能更換籠子、墊料、小屋、跑輪、遊樂設施、沙浴區、食盆和水壺。移動或旋轉後先看預覽，再確認或取消。
-
-| 熱帶雨林 | 晴灣別墅 |
+| 熱帶雨林 · Rainy Jungle | 晴灣別墅 · Sunbay Villa |
 | :---: | :---: |
-| ![熱帶雨林](docs/cozy-model-preview/habitat-assets/theme-r23-rainforest.webp) | ![晴灣別墅](docs/cozy-model-preview/habitat-assets/theme-r23-lake.webp) |
-| 雪地聖誕 | 沙漠綠洲 |
-| ![實際雪地](docs/cozy-model-preview/habitat-assets/theme-snow.webp) | ![實際沙漠](docs/cozy-model-preview/habitat-assets/theme-desert.webp) |
+| ![熱帶雨林實際遊戲美景](assets/screenshots/cozy26-r26-theme-rainforest.webp) | ![晴灣別墅實際遊戲美景](assets/screenshots/cozy26-r26-theme-villa.webp) |
+| **雪地聖誕 · Yule Village** | **沙漠綠洲 · Desert Oasis** |
+| ![雪地聖誕實際遊戲美景](assets/screenshots/cozy26-r26-theme-snow.webp) | ![沙漠綠洲實際遊戲美景](assets/screenshots/cozy26-r26-theme-desert.webp) |
 
-- **生活與照料**　所有住客共用食盆和水壺。加糧後可以看牠們靠近食盆、取食和搬糧。入睡時，牠們會收爪趴睡或仰睡，每隻的呼吸與鼻泡節奏都不同。
-| 共用糧食補給 | 共用水壺補給 |
-| :---: | :---: |
-| ![糧袋倒入食盆](assets/screenshots/cozy-room-detailed-food-pour.webp) | ![移開瓶蓋並注水](assets/screenshots/cozy-room-detailed-water-pour.webp) |
+### 認識每位小住客
 
-- **跟隨觀察**　選擇住客後開啟跟隨，拖曳可以環視，雙指或滾輪可以縮放。想看近一點，輕聲呼喚牠到門前，再選「捧起觀察」。
- 
-| 柔和場景光影 | 近景跟隨觀察 |
-| :---: | :---: |
-| ![倉鼠小屋觀察模式實際渲染](assets/screenshots/cozy-room-detailed-forest.webp) | ![近景跟隨及真實墊料](assets/screenshots/cozy-room-habitat-follow.webp) |
- 
-![住客實際模型頭像、活動狀態及互動入口](assets/screenshots/cozy-room-habitat-residents.webp)
- 
-放置成功與錯誤在原布置卡內回饋，不遮擋食水或主要場景；食水按鈕在補給動畫中顯示進度，完成後更新數值。
+- **照料與生活：** 補給共用食盆與水壺，觀察探索、跑輪、飲食、洗臉、刨地、收爪趴睡及仰睡等動作。
+- **引導與觀察：** 選中住客後直接點可通行地面，連續指定散步路線。選擇「跟隨觀察」可環視及縮放；想仔細看就選「捧起觀察」，等牠走向手掌。取消選擇即可返回全覽。
+- **手上互動：** 左掌承托，右手輕撫或遞食，牠以前爪接住零食後進食；可近距離觀察、旋轉及縮放，再安全放回小屋。
+- **住客名冊：** 點頭像直接切換跟隨。選中成年住客後可以使用「選擇配對」及頭像圖鑑選合適伴侶；也可以邀請兩位新住客，從 **27 款外觀**選擇並自訂毛色及長短毛。
 
-- **手上觀察：** 籠門自動下翻，左手從斜側掌心朝上，讓倉鼠沿門板自行爬上左掌。右手可輕柔撫摸，或以真實關節和指腹動態捏住不同尺寸的零食，靠近時彎指、遞食時延伸、倉鼠用前爪接食之後才鬆開。鏡頭平滑靠近，進食後鼓腮；實際手掌網格支撐身體。放回時牠自行走下左掌，籠門自動合上。保留有限度環視與縮放、連續前臂袖管；這是虛構遊戲互動。
+![實際新版住客及跟隨觀察介面](assets/screenshots/cozy26-r26-residents.webp)
 
-| 左掌承托 | 解剖右手夾食 |
-| :---: | :---: |
-| ![真實遊戲入口手上觀察](assets/screenshots/cozy-room-detailed-hold.webp) | ![真實遊戲入口右手遞食](assets/screenshots/cozy-room-detailed-feed.webp) |
+- **虛擬家庭：** 幼鼠逐漸長大、成年最飽滿、老年逐漸變瘦。符合條件可指定或自然配對；每胎 1–2 隻，繁衍上限 20 隻、總住客上限 30 位。可確認送往虛擬新家。遊戲離線或退出觀察時不補算時間。
+- **自由佈置：** 主題及自訂布局分開保存；可更換籠子、墊料、巢屋、跑輪、沙浴、食水及裝飾，先預覽再確認，底部「完成佈置」返回觀察。
 
-- **邀請新夫婦**　在「住客」裡分別挑選兩位新住客，從 30 款外觀選擇，再調整毛色和長短毛。確認前可看 3D 預覽。
-- **成長與家庭**　幼鼠會慢慢長大、變圓，成年後最飽滿，年老時保持身長、逐漸變瘦。可以指定符合條件的成年配對，也可以開啟自然繁衍。每胎 1–2 隻，繁衍上限 20 隻，總住客上限 30 隻。
-- **生命與送養：** 健康老年住客沒有年齡硬上限；只有長期缺食或缺水、寬限期後健康耗盡才會自然離世。住客列表可多選幼年、成年或老年，確認送往虛擬新家；送養紀錄與自然死亡分開。遊戲模型舒適建議為成年 6–10 位、幼鼠 0–4 位；超過 10 位模型平滑縮小，30 位為遊戲上限而非現實飼養建議。離開觀察或離線時時間停止。
-
-| 邀請住客 | 外觀選擇示例 |
-| :---: | :---: |
-| ![雙人邀請](assets/screenshots/cozy-room-family-invite.webp) | ![外觀圖鑑](assets/screenshots/cozy-room-family-gallery.webp) |
-
-
-![住客選擇與指定配對](assets/screenshots/cozy-room-resident-pair.webp)
-
-- **延續舊存檔**　先前使用已移除主題的小窩會轉到熱帶雨林。住客、食水與自定義布置會保留。
-
-| 時間倍率及暫停 | 多選送往新家 |
-| :---: | :---: |
-| <img src="assets/screenshots/cozy-room-habitat-clock.webp" width="270" alt="右上角時間倍率及暫停"> | <img src="assets/screenshots/cozy-room-habitat-rehome.webp" width="270" alt="多選送養及確認介面"> |
-
-| 物品分類、選款與放置預覽 | 手上近距離互動 |
-| :---: | :---: |
-| [![選擇小屋並預覽安全位置](assets/screenshots/cozy-room-catalog-arrange.webp)](assets/screenshots/cozy-room-catalog-arrange.webp) | [![手掌上的小住客](assets/screenshots/cozy-room-detailed-hold.webp)](assets/screenshots/cozy-room-detailed-hold.webp) |
-
-
-
-> 倉鼠小世界採用虛構遊戲規則，不是現實動物飼養或繁殖指南。
+> 倉鼠小世界使用虛構遊戲規則及虛構活動，包括繁衍；不是現實動物飼養指引。遊戲住客容量也不代表現實飼養建議。
 
 ## 手機也能享受小窩
 
-直屏操作採用觸控面板，橫屏讓場景與操作並排。桌面版及手機版共享同一套家居和生活功能。
+直屏採用觸控面板，橫屏讓場景與操作並排。桌面及手機共享同一套家居與小住客功能。
 
-| 手機直屏 · 手上觀察 | 手機橫屏 · 手上觀察 |
-| :---: | :---: |
-| <a href="assets/screenshots/cozy-room-detailed-phone-portrait.webp"><img src="assets/screenshots/cozy-room-detailed-phone-portrait.webp" width="280" alt="手機直屏捧起倉鼠並選擇零食"></a> | [![手機橫屏手上觀察](assets/screenshots/cozy-room-detailed-phone-landscape.webp)](assets/screenshots/cozy-room-detailed-phone-landscape.webp) |
-
-<sub>以上為實際遊戲操作截圖；新外殼另展示實際 3D 模型渲染。家具庫圖片為局部截取。</sub>
-
-### 完整遊戲備份
-
-<img src="assets/screenshots/cozy-room-full-backup-settings.webp" width="380" alt="實際設定頁中的完整遊戲備份、匯入與恢復上一份存檔">
-
-在「設定 → 完整遊戲備份」可匯出所有已保存的房屋方案，以及目前方案、每位倉鼠、食水、遊戲時鐘、家庭關係、主題／洞穴進度和遊戲設定。把 JSON 存在自己的裝置即可，不會上傳。
-
-匯入先預覽，確認後才恢復；原有房屋方案不被刪除，也會保留可再次恢復的上一份存檔。舊版只含房屋的 JSON 仍使用「房屋方案與資料」的匯入／匯出。自選本機音樂檔不包含在備份中，只有音樂開關及音量等偏好。退出觀察、頁面隱藏和未登入的時間不會補算。
+<p align="center"><img width="300" src="assets/screenshots/cozy26-r26-mobile-ready.webp" alt="26.26 手機真實完整住宅預覽與入口"></p>
 
 ## 快速開始
 
-1. 打開 **[窩居 Cozy Room](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)**，等待全屋準備好。
-2. 選擇「進入小窩」自由探索，或點「新手教學」，跟著指引逐步掌握操作。
-3. 開始布置你的溫馨小家，或走向倉鼠小屋照顧住客。
-4. 記得保存修改；在設定中可重播教學、切換中英文及調整音樂。
+1. 打開 **[窩居 Cozy Room](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)**，等待真實住宅準備完成。
+2. 選擇「進入小窩」自由探索，或點「新手教學」。
+3. 布置自己的家，或走向倉鼠小屋照顧住客。
+4. 設定可調整中英文、音樂與動態效果，並匯出完整遊戲備份。
 
 | 操作 | 電腦 | 手機 |
 | --- | --- | --- |
-| 轉動視角 | 滑鼠左鍵拖動 | 滑動場景 |
-| 移動 | WASD／方向鍵 | 浮動搖杆 |
+| 轉動視角 | 滑鼠拖曳 | 滑動場景 |
+| 移動 | WASD / 方向鍵 | 浮動搖桿 |
 | 縮放 | 滾輪 | 雙指縮放 |
-| 蹲下／站起 | 右鍵／C | 蹲下按鈕 |
-| 跳躍／起身 | Space | 跳躍按鈕 |
-| 家具編輯 | 雙擊、拖動 | 雙擊選取、拖動 |
-| 生活互動 | 靠近並看向物件、點按 | 輕點或靠近物件 |
-| 保存與放棄 | 保存工具列 | 情境操作面板 |
+| 蹲下／站起 | 右鍵 / C | 蹲下按鈕 |
+| 跳躍／起身 | Space | 跳躍／起身 |
+| 生活互動 | 靠近並點按 | 輕點或靠近物件 |
 
-### 伴著鋼琴曲生活
+### 伴著音樂回家
 
-已授權的鋼琴配樂預設開啟。每次點擊「進入小窩」或「新手教學」的當下，無論大廳配樂正在播放、已暫停或尚未開始，都會立即從歌曲開頭重新播放，不等待入屋動畫結束；房間或視角切換不會打斷。可在設定中調整音量、關閉音樂，已關閉的偏好會保留。若瀏覽器禁止有聲自動播放，首次正常操作即可啟動或使用音樂按鈕重試。
+- 開場：《Amberlight》；進屋：原授權鋼琴；倉鼠世界：《Echoes Of Home》。
+- 每次入屋門鈴響起時，鋼琴預先載入但保持暫停，鏡頭穩定後才從開頭播放。離開倉鼠世界回到屋內，恢復原鋼琴。
+- 音樂關閉及音量偏好會跨次保留。若瀏覽器限制有聲自動播放，首次正常操作即可嘗試啟動，或點音樂按鈕重試；無法保證所有手機瀏覽器在沒有手勢時播放有聲音樂。
 
-## 保存與隱私
+![無手白色門鈴按鍵的實際遊戲近景](assets/screenshots/cozy26-r26-doorbell.webp)
 
-- 家居方案、住客進度與設定保存在自己的瀏覽器，舊存檔可相容升級；若既有用品與新的倉鼠坡道衝突，只調整衝突用品，並保留遷移前的存檔。
-- 換裝置或清除網站資料前，請先匯出備份。
-- 完整資源首次在線載入及完成快取後支援離線遊玩；照片物件在本機處理，不會將原始照片上傳伺服器。
+### 保存與隱私
+
+- 住宅、住客、食水、遊戲時鐘、家庭及主題、自訂佈置與設定保存在自己的瀏覽器。新版本延續原有存檔，無須清除網站資料。
+- 「設定 → 完整遊戲備份」可匯出 JSON，匯入先預覽、確認後才恢復；保留上一份存檔以供回復。本機自選音樂檔不含於備份。
+- 完成資源快取後可離線使用相容功能；未下載的大型曲目及其他資產仍需要網路。照片物件在本機處理，不會將原始照片上傳伺服器。
 
 ## English
 
-**Cozy Room** is a browser-based 3D home design and life simulation game. Arrange furniture and artwork, explore a furnished home in first person, or care for the little residents in a miniature hamster playground.
+**Cozy Room** is a browser-based 3D home design and life simulation game.
 
-- Three views: 3D overview, 2D floor plan and first-person experience.
-- Furniture library, precise placement, resizing, recoloring and local photo-based approximate objects.
-- Interactive household objects, lighting, piano soundtrack and a guided tutorial.
-- Choose Rainy Jungle, Sunbay Villa, Yule Village or Desert Oasis. Your custom layout is saved separately.
-- Select a hamster and tap a path for it to follow. Orbit and zoom while following, or call the hamster to the door to pick it up.
-- Hamster care, collision-aware arrangement, selected or automatic compatible pairing, fictional family life and adjustable game time.
-- Placement markers follow the selected surface. The piano track restarts on each home entry while respecting saved music preferences.
-- Desktop and mobile layouts, Chinese and English, browser-local saves, complete portable backups with preview and rollback, and offline support after caching.
+- Detail 26.26: full-screen seasonal backgrounds with real furniture reveal and a measured progress bar; soft crossfades and reduced-motion support.
+- A self-pressing doorbell plays its two-note chime before entry. The original piano track is prepared while paused and starts at the beginning only after arrival.
+- Three views, a furniture library, precise placement, editable colors, and interactive rooms.
+- Four curated habitats: Rainy Jungle, Sunbay Villa, Yule Village and Desert Oasis; custom layouts are saved independently.
+- Select a resident and tap a walkable route, follow or hold and watch, choose a partner by portrait, or invite two new residents from 27 looks.
+- Browser-local saves, portable backups with preview and rollback, desktop/mobile controls and Chinese/English support.
 
 **[Play Cozy Room →](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)**
 
 ## 開發與授權
 
-本專案使用 Three.js、WebGL 和 JavaScript。
+本專案使用 Three.js、WebGL 和 JavaScript，程式採 MIT 授權。
 
 ```bash
 git clone https://github.com/Active-Learning-Kyle/roomloom-studio.git cozy-room
@@ -195,15 +135,12 @@ cd cozy-room
 python -m http.server 8000 --directory docs
 ```
 
-開啟 [localhost:8000/cozy-model-preview/](http://localhost:8000/cozy-model-preview/) 即可在本機體驗。
+開啟 [本機入口](http://localhost:8000/cozy-model-preview/)。已建置的正式遊戲可直接使用，無須重新打包。
 
-- [構建與開發說明](docs/cozy-model-preview/README.md)
+- [正式版與構建說明](docs/cozy-model-preview/README.md)
 - [完整修改日誌](CHANGELOG.md)
-- [家具模型授權](docs/cozy-model-preview/catalog-LICENSE.md) · [配樂授權](docs/cozy-model-preview/audio-LICENSE.md) · [詳細場景素材](docs/cozy-model-preview/habitat-assets/SCENERY-CREDITS.md) · [手部骨架授權](docs/cozy-model-preview/habitat-assets/XR-LICENSE.md)
+- [家具模型授權](docs/cozy-model-preview/catalog-LICENSE.md) · [配樂授權](docs/cozy-model-preview/audio-LICENSE.md) · [四季背景來源](src/season-art/PAPER-CANDIDATE.md) · [場景素材](docs/cozy-model-preview/habitat-assets/SCENERY-CREDITS.md) · [手部骨架授權](docs/cozy-model-preview/habitat-assets/XR-LICENSE.md)
 
-程式採 MIT 授權。所有版本歷史及詳細測試記錄收錄於修改日誌。
+<sub>26.26 更新圖為實際瀏覽器遊戲畫面；原住宅布置及家具功能沿用未改動的實際操作截圖。</sub>
 
-<div align="center">
-  <img src="docs/cozy-model-preview/brand-a2.png" width="52" alt="Cozy Room">
-  <p><strong>窩居 · Cozy Room</strong><br><sub>留一個喜歡的角落給自己。</sub></p>
-</div>
+<div align="center"><img src="docs/cozy-model-preview/brand-a2.png" width="52" alt="Cozy Room"><br><strong>窩居 · Cozy Room</strong><br><sub>留一個喜歡的角落給自己。</sub></div>
