@@ -88,7 +88,8 @@ export const adapter=`
       body.dataset.showcaseClipPlanes=String(renderer.clippingPlanes.length)
       body.dataset.showcaseVisible=JSON.stringify(Object.fromEntries(Object.keys(ordered).map(id=>[id,ordered[id].filter(s=>s.o.visible).length])))
       body.dataset.showcaseCamera=JSON.stringify(currentPose)
-      body.dataset.showcaseArchitecture=String(!!cutShell?.visible&&!!cutWalls?.visible)
+      body.dataset.showcaseArchitecture=String(!!fullShell?.visible&&fullShell.layers.isEnabled(0)||!!cutShell?.visible&&!!cutWalls?.visible)
+      body.dataset.showcaseFullWalls=String(!!fullShell?.visible&&fullShell.layers.isEnabled(0)&&!cutShell?.visible)
       body.dataset.showcaseSpringMin=String(scaleMin);body.dataset.showcaseSpringMax=String(scaleMax)
       body.dataset.showcaseSeenRooms=[...seenHolds].join(',')
     }

@@ -1,3 +1,4 @@
+import {GATE_OPEN_SECONDS} from './cozy-entry-effects.js'
 // Preview-only choreography. All revealed meshes are existing Roomloom scene objects.
 import { verticalFov,walkingStation } from './room-view.js'
 import { isRoomDoor,doorPose } from './room-doors.js'
@@ -40,10 +41,10 @@ export const B_SHOTS=shotSpecs.map((original,index)=>{
  const end=pullStart+spec.pull;shotCursor=end
  return {...spec,index,rooms:B_SCAN_GROUPS[index],start,turnEnd,arrived,reveal,settled,pullStart,end,duration:end-start}
 })
-const B_END=shotCursor
+const B_END=shotCursor,GATE_EXTRA=GATE_OPEN_SECONDS-.55
 export const ASSEMBLY_TIMING={
  A:{floor:0,wall:.90,doors:1.55,furniture:1.88,built:3.95,doorOpen:4.18,descent:4.48,end:6.90},
- B:{model:0,furniture:B_SHOTS[0].reveal,built:B_END,shotStart:SHOT_START,shotEnd:B_END,overviewEnd:B_END+.60,approach:B_END+.94,facade:B_END+1.52,front:B_END+1.80,doorOpen:B_END+1.90,woodOpen:B_END+2.49,descent:B_END+3.19,end:B_END+5.29}
+ B:{model:0,furniture:B_SHOTS[0].reveal,built:B_END,shotStart:SHOT_START,shotEnd:B_END,overviewEnd:B_END+.60,approach:B_END+.94,facade:B_END+1.52,front:B_END+1.80,doorOpen:B_END+1.90,woodOpen:B_END+2.49+GATE_EXTRA,descent:B_END+3.19+GATE_EXTRA,end:B_END+5.29+GATE_EXTRA}
 }
 export function bShotAt(t){
  const shot=B_SHOTS.find(s=>t>=s.start&&t<s.end)
@@ -264,7 +265,7 @@ export function assemblyPoses(T,doc,aspect,openingOffset=0){
 // the walk while either leaf is still covering the doorway.
 export function entranceProgress(t){
  const cfg=ASSEMBLY_TIMING.B
- return {gate:smooth((t-cfg.doorOpen)/.55),wood:smooth((t-cfg.woodOpen)/.66)}
+ return {gate:smooth((t-cfg.doorOpen)/GATE_OPEN_SECONDS),wood:smooth((t-cfg.woodOpen)/.66)}
 }
 export function assemblyCamera(variant,t,poses){
  const cfg=ASSEMBLY_TIMING[variant]

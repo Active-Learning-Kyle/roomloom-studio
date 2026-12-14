@@ -1,10 +1,10 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {BELL_SECONDS} from './cozy-doorbell-chime.js'
+import {BELL_SECONDS} from './cozy-entry-effects.js'
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)}
 const range=(t,a,b)=>ease((t-a)/(b-a))
-export const BELL_SHOT={hold:.26,pushEnd:1.02,press:1.48,release:1.64,returnStart:3.49,returnEnd:4.38,total:1.48+BELL_SECONDS+.36}
+export const BELL_SHOT={hold:.26,pushEnd:1.02,press:1.48,release:1.64,returnStart:1.48+BELL_SECONDS-1.36,returnEnd:1.48+BELL_SECONDS-.47,total:1.48+BELL_SECONDS+.36}
 const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t)
 const blend=(a,b,t)=>({position:mix(a.position,b.position,t),target:mix(a.target,b.target,t),fov:a.fov+(b.fov-a.fov)*t})
 export function bellShotFrame(t,front,anchor,aspect){

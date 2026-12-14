@@ -1,20 +1,20 @@
-import {BELL_SECONDS,traditionalBellSamples} from './cozy-doorbell-chime.js'
-
-export const ENTRY_DOOR_SOUNDS=Object.freeze({gate:'entry-iron-gate-r27.wav',wood:'entry-wood-door-r27.wav'})
+import {BELL_SECONDS,ENTRY_BELL_SOUND,ENTRY_DOOR_SOUNDS} from './cozy-entry-effects.js'
+export {ENTRY_DOOR_SOUNDS}
+const effects=[ENTRY_BELL_SOUND,...Object.values(ENTRY_DOOR_SOUNDS)]
 // Music stays on the native media output, including on iOS. Only the short
 // door effects use Web Audio; a suspended/resuming graph cannot swallow the
 // piano's first notes while its media clock advances silently.
 export function entryAudio(media,controller,{readEffect=async name=>{
  const response=await fetch(new URL(name,document.baseURI),{cache:'force-cache'});if(!response.ok)throw Error('Door effect unavailable');return response.arrayBuffer()
 },schedule=(f,ms)=>setTimeout(f,ms),now=()=>performance.now()}={}){
- let ctx,bell,visit=null
+ let ctx,visit=null
  const enabled=()=>{const s=controller.snapshot();return s.enabled&&s.effectiveVolume>0&&!document.hidden}
  const mark=name=>performance.mark?.('cozy-entry-'+name)
  // Small independent requests start during the lobby, not at door contact.
  // The bytes are decoded only after the trusted entry gesture opens the FX graph.
  const bytes=new Map(),buffers=new Map(),decoding=new Map()
  const warm=name=>{if(!bytes.has(name))bytes.set(name,Promise.resolve().then(()=>readEffect(name)).catch(()=>null));return bytes.get(name)}
- for(const name of Object.values(ENTRY_DOOR_SOUNDS))warm(name)
+ for(const name of effects)warm(name)
  function decode(name){
   if(!ctx||buffers.has(name)||decoding.has(name))return
   const job=warm(name).then(data=>data?ctx.decodeAudioData(data.slice(0)):null).then(buffer=>{if(buffer)buffers.set(name,buffer);else bytes.delete(name)}).catch(()=>{bytes.delete(name)}).finally(()=>decoding.delete(name))
@@ -37,7 +37,6 @@ export function entryAudio(media,controller,{readEffect=async name=>{
   if(visit.fx)visit.fx.gain.value=s.effectiveVolume
  }
  const bellSeconds=BELL_SECONDS
- function twoNotes(){const samples=traditionalBellSamples(ctx.sampleRate),buf=ctx.createBuffer(1,samples.length,ctx.sampleRate);buf.copyToChannel(samples,0);return buf}
  function start(){
   stop()
   const state=controller.snapshot(),audible=!media.paused&&!media.muted
@@ -47,7 +46,7 @@ export function entryAudio(media,controller,{readEffect=async name=>{
    ctx??=new (window.AudioContext||window.webkitAudioContext)()
    if(ctx.state!=='running')ctx.resume().catch(()=>{})
    v.fx=ctx.createGain();v.fx.connect(ctx.destination);v.fx.gain.value=state.effectiveVolume
-   bell??=twoNotes();for(const name of Object.values(ENTRY_DOOR_SOUNDS))decode(name)
+   for(const name of effects)decode(name)
   }catch{}
   // Native play/unlock in this trusted gesture, but no music graph or late
   // fade-in. On stepped iOS volume the outgoing lobby stops being audible
@@ -75,7 +74,7 @@ export function entryAudio(media,controller,{readEffect=async name=>{
  function ring(){
   const v=visit;if(!v||v.rang)return false
   v.rang=true;park(v)
-  if(playEffect(v,bell,'door')){v.began=ctx.currentTime;return true}
+  if(playEffect(v,buffers.get(ENTRY_BELL_SOUND),'door')){v.began=ctx.currentTime;return true}
   return false
  }
  function door(kind){

@@ -70,7 +70,7 @@ function fit(rooms,aspect,azimuth,tilt,fov,whole=false,targetOverride=null){
 // bearing once, then make a small, gentle dolly towards the furniture.
 export function showcaseRoomPose(rooms,aspect,id,progress=0){
  const r=rooms.find(r=>r.id===id)||rooms[0],preset=COVER_AREAS[r.id]||COVER_AREAS.living
- const azimuth=SHOWCASE_SHOTS[r.id]?.bearing??preset.bearing,tilt=SHOWCASE_SHOTS[r.id]?.tilt??.76
+ const azimuth=SHOWCASE_SHOTS[r.id]?.bearing??preset.bearing,tilt=Math.min(.45,SHOWCASE_SHOTS[r.id]?.tilt??.45)
  const pose=fit([r],aspect,azimuth,tilt,aspect<.9?57:49)
  const radius=poseAngles(pose).radius
  const clearance=(Math.max(...rooms.map(q=>q.height))+.52-pose.target[1])/Math.cos(tilt)
@@ -81,7 +81,7 @@ export function showcaseRoomPose(rooms,aspect,id,progress=0){
 }
 export function showcaseRoomWide(rooms,aspect,id){
  const r=rooms.find(r=>r.id===id)||rooms[0],preset=COVER_AREAS[r.id]||COVER_AREAS.living
- return showcaseWholePose(rooms,aspect,SHOWCASE_SHOTS[r.id]?.bearing??preset.bearing,.58)
+ return showcaseWholePose(rooms,aspect,SHOWCASE_SHOTS[r.id]?.bearing??preset.bearing,.35)
 }
 export function showcaseWholePose(rooms,aspect,azimuth,tilt=.59){
  return fit(rooms,aspect,azimuth,clamp(tilt,.35,.72),aspect<.94?50:44,true)
@@ -132,7 +132,7 @@ export function buildShowcaseTimeline(rooms,aspect,sequence,counts,initialPose,p
   previous=wide
  }
  // End the continuous reveal at a full-house composition suited to the viewport.
- const hero=showcaseWholePose(rooms,aspect,portrait?.60:-1.05,portrait?.68:.70)
+ const hero=showcaseWholePose(rooms,aspect,portrait?.60:-1.05,portrait?.43:.46)
  append('whole','turn',previous,hero,wideTurnSeconds(previous,hero)+.12)
  return {segments,holds,duration:cursor,whole:hero}
 }

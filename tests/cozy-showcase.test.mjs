@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {sample} from '../src/layout.js'
+import {GATE_OPEN_SECONDS} from '../src/cozy-entry-effects.js'
 import {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWideTurnPose,showcaseWholePose,poseAngles,mixOrbitPose,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ARRIVAL_MS,ARRIVAL_HOLD_MS,ARRIVAL_FADE_MS,roomRevealSeconds,wideTurnSeconds,entranceLead,entranceTime,SHOWCASE_ROOMS,SHOWCASE_SHOTS,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_SPEED,READY_ORBIT_PAUSE_MS,READY_ORBIT_RAMP_MS,frontEntryFrame,FRONT_APPEAR_SECONDS,FRONT_HOLD_SECONDS,buildEntranceApproach,entranceApproachFrame,ENTRY_ALIGN_TILT} from '../src/cozy-showcase.js'
 import {ASSEMBLY_TIMING,entranceProgress,COVER_AREAS,openingWidePose,assemblyPoses,assemblyCamera,assemblyPhase} from '../src/assembly-preview.js'
 const doc=sample(JSON.parse(readFileSync(new URL('../docs/home.json',import.meta.url))))
@@ -27,7 +28,7 @@ test('each room holds its chosen reference bearing for the entire furniture reve
     visible(p,doc.rooms.filter(r=>r.id===id),aspect)
     assert.ok(Math.abs(angleDelta(a.azimuth,b.azimuth))<1e-9,'no room turntable')
     assert.ok(Math.abs(angleDelta(SHOWCASE_SHOTS[id].bearing,b.azimuth))<1e-9,'reference bearing retained')
-    assert.ok(b.tilt>.62&&b.tilt<.9&&p.position[1]>maxHeight+.50,'clear intermediate viewing angle')
+    assert.ok(b.tilt>.39&&b.tilt<.55&&p.position[1]>maxHeight+.50,'clear intermediate viewing angle')
     assert.ok(b.radius<=last+1e-9,'only a gentle inward dolly');last=b.radius
     assert.deepEqual(p.target,start.target)
    }
@@ -224,7 +225,7 @@ test('the welcome fly-down is shorter, monotonic, and does not brake to a stop b
   const plan=buildEntranceApproach(doc.rooms,a,start,poses)
   assert.ok(plan.duration<3.0)
   assert.ok(plan.hold<=.10)
-  assert.ok(frontEntryFrame(0).duration<3.7)
+  assert.ok(frontEntryFrame(0).duration-(GATE_OPEN_SECONDS-.55)<3.7)
   const begin=plan.turn+plan.hold,dt=plan.descent/100
   let last=entranceApproachFrame(plan,begin).pose.position
   const speed=[]

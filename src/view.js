@@ -1,3 +1,4 @@
+import {bathShowerFixtureModel,removeLegacyShowerFitting,trimBathWallACBack} from './bath-shower-fixtures.js'
 import {markLampShade,lampShadeBounds,lampShadeHit} from './lamp-shade.js'
 import {raySupports} from './placement.js'
 import {placementHitNormal,placementRingNormal,alignPlacementMarker} from './placement-marker.js'
@@ -575,10 +576,10 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   const cut = await load('home.glb')
   for (const o of [...cut.children]) {
     if (o.name === 'shell') {
-      cutShell = prep(o)
+      removeLegacyShowerFitting(o);cutShell = prep(o)
       shells.add(o)
     } else if (o.name === 'architecture') {
-      reviseWindowUnits(o)
+      reviseWindowUnits(o);trimBathWallACBack(o)
       cutWalls = prep(o)
       shells.add(o)
     } else {
@@ -601,16 +602,20 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }catch(error){console.warn('Optional furniture kit unavailable',error)}
   // Replace just the old single-leaf shower template with the two-track mesh.
   templates.set('fixed-6',showerModel())
+  templates.set('bath-heater',bathShowerFixtureModel())
   templates.set('bed-fan',deskFanModel())
   splitInputTemplates(templates)
   function shellVisible() {
     renderer.shadowMap.needsUpdate = true
-    if (cutShell) cutShell.visible = doc.kind === 'sample' && (mode !== 'inside' || !fullShell)
+    // With walls enabled, use the same surveyed full-height shell as the
+    // interior (no roof, unless selected). Do not stack cutaway/floor meshes
+    // over it. Walls off and the 2D plan retain their existing cutaway.
+    const fullVisible=!!fullShell&&(mode==='inside'||(mode==='orbit'&&layers.walls))
+    if (cutShell) cutShell.visible = doc.kind === 'sample' && !fullVisible
     if (cutWalls) cutWalls.visible = cutShell.visible && (mode !== 'orbit' || layers.walls)
     if (fullShell) {
       fullShell.visible = doc.kind === 'sample'
-      // Layer 2 casts the full-height architecture into point-light shadow maps in cutaways.
-      fullShell.traverse(o => o.layers.set(mode === 'inside' ? 0 : 2))
+      fullShell.traverse(o => o.layers.set(fullVisible ? 0 : 2))
     }
   }
   function dispose(root) {
@@ -684,7 +689,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       const [x, z, X, Z] = r.bounds,
         w = X - x,
         d = Z - z,
-        h = shadowOnly || mode === 'inside' ? r.height : mode === 'plan' ? 0.07 : 0.5
+        h = shadowOnly || mode === 'inside' ||(mode==='orbit'&&layers.walls) ? r.height : mode === 'plan' ? 0.07 : 0.5
       block((x + X) / 2, -0.04, (z + Z) / 2, w, 0.08, d, '#c9a988')
       if (!shadowOnly && mode === 'orbit' && !layers.walls) continue
       const openings = r.openings ?? [{ side: 2, t: 0.5, kind: 'door', width: 0.78 }]
@@ -750,7 +755,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if (doc.kind === 'sample' && !loadFull) {
       loadFull = load('walls.glb')
         .then((root) => {
-          const shell=root.children.find(o=>o.name==='shell');reviseWindowUnits(shell);fullShell=prep(shell)
+          const shell=root.children.find(o=>o.name==='shell');reviseWindowUnits(shell);trimBathWallACBack(shell);removeLegacyShowerFitting(shell);fullShell=prep(shell)
           shells.add(fullShell)
           shellVisible()
           paint()
@@ -919,7 +924,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       o.scale.x = actual / w
       o.position.x = i.x + (i.size[0] - actual) / 2
     }
-    const hideUpper = i.fixed && i.y > 1.12 && mode !== 'inside'
+    const hideUpper = i.fixed && i.y > 1.12 && mode !== 'inside' && !(mode==='orbit'&&layers.walls)
     const doorOrCurtain = i.curtain || i.doorPaper || isRoomDoor(i) || i.doorMount
     const hideWallFitting = mode === 'orbit' && !layers.walls && doorOrCurtain
     o.visible =

@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {BELL_SECONDS,traditionalBellSamples} from '../src/cozy-doorbell-chime.js'
+import {BELL_SECONDS as HISTORIC_BELL_SECONDS,traditionalBellSamples} from '../src/cozy-doorbell-chime.js'
+import {BELL_SECONDS} from '../src/cozy-entry-effects.js'
 import {BELL_SHOT,bellShotFrame,findBellMount,ensureEntranceBell,applyBellShot} from '../src/cozy-entrance-bell.js'
 test('B chime has two separated strikes, original long decay, bounded gain and no pre-roll',()=>{
  const hz=44100,x=traditionalBellSamples(hz)
- assert.equal(x.length,Math.ceil(hz*BELL_SECONDS));assert.equal(x[0],0);assert.ok(Math.abs(x.at(-1))<1e-6)
+ assert.equal(x.length,Math.ceil(hz*HISTORIC_BELL_SECONDS));assert.equal(x[0],0);assert.ok(Math.abs(x.at(-1))<1e-6)
  let peak=Math.max(...x.slice(0,48000).map(Math.abs));assert.ok(peak>.62&&peak<.821)
  const energy=(a,b)=>x.slice(Math.floor(a*hz),Math.floor(b*hz)).reduce((v,k)=>v+k*k,0)
  assert.ok(energy(.005,.06)>.01);assert.ok(energy(.90,.95)>energy(.78,.83))

@@ -3,14 +3,14 @@
   <h1>窩居 · Cozy Room</h1>
   <p><strong>把家，住成喜歡的樣子。</strong></p>
   <p>3D 家居布置 × 沉浸式生活 × 倉鼠小世界</p>
-  <p><strong>Detail 26.27 · 真實入屋音效</strong>　2026-12-14</p>
+  <p><strong>Detail 26.28 · 真實家門</strong>　2026-12-14</p>
   <p><a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><strong>▶ 立即體驗 · Play now</strong></a>　·　<a href="#快速開始">快速開始</a>　·　<a href="#english">English</a>　·　<a href="CHANGELOG.md">更新日誌</a></p>
   <p>電腦・手機・中英文・無須註冊</p>
-  <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><img src="assets/screenshots/cozy26-r26-desktop-ready.webp" alt="窩居 26.26 冬季全屏入口：完整真實住宅模型及進入小窩"></a>
-  <p><sub>26.26 實際遊戲畫面 · 全屋可拖曳旋轉、縮放，再走進自己的小窩。</sub></p>
+  <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><img src="assets/screenshots/cozy28-desktop-ready.webp" alt="窩居 26.28 冬季全屏入口：全高牆體住宅模型及進入小窩"></a>
+  <p><sub>26.28 實際遊戲畫面 · 全屋可拖曳旋轉、縮放，再走進自己的小窩。</sub></p>
 </div>
 
-## 最新版本 · 四季迎家與真實入屋音效
+## 最新版本 · 四季迎家與真實家門
 
 真正的 3D 住宅在準備過程中逐室布置，家具依序出場；春花、夏葉、秋楓和冬雪在模型後方慢慢交替。季節由真實資源與場景準備進度驅動，粒子與柔光只在進度條內移動。換季使用約 1.8 秒的淡變，完成即可入屋，不為裝飾動畫增加等待。
 
@@ -26,7 +26,13 @@
 </table>
 <p align="center"><sub>全部取自已驗收的實際遊戲渲染，不是概念圖或靜態替代房屋。</sub></p>
 
-門口的白色門鈴按鍵自行下壓、響起原創長音叮咚，再回彈；鏡頭退回後，鐵閘與木門依序打開，分別播放跟門扇動作同步的真實錄音。待真正進屋與室內介面穩定後，原生播放器從原鋼琴曲開始播放，不經 Web Audio 音樂圖或延遲淡入。沒有手指模型或人聲歡迎語。開場與倉鼠世界分別使用《Amberlight》及《Echoes Of Home》，維持同一音樂開關和音量設定。([曲目及授權](docs/cozy-model-preview/audio-LICENSE.md))
+門口的白色門鈴按鍵自行下壓、響起專案擁有者提供的真實叮咚錄音，再回彈；鏡頭退回後，鐵閘與木門依序打開；鐵閘聲為擁有者家中實錄、木門聲沿用原授權錄音，兩者跟門扇動作同步。待真正進屋與室內介面穩定後，原生播放器從原鋼琴曲開始播放，不經 Web Audio 音樂圖或延遲淡入。沒有手指模型或人聲歡迎語。開場與倉鼠世界分別使用《Amberlight》及《Echoes Of Home》，維持同一音樂開關和音量設定。([曲目及授權](docs/cozy-model-preview/audio-LICENSE.md))
+
+本版亦依屋主的浴室照片更新熱水器、花灑和置物架，開場與鳥瞰預設顯示完整牆體（仍可切換隱藏牆體查看布局）。
+
+![26.28 全高牆體鳥瞰實際遊戲畫面](assets/screenshots/cozy28-whole-orbit.webp)
+
+![26.28 浴室熱水器、花灑和架子的實際遊戲近景](assets/screenshots/cozy28-bath-fixtures.webp)
 
 ## 你的家，你的生活方式
 
@@ -82,7 +88,7 @@
 
 直屏採用觸控面板，橫屏讓場景與操作並排。桌面及手機共享同一套家居與小住客功能。
 
-<p align="center"><img width="300" src="assets/screenshots/cozy26-r26-mobile-ready.webp" alt="26.26 手機真實完整住宅預覽與入口"></p>
+<p align="center"><img width="300" src="assets/screenshots/cozy28-mobile-ready.webp" alt="26.28 手機全高牆體住宅預覽與入口"></p>
 
 ## 快速開始
 
@@ -119,7 +125,7 @@
 **Cozy Room** is a browser-based 3D home design and life simulation game.
 
 - Detail 26.26: full-screen seasonal backgrounds with real furniture reveal and a measured progress bar; soft crossfades and reduced-motion support.
-- A self-pressing doorbell is followed by recorded iron gate and wooden door opening sounds, synchronized to the real doors. The original piano uses the native media output and explicitly starts at zero only after the interior editor is ready.
+- The owner-recorded doorbell and iron gate sounds are followed by the existing licensed wooden door sound, synchronized to the real doors. The original piano uses the native media output and explicitly starts at zero only after the interior editor is ready.
 - Three views, a furniture library, precise placement, editable colors, and interactive rooms.
 - Four curated habitats: Rainy Jungle, Sunbay Villa, Yule Village and Desert Oasis; custom layouts are saved independently.
 - Select a resident and tap a walkable route, follow or hold and watch, choose a partner by portrait, or invite two new residents from 27 looks.

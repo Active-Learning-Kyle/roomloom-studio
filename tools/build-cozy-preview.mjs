@@ -480,7 +480,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
     s=change(s,'  splitInputTemplates(templates)','  splitInputTemplates(templates)\n  installDetailTemplates(templates)')
     s=change(s,'cutShell = prep(o)','expandBedroomArchitecture(o,\'cutFloor\');cutShell = prep(o)')
     s=change(s,'cutWalls = prep(o)','expandBedroomArchitecture(o,\'cutWalls\');cutWalls = prep(o)')
-    s=change(s,'reviseWindowUnits(shell);fullShell=prep(shell)','reviseWindowUnits(shell);installDetailArchitecture(shell);fullShell=prep(shell)')
+    s=change(s,'reviseWindowUnits(shell);trimBathWallACBack(shell);removeLegacyShowerFitting(shell);fullShell=prep(shell)','reviseWindowUnits(shell);installDetailArchitecture(shell);trimBathWallACBack(shell);removeLegacyShowerFitting(shell);fullShell=prep(shell)')
     s=change(s,'  function refreshItem(i) {',detailEffectCode+'\n  function refreshItem(i) {')
     s=change(s,'} else part.rotation.y=panelYaw(part.name,open)','} else if(isCorrectedKitchenHinge(part.name))refreshDetailKitchenHinge(part,open)\n        else part.rotation.y=panelYaw(part.name,open)')
     s=change(s,"    if (i.cabinetDoors ||", "    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)\n    if (i.cabinetDoors ||")

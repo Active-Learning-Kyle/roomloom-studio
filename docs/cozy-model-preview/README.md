@@ -1,10 +1,10 @@
-# 窩居 · Cozy Room — Detail 26.27
+# 窩居 · Cozy Room — Detail 26.28
 
 **[正式遊戲入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)**
 
-發布版本：`18.5-detail26-r27`（2026-12-14）。全屏四季載入、真實家具逐件出場、約 1.8 秒漸變、進度條內粒子及減少動態模式。無手門鈴後加入真實鐵閘、木門聲，鋼琴以原生媒體輸出，在真正進屋後從零開始。原住宅、固定場景、住客及存檔相容。
+發布版本：`18.5-detail26-r28`（2026-12-14）。全屏四季載入、真實家具逐件出場、約 1.8 秒漸變、進度條內粒子及減少動態模式。無手門鈴及鐵閘使用專案擁有者的實錄，木門沿用原聲，鋼琴以原生媒體輸出，在真正進屋後從零開始。依浴室照片更新淋浴配件，開場和鳥瞰預設顯示全高牆體；原住宅布局、固定場景、住客及存檔相容。
 
-![26.26 實際桌面入口](../../assets/screenshots/cozy26-r26-desktop-ready.webp)
+![26.28 實際桌面入口](../../assets/screenshots/cozy28-desktop-ready.webp)
 
 ## 在本機查看正式版
 
@@ -20,11 +20,11 @@ python3 -m http.server 8000 --directory docs
 
 ```bash
 npm ci
-node tools/build-detail26-r27.mjs
+node tools/build-detail26-r28.mjs
 npm test
 ```
 
-26.27 使用獨立版本的主程式、新增門聲和 r26 未改動的歡迎頁樣式與提示程式，service worker 會在成功讀取新入口後切換快取。不重新編碼三首配樂，保持原有音檔和儲存鍵。若短時間仍顯示舊頁，重新載入即可。
+26.28 使用獨立版本的主程式、更新門鈴與鐵閘實錄和 r26 未改動的歡迎頁樣式與提示程式，service worker 會在成功讀取新入口後切換快取。不重新編碼三首配樂，保持原有音檔和儲存鍵。若短時間仍顯示舊頁，重新載入即可。
 
 ## 存檔與音樂
 
