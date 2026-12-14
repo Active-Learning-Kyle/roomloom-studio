@@ -1,4 +1,4 @@
-# Soundtrack credits — Detail 26.26
+# Soundtrack and entrance sound credits — Detail 26.27
 
 * [Amberlight](https://www.scottbuckley.com.au/library/amberlight/) by Scott Buckley — opening / preparation and live house preview.
 * [Echoes Of Home](https://www.scottbuckley.com.au/library/echoes-of-home/) by Scott Buckley — hamster habitat.
@@ -7,6 +7,14 @@
 * B doorbell is an independent original two-note synthesized game sound, not Amberlight or an excerpt of either Buckley track.
 * In Detail 26.26 the doorbell button animates without a hand model. During the bell the identical approved piano asset is prepared while paused at time zero, and playback begins only after arrival. No recording, gain variant, tempo, or licensing change.
 * Inside the house the previously approved piano recording is unchanged. Its earlier authorization and render details follow.
+
+
+## Entrance recordings (26.27)
+
+* `entry-iron-gate-r27.wav`: [Iron Door](https://opengameart.org/content/iron-door), by **themightyglider** ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)), derived from [open the iron door.wav](https://freesound.org/people/forseti1121/sounds/319324/) by **forseti1121** (CC0). Downloaded the original OGA Ogg; recoded to mono PCM WAV 24 kHz, with high/low-pass filtering, gain reduction, a short tail fade and 1.24× pitch-preserving tempo to fit the gate motion.
+* `entry-wood-door-r27.wav`: [Creaky light wooden door](https://opengameart.org/content/creaky-light-wooden-door) by **fractilegames**, [Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/). Recorded wooden cabinet door opening and closing; the opening portion (0–1.72 s) is extracted, pitch-preservingly accelerated to 2×, filtered, gain-adjusted, trimmed/faded and recoded to mono PCM WAV 24 kHz. Attribution and license links also appear in the game's music settings.
+* Both sound effects are separate from the music and do not inherit the MIT code license. They play once when their respective real entrance leaves start moving, after the existing B chime. No third-party audio service is called during gameplay.
+* The exact existing piano MP3s (including original tempo and five gain levels) remain unchanged. The piano is no longer connected to a Web Audio media-element graph; it starts unmuted and explicitly rewound in the native player only after the room camera and editor are ready. There is no additional fade-in or early silent playback.
 
 # Piano Theme · 鋼琴配樂
 

@@ -3,14 +3,14 @@
   <h1>窩居 · Cozy Room</h1>
   <p><strong>把家，住成喜歡的樣子。</strong></p>
   <p>3D 家居布置 × 沉浸式生活 × 倉鼠小世界</p>
-  <p><strong>Detail 26.26 · 四季迎家</strong>　2026-12-14</p>
+  <p><strong>Detail 26.27 · 真實入屋音效</strong>　2026-12-14</p>
   <p><a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><strong>▶ 立即體驗 · Play now</strong></a>　·　<a href="#快速開始">快速開始</a>　·　<a href="#english">English</a>　·　<a href="CHANGELOG.md">更新日誌</a></p>
   <p>電腦・手機・中英文・無須註冊</p>
   <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><img src="assets/screenshots/cozy26-r26-desktop-ready.webp" alt="窩居 26.26 冬季全屏入口：完整真實住宅模型及進入小窩"></a>
   <p><sub>26.26 實際遊戲畫面 · 全屋可拖曳旋轉、縮放，再走進自己的小窩。</sub></p>
 </div>
 
-## 最新版本 · 四季迎家
+## 最新版本 · 四季迎家與真實入屋音效
 
 真正的 3D 住宅在準備過程中逐室布置，家具依序出場；春花、夏葉、秋楓和冬雪在模型後方慢慢交替。季節由真實資源與場景準備進度驅動，粒子與柔光只在進度條內移動。換季使用約 1.8 秒的淡變，完成即可入屋，不為裝飾動畫增加等待。
 
@@ -26,7 +26,7 @@
 </table>
 <p align="center"><sub>全部取自已驗收的實際遊戲渲染，不是概念圖或靜態替代房屋。</sub></p>
 
-門口的白色門鈴按鍵自行下壓、響起原創長音叮咚，再回彈；鏡頭退回、開門，待進屋完成才從原鋼琴曲第一個音開始播放。沒有手指模型或人聲歡迎語。開場與倉鼠世界分別使用《Amberlight》及《Echoes Of Home》，維持同一音樂開關和音量設定。([曲目及授權](docs/cozy-model-preview/audio-LICENSE.md))
+門口的白色門鈴按鍵自行下壓、響起原創長音叮咚，再回彈；鏡頭退回後，鐵閘與木門依序打開，分別播放跟門扇動作同步的真實錄音。待真正進屋與室內介面穩定後，原生播放器從原鋼琴曲開始播放，不經 Web Audio 音樂圖或延遲淡入。沒有手指模型或人聲歡迎語。開場與倉鼠世界分別使用《Amberlight》及《Echoes Of Home》，維持同一音樂開關和音量設定。([曲目及授權](docs/cozy-model-preview/audio-LICENSE.md))
 
 ## 你的家，你的生活方式
 
@@ -103,7 +103,7 @@
 ### 伴著音樂回家
 
 - 開場：《Amberlight》；進屋：原授權鋼琴；倉鼠世界：《Echoes Of Home》。
-- 每次入屋門鈴響起時，鋼琴預先載入但保持暫停，鏡頭穩定後才從開頭播放。離開倉鼠世界回到屋內，恢復原鋼琴。
+- 每次入屋門鈴響起時，鋼琴預先載入但保持暫停；鐵閘與木門錄音各自跟實際開啟動畫同步，鏡頭與室內介面穩定後才以原生播放器從開頭播放。離開倉鼠世界回到屋內，恢復原鋼琴。
 - 音樂關閉及音量偏好會跨次保留。若瀏覽器限制有聲自動播放，首次正常操作即可嘗試啟動，或點音樂按鈕重試；無法保證所有手機瀏覽器在沒有手勢時播放有聲音樂。
 
 ![無手白色門鈴按鍵的實際遊戲近景](assets/screenshots/cozy26-r26-doorbell.webp)
@@ -119,7 +119,7 @@
 **Cozy Room** is a browser-based 3D home design and life simulation game.
 
 - Detail 26.26: full-screen seasonal backgrounds with real furniture reveal and a measured progress bar; soft crossfades and reduced-motion support.
-- A self-pressing doorbell plays its two-note chime before entry. The original piano track is prepared while paused and starts at the beginning only after arrival.
+- A self-pressing doorbell is followed by recorded iron gate and wooden door opening sounds, synchronized to the real doors. The original piano uses the native media output and explicitly starts at zero only after the interior editor is ready.
 - Three views, a furniture library, precise placement, editable colors, and interactive rooms.
 - Four curated habitats: Rainy Jungle, Sunbay Villa, Yule Village and Desert Oasis; custom layouts are saved independently.
 - Select a resident and tap a walkable route, follow or hold and watch, choose a partner by portrait, or invite two new residents from 27 looks.

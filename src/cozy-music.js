@@ -22,14 +22,14 @@ export function readMusicPreference(storage){
 }
 export function createMusicController({storage,media,stepped=false,initialScene='home',trackURL=name=>name,primeMediaURL=()=>{},resolveMediaURL=url=>url,hidden=()=>false,changed=()=>{},activateSession=()=>{},delay=(f,ms)=>setTimeout(f,ms)}){
  const pref=readMusicPreference(storage)
- let scene=Object.hasOwn(trackBases,initialScene)?initialScene:'home',mediaScene=null,transportMuted=false,nextSeek=null,entryHold=false;const positions={};let attempted=false,startCount=0,progress=0,lastTime=0,status='ready',error='',playPromise='idle',pending=null,pendingGesture=false,token=0,asset='',mediaURL='',failedMediaURL='',seekAt=0,restartPending=false,entryRestartCount=0
+ let scene=Object.hasOwn(trackBases,initialScene)?initialScene:'home',mediaScene=null,transportMuted=false,entryLevel=1,nextSeek=null,entryHold=false;const positions={};let attempted=false,startCount=0,progress=0,lastTime=0,status='ready',error='',playPromise='idle',pending=null,pendingGesture=false,token=0,asset='',mediaURL='',failedMediaURL='',seekAt=0,restartPending=false,entryRestartCount=0
  const volume=()=>stepped?nearestMusicLevel(pref.volume):pref.volume
  const desired=()=>pref.enabled&&volume()>0&&!hidden()
  const persist=()=>{try{storage?.setItem(MUSIC_PREF_KEY,JSON.stringify(pref))}catch{}}
  const snapshot=()=>({scene,transportMuted,enabled:pref.enabled,volume:pref.volume,effectiveVolume:volume(),stepped,attempted,blocked:status==='retry'||status==='error',backend:'native-media',state:status,context:status==='playing'?'running':media.paused?'suspended':'loading',running:status==='playing'&&desired()&&!media.paused,startCount,entryRestartCount,sourceAlive:startCount>0,loop:!!media.loop,duration:Number.isFinite(media.duration)?media.duration:0,playSeconds:progress,position:Number(media.currentTime)||0,paused:!!media.paused,muted:!!media.muted,readyState:media.readyState,networkState:media.networkState,playPromise,error,asset,mediaURLKind:mediaURL.startsWith('blob:')?'blob':mediaURL?'network':'none'})
  const notify=()=>changed(snapshot())
  function setStatus(v,reason=''){if(status!==v||error!==reason){status=v;error=reason;notify()}}
- function applyVolume(){media.muted=transportMuted||volume()===0;try{media.volume=stepped?1:volume()}catch{}}
+ function applyVolume(){media.muted=transportMuted||volume()===0||entryLevel===0;try{media.volume=stepped?1:volume()*entryLevel}catch{}}
  function prepare(force=false){
   const next=trackURL(musicTrack(volume(),stepped,scene))
   primeMediaURL(next)
@@ -86,6 +86,7 @@ export function createMusicController({storage,media,stepped=false,initialScene=
   return play(gesture,false,true)
  }
  function setSilenced(value){transportMuted=!!value;applyVolume()}
+ function setEntryLevel(value){entryLevel=clamp(value);applyVolume()}
  function setScene(next,{restart=false,gesture=false,hold=false,prepareOnly=false}={}){
   if(!Object.hasOwn(trackBases,next))return Promise.resolve(false)
   entryHold=hold
@@ -99,7 +100,16 @@ export function createMusicController({storage,media,stepped=false,initialScene=
   return hold||prepareOnly?Promise.resolve(false):play(gesture,false,true)
  }
  function parkEntryHome(){return setScene('home',{restart:true,hold:true})}
- function releaseEntryHome(){return entryHold?setScene('home'):setScene('home',{restart:true})}
+ function releaseEntryHome(){
+  if(!entryHold)return setScene('home',{restart:true})
+  // Explicitly rewind the staged asset again, even if a browser performed a
+  // delayed media-source or metadata operation during entry. Unmute and set
+  // the final native volume before play(), with no fade or graph.
+  media.pause();try{media.currentTime=0}catch{}
+  entryHold=false;entryLevel=1;transportMuted=false;nextSeek=null;seekAt=0;lastTime=0;restartPending=media.readyState===0;applyVolume()
+  if(!desired()){pause();return Promise.resolve(false)}
+  return play(false,false,true)
+ }
  function cancelEntryHome(){if(entryHold)setScene('lobby',{prepareOnly:true})}
  function setEnabled(value,gesture=false){pref.enabled=!!value;persist();if(!pref.enabled){pause('off');return Promise.resolve(false)}notify();return play(gesture)}
  function setVolume(value,gesture=false){
@@ -134,7 +144,7 @@ export function createMusicController({storage,media,stepped=false,initialScene=
  })
  media.addEventListener('error',()=>{failedMediaURL=mediaURL;if(desired()&&attempted){playPromise='rejected';setStatus('error','MediaError '+(media.error?.code||0))}})
  function resetSource(){token++;pending=null;media.pause();mediaURL='';asset='';seekAt=0;lastTime=0;preload()}
- return {snapshot,preload,resetSource,play,restartForEntry,setScene,parkEntryHome,releaseEntryHome,cancelEntryHome,setSilenced,tryAutoplay:()=>play(false,false,true),retry:()=>play(true,true),setEnabled,setVolume,visibility,pause}
+ return {snapshot,preload,resetSource,play,restartForEntry,setScene,parkEntryHome,releaseEntryHome,cancelEntryHome,setSilenced,setEntryLevel,tryAutoplay:()=>play(false,false,true),retry:()=>play(true,true),setEnabled,setVolume,visibility,pause}
 }
 export function installCozyMusic(t){
  // The opening HTML boots audio before any model download. The editor reuses
@@ -254,7 +264,10 @@ export function installCozyMusic(t){
   section.querySelector('.cozyMusicHeading b').textContent=t('背景音樂');
   const credits=d.createElement('small');credits.className='cozyMusicCredits';credits.style.cssText='display:block;font-size:11px;line-height:1.5;margin:8px 0;color:#78664f';
   for(const [name,url] of [['Amberlight','https://www.scottbuckley.com.au/library/amberlight/'],['Echoes Of Home','https://www.scottbuckley.com.au/library/echoes-of-home/']]){const link=d.createElement('a');link.textContent=name;link.href=url;link.target='_blank';link.rel='noopener noreferrer';if(credits.childNodes.length)credits.append(' · ');credits.append(link)}
-  const lic=d.createElement('a');lic.textContent='CC BY 4.0';lic.href='https://creativecommons.org/licenses/by/4.0/';lic.target='_blank';lic.rel='noopener noreferrer';credits.append(' — Scott Buckley · ',lic,' · full mix / original speed, re-encoded & gain variants');section.append(credits);section.querySelector('label[for=cozyMusicVolume]').textContent=t('音量')
+  const lic=d.createElement('a');lic.textContent='CC BY 4.0';lic.href='https://creativecommons.org/licenses/by/4.0/';lic.target='_blank';lic.rel='noopener noreferrer';credits.append(' — Scott Buckley · ',lic,' · full mix / original speed, re-encoded & gain variants');section.append(credits);
+  const effects=d.createElement('small');effects.className='cozyMusicCredits';effects.style.cssText=credits.style.cssText;effects.append('Door SFX · ');
+  for(const [name,url] of [['Iron Door — themightyglider / forseti1121 (CC0)','https://opengameart.org/content/iron-door'],['Creaky light wooden door — fractilegames','https://opengameart.org/content/creaky-light-wooden-door'],['CC BY 3.0','https://creativecommons.org/licenses/by/3.0/']]){const link=d.createElement('a');link.textContent=name;link.href=url;link.target='_blank';link.rel='noopener noreferrer';effects.append(link,' · ')}
+  effects.append('trimmed, filtered, gain & tempo adjusted');section.append(effects);section.querySelector('label[for=cozyMusicVolume]').textContent=t('音量')
   const checkbox=section.querySelector('#cozyMusicEnabled'),slider=section.querySelector('#cozyMusicVolume'),num=section.querySelector('#cozyMusicVolumeValue')
   section.querySelector('#cozyMusicVolumeHint').textContent=t(stepped?'iPhone／iPad 音量分段調整，也可使用實體音量鍵。':'若無聲，請確認裝置媒體音量及音訊輸出。')
   checkbox.setAttribute('aria-label',t('背景音樂'));checkbox.checked=controller.snapshot().enabled;slider.value=String(Math.round(controller.snapshot().effectiveVolume*100));num.textContent=slider.value+'%'

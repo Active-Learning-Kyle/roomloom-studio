@@ -1,94 +1,103 @@
 import {BELL_SECONDS,traditionalBellSamples} from './cozy-doorbell-chime.js'
-// One native media element. Web Audio is opened only by the entry gesture;
-// it handles the music envelope and the separately synthesized doorbell.
-export function entryAudio(media,controller){
- let ctx,music,source,bell,visit=null
+
+export const ENTRY_DOOR_SOUNDS=Object.freeze({gate:'entry-iron-gate-r27.wav',wood:'entry-wood-door-r27.wav'})
+// Music stays on the native media output, including on iOS. Only the short
+// door effects use Web Audio; a suspended/resuming graph cannot swallow the
+// piano's first notes while its media clock advances silently.
+export function entryAudio(media,controller,{readEffect=async name=>{
+ const response=await fetch(new URL(name,document.baseURI),{cache:'force-cache'});if(!response.ok)throw Error('Door effect unavailable');return response.arrayBuffer()
+},schedule=(f,ms)=>setTimeout(f,ms),now=()=>performance.now()}={}){
+ let ctx,bell,visit=null
  const enabled=()=>{const s=controller.snapshot();return s.enabled&&s.effectiveVolume>0&&!document.hidden}
  const mark=name=>performance.mark?.('cozy-entry-'+name)
- function ramp(level,seconds=0){
-  if(!source){controller.setSilenced(level===0);return}
-  const p=music.gain,t=ctx.currentTime
-  p.cancelScheduledValues(t);p.setValueAtTime(p.value,t)
-  if(seconds)p.linearRampToValueAtTime(level,t+seconds)
-  else p.setValueAtTime(level,t)
+ // Small independent requests start during the lobby, not at door contact.
+ // The bytes are decoded only after the trusted entry gesture opens the FX graph.
+ const bytes=new Map(),buffers=new Map(),decoding=new Map()
+ const warm=name=>{if(!bytes.has(name))bytes.set(name,Promise.resolve().then(()=>readEffect(name)).catch(()=>null));return bytes.get(name)}
+ for(const name of Object.values(ENTRY_DOOR_SOUNDS))warm(name)
+ function decode(name){
+  if(!ctx||buffers.has(name)||decoding.has(name))return
+  const job=warm(name).then(data=>data?ctx.decodeAudioData(data.slice(0)):null).then(buffer=>{if(buffer)buffers.set(name,buffer);else bytes.delete(name)}).catch(()=>{bytes.delete(name)}).finally(()=>decoding.delete(name))
+  decoding.set(name,job)
  }
- function silenceNode(v){
-  if(v?.node){v.node.onended=null;try{v.node.stop()}catch{};v.node.disconnect();v.node=null}
-  if(v?.fx){v.fx.disconnect();v.fx=null}
+ function silenceNodes(v){
+  if(!v)return
+  for(const node of v.nodes){node.onended=null;try{node.stop()}catch{};try{node.disconnect()}catch{}}
+  v.nodes.clear()
+  if(v.fx){try{v.fx.disconnect()}catch{};v.fx=null}
  }
  function stop(){
-  silenceNode(visit);visit=null
-  controller.cancelEntryHome?.()
-  controller.setSilenced(false);ramp(1)
+  const v=visit;visit=null;silenceNodes(v)
+  if(v)controller.cancelEntryHome?.()
+  controller.setEntryLevel(1);controller.setSilenced(false)
  }
  function changed(s){
-  if(visit){
-   // Muting mid-entry cancels the doorbell but never unmutes the lobby BGM
-   // or ends the entry isolation gate.
-   if(!s.enabled||!s.effectiveVolume){silenceNode(visit);return}
-   if(visit.fx)visit.fx.gain.value=s.effectiveVolume
-   return
-  }
+  if(!visit)return
+  if(!s.enabled||!s.effectiveVolume){silenceNodes(visit);return}
+  if(visit.fx)visit.fx.gain.value=s.effectiveVolume
  }
  const bellSeconds=BELL_SECONDS
- function twoNotes(){
-  const samples=traditionalBellSamples(ctx.sampleRate),buf=ctx.createBuffer(1,samples.length,ctx.sampleRate);buf.copyToChannel(samples,0);return buf
- }
+ function twoNotes(){const samples=traditionalBellSamples(ctx.sampleRate),buf=ctx.createBuffer(1,samples.length,ctx.sampleRate);buf.copyToChannel(samples,0);return buf}
  function start(){
   stop()
-  const audible=!media.paused&&!media.muted
-  visit={rang:false}
-  if(!enabled()){controller.setSilenced(true);if(source)ramp(0);return}
+  const state=controller.snapshot(),audible=!media.paused&&!media.muted
+  const v=visit={rang:false,doors:new Set(),nodes:new Set(),parked:false}
+  if(!enabled()){controller.setSilenced(true);return}
   try{
    ctx??=new (window.AudioContext||window.webkitAudioContext)()
    if(ctx.state!=='running')ctx.resume().catch(()=>{})
-   if(!source){
-    music=ctx.createGain();music.connect(ctx.destination)
-    source=ctx.createMediaElementSource(media);source.connect(music)
-   }
-   visit.fx=ctx.createGain();visit.fx.connect(ctx.destination);visit.fx.gain.value=controller.snapshot().effectiveVolume
-   bell??=twoNotes()
+   v.fx=ctx.createGain();v.fx.connect(ctx.destination);v.fx.gain.value=state.effectiveVolume
+   bell??=twoNotes();for(const name of Object.values(ENTRY_DOOR_SOUNDS))decode(name)
   }catch{}
-  // Unlock synchronously in the real entry gesture. If the graph is unavailable
-  // retain a silent native element; never allow a dry BGM leak during the bell.
-  if(source){if(!audible)ramp(0);controller.setSilenced(false)}
-  else controller.setSilenced(true)
+  // Native play/unlock in this trusted gesture, but no music graph or late
+  // fade-in. On stepped iOS volume the outgoing lobby stops being audible
+  // immediately; other browsers use their native volume for the short fade.
+  const fade=audible&&!state.stepped
+  if(!fade)controller.setEntryLevel(0)
   controller.play(true,false,true)
-  mark('fade-out');ramp(0,audible?.34:0)
+  mark('fade-out')
+  if(fade){const startAt=now(),tick=()=>{if(visit!==v||v.parked)return;const level=Math.max(0,1-(now()-startAt)/340);controller.setEntryLevel(level);if(level>0)schedule(tick,25)};schedule(tick,25)}
+ }
+ function playEffect(v,buffer,label){
+  if(!v||!buffer||!enabled()||!v.fx||ctx?.state!=='running')return false
+  let node
+  try{
+   node=ctx.createBufferSource();node.buffer=buffer;node.connect(v.fx);v.nodes.add(node)
+   node.onended=()=>{node.disconnect();v.nodes.delete(node);mark(label+'-end')}
+   node.start();mark(label);return true
+  }catch{if(node){v.nodes.delete(node);try{node.disconnect()}catch{}}return false}
+ }
+ function park(v){
+  if(!v||v.parked)return
+  v.parked=true;controller.setEntryLevel(0);controller.setSilenced(true)
+  controller.parkEntryHome()
  }
  function ring(){
-  const v=visit
-  if(!v||v.rang)return false
-  v.rang=true
-  // The lobby is already faded out. Stage the piano in the same element
-  // but keep it PAUSED while the bell and doorway sequence run. This avoids
-  // decoder initialization on arrival without silently advancing the score.
-  if(!enabled()||!v.fx||ctx.state!=='running'){controller.parkEntryHome();return false}
-  try{
-   const node=v.node=ctx.createBufferSource();node.buffer=bell??=twoNotes();node.connect(v.fx)
-   node.onended=()=>{node.disconnect();v.node=null;mark('door-end')}
-   node.start();v.began=ctx.currentTime;mark('door');return true
-  }catch{return false}finally{controller.parkEntryHome()}
+  const v=visit;if(!v||v.rang)return false
+  v.rang=true;park(v)
+  if(playEffect(v,bell,'door')){v.began=ctx.currentTime;return true}
+  return false
  }
- function sinceBell(){
-  if(visit?.began==null||ctx.state!=='running')return Infinity
-  return Math.max(0,ctx.currentTime-visit.began)
+ function door(kind){
+  const v=visit;if(!v||!Object.hasOwn(ENTRY_DOOR_SOUNDS,kind)||v.doors.has(kind))return false
+  v.doors.add(kind)
+  // Never play a late download after a leaf is already open. The visual
+  // entrance remains usable even if a browser or network refuses an effect.
+  return playEffect(v,buffers.get(ENTRY_DOOR_SOUNDS[kind]),kind+'-open')
  }
+ function sinceBell(){if(visit?.began==null||ctx?.state!=='running')return Infinity;return Math.max(0,ctx.currentTime-visit.began)}
  function arrive(){
-  // Called only after the actual entry film has completed and the real room
-  // camera has been restored. The old source is silent before switching.
-  silenceNode(visit);visit=null
-  // Stop the outgoing element before opening the music path. Do not wait
-  // for timeupdate/"running": rendering can delay that notification by
-  // several seconds while the native player has already consumed the intro.
-  controller.pause()
-  controller.setSilenced(false);ramp(1)
-  mark('home-start')
-  controller.releaseEntryHome()
-  document.dispatchEvent(new Event('cozy:music-prewarm'))
+  const v=visit;if(!v)return false
+  park(v);visit=null;silenceNodes(v)
+  // The actual room UI & camera have already rendered. Pause and seek to zero
+  // BEFORE opening the native audio path. No graph, fade-in or late callback
+  // can run the score under a mute.
+  controller.pause();controller.setEntryLevel(1);controller.setSilenced(false)
+  mark('home-start');const result=controller.releaseEntryHome()
+  document.dispatchEvent(new Event('cozy:music-prewarm'));return result
  }
- const resume=()=>{if(source&&ctx.state!=='running'&&enabled())ctx.resume().catch(()=>{})}
- document.addEventListener('visibilitychange',()=>{if(document.hidden){silenceNode(visit)}else resume()})
+ const resume=()=>{if(ctx&&ctx.state!=='running'&&enabled())ctx.resume().catch(()=>{})}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){silenceNodes(visit)}else resume()})
  document.addEventListener('click',resume,true);window.addEventListener('pagehide',stop)
- return {start,changed,stop,ring,arrive,sinceBell,bellSeconds}
+ return {start,changed,stop,ring,door,arrive,sinceBell,bellSeconds}
 }

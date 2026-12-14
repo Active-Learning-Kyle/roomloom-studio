@@ -262,8 +262,11 @@ export const adapter=`
     try{
      cv.style.opacity='';if(instant)clock=duration;draw();if(!instant)await new Promise(resolve=>{
       const audio=window.cozyMusicRuntime?.entry
-      const atPress=lead+BELL_SHOT.press,points=[approach?.turn,lead,lead+BELL_SHOT.pushEnd,atPress,lead+BELL_SHOT.release,lead+BELL_SHOT.returnEnd,lead+doorDelay].filter(Number.isFinite).sort((a,b)=>a-b)
-      let rang=false,atDoor=false,rangAt=0
+      const atPress=lead+BELL_SHOT.press,gateAt=lead+doorDelay+FRONT_HOLD_SECONDS+cfg.doorOpen-cfg.front,woodAt=lead+doorDelay+FRONT_HOLD_SECONDS+cfg.woodOpen-cfg.front
+      // These checkpoints are the same clock instants as entranceProgress()'s
+      // actual gate/wood movement. A slow render cannot skip either onset.
+      const points=[approach?.turn,lead,lead+BELL_SHOT.pushEnd,atPress,lead+BELL_SHOT.release,lead+BELL_SHOT.returnEnd,lead+doorDelay,gateAt,woodAt].filter(Number.isFinite).sort((a,b)=>a-b)
+      let rang=false,atDoor=false,gateSound=false,woodSound=false,rangAt=0
       const done=()=>{cancelAnimationFrame(raf);signal?.removeEventListener('abort',done);resolve()}
       const tick=now=>{
        if(signal?.aborted){done();return}
@@ -282,6 +285,8 @@ export const adapter=`
        if(rang&&clock>=lead+doorDelay){const elapsed=audio?.sinceBell?.();if(Number.isFinite(elapsed)&&elapsed<(audio?.bellSeconds??0)&&now-rangAt<((audio?.bellSeconds??0)+.8)*1000)clock=lead+doorDelay-1e-5}
        last=now;draw()
        if(!rang&&clock>=atPress-1e-6){rang=true;rangAt=performance.now();performance.mark?.('cozy-entry-bell-contact');audio?.ring()}
+       if(!gateSound&&clock>=gateAt-1e-6){gateSound=true;if(gate&&leaves.some(s=>s.i.id===gate.id))audio?.door?.('gate')}
+       if(!woodSound&&clock>=woodAt-1e-6){woodSound=true;if(door&&leaves.some(s=>s.i.id===door.id))audio?.door?.('wood')}
        if(clock>=duration)done();else raf=requestAnimationFrame(tick)
       }
       signal?.addEventListener('abort',done,{once:true});raf=requestAnimationFrame(tick)

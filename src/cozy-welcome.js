@@ -51,7 +51,6 @@ export async function runCozyWelcome(scene,doc,signal,{entrance=true}={}){
     body.dataset.buildPhase=v.phase;body.dataset.entryGate=String(v.gate);body.dataset.entryWood=String(v.wood);body.dataset.entryElapsed=String(v.elapsed)
    }})
   }
-  if(!controller.signal.aborted)window.cozyMusicRuntime?.entry?.arrive()
   phase('done');return choice
  }catch(error){
   window.cozyMusicRuntime?.entry?.stop()
@@ -71,6 +70,10 @@ export async function playCozyArrival(){
  const body=document.body
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
  body.dataset.arrival='true'
+ // The editor has removed the welcome overlay, installed the real inside
+ // camera and drawn two frames. Start the piano at this actual arrival, not
+ // during the expensive room/camera handoff.
+ window.cozyMusicRuntime?.entry?.arrive()
  body.dataset.arrivalEndReason=await showCozyNotice(t('歡迎到家'),{
   detail:t('今天想怎麼布置？'),holdMs:ARRIVAL_HOLD_MS,
   onPhase(phase){
