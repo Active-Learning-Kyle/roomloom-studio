@@ -1,4 +1,4 @@
-# Soundtrack and entrance sound credits — Detail 26.28
+# Soundtrack and entrance sound credits — Detail 26.30
 
 * [Amberlight](https://www.scottbuckley.com.au/library/amberlight/) by Scott Buckley — opening / preparation and live house preview.
 * [Echoes Of Home](https://www.scottbuckley.com.au/library/echoes-of-home/) by Scott Buckley — hamster habitat.
@@ -9,13 +9,13 @@
 * Inside the house the previously approved piano recording is unchanged. Its earlier authorization and render details follow.
 
 
-## Current owner-recorded entrance cues (26.28)
+## Current entrance cues (26.30)
 
 * `entry-owner-bell-r28.wav` and `entry-owner-gate-r28.wav` are edited recordings supplied by the project owner with explicit permission to distribute the effects as part of Cozy Room. The private source videos are not distributed. No broader license to redistribute the owner's recordings is granted; they do not inherit the MIT license.
 * The doorbell is the original recorded two-tone sound with the recording's chime resonances retained and unrelated handling/room noise removed. The gate contains only the actual latch and slide portions, with the gap removed, mild noise reduction, gain and edge fades. Both use compact mono PCM WAV (24 kHz). No generated substitutes or changes to the sound pitch. The doorbell camera and iron-gate slide are timed to the edited durations.
-* The original 26.27 licensed wooden-door recording, its attribution and the three background music tracks are unchanged. The original 26.27 synthesized chime and CC0 gate clip remain available only in release history, not used by the 26.28 entry.
+* The current wooden door uses the original synthesized effect `entry-wood-soft-r30.wav` (soft latch and short hinge movement), generated with `tools/wood-door-soft.py` and distributed under the project MIT license. Earlier recordings retain their original licenses.
 
-## Entrance recordings (26.27; wooden door remains in use)
+## Historical entrance recordings (26.27)
 
 * `entry-iron-gate-r27.wav`: [Iron Door](https://opengameart.org/content/iron-door), by **themightyglider** ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)), derived from [open the iron door.wav](https://freesound.org/people/forseti1121/sounds/319324/) by **forseti1121** (CC0). Downloaded the original OGA Ogg; recoded to mono PCM WAV 24 kHz, with high/low-pass filtering, gain reduction, a short tail fade and 1.24× pitch-preserving tempo to fit the gate motion.
 * `entry-wood-door-r27.wav`: [Creaky light wooden door](https://opengameart.org/content/creaky-light-wooden-door) by **fractilegames**, [Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/). Recorded wooden cabinet door opening and closing; the opening portion (0–1.72 s) is extracted, pitch-preservingly accelerated to 2×, filtered, gain-adjusted, trimmed/faded and recoded to mono PCM WAV 24 kHz. Attribution and license links also appear in the game's music settings.

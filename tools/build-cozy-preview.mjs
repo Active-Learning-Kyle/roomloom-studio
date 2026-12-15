@@ -406,7 +406,7 @@ function fullBackupPreview(b){
  const s=summarizeFullBackup(b),title=el('strong');title.textContent=s.name
  const count=hint(backupText(s.plans+' 個方案 · '+s.rooms+' 個房間 · '+s.items+' 件物品',s.plans+' plans · '+s.rooms+' rooms · '+s.items+' items'))
  const status=hint(backupText(s.residents+' 位倉鼠 · 遊戲第 '+s.day.toFixed(1)+' 日 · 糧食 '+Math.round(s.food)+'% · 水 '+Math.round(s.water)+'%',s.residents+' hamsters · day '+s.day.toFixed(1)+' · food '+Math.round(s.food)+'% · water '+Math.round(s.water)+'%'))
- const theme=b.care.layout.theme||'custom',themeNames={cream:['奶油小屋','Cream Cottage'],circus:['馬戲團','Circus Village'],forest:['森林草原','Forest Meadow'],snow:['雪地聖誕','Snowy Christmas'],desert:['沙漠綠洲','Desert Oasis'],rainforest:['熱帶雨林','Tropical Rainforest'],lake:['湖畔幻想','Lakeside Fantasy'],custom:['自定義','Custom']}
+ const theme=b.care.layout.theme||'custom',themeNames={cream:['奶油小屋','Cream Cottage'],circus:['馬戲團','Circus Village'],forest:['森林草原','Forest Meadow'],snow:['冬雪村落','Winter Village'],desert:['秋色綠洲','Autumn Oasis'],rainforest:['春霧雨林','Spring Rainforest'],lake:['夏日別墅','Summer Villa'],custom:['自定義','Custom']}
  const residents=el('ul');residents.className='backupResidentPreview'
  for(const p of b.care.residents){const li=el('li');li.textContent=p.name+' · '+p.age.toFixed(1)+backupText(' 日',' days');residents.append(li)}
  const yes=button(backupText('確認恢復完整存檔','Confirm restore'),()=>finishBackupRestore(storage=>restoreFullBackup(storage,b)),'primary');yes.id='fullBackupConfirm'

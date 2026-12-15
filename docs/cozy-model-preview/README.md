@@ -1,8 +1,8 @@
-# 窩居 · Cozy Room — Detail 26.29
+# 窩居 · Cozy Room — Detail 26.30
 
 **[正式遊戲入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)**
 
-發布版本：`18.5-detail26-r29`（2026-12-15）。全屏四季載入、真實家具逐件出場、約 1.8 秒漸變、進度條內粒子及減少動態模式。無手門鈴及鐵閘使用專案擁有者的實錄，木門沿用原聲，鋼琴以原生媒體輸出，在真正進屋後從零開始。依浴室照片更新淋浴配件，開場和鳥瞰使用半透明牆面，室內體驗使用實色牆面；原住宅布局、固定場景、住客及存檔相容。
+發布版本：`18.5-detail26-r30`。四季主題圖鑑、場景切換提示及柔和的木門聲。全屏四季載入、真實家具逐件出場、約 1.8 秒漸變、進度條內粒子及減少動態模式。無手門鈴及鐵閘使用專案擁有者的實錄，木門使用柔和門閂與轉軸聲，鋼琴以原生媒體輸出，在真正進屋後從零開始。依浴室照片更新淋浴配件，開場和鳥瞰使用半透明牆面，室內體驗使用實色牆面；原住宅布局、固定場景、住客及存檔相容。
 
 ![26.29 實際桌面入口](../../assets/screenshots/cozy29-desktop-ready.webp)
 
@@ -20,11 +20,11 @@ python3 -m http.server 8000 --directory docs
 
 ```bash
 npm ci
-node tools/build-detail26-r29.mjs
+node tools/build-detail26-r30.mjs
 npm test
 ```
 
-26.29 使用獨立版本的主程式。Service worker 會在成功讀取新入口後切換快取。若短時間仍顯示舊頁，重新載入即可。
+26.30 使用獨立版本的主程式。Service worker 會在成功讀取新入口後切換快取。若短時間仍顯示舊頁，重新載入即可。
 
 ## 存檔與音樂
 

@@ -10,10 +10,10 @@ import { premiumAcrylicEnclosure } from '../hamster-acrylic-enclosure.js'
 import { bowlModel,bottleModel } from '../hamster-catalog-models.js'
 export const V=(x,y,z)=>new T.Vector3(x,y,z), clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 export const THEMES={
- desert:{name:'沙漠綠洲',en:'Desert Oasis',floor:'sand_01',color:'#dbac72',base:.078,door:.117,accent:'#bd8056',seed:31,deep:true},
- rainforest:{name:'熱帶雨林',en:'Rainy Jungle',floor:'ground',color:'#94cf6e',base:.052,door:.090,accent:'#507a3c',seed:41},
- snow:{name:'雪地聖誕',en:'Yule Village',floor:'snow_02',color:'#edeff1',base:.080,door:.120,accent:'#a26154',seed:61,deep:true},
- lake:{name:'晴灣別墅',en:'Sunbay Villa',floor:'sand_01',color:'#e0c9a3',base:.068,door:.106,accent:'#80a9b5',seed:71,water:true}
+ desert:{name:'秋色綠洲',en:'Autumn Oasis',floor:'sand_01',color:'#dbac72',base:.078,door:.117,accent:'#bd8056',seed:31,deep:true},
+ rainforest:{name:'春霧雨林',en:'Spring Rainforest',floor:'ground',color:'#94cf6e',base:.052,door:.090,accent:'#507a3c',seed:41},
+ snow:{name:'冬雪村落',en:'Winter Village',floor:'snow_02',color:'#edeff1',base:.080,door:.120,accent:'#a26154',seed:61,deep:true},
+ lake:{name:'夏日別墅',en:'Summer Villa',floor:'sand_01',color:'#e0c9a3',base:.068,door:.106,accent:'#80a9b5',seed:71,water:true}
 }
 const W=.263,D=.157,B=.035,FRONT=.165
 const m=(c,opts={})=>new T.MeshStandardMaterial({color:c,roughness:.85,...opts})
@@ -234,7 +234,7 @@ function wheel(x,z,style='wood',R=.061){let y=height(x,z)+R+.009,base=propTag(ne
    const board=box(.037,.0038,.0075,matte.wood,.044+.038*u,.070+.002*u,.028-.037*u,root,.001)
    board.rotation.y=-Math.PI/4;board.userData.walkSurface=true
   }
-  lake={wm,ripples,floats,waterY,center:lakeCenter,rx:lakeRx,rz:lakeRz,mill:lakeMill};features=['晴灣別墅','波浪及反光的實際動態水體','漂浮游泳圈與休息小墊','棧道與渡假屋','靠岸登圈／漂浮休息'];
+  lake={wm,ripples,floats,waterY,center:lakeCenter,rx:lakeRx,rz:lakeRz,mill:lakeMill};features=['夏日別墅','波浪及反光的實際動態水體','漂浮游泳圈與休息小墊','棧道與渡假屋','靠岸登圈／漂浮休息'];
  }
  // believable decorative organic variation at boundaries; preserve access/running corridor.
  const flora=cfg.water||id==='snow'?0:id==='desert'?12:id==='rainforest'?95:64;

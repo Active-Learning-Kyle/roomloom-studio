@@ -77,7 +77,7 @@ function portraitFrame(model,id){
  }
  return box.setFromObject(model)
 }
-function thumbnail(id,style,defer=false){if((id==='theme'&&['custom','legacy'].includes(style))||(Object.hasOwn(CATALOG,id)&&Number.isInteger(style)))return './habitat-assets/card-'+id+'-'+style+'.png';if(id==='theme'&&['desert','rainforest','snow','lake'].includes(style))return './habitat-assets/theme-'+style+'.webp';const profile=id==='resident'?appearanceOf(typeof style==='string'?{color:style}:style):null,key=id+(profile?appearanceKey(profile):style);if(thumbs.has(key))return thumbs.get(key);try{thumbRenderer??=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:false});thumbRenderer.setSize(id==='resident'||id==='theme'?240:140,id==='resident'||id==='theme'?180:105);const scene=new T.Scene();scene.background=new T.Color('#eee5d7');scene.add(new T.HemisphereLight('#fff9ed','#917b67',2.6));let sun=new T.DirectionalLight('#fff1db',2.4);sun.position.set(-1,2,1);scene.add(sun);const model=id==='snack'?snackModel(style,true):id==='resident'?hamsterPortraitModel(profile):id==='theme'?buildThemeSample(style):buildCatalogSample(id,style);scene.add(model);const displayed=id==='resident'?(model.children.find(o=>o.visible&&o.name.startsWith('hamster-pose-'))||model):model,b=portraitFrame(displayed,id),c=b.getCenter(new T.Vector3()),sz=b.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y,sz.z)*(id==='resident'?1.73:id==='cage'||id==='theme'?1.90:2.1),cam=new T.PerspectiveCamera(36,140/105,.001,id==='resident'?100:10);cam.position.copy(c).add(new T.Vector3(.8,.69,1.1).normalize().multiplyScalar(r));cam.lookAt(c);thumbRenderer.render(scene,cam);let url=defer?new Promise(resolve=>thumbRenderer.domElement.toBlob(blob=>{
+function thumbnail(id,style,defer=false){if((id==='theme'&&['custom','legacy'].includes(style))||(Object.hasOwn(CATALOG,id)&&Number.isInteger(style)))return './habitat-assets/card-'+id+'-'+style+'.png';if(id==='theme'&&fixedTheme(style))return './habitat-assets/'+HABITAT_THEMES.find(theme=>theme.id===style).thumbnail;const profile=id==='resident'?appearanceOf(typeof style==='string'?{color:style}:style):null,key=id+(profile?appearanceKey(profile):style);if(thumbs.has(key))return thumbs.get(key);try{thumbRenderer??=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:false});thumbRenderer.setSize(id==='resident'||id==='theme'?240:140,id==='resident'||id==='theme'?180:105);const scene=new T.Scene();scene.background=new T.Color('#eee5d7');scene.add(new T.HemisphereLight('#fff9ed','#917b67',2.6));let sun=new T.DirectionalLight('#fff1db',2.4);sun.position.set(-1,2,1);scene.add(sun);const model=id==='snack'?snackModel(style,true):id==='resident'?hamsterPortraitModel(profile):id==='theme'?buildThemeSample(style):buildCatalogSample(id,style);scene.add(model);const displayed=id==='resident'?(model.children.find(o=>o.visible&&o.name.startsWith('hamster-pose-'))||model):model,b=portraitFrame(displayed,id),c=b.getCenter(new T.Vector3()),sz=b.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y,sz.z)*(id==='resident'?1.73:id==='cage'||id==='theme'?1.90:2.1),cam=new T.PerspectiveCamera(36,140/105,.001,id==='resident'?100:10);cam.position.copy(c).add(new T.Vector3(.8,.69,1.1).normalize().multiplyScalar(r));cam.lookAt(c);thumbRenderer.render(scene,cam);let url=defer?new Promise(resolve=>thumbRenderer.domElement.toBlob(blob=>{
  if(!blob)return resolve('')
  const src=URL.createObjectURL(blob);thumbs.set(key,src);resolve(src)
 },'image/webp',.91)):thumbRenderer.domElement.toDataURL('image/png');if(!defer)thumbs.set(key,url);if(id==='resident'){model.traverse(o=>{if(o.isMesh){if(!o.userData.shared&&!o.userData.sharedGeometry)o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose()}});thumbRenderer.renderLists.dispose()}return url}catch{return ''}}
@@ -87,7 +87,7 @@ activityText.burrow='掘洞';activityText.tunnel='探索隧道';copy['探索隧�
 Object.assign(copy,{'已取消呼喚':'Call cancelled','牠會在門邊活動，可以捧起觀察。':'They will explore by the door. Pick them up any time.','取消呼喚':'Stop calling','輕輕撫摸':'Pet gently'})
 Object.assign(copy,{'選擇配對':'Choose partner','正在準備主題，請稍候。':'Preparing the theme. Please wait.'})
 const stageText={young:'幼年',adult:'成年',senior:'老年'}
-export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSelect}){
+export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSelect,waitThemeFrame}){
  const tr=s=>language()==='en'?(copy[s]||s):s
  const el=document.createElement('div');el.setAttribute('role','region');el.className='habitatCare';el.hidden=true;el.setAttribute('aria-label','Hamster care')
  el.innerHTML='<div class="careTabs" role="tablist"><button id="careTabCare" data-tab="care" role="tab" aria-controls="carePageCare"></button><button id="careTabLayout" data-tab="layout" role="tab" aria-controls="carePageLayout"></button><button id="careTabResidents" data-tab="residents" role="tab" aria-controls="carePageResidents"></button></div><div class="careMeta"><span id="careDay"></span><label class="careSpeedInline"><span id="careSpeedLabel"></span><select id="careSpeed" aria-label="遊戲時間倍率"><option value="0.5x">0.5×</option><option value="1x">1×</option><option value="2x">2×</option><option value="5x">5×</option><option value="10x">10×</option></select></label><button id="careClockButton" data-act="pause-clock" type="button"></button><span id="careSaved"></span></div><div class="careInside"><section id="careGuide" hidden aria-labelledby="careGuideTitle"><small id="careGuideKicker"></small><h3 id="careGuideTitle"></h3><ol><li id="careGuideObserve"></li><li id="careGuideArrange"></li><li id="careGuideResidents"></li></ol><p id="careGuidePause"></p><p id="careGuideRepair" hidden></p></section><div id="careWarning" role="status" hidden><span id="careWarningText"></span><button data-act="retrieve" hidden></button></div><section id="carePageCare" data-page="care" role="tabpanel" aria-labelledby="careTabCare"><div class="careMeters"><div><label id="careFoodLabel"></label><strong id="careFoodValue"></strong><progress id="careFood" max="100" aria-labelledby="careFoodLabel"></progress></div><div><label id="careWaterLabel"></label><strong id="careWaterValue"></strong><progress id="careWater" max="100" aria-labelledby="careWaterLabel"></progress></div></div><div class="careButtons"><button data-act="fill-food"></button><button data-act="fill-water"></button></div><label id="careFeedLabel" for="careFeedTarget"></label><div class="careFeedRow"><select id="careFeedTarget"></select><button data-act="feed"></button></div><small id="careFeedHint"></small><section id="careIndividual" class="careIndividual" hidden><div class="careIndividualTitle"><i id="careSelectedDot" class="careCoat"></i><b id="careSelectedName"></b><button data-act="clear-selection" class="careClearSelection"></button></div><small id="careSelectedState"></small><div class="careIndividualActions"><button data-act="hello"></button><button data-act="hold"></button></div><div class="carePlayRow"><select id="carePlayStation"></select><button data-act="park"></button></div><small id="careHeldHint" role="status"></small></section><details id="carePairChooser" class="carePairChooser"><summary></summary><div class="carePairRow"><select id="carePairFirst"></select><select id="carePairSecond"></select></div><small id="carePairReason" role="status"></small><button data-act="pair-selected" class="carePrimary"></button></details><button data-act="birth" class="carePrimary"></button><small id="careBirthHint"></small><button data-act="cancel-pair" hidden></button><button data-act="auto-pair" aria-pressed="false"></button><button data-act="adopt" hidden></button></section><section id="carePageLayout" data-page="layout" role="tabpanel" aria-labelledby="careTabLayout" hidden><p id="careArrangeHint"></p><div class="careSupplyChoices"><button data-supply="food"></button><button data-supply="water"></button><button data-supply="toy"></button></div><div class="carePlacementFeedback"><div id="carePlacementStatus" role="status"></div><button data-act="next-slot"></button></div><div class="carePlacementActions"><button data-act="confirm" class="carePrimary"></button><button data-act="cancel"></button><button data-act="store"></button><button data-act="undo-layout"></button></div><small id="careFixedHint"></small><button data-act="finish-layout" class="carePrimary"></button></section><section id="carePageResidents" data-page="residents" role="tabpanel" aria-labelledby="careTabResidents" hidden><div id="careRoster" class="careRoster"></div><p id="careTimeHint"></p><button data-act="replay-guide"></button><details id="careHistory"><summary></summary><div id="careRecords"></div></details></section><small class="careFoot"></small></div><div class="careGuideFooter" hidden><button data-act="start-guide" class="carePrimary"></button></div><output id="careNotice" role="status" aria-live="polite"></output>'
@@ -133,7 +133,13 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
  const layoutTab=q('[data-tab=layout]');q('[data-act=finish-layout]').hidden=true
 
  const sendPanel=document.createElement('section');sendPanel.className='careSendPanel';sendPanel.hidden=true;sendPanel.innerHTML='<strong></strong><p></p><div class="careSendList"></div><small role="status"></small><div class="careSendActions"><button data-act="cancel-send"></button><button data-act="confirm-send" class="carePrimary"></button></div>';rosterTools.after(sendPanel)
- const themeChooser=document.createElement('details');themeChooser.className='careThemeChooser';themeChooser.innerHTML='<summary></summary><p></p><div class="careThemeGrid"></div>'; $('carePageLayout').prepend(themeChooser)
+ const themeChooser=document.createElement('details');themeChooser.className='careThemeChooser';themeChooser.innerHTML='<summary><b></b><small></small></summary><div class="careThemeGrid"></div>'; $('carePageLayout').prepend(themeChooser)
+ const themeStatus=document.createElement('div')
+ themeStatus.className='careThemeStatus';themeStatus.setAttribute('aria-hidden','true')
+ themeStatus.innerHTML='<span class="careThemeSpinner" aria-hidden="true"></span><div role="status" aria-live="polite"><strong></strong><small></small></div><button type="button" hidden></button>'
+ host.append(themeStatus)
+ const themeRetry=themeStatus.querySelector('button')
+ themeRetry.onclick=()=>{if(failedTheme)chooseTheme(failedTheme)}
  const rotateButton=document.createElement('button');rotateButton.dataset.act='rotate-item';rotateButton.type='button';q('.carePlacementActions').append(rotateButton)
 
  const residentTab=q('[data-tab=residents]');residentTab.setAttribute('aria-controls','carePageResidents');$('carePageResidents').setAttribute('aria-labelledby','careTabResidents')
@@ -205,38 +211,75 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
  }
  inviteChooser.addEventListener('change',e=>{const select=e.target.closest('[data-invite-field]');if(!select||!inviteOpen)return;const a=inviteDraft[Number(select.dataset.inviteIndex)],key=select.dataset.inviteField;a[key]=select.value;if(key==='breed'){const look=breedSpec(a.breed);if(look.defaultColor)a.color=look.defaultColor;if(look.defaultFur)a.fur=look.defaultFur}inviteError='';renderInvite(read().state,language())})
  function renderThemes(s,lang){
- const id=s.layout.theme||(customLayout(s.layout)?'custom':'legacy'),fixed=fixedTheme(id),grid=themeChooser.querySelector('.careThemeGrid');themeChooser.querySelector('summary').textContent=lang==='en'?'Habitat themes':'主題圖鑑';
- themeChooser.querySelector('p').textContent=lang==='en'?'Fixed themes keep their layout. Custom Build saves your own design separately.':'固定場景保留原有配置。你的「自由佈置」會獨立保存。';
+ const id=s.layout.theme||(customLayout(s.layout)?'custom':'legacy'),fixed=fixedTheme(id),grid=themeChooser.querySelector('.careThemeGrid');setText(themeChooser.querySelector('summary b'),lang==='en'?'Habitat themes':'主題圖鑑');
+ setText(themeChooser.querySelector('summary small'),lang==='en'?'Choose a theme to preview':'點選主題預覽');
  const list=[...HABITAT_THEMES,{id:'custom',zh:'自由佈置',en:'Custom Build'}],sig=lang+list.map(x=>x.id).join(',');
- if(themesSig!==sig){themesSig=sig;grid.replaceChildren();for(const t of list){const b=document.createElement('button');b.type='button';b.dataset.theme=t.id;b.innerHTML='<img alt=""><b></b>';b.querySelector('b').textContent=lang==='en'?t.en:t.zh;grid.append(b)}}
+ if(themesSig!==sig){themesSig=sig;grid.replaceChildren();for(const t of list){const b=document.createElement('button');b.type='button';b.dataset.theme=t.id;b.innerHTML='<img alt=""><b></b><span class="careThemeBadge" aria-hidden="true"></span>';b.querySelector('b').textContent=lang==='en'?t.en:t.zh;if(t.id==='custom'){const hint=document.createElement('small');hint.textContent=lang==='en'?'Saved separately':'獨立保存自己的配置';b.querySelector('b').append(hint)}grid.append(b)}}
  if(fixed)themeChooser.open=true;
  if(themeChooser.open)for(const b of grid.querySelectorAll('[data-theme]'))if(!b.querySelector('img').getAttribute('src'))b.querySelector('img').src=thumbnail('theme',b.dataset.theme)
- for(const b of grid.querySelectorAll('[data-theme]')){b.dataset.active=String(b.dataset.theme===id);b.setAttribute('aria-pressed',b.dataset.active)}
+ for(const b of grid.querySelectorAll('[data-theme]')){b.dataset.active=String(b.dataset.theme===(themeJob?.previous||id));b.setAttribute('aria-pressed',b.dataset.active)}
+ renderThemeStatus()
  $('carePageLayout').dataset.fixed=String(fixed);$('carePageLayout').dataset.themeBrowsing=String(themeChooser.open);catalogHeader.hidden=fixed||themeChooser.open;rotateButton.hidden=fixed||!MODULES.includes(supply)||!!CATALOG[supply]?.fixed;
  if(!fixed&&!themeChooser.open)rotateButton.disabled=!s.layout.catalog?.items[supply]&&!draft?.position;
  setText(rotateButton,tr('旋轉 90°'))
  }
- let revision=0
+ let themeJob=null,failedTheme=''
+ const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+ function currentTheme(){const {layout}=read().state;return layout.theme||(customLayout(layout)?'custom':'legacy')}
+ function renderThemeStatus(){
+  const busy=!!themeJob,failed=!!failedTheme,en=language()==='en'
+  if(busy&&!themeChooser.hasAttribute('aria-busy'))themeChooser.setAttribute('aria-busy','true')
+  if(!busy)themeChooser.removeAttribute('aria-busy')
+  const state=busy?'loading':failed?'failed':'idle'
+  if(host.dataset.themeSwitch!==state){
+   themeStatus.setAttribute('aria-hidden',String(!(busy||failed)))
+   themeStatus.dataset.failed=String(failed)
+   host.dataset.themeSwitch=state
+  }
+  const name=HABITAT_THEMES.find(t=>t.id===(themeJob?.id||failedTheme))
+  if(busy||failed){
+   setText(themeStatus.querySelector('strong'),busy?(en?'Switching habitat…':'正在切換場景…'):(en?'Could not load the habitat':'場景暫時無法載入'))
+   setText(themeStatus.querySelector('small'),name?(en?name.en:name.zh):(en?'Custom Build':'自由佈置'))
+   themeRetry.hidden=!failed;setText(themeRetry,en?'Retry':'重試')
+  }
+  for(const card of themeChooser.querySelectorAll('[data-theme]')){
+   const loading=String(busy&&card.dataset.theme===themeJob.id)
+   if(card.dataset.loading!==loading)card.dataset.loading=loading
+   setText(card.querySelector('.careThemeBadge'),card.dataset.active==='true'?'✓':'')
+  }
+  if(tab==='layout'){layoutTab.disabled=busy||guideOpen||!!read().held;setText(layoutTab,busy?(en?'Preparing…':'準備中…'):tr('完成佈置'))}
+ }
  function stopTheme(){
-   revision++;cancelTerrain();themeChooser.removeAttribute('aria-busy')
-   for(const b of themeChooser.querySelectorAll('[data-loading]')){delete b.dataset.loading;b.querySelector('b').textContent=b.dataset.label}
+  if(themeJob){themeJob.controller.abort();cancelTerrain()}
+  themeJob=null;failedTheme='';renderThemeStatus()
  }
  async function chooseTheme(id){
+  if(themeJob?.id===id)return
+  const retry=failedTheme===id
   stopTheme()
-  if(fixedTheme(id)&&id!==read().state.layout.theme){
-   const serial=revision,button=[...themeChooser.querySelectorAll('[data-theme]')].find(n=>n.dataset.theme===id)
-   themeChooser.setAttribute('aria-busy','true')
-   if(button){const label=button.querySelector('b');button.dataset.loading='true';button.dataset.label=label.textContent;label.textContent+=' …'}
-   await cacheTerrain(id)
-   if(serial!==revision)return
-   stopTheme()
-   if(!visible||tab!=='layout'||!themeChooser.open)return
-  }
-
   if(read().refilling?.length)return notice('正在補給',false)
-  if(id===(read().state.layout.theme||(customLayout(read().state.layout)?'custom':'legacy'))){themeChanged=true;render(true);return}
-  draft=null;undo=[];slotCache=null;const r=command('theme',id);if(!r.ok){sayResult(r);return}
-  themeChanged=true;if(!fixedTheme(id))onLayout?.(null,null);const l=read().state.layout;supply=fixedTheme(l.theme)?'cage':customLayout(l)?'house':'cage';categoryStyle=0;catalogSig='';notifyLayout();render(true);notice('已切換主題')
+  if(id===currentTheme()&&!retry){themeChanged=true;render(true);return}
+  const job={id,controller:new AbortController(),previous:currentTheme()}
+  themeJob=job;renderThemeStatus()
+  try{
+   // Keep the last frame displayed and paint the status before building any 3D geometry.
+   await Promise.all([afterPaint(),fixedTheme(id)&&id!==job.previous?cacheTerrain(id,{strict:true}):null])
+   if(themeJob!==job||!visible||tab!=='layout'||!themeChooser.open)return
+   draft=null;undo=[];slotCache=null
+   if(id!==job.previous){const result=command('theme',id);if(!result.ok)throw Error(result.reason)}
+   themeChanged=true
+   if(!fixedTheme(id))onLayout?.(null,null)
+   const l=read().state.layout
+   supply=fixedTheme(l.theme)?'cage':customLayout(l)?'house':'cage'
+   categoryStyle=0;catalogSig='';notifyLayout()
+   await waitThemeFrame(job.controller.signal)
+   if(themeJob===job){
+    themeJob=null;render(true)
+   }
+  }catch(error){
+   if(themeJob!==job)return
+   themeJob=null;failedTheme=id;render(true)
+  }
  }
  themeChooser.addEventListener('toggle',()=>{if(!themeChooser.open)stopTheme();if(visible&&tab==='layout'){draft=null;slotCache=null;notifyLayout();render(true)}})
  function renderSending(s,lang){
@@ -250,7 +293,7 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
  sendPanel.addEventListener('change',e=>{const b=e.target;if(b.type!=='checkbox')return;if(b.checked)sendIds.add(b.value);else sendIds.delete(b.value);renderSending(read().state,language())})
  function syncPages(){
   $('careGuide').hidden=!guideOpen;q('.careGuideFooter').hidden=!guideOpen;q('.careMeta').hidden=guideOpen;el.dataset.guide=String(guideOpen);host.dataset.careView=guideOpen?'guide':tab;catalogHeader.hidden=guideOpen||tab!=='layout'||fixedTheme(read().state.layout.theme);clockDock.hidden=!visible||guideOpen;el.dataset.view=guideOpen?'guide':tab;hud.hidden=!visible||guideOpen||tab==='layout'||tab==='residents';nav.hidden=!visible||guideOpen
-  for(const b of buttons){const yes=b.dataset.tab===tab;if(b===layoutTab)setText(b,tr(yes?'完成佈置':'佈置'));b.setAttribute('aria-selected',String(yes));b.dataset.active=String(yes);b.disabled=guideOpen;b.tabIndex=yes?0:-1}
+  for(const b of buttons){const yes=b.dataset.tab===tab;if(b===layoutTab)setText(b,yes&&themeJob?(language()==='en'?'Preparing…':'準備中…'):tr(yes?'完成佈置':'佈置'));b.setAttribute('aria-selected',String(yes));b.dataset.active=String(yes);b.disabled=guideOpen||(b===layoutTab&&yes&&!!themeJob);b.tabIndex=yes?0:-1}
   for(const p of el.querySelectorAll('[data-page]'))p.hidden=guideOpen||p.dataset.page!==tab
   q('.careFoot').hidden=guideOpen
  }
@@ -350,7 +393,7 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
   q('[data-act=clear-selection]').disabled=holding
   setText($('careHeldHint'),own?tr(held.status==='held'?'正在手上觀察':held.status==='waiting'?'等牠安全走出設施…':['approach','waking'].includes(held.status)?'正在走向你…':'正在捧起／放回…'):'')
   $('carePlayStation').disabled=holding;q('.carePlayRow').hidden=true
-  q('[data-tab=layout]').disabled=holding;q('[data-tab=residents]').disabled=holding
+  q('[data-tab=layout]').disabled=holding||!!themeJob;q('[data-tab=residents]').disabled=holding
   const a=$('carePairFirst'),b=$('carePairSecond'),sig=JSON.stringify([lang,s.residents.map(p=>[p.id,p.name,p.sex,lifeStage(p)])])
   if(sig!==pairSignature){
    pairSignature=sig
@@ -451,7 +494,7 @@ export function makeHabitatCarePanel(host,{language,read,command,onLayout,onSele
   if(tab==='residents'&&!held&&!detailMode&&!inviteOpen&&!sending)renderRoster(s,activity,lang,force)
  }
  function finishArrangement(){
-  if(themeChooser.getAttribute('aria-busy')==='true'){notice('正在準備主題，請稍候。',false);return}
+  if(themeJob)return
   if(draft){if(!draft.ok){notice(reasonCopy[draft.reason]||'預覽無效，請換位置',false);return}commit();if(draft)return}
   setTab('care')
  }

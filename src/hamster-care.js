@@ -51,10 +51,10 @@ export function waterLayoutOutlet(layout){
 }
 const intersects=(a,b,gap=.004)=>a.x[0]<b.x[1]+gap&&a.x[1]>b.x[0]-gap&&a.z[0]<b.z[1]+gap&&a.z[1]>b.z[0]-gap
 export const HABITAT_THEMES=Object.freeze([
- {id:'snow',zh:'雪地聖誕',en:'Yule Village',bedding:0,house:0,wheel:0,food:2,water:0,facility:0,cage:0},
- {id:'desert',zh:'沙漠綠洲',en:'Desert Oasis',bedding:1,house:0,wheel:2,food:0,water:0,facility:2,cage:1},
- {id:'rainforest',zh:'熱帶雨林',en:'Rainy Jungle',bedding:2,house:1,wheel:1,food:1,water:1,facility:0,cage:2},
- {id:'lake',zh:'晴灣別墅',en:'Sunbay Villa',bedding:0,house:0,wheel:0,food:1,water:1,facility:2,cage:0}
+ {id:'rainforest',zh:'春霧雨林',en:'Spring Rainforest',thumbnail:'theme-r24-rainforest.webp',bedding:2,house:1,wheel:1,food:1,water:1,facility:0,cage:2},
+ {id:'lake',zh:'夏日別墅',en:'Summer Villa',thumbnail:'theme-r24-lake.webp',bedding:0,house:0,wheel:0,food:1,water:1,facility:2,cage:0},
+ {id:'desert',zh:'秋色綠洲',en:'Autumn Oasis',thumbnail:'theme-desert.webp',bedding:1,house:0,wheel:2,food:0,water:0,facility:2,cage:1},
+ {id:'snow',zh:'冬雪村落',en:'Winter Village',thumbnail:'theme-snow.webp',bedding:0,house:0,wheel:0,food:2,water:0,facility:0,cage:0}
 ])
 export const fixedTheme=id=>HABITAT_THEMES.some(t=>t.id===id)
 export const themeSpec=id=>HABITAT_THEMES.find(t=>t.id===id)||HABITAT_THEMES[0]

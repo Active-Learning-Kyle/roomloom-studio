@@ -3,7 +3,7 @@
   <h1>窩居 · Cozy Room</h1>
   <p><strong>把家，住成喜歡的樣子。</strong></p>
   <p>3D 家居布置 × 沉浸式生活 × 倉鼠小世界</p>
-  <p><strong>Detail 26.29 · 半透明牆面</strong>　2026-12-15</p>
+  <p><strong>Detail 26.30 · 四季主題圖鑑</strong>　2026-12-15</p>
   <p><a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><strong>▶ 立即體驗 · Play now</strong></a>　·　<a href="#快速開始">快速開始</a>　·　<a href="#english">English</a>　·　<a href="CHANGELOG.md">更新日誌</a></p>
   <p>電腦・手機・中英文・無須註冊</p>
   <a href="https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/"><img src="assets/screenshots/cozy29-desktop-ready.webp" alt="窩居 26.29 冬季入口，半透明牆面與室內家具"></a>
@@ -11,6 +11,8 @@
 </div>
 
 ## 最新版本 · 四季迎家與真實家門
+
+倉鼠小屋的主題圖鑑依春霧雨林、夏日別墅、秋色綠洲、冬雪村落排列，自由佈置另列。切換時在預覽區顯示「正在切換場景…」，場景呈現後可完成佈置。木門改用柔和的門閂和轉軸聲。
 
 真正的 3D 住宅在準備過程中逐室布置，家具依序出場；春花、夏葉、秋楓和冬雪在模型後方慢慢交替。季節由真實資源與場景準備進度驅動，粒子與柔光只在進度條內移動。換季使用約 1.8 秒的淡變，完成即可入屋，不為裝飾動畫增加等待。
 
@@ -26,7 +28,7 @@
 </table>
 <p align="center"><sub>全部取自已驗收的實際遊戲渲染，不是概念圖或靜態替代房屋。</sub></p>
 
-門口的白色門鈴按鍵自行下壓、響起專案擁有者提供的真實叮咚錄音，再回彈；鏡頭退回後，鐵閘與木門依序打開；鐵閘聲為擁有者家中實錄、木門聲沿用原授權錄音，兩者跟門扇動作同步。待真正進屋與室內介面穩定後，原生播放器從原鋼琴曲開始播放，不經 Web Audio 音樂圖或延遲淡入。沒有手指模型或人聲歡迎語。開場與倉鼠世界分別使用《Amberlight》及《Echoes Of Home》，維持同一音樂開關和音量設定。([曲目及授權](docs/cozy-model-preview/audio-LICENSE.md))
+門口的白色門鈴按鍵自行下壓、響起專案擁有者提供的真實叮咚錄音，再回彈；鏡頭退回後，鐵閘與木門依序打開；鐵閘聲為擁有者家中實錄、木門聲使用原創的柔和門閂與轉軸音效，兩者跟門扇動作同步。待真正進屋與室內介面穩定後，原生播放器從原鋼琴曲開始播放，不經 Web Audio 音樂圖或延遲淡入。沒有手指模型或人聲歡迎語。開場與倉鼠世界分別使用《Amberlight》及《Echoes Of Home》，維持同一音樂開關和音量設定。([曲目及授權](docs/cozy-model-preview/audio-LICENSE.md))
 
 開場與 3D 鳥瞰顯示半透明牆面，房間分隔和牆後的家具都看得見。鳥瞰可切換牆體顯示，室內體驗保留實色牆面。浴室熱水器、花灑和置物架依屋主的實景照片建模。
 
