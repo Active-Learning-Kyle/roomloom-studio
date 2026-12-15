@@ -1,3 +1,4 @@
+import { OVERVIEW_WALL_OPACITY } from './overview-walls.js'
 import {mountContact} from './hamster-pair-contact.js'
 import {appearanceOf,appearanceKey} from './hamster-appearance.js'
 import {updateDetailedSleepShadow} from './hamster-detailed/sleep-ground-shadow.js'
@@ -659,7 +660,10 @@ export function expandBedroomArchitecture(root,kind){
  // shared glass, door opening and closet side are not widened or relocated.
  if(kind==='full'){
   root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),g=group('measured bedroom front return')
-  block(g,mat('#e7e3da'),-.0665,2.167,-.05,.197,.306,.09,'bedroom transom extension').position.applyMatrix4(inv);root.add(g)
+  const extension = block(g,mat('#e7e3da'),-.0665,2.167,-.05,.197,.306,.09,'bedroom transom extension')
+  extension.userData.overviewWallOpacity = OVERVIEW_WALL_OPACITY
+  extension.position.applyMatrix4(inv)
+  root.add(g)
  }
  if(kind==='cutWalls')replaceKitchenWindow(root,kind)
  root.updateMatrixWorld(true)
@@ -687,7 +691,7 @@ export function installDetailArchitecture(root){
  expandBedroomArchitecture(root,'full')
  const g=group('revised ceiling beams'),mm=mat('#e7e3da')
  const inv=root.matrixWorld.clone().invert()
- for(const beam of measuredDetailBeams(DETAIL_BEAMS)){const center=beam.min.map((v,k)=>(v+beam.max[k])/2),s=beam.max.map((v,k)=>v-beam.min[k]);const o=block(g,mm,...center,...s,beam.id);o.position.applyMatrix4(inv)}
+ for(const beam of measuredDetailBeams(DETAIL_BEAMS)){const center=beam.min.map((v,k)=>(v+beam.max[k])/2),s=beam.max.map((v,k)=>v-beam.min[k]);const o=block(g,mm,...center,...s,beam.id);o.userData.overviewWallOpacity=OVERVIEW_WALL_OPACITY;o.position.applyMatrix4(inv)}
  root.add(g)
  replaceHallTransom(root)
  replaceKitchenWindow(root,'full')

@@ -1,3 +1,4 @@
+import { createOverviewWallSwitch, markSurveyWalls, styleOverviewWall } from './overview-walls.js'
 import {bathShowerFixtureModel,removeLegacyShowerFitting,trimBathWallACBack} from './bath-shower-fixtures.js'
 import {markLampShade,lampShadeBounds,lampShadeHit} from './lamp-shade.js'
 import {raySupports} from './placement.js'
@@ -104,7 +105,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     planTurn = false,
     renderSize = null,
     backgroundKind = '',
-    loadFull = null
+    loadFull = null,
+    switchOverviewWalls
   const layers = { walls: true, ceiling: false, lights: false }
   let pendingFrame = false
   function paint() {
@@ -560,7 +562,12 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   }
   const load = async (name) => {
     const bytes = await asset(name)
-    return (await new GLTFLoader().parseAsync(bytes, '')).scene
+    const model = await new GLTFLoader().parseAsync(bytes, '')
+    if (name === 'walls.glb') {
+      const shell = model.scene.children.find(object => object.name === 'shell')
+      if (shell) markSurveyWalls(shell, model.parser.associations)
+    }
+    return model.scene
   }
   function prep(obj) {
     obj.traverse((o) => {
@@ -615,6 +622,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     if (cutWalls) cutWalls.visible = cutShell.visible && (mode !== 'orbit' || layers.walls)
     if (fullShell) {
       fullShell.visible = doc.kind === 'sample'
+      switchOverviewWalls?.(fullVisible && mode === 'orbit')
       fullShell.traverse(o => o.layers.set(fullVisible ? 0 : 2))
     }
   }
@@ -676,11 +684,14 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
     const walls = new T.Group()
     if (shadowOnly) shadowWalls = walls
     else customShell = walls
-    const block = (x, y, z, w, h, d, color) => {
-      const o = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color }))
+    const block = (x, y, z, w, h, d, color, isWall = false) => {
+      const material = new T.MeshStandardMaterial({ color })
+      const seeThrough = isWall && !shadowOnly && mode === 'orbit'
+      if (seeThrough) styleOverviewWall(material)
+      const o = new T.Mesh(new T.BoxGeometry(w, h, d), material)
       o.position.set(x, y, z)
       o.receiveShadow = true
-      o.castShadow = true
+      o.castShadow = !seeThrough
       wallLight.install(o.material)
       if (shadowOnly) o.layers.set(2)
       walls.add(o)
@@ -706,7 +717,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
             alongX ? b - a : thick,
             head - base,
             alongX ? thick : b - a,
-            color
+            color,
+            head - base > 0.025
           )
         }
         let prev = 0
@@ -756,6 +768,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
       loadFull = load('walls.glb')
         .then((root) => {
           const shell=root.children.find(o=>o.name==='shell');reviseWindowUnits(shell);trimBathWallACBack(shell);removeLegacyShowerFitting(shell);fullShell=prep(shell)
+          switchOverviewWalls = createOverviewWallSwitch(fullShell, wallLight.install)
           shells.add(fullShell)
           shellVisible()
           paint()

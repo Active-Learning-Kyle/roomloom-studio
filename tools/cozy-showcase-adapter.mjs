@@ -232,8 +232,8 @@ export const adapter=`
       const beforeFront=approach&&clock<lead,flight=beforeFront?entranceApproachFrame(approach,clock):null
       const duringBell=!beforeFront&&clock<lead+doorDelay,shot=duringBell&&bellModel?bellShotFrame(clock-lead,poses.front,bellModel.anchor,aspect):null
       const frame=frontEntryFrame(Math.max(0,clock-lead-doorDelay)),t=frame.time,p=flight?.pose||shot?.pose||assemblyCamera('B',t,poses)
-      // Cutaway remains visible during the aligned bird's-eye shot. Change
-      // to the full shell only after the camera is safely outside the home.
+      // Keep the walls translucent in the overhead approach. Restore solid
+      // walls before the camera reaches the doorbell.
       if(!full&&(!flight||flight.full)){
        full=true;mode='inside';shellVisible();custom();renderer.shadowMap.needsUpdate=true
       }
