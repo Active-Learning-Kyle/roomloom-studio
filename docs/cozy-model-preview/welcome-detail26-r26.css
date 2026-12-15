@@ -2087,3 +2087,30 @@ html[data-cozy-motion=reduced] .seasonParticles b,html[data-cozy-motion=reduced]
 #hamsterObservation .careThemeChooser summary small,#hamsterObservation .careThemeGrid [data-theme=custom] small{font-size:10px;font-weight:500;color:#746855}
 #hamsterObservation .careThemeChooser summary::after{margin-inline-start:0}
 #hamsterObservation .careThemeGrid [data-theme=custom] small{display:block;margin-block-start:2px}
+
+/* Keep status along the upper edge and make the selected resident's panel foldable. */
+#hamsterObservation .habitatStatusStack{position:absolute;z-index:6;top:calc(var(--obsTop) + 55px);left:var(--obsSide);display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:min(260px,calc(100% - 30px));pointer-events:none}
+#hamsterObservation .habitatStatusStack[hidden],#hamsterObservation .habitatStatusStack [hidden],#hamsterObservation #careBirthHint[hidden]{display:none!important}
+#hamsterObservation .habitatStatusStack span{display:block;max-width:100%;padding:5px 9px;border:1px solid #ded3bf;border-radius:9px;background:#fff9eeeb;color:#4c473a;font-size:13px;line-height:1.3;text-wrap:pretty}
+#hamsterObservation .habitatStatusStack .habitatPairActivity{color:#744c45}
+#hamsterObservation .habitatStatusStack .habitatCommandNote[data-ok=false]{background:#fff1e4;color:#883f33}
+#hamsterObservation:not([data-care-view=care]) .habitatTop .habitatClockDock{align-self:start}
+@media(orientation:portrait){
+ #hamsterObservation .habitatStatusStack{width:calc(100% - 155px)}
+ html[data-design=hig] #hamsterObservation[data-panel-collapsed=true]{--hig-care-height:46px}
+}
+@media(orientation:landscape){#hamsterObservation .habitatStatusStack{top:calc(var(--obsTop) + 59px)}}
+#hamsterObservation .careFoldBar[hidden]{display:none}
+#hamsterObservation .careFoldBar{min-height:44px;flex:0 0 44px;align-self:stretch;margin:0;border:0;border-bottom:1px solid #eadfcf;border-radius:12px 12px 0 0;background:#faf4ea;color:#496452;font-size:13px;font-weight:650}
+#hamsterObservation .habitatCare[data-collapsed=true]{height:46px!important;min-height:46px!important;flex:none}
+#hamsterObservation .habitatCare[data-collapsed=true]>:not(.careFoldBar){display:none!important}
+#hamsterObservation[data-panel-collapsed=true] .habitatBottom{bottom:calc(var(--obsBottom) + 105px)!important}
+#hamsterObservation #carePageResidents[data-detail=true]:not([data-held=true]) .careIndividualActions{grid-template-columns:1fr 1fr}
+#hamsterObservation #carePageResidents[data-pairing=true] .careIndividualActions{display:none}
+#hamsterObservation .careRosterTools{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:7px;margin:4px 0 10px}
+#hamsterObservation .careRosterTools>.careInviteButton,#hamsterObservation .careRosterTools>.careSendButton{grid-column:auto;min-height:44px;width:100%;margin:0}
+#hamsterObservation .careRosterTools>.careSendButton{background:#fffbf3}
+#hamsterObservation .careRosterTools>#careInviteCapacity{grid-column:1/-1;padding:2px 1px 0}
+#hamsterObservation .carePairCandidate:disabled{opacity:.74}
+#hamsterObservation .carePairCandidate small:empty{display:none}
+#hamsterObservation .carePairFooter>#carePairReason{font-size:13px;min-height:18px}

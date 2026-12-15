@@ -1,3 +1,4 @@
+import {heldSnackGeometry,snackStyle} from '../hamster-snacks.js'
 import {authoredHandGrips} from './hand-grip-tables.js'
 import {chew,biteGeometry} from '../hamster-gestures.js'
 import * as T from 'three'
@@ -118,10 +119,10 @@ export function petHamsterGently(root,pet,right,t){
  pet.userData.r3PetContact={palmY:V(0,1,0).applyQuaternion(right.quaternion).y,hit:valid.length>0,activePad:adjusted.indexOf(closest),gap:lift,clearance:adjusted.map(x=>x==null?null:x-closest+lift),elapsed:t,stroke}
 }
 const calibratedGrip={"small":[0.6958789062499999,0.727109375,0.7567382812500001,0.7863671875000001,0.8167968749999999,0.8472265624999998,0.8784570312499997],"medium":[0.43242187499999996,0.46044921874999994,0.48847656249999993,0.51490234375,0.54373046875,0.5717578124999999,0.59978515625],"large":[0.144140625,0.169765625,0.19458984375,0.21861328124999996,0.24423828124999997,0.27066406249999997,0.2962890625]};
-const foods={small:{dimensions:[.0044,.00115,.002],color:'#796748'},medium:{dimensions:[.008,.00215,.0028],color:'#be9655'},large:{dimensions:[.0063,.00335,.0039],color:'#d39f5d'}}
+const foods={small:{dimensions:[.0044,.00115,.002]},medium:{dimensions:[.008,.00215,.0028]},large:{dimensions:[.0063,.00335,.0039]}}
 function skinMinDistance(rig,worldPoint){const a=rig.mesh.geometry.attributes.position,v=V();let d=Infinity;rig.mesh.skeleton.update();for(let i=0;i<a.count;i+=3){rig.mesh.getVertexPosition(i,v);v.applyMatrix4(rig.mesh.matrixWorld);d=Math.min(d,v.distanceTo(worldPoint))}return d}
 export async function createAnatomicalFeeder(){
- await preloadGodotHands();const stage=new T.Group(),rig=createGodotHand('right'),pinch=rig.hand,seed=new T.Mesh(new T.SphereGeometry(1,32,22),new T.MeshStandardMaterial({color:'#bd9655',roughness:.87}));stage.add(pinch,seed);
+ await preloadGodotHands();const stage=new T.Group(),rig=createGodotHand('right'),pinch=rig.hand,seed=new T.Mesh(new T.SphereGeometry(1,32,22),new T.MeshStandardMaterial({color:'#ffffff',roughness:.87,vertexColors:true}));stage.add(pinch,seed);
  const releaseQ=new T.Quaternion();let variant='medium',base=V(...foods.medium.dimensions).multiplyScalar(handStageScale),table=[],currentReport=null,tipFactor=1;
  const stored=new Map()
  // Grip target quaternions were calculated offline from these exact
@@ -132,11 +133,11 @@ export async function createAnatomicalFeeder(){
   for(const [id,rows] of Object.entries(authoredHandGrips.tables))stored.set(id,rows.map(s=>({closed:hydrate(s.closed),open:hydrate(s.open)})))
  }
  function solve(gap,ext){let best=null,lo=0,hi=1.7;for(let i=0;i<10;i++){const v=(lo+hi)/2;rig.pose('pinch',v,ext);const g=rig.grip(),err=Math.abs(g.gap-gap);if(!best||err<best.err)best={v,err,gap:g.gap,bones:rig.getPose(),ext,center:g.center.toArray()};if(g.gap>gap)lo=v;else hi=v}return best}
- function prepare(style){variant=style==='seed'?'small':style==='cookie'?'large':'medium';base=V(...foods[variant].dimensions).multiplyScalar(handStageScale);tipFactor=1+.008*handStageScale/base.x;
+ function prepare(style){style=snackStyle(style);variant=style==='seed'?'small':style==='cookie'?'large':'medium';seed.name='held-snack-'+style;base=V(...foods[variant].dimensions).multiplyScalar(handStageScale);tipFactor=1+.008*handStageScale/base.x;
  // Ellipsoid widest at the actual two pads; only its forward half is
  // elongated to protrude beyond them, rather than offsetting the entire
  // ellipsoid and leaving a gap between the pads and the narrow back.
- seed.geometry.dispose();seed.geometry=new T.SphereGeometry(1,32,22);const pos=seed.geometry.attributes.position;for(let i=0;i<pos.count;i++)if(pos.getX(i)>0)pos.setX(i,pos.getX(i)*tipFactor);pos.needsUpdate=true;seed.geometry.computeVertexNormals();seed.geometry.computeBoundingSphere();seed.material.color.set(foods[variant].color);stage.add(pinch,seed);pinch.position.set(0,0,0);pinch.rotation.set(0,0,0);pinch.scale.setScalar(.86);pinch.updateMatrixWorld(true);if(!stored.has(variant)){const list=Array.from({length:7},(_,i)=>{const ext=i/6;const grip=(v,target)=>{rig.pose('pinch',v,ext);const g=rig.grip();return {v,err:Math.abs(g.gap-target),gap:g.gap,bones:rig.getPose(),ext,center:g.center.toArray()}};return {closed:grip(calibratedGrip[variant][i],base.y*2/handStageScale),open:grip(-.46,.016)}});stored.set(variant,list)}table=stored.get(variant);pinch.scale.setScalar(.86*handStageScale);pinch.visible=seed.visible=false;return {variant,maxGapError:Math.max(...table.map(s=>s.closed.err)),table:table.map(s=>({extension:s.closed.ext,gap:s.closed.gap,error:s.closed.err}))}}
+ seed.geometry.dispose();seed.geometry=heldSnackGeometry(style,tipFactor);stage.add(pinch,seed);pinch.position.set(0,0,0);pinch.rotation.set(0,0,0);pinch.scale.setScalar(.86);pinch.updateMatrixWorld(true);if(!stored.has(variant)){const list=Array.from({length:7},(_,i)=>{const ext=i/6;const grip=(v,target)=>{rig.pose('pinch',v,ext);const g=rig.grip();return {v,err:Math.abs(g.gap-target),gap:g.gap,bones:rig.getPose(),ext,center:g.center.toArray()}};return {closed:grip(calibratedGrip[variant][i],base.y*2/handStageScale),open:grip(-.46,.016)}});stored.set(variant,list)}table=stored.get(variant);pinch.scale.setScalar(.86*handStageScale);pinch.visible=seed.visible=false;return {variant,maxGapError:Math.max(...table.map(s=>s.closed.err)),table:table.map(s=>({extension:s.closed.ext,gap:s.closed.gap,error:s.closed.err}))}}
  const attach=root=>{root.add(pinch,seed);return {hand:pinch,treat:seed}}
  function interpolate(ext,open){const x=clamp(ext)*(table.length-1),i=Math.min(table.length-2,Math.floor(x)),q=x-i,a=table[i],b=table[i+1];const values=a.closed.bones.map((v,k)=>v.clone().slerp(b.closed.bones[k],q).slerp(a.open.bones[k].clone().slerp(b.open.bones[k],q),open));rig.setPose(values)}
  function pose(root,pet,left,t,twist=-2.06,yaw=.46){
@@ -160,9 +161,9 @@ export async function createAnatomicalFeeder(){
  seed.updateMatrixWorld(true)
  const tip=seed.position.clone().addScaledVector(forward,base.x*(tipFactor-(tipFactor+1)*cycle.n/7)),targetError=tip.distanceTo(mouth),fingerDistance=pinch.visible&&t>=2.50&&t<=3.65?skinMinDistance(rig,root.localToWorld(mouth.clone())):null;
  const index=rig.chains.Index,indexTip=index.at(-1).getWorldPosition(V()),indexBase=index[1].getWorldPosition(V()),total=index.slice(1,-1).reduce((sum,b,i)=>sum+b.getWorldPosition(V()).distanceTo(index[i+2].getWorldPosition(V())),0);
- currentReport={bites:cycle.n,foodScale:seed.scale.toArray(),cup:r.body.morphTargetInfluences[52],gnaw:r.body.morphTargetInfluences[53],palm:V(0,1,0).applyQuaternion(pinch.quaternion).toArray(),axis:axis.toArray(),t,variant,extension,open,rear,gap,gapError:Math.abs(gap-base.y*2),foodTipDistance:targetError,fingerDistance,indexReach:indexTip.distanceTo(indexBase)/total,transferred:t>=3.10,finished:t>=8.9,cheek,zoom:f(t,.25,1.85)*(1-f(t,7.1,8.6))};pet.userData.r3FeedContact=currentReport;return currentReport;
+ currentReport={style:seed.name.slice(11),bites:cycle.n,foodScale:seed.scale.toArray(),cup:r.body.morphTargetInfluences[52],gnaw:r.body.morphTargetInfluences[53],palm:V(0,1,0).applyQuaternion(pinch.quaternion).toArray(),axis:axis.toArray(),t,variant,extension,open,rear,gap,gapError:Math.abs(gap-base.y*2),foodTipDistance:targetError,fingerDistance,indexReach:indexTip.distanceTo(indexBase)/total,transferred:t>=3.10,finished:t>=8.9,cheek,zoom:f(t,.25,1.85)*(1-f(t,7.1,8.6))};pet.userData.r3FeedContact=currentReport;return currentReport;
  }
  function detach(){stage.add(pinch,seed);pinch.visible=seed.visible=false}
- return {pinch,seed,prepare,attach,pose,detach,dispose(){detach();stage.clear()},get report(){return currentReport}}
+ return {pinch,seed,prepare,attach,pose,detach,dispose(){detach();seed.geometry.dispose();seed.material.dispose();stage.clear()},get report(){return currentReport}}
 }
 export function r3Diagnostics(root,pet,left,right,feeder){const r=rigOf(pet);if(!r?.candidate)return null;const c=r.candidate;root.updateMatrixWorld(true);return {avatar:pet.userData.anatomicalAvatar||null,mesh:c.body.geometry.uuid,scale:c.group.scale.x*pet.scale.x,position:pet.position.toArray(),rear:c.lastState?.rear,palm:pet.userData.r3PalmContact,palmUp:left?V(0,1,0).applyQuaternion(left.quaternion).y:null,pet:right?.visible?pet.userData.r3PetContact:null,feed:feeder?.report||null}}

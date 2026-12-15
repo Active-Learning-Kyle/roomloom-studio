@@ -78,11 +78,14 @@ export function normalizeLife(state,raw=null){
  }
  return state
 }
-export function selectedPairReason(state,ids){
+export function pairSessionReason(state){
  if(state.paused)return 'paused'
  if(state.pairing)return 'nesting'
  if(state.residents.length>=MAX_BREEDING_RESIDENTS)return 'breeding-full'
  if(!pairCareReady(state))return 'care'
+ return null
+}
+export function pairCandidateReason(state,ids){
  if(!Array.isArray(ids)||ids.length!==2||ids[0]===ids[1])return 'select-pair'
  const selected=ids.map(id=>state.residents.find(p=>p.id===id)).map(p=>p&&enrichResident(p))
  const [a,b]=selected
@@ -95,6 +98,7 @@ export function selectedPairReason(state,ids){
  if(Math.max(remainingFor(a,state.day),remainingFor(b,state.day))>1e-7)return 'cooldown'
  return null
 }
+export function selectedPairReason(state,ids){return pairSessionReason(state)||pairCandidateReason(state,ids)}
 export function beginPairing(state,random=Math.random,ids=null){
  const reason=ids!==null?selectedPairReason(state,ids):state.paused?'paused':lifePairReason(state);if(reason)return {ok:false,reason}
  const options=pairs(state,true),bonded=options.filter(([a,b])=>a.bond===b.id&&b.bond===a.id)

@@ -279,6 +279,11 @@ function guideTarget(step,photoPhase){
    if(Math.abs(o.z-src.z)<1e-7)o.z=src.z
   }`)
  s=change(s,"let x=18,y=Math.max(62,b.height-h-38)","let x=18,y=Math.max(100,b.height-h-98)")
+ s=change(s," if(!skipped)say('欢迎开始布置自己的家！')",` if(!skipped&&scene.openHabitatTutorial){
+  const en=language()==='en'
+  const go=button(en?'Continue to the hamster tutorial':'繼續倉鼠教學',()=>{close();chooseRoom('living');setMode('inside');if(!scene.openHabitatTutorial())say(en?'Open the hamster cage in the living room to start.':'可從客廳的倉鼠小屋開始教學。')},'primary')
+  modal(en?'Home tutorial complete':'小窩教學完成',hint(en?'Would you like to learn to guide, hold and care for the hamster residents?':'要繼續學習引導、捧起及照料倉鼠嗎？'),div('actions',button(en?'Not now':'先不用',close),go))
+ }else if(!skipped)say('欢迎开始布置自己的家！')`)
  s=change(s,'mobile:()=>compactLayout.matches,language,target:guideTarget,','mobile:()=>compactLayout.matches,language,target:guideTarget,groupReady:()=>selectionIds().size===2&&selectionIds().has(PRACTICE_ID)&&selectionIds().has(SECOND_ID),hintState:lessonHint,groupDirection:()=>{const move=suggestedPracticeMove();return move&&scene?.projectPracticeDelta(PRACTICE_ID,move.dx,move.dz)},region:step=>scene?.guideRegion(step==="door"?["fixed-14"]:step==="cabinet"?["living-bench"]:step==="light"?["living-lamp"]: (step==="delete"||step==="add"&&!D.open)?[PRACTICE_ID,PLANT_ID]:["groupMove","multi"].includes(step)?[PRACTICE_ID,SECOND_ID,PLANT_ID]:["select","move","rotate","scale"].includes(step)||step==="add"&&!D.open?[PRACTICE_ID]:[]),')
  const c=s.indexOf(' onStep(step){',s.indexOf('tutorial=createTutorial')),d=s.indexOf(' onFinish:finishLesson',c)
  s=s.slice(0,c)+` onStep(step){
@@ -488,7 +493,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
    if(detail){
     s="import {fitSceneHandles,fitSceneAction} from './cozy-hud-layout.js'\n"+s
     s="import {comfortActions,comfortPose,proximityTarget} from './cozy-immersive.js'\nimport {deviceProxyModel,installToiletLid,updateDeviceState,animateDevice} from './cozy-device-effects.js'\nimport {overlayPosition,hudObstacles} from './cozy-hud-layout.js'\n"+s
-    s="import {supportedPalm,interactionHand,seatHamsterOnPalm,createAnatomicalFeeder,petHamsterGently} from './hamster-detailed/interaction.js'\nimport {prepareDetailedAssets,mountDetailedTheme,unmountDetailedTheme,detailedBounds} from './hamster-detailed/integration.js'\nimport {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\nimport {STUDIO_BACKGROUND,studioTableTexture,studioShadowTexture,createStudioShadows,trackPoint,followAmount} from './hamster-studio.js'\nimport {makeHabitatCarePanel} from './hamster-care-panel.js'\nimport {dualPalms,virtualPalm,virtualGestureHand,cupPalm,holdGeometry,blendPoint,smoothStep} from './hamster-hand-stage.js'\nimport {animateHamsterSculpt} from './hamster-sculpt.js'\nimport {habitatObstacles,supplyPosition,heldSnackReason} from './hamster-care.js'\nimport {applySupplyPose,refillingIds,cancelRefillEffects} from './hamster-care-effects.js'\nimport {snackModel,snackStyle} from './hamster-snacks.js'\nimport {setDropDoor} from './hamster-catalog-models.js'\nimport {hasTerrace} from './hamster-catalog.js'\nimport {habitatHeight} from './hamster-habitat-terrain.js'\nimport {language as habitatLanguage} from './i18n.js'\n"+s
+    s="import {randomSnackStyle} from './hamster-snacks.js'\nimport {supportedPalm,interactionHand,seatHamsterOnPalm,createAnatomicalFeeder,petHamsterGently} from './hamster-detailed/interaction.js'\nimport {prepareDetailedAssets,mountDetailedTheme,unmountDetailedTheme,detailedBounds} from './hamster-detailed/integration.js'\nimport {habitatViewRadius,observationApproach,approachPoint} from './hamster-observation.js'\nimport {STUDIO_BACKGROUND,studioTableTexture,studioShadowTexture,createStudioShadows,trackPoint,followAmount} from './hamster-studio.js'\nimport {makeHabitatCarePanel} from './hamster-care-panel.js'\nimport {dualPalms,virtualPalm,virtualGestureHand,cupPalm,holdGeometry,blendPoint,smoothStep} from './hamster-hand-stage.js'\nimport {animateHamsterSculpt} from './hamster-sculpt.js'\nimport {habitatObstacles,supplyPosition,heldSnackReason} from './hamster-care.js'\nimport {applySupplyPose,refillingIds,cancelRefillEffects} from './hamster-care-effects.js'\nimport {snackModel,snackStyle} from './hamster-snacks.js'\nimport {setDropDoor} from './hamster-catalog-models.js'\nimport {hasTerrace} from './hamster-catalog.js'\nimport {habitatHeight} from './hamster-habitat-terrain.js'\nimport {language as habitatLanguage} from './i18n.js'\n"+s
     s=change(s,"  let cam = ortho,","  let observation=null\n  let cam = ortho,")
     s=change(s,"  function look() {",immersiveViewCode+"\n"+hamsterObservationCode+"\n  function look() {")
     if(natural){
@@ -529,7 +534,7 @@ const plugin={name:'cozy-isolated-preview',setup(b){
     if(Math.hypot(side,forward)>.001||Math.abs(turn)>.001)closeProximityDuringMove()
     // Translate along the heading`)
     s=change(s,"      placeRoomLabels()","      placeRoomLabels()\n      refreshProximity()")
-    s=change(s,"    guideSupport(id,face='top'){","    showManualComfort,\n    guideSupport(id,face='top'){")
+    s=change(s,"    guideSupport(id,face='top'){","    showManualComfort,openHabitatTutorial,\n    guideSupport(id,face='top'){")
     s=change(s,"  installDetailTemplates(templates)","  installDetailTemplates(templates)\n  installToiletLid(templates.get('fixed-5'))")
     s=change(s,"      if(i.curtain&&['bed-curtain','closet-curtain'].includes(i.asset)){o=roomCurtainModel(i)}","      if(i.immersiveDevice)o=deviceProxyModel(i)\n      else if(i.curtain&&['bed-curtain','closet-curtain'].includes(i.asset)){o=roomCurtainModel(i)}")
     s=change(s,"    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)","    if(i.immersiveDevice&&mode!=='inside')o.visible=false\n    updateDeviceState(o,i,true)\n    if(i.asset===SCREEN_ID)refreshDetailScreen(o,i)")

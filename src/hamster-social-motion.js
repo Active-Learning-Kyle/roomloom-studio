@@ -455,7 +455,7 @@ export function createSocialHabitat(seed=601,options={}){
  function beginGuideMode(id){const a=agents.find(p=>p.id===id);if(!managed||!a||arranging||held)return false;a.guideAwaiting=true;if(floorFree(a)&&!a.snack&&!['eat','drink','nesting','courtship','pickup'].includes(a.behavior)&&a.hunger<=86&&a.thirst<=86){if(a.behavior==='sleep'&&a.phase==='perform')waking(a);else{cancelTravel(a);a.behavior='sniff';a.phase='perform';a.remain=.8}}return true}
  function cancelGuide(id){const a=agents.find(p=>p.id===id);if(!a)return false;const had=!!a.guideAwaiting||a.behavior==='guide';a.guideAwaiting=false;if(a.behavior==='guide')cancelTravel(a);return had}
  function guidePlan(id,point,previous=null){
-  const a=agents.find(p=>p.id===id);if(!managed||!a||arranging||held||!point||![point.x,point.y,point.z].every(Number.isFinite)||!floorFree(a)||a.snack||a.hunger>86||a.thirst>86||['eat','drink','nesting','courtship','pickup'].includes(a.behavior))return {ok:false,reason:'busy'};
+  const a=agents.find(p=>p.id===id);if(!managed||!a||arranging||held||!point||![point.x,point.y,point.z].every(Number.isFinite)||!floorFree(a)||a.snack||['nesting','pickup'].includes(a.behavior))return {ok:false,reason:'busy'};
   const peers=navigationPeers(a),goal={x:point.x,z:point.z},y=pose(goal.x,goal.z,a.heading,a.scale).y;
   if(Math.abs(point.y-y)>.016||!canOccupy(a,goal,peers))return {ok:false,reason:'unreachable'};
   const route=routeTo(previous?{...a,x:previous.x,z:previous.z}:a,goal,peers);if(!route)return {ok:false,reason:'unreachable'};
@@ -471,6 +471,7 @@ export function createSocialHabitat(seed=601,options={}){
  }
  function requestHold(id){
   const a=agents.find(p=>p.id===id);if(!managed||!a||held||arranging||a.snack||pairing&&[pairing.father,pairing.mother].includes(id))return false
+  orders.clear(id);a.requestedPark=null;a.scurryPending=false
   held={id,status:'waiting',pad:null,requestedAt:clock,retryAt:clock}
   // Let an occupied wheel, shelter or tube finish its actual exit first.
   // The intent is cancellable, and the pet never jumps out of an activity.

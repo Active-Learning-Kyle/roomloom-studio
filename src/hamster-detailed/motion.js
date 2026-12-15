@@ -165,7 +165,7 @@ export function createDetailedMotion(world,options={}){
  for(let [k,i] of grid){const [x,z]=k.split(',').map(Number);for(const [dx,dz] of [[1,0],[0,1],[1,1],[1,-1]]){const j=grid.get(key(x+dx,z+dz));if(j!==undefined&&validSegment(nodes[i].p,nodes[j].p))connect(i,j)}}
  // Exact authored routes, not straight shortcuts through rock or acrylic.
  function nearest(p,list=groundNodes){return [...list].sort((a,b)=>nodes[a].p.distanceTo(p)-nodes[b].p.distanceTo(p))[0]}
- function addPath(path,kind,connectEnds=true){const ids=path.map(p=>add(p.clone().add(V(0,LIFT,0)),kind));for(let i=1;i<ids.length;i++)connect(ids[i-1],ids[i]);if(connectEnds)for(const i of [ids[0],ids.at(-1)]){const p=nodes[i].p;for(const j of [...groundNodes].sort((a,b)=>nodes[a].p.distanceTo(p)-nodes[b].p.distanceTo(p)).slice(0,8)){if(nodes[j].p.distanceTo(p)<.035){connect(i,j);break}}}return ids}
+ function addPath(path,kind,connectEnds=true){const ids=path.map(p=>add(p.clone().add(V(0,LIFT,0)),kind));for(let i=1;i<ids.length;i++)connect(ids[i-1],ids[i]);if(connectEnds)for(const i of [ids[0],ids.at(-1)]){const p=nodes[i].p;for(const j of [...groundNodes].sort((a,b)=>nodes[a].p.distanceTo(p)-nodes[b].p.distanceTo(p)).slice(0,8)){if(nodes[j].p.distanceTo(p)<.035&&validSegment(p,nodes[j].p)){connect(i,j);break}}}return ids}
  const road=addPath(Array.from({length:48},(_,i)=>world.groundP(i/48)),'road',true);connect(road[0],road.at(-1));
  // The whole authored path is a navigable spine. Join adjacent safe mesh
  // cells along its length, rather than leaving distant portions as islands.
@@ -364,7 +364,17 @@ export function createDetailedMotion(world,options={}){
   return null
  }
  const guideFlat=k=>['floor','road','food','drink'].includes(k);
- function guideEdgeSafe(i,j,a){const p=nodes[i],q=nodes[j];if(guideFlat(p.kind)&&guideFlat(q.kind))return validSegment(p.p,q.p,a.radius*.8);if(p.kind==='villa-floor'&&q.kind==='villa-floor')return lowerSegment(p.p,q.p,a.radius);return true}
+ const onRamp=k=>['deck','deck-link','villa-stair','access'].includes(k)
+ function raisedClear(p,r){
+  const y=p.y-LIFT,body=.76*r
+  return !(world.waterStations||[]).some(({site})=>{
+   const nozzle=site.outlet
+   if(!nozzle||y>nozzle.y+.004||y+.038<nozzle.y)return false
+   const dx=nozzle.x-site.x,dz=nozzle.z-site.z,t=clamp(((p.x-site.x)*dx+(p.z-site.z)*dz)/Math.max(1e-7,dx*dx+dz*dz))
+   return Math.hypot(p.x-site.x-t*dx,p.z-site.z-t*dz)<body+.004
+  })
+ }
+ function guideEdgeSafe(i,j,a){const p=nodes[i],q=nodes[j];if(guideFlat(p.kind)&&guideFlat(q.kind))return validSegment(p.p,q.p,a.radius*.8);if(p.kind==='villa-floor'&&q.kind==='villa-floor')return lowerSegment(p.p,q.p,a.radius);if(onRamp(p.kind)||onRamp(q.kind))return [0,.25,.5,.75,1].every(t=>raisedClear(p.p.clone().lerp(q.p,t),a.radius));return true}
  function route(a,target,{tunnel=false,ignoreAgents=false,strictGuide=false,startIndex=null,routeMemo=null}={}){
   const anchor=startIndex===null?currentAnchor(a,ignoreAgents):{index:startIndex,prefix:[]};if(!anchor)return null;const start=anchor.index;if(start===target)return anchor.prefix;
   const heap=[],cost=new Map([[start,0]]),prev=new Map(),done=new Set(),goal=nodes[target].p,heuristic=new Map();let serial=0;
@@ -507,13 +517,13 @@ export function createDetailedMotion(world,options={}){
    if(aim(a,nearby.slice(0,12),'return',{tunnel:true,after:'surface',ignoreAgents:true}))return;
    for(const target of portalSurface)yieldBlocking(a,target);rest(a,'alert',.55);return;
   }
-  if(a.behavior==='wake'){rest(a,'stretch',1.2);return}
+  if(a.behavior==='wake'){rest(a,hasPlayerOrder(a)?'sniff':'stretch',hasPlayerOrder(a)?.12:1.2);return}
   if(a.supplyYield){const from=a.supplyYield;a.supplyYield=null;const sites=sleepSites.filter(i=>dist(nodes[i].p,from)>dist(a,from)+.012&&dist(nodes[i].p,a)>.012&&dist(nodes[i].p,a)<.11).sort((i,j)=>dist(nodes[i].p,a)-dist(nodes[j].p,a));if(aim(a,sites,'return',{remain:.8}))return;rest(a,'rest',.8);return}
   if(a.portalYield){const sites=sleepSites.filter(i=>portalDistance(nodes[i].p)>.075&&dist(nodes[i].p,a)>.04).sort((i,j)=>dist(a,nodes[i].p)-dist(a,nodes[j].p));if(aim(a,sites,'return',{remain:1})){a.portalYield=false;return}rest(a,'alert',1.2);return}
   if(a.scurryPending){a.scurryPending=false;const from=a.reactionFrom||a;a.reactionFrom=null;if(runAway(a,from))return;rest(a,'sniff',1.2);return}
 
   if(nodes[a.node].kind==='access'){
-   if(a.guideAwaiting&&a.hunger<86&&a.thirst<86){rest(a,'sniff',.7);return}
+   if(hasPlayerOrder(a)){rest(a,'sniff',.7);return}
    if(aim(a,joins,'return',{after:'surface'}))return
    rest(a,'alert',.6);return
   }
@@ -532,7 +542,7 @@ export function createDetailedMotion(world,options={}){
     }
    }
   }
-  if(a.guideAwaiting&&!guideBusy(a)&&a.hunger<86&&a.thirst<86){rest(a,'sniff',.85);return}
+  if(hasPlayerOrder(a)&&!guideBusy(a)){rest(a,'sniff',.85);return}
   if(activeLife&&a.refillFoodDue==null&&a.carried>0&&seekBurrow(a,'carry'))return;
   if(activeLife&&a.refillFoodDue==null&&a.hunger>24&&memory.stash>0&&random(a)<.3&&seekBurrow(a,'steal'))return;
   if(!queueManaged()&&a.refillFoodDue!=null&&clock>=a.refillFoodDue&&options.consume?.('food',0,false,a.id)!==false&&foodReservations.size<Math.min(3,Math.max(1,Math.ceil(agents.length/5)))){if(aimFood(a))return;rest(a,'rest',.8+random(a));return}
@@ -576,7 +586,7 @@ export function createDetailedMotion(world,options={}){
   const ring=floatPositions[a.raft].clone().add(V(0,LIFT+.007,0))
   if(phase==='float'){
    a.x=ring.x;a.y=ring.y;a.z=ring.z;a.behavior='rest';a.phase='perform'
-   if((a.waterTime-=dt)<=0)a.waterPhase='dock'
+   if(hasPlayerOrder(a)||(a.waterTime-=dt)<=0)a.waterPhase='dock'
    return false
   }
   const start=a.shorePoint,boarding=phase==='board'
@@ -596,7 +606,7 @@ export function createDetailedMotion(world,options={}){
  function runWheel(a,dt){
   const sign=world.wheelFront||1, bottom=wheelCenter.clone().add(V(0,-wheelR+.006,.004*sign)),phase=a.wheelPhase;
   const target=phase==='boarding'||phase==='running'||phase==='aligning'?bottom:a.wheelStart;
-  if(phase==='aligning'){if(turn(a,(world.wheelFront||1)*Math.PI/2,dt)<.08){a.wheelPhase='running';a.wheelTime=4+random(a)*5}return false}
+  if(phase==='aligning'){if(hasPlayerOrder(a)){a.wheelPhase='exiting';return false}if(turn(a,(world.wheelFront||1)*Math.PI/2,dt)<.08){a.wheelPhase='running';a.wheelTime=4+random(a)*5}return false}
   const entering=phase==='boarding'
   if(entering||phase==='exiting'){
    const face=sign*(entering?-1:1)<0?Math.PI:0
@@ -616,7 +626,7 @@ export function createDetailedMotion(world,options={}){
    if(phase==='boarding'||phase==='exiting')for(const b of agents){if(b===a||b.waterPhase||b.wheelPhase||undergroundKind(nodes[b.node].kind))continue;const gap=a.radius+b.radius+GAP;const blocking=dist(b,p)<gap||phase==='exiting'&&[.25,.5,.75,1].some(t=>dist(b,V(a.x,a.y,a.z).lerp(target,t))<gap);if(!blocking)continue;requestSupplyYield(b,a,target)}
    return false;
   }
-  if(phase==='running'){a.heading=(world.wheelFront||1)*Math.PI/2;a.stride+=dt*13;a.wheelTime-=dt;world.wheelSpin.rotation.z-=dt*3.1;if(a.wheelTime<=0)a.wheelPhase='exiting';a.behavior='wheel';return true}
+  if(phase==='running'){a.heading=(world.wheelFront||1)*Math.PI/2;a.stride+=dt*13;a.wheelTime-=dt;world.wheelSpin.rotation.z-=dt*3.1;if(hasPlayerOrder(a)||a.wheelTime<=0)a.wheelPhase='exiting';a.behavior='wheel';return true}
   a.x=p.x;a.y=p.y;a.z=p.z;if(d<=step+1e-7){if(phase==='boarding'){a.wheelPhase='aligning'}else{a.wheelPhase=null;wheelOwner=null;rest(a,'rest',1)}}return step>0
  }
  function tryContact(a){
@@ -646,12 +656,10 @@ export function createDetailedMotion(world,options={}){
   if(a.refillFoodDue!=null&&clock>=a.refillFoodDue&&a.contact){a.contact.retreat=true;a.contactPending={kind:'wake',d:1.2}}
   if(a.contact)return contactTick(a,dt);if(a.contactAnchor){const follower=agents.find(q=>q.id===a.contactAnchor);if(follower?.contact){a.remain-=dt;if(a.remain<=0||a.contactPending)follower.contact.retreat=true;return false}a.contactAnchor=null}
   if(a.waterPhase)return swim(a,dt);if(a.wheelPhase)return runWheel(a,dt);
-  if(a.guidePending&&a.hunger<=86&&a.thirst<=86&&!guideBusy(a)&&clock>=(a.nextGuideAttempt||0)){a.nextGuideAttempt=clock+.8;const r=requestGuide(a.id,a.guidePending,true);if(r.ok)a.guidePending=null}
-  if(a.guidePending&&(a.hunger>88||a.thirst>88))a.guidePending=null;
+  if(a.guidePending&&held?.id!==a.id&&!guideBusy(a)&&clock>=(a.nextGuideAttempt||0)){a.nextGuideAttempt=clock+.8;const r=requestGuide(a.id,a.guidePending,true);if(r.ok)a.guidePending=null}
   if(queueManaged()&&a.phase==='travel'&&!serving(a)&&['explore','play','scurry','return'].includes(a.behavior)&&!a.yieldUntil&&!undergroundKind(nodes[a.node].kind)&&['floor','road','food','drink'].includes(nodes[a.node].kind)&&(a.refillFoodDue!=null&&clock>=a.refillFoodDue||a.lastDrink==null&&a.thirst>35)){rest(a,'sniff',.6)}
   if(a.supplyYield&&floorFree(a)&&!['eat','drink','collect','courtship','nesting','pickup','wake'].includes(a.behavior)){if(a.behavior==='sleep')rest(a,'wake',.9);else choose(a)}
-  if(!queueManaged()&&a.refillFoodDue!=null&&clock>=a.refillFoodDue&&floorFree(a)&&foodReservations.size<Math.min(3,Math.max(1,Math.ceil(agents.length/5)))&&!['eat','drink','collect','supply-exit','wake','courtship','nesting','pickup'].includes(a.behavior)){a.hunger=Math.max(a.hunger,25);if(a.behavior==='sleep')rest(a,'wake',1.2);else if(!aimFood(a)){a.refillFoodDue=clock+.8+random(a)*2;}}
-  if(a.behavior==='guide'&&a.phase==='travel'&&(a.hunger>88||a.thirst>88)){cancelGuide(a.id);return false}
+  if(!hasPlayerOrder(a)&&!queueManaged()&&a.refillFoodDue!=null&&clock>=a.refillFoodDue&&floorFree(a)&&foodReservations.size<Math.min(3,Math.max(1,Math.ceil(agents.length/5)))&&!['eat','drink','collect','supply-exit','wake','courtship','nesting','pickup'].includes(a.behavior)){a.hunger=Math.max(a.hunger,25);if(a.behavior==='sleep')rest(a,'wake',1.2);else if(!aimFood(a)){a.refillFoodDue=clock+.8+random(a)*2;}}
   if(a.phase==='align'){
    if(a.behavior==='drink'){const o=outletOf(a),target=drinkPoint(o,a.scale),p=ground(target.x,target.z),d=Math.hypot(a.x-p.x,a.z-p.z);a.alignElapsed=(a.alignElapsed||0)+dt;
     if(d>.0015&&d<=.009&&a.alignElapsed<1.5){const step=Math.min(d,dt*.016),v=V(a.x,a.y,a.z).lerp(p,step/d);if(safeGround(v.x,v.z,a.radius*.8)&&clear(v,a)){a.x=v.x;a.y=v.y;a.z=v.z;a.stride+=step*120/a.scale;a.face=angle(a,{x:o.x,z:o.z});turn(a,a.face,dt);return true}}
@@ -681,7 +689,8 @@ export function createDetailedMotion(world,options={}){
    const guideLeader=agents.find(b=>b!==a&&b.behavior==='guide'&&b.phase==='travel'),guideLane=guideLeader?[V(guideLeader.x,guideLeader.y,guideLeader.z),...guideLeader.route.slice(0,4).map(i=>nodes[i].p)]:[];
    const guideGap=guideLeader?a.radius+guideLeader.radius+GAP+.002:0,enteringGuide=!isPortalExit&&guideLeader&&!serving(a)&&!a.yieldUntil&&a.behavior!=='guide'&&!undergroundKind(nodes[a.node].kind)&&!guideLane.some(p=>dist(p,a)<guideGap)&&guideLane.some(p=>dist(p,v)<guideGap);
    const wBusy=wheelOwner&&wheelOwner!==a.id&&agents.some(b=>b.id===wheelOwner&&['boarding','exiting','aligning'].includes(b.wheelPhase)),enteringWheel=wBusy&&nearWheelGate(v)&&!nearWheelGate(a);
-   if(!clear(v,a)||enteringLane||enteringWheel||enteringGuide||enteringPortal){
+   const crossingRamp=onRamp(nodes[a.node].kind)||onRamp(nodes[i].kind)
+   if(!clear(v,a)||crossingRamp&&!raisedClear(v,a.radius)||enteringLane||enteringWheel||enteringGuide||enteringPortal){
     if(a.behavior==='drink'||a.behavior==='supply-exit'||a.behavior==='eat'&&(a.refillFoodDue!=null||denseCircusTraffic&&a.hunger>75)||a.behavior==='return'&&owner===a.id||denseCircusTraffic&&a.yieldUntil>clock||a.behavior==='pickup'||a.behavior==='guide'){for(const b of agents){if(b===a||dist(b,v)>a.radius+b.radius+GAP+.002||b.contact||b.contactAnchor||b.waterPhase||b.wheelPhase||undergroundKind(nodes[b.node].kind)||['courtship','nesting','pickup','held','supply-exit'].includes(b.behavior))continue;
      const reserved=['drink','eat','collect'].includes(b.behavior);if(reserved){if(b.phase!=='travel'||!isPortalExit&&(b.drinkStart??b.foodStart??clock)<=(a.drinkStart??a.foodStart??clock))continue;}
      if(!requestSupplyYield(b,a,v)){b.supplyYield={x:v.x,y:v.y,z:v.z};if(b.behavior==='sleep')rest(b,'wake',.9);else if(b.phase==='travel'&&!(b.yieldUntil>clock))rest(b,'alert',.18);else if(b.phase!=='travel')b.remain=0;}
@@ -713,7 +722,7 @@ export function createDetailedMotion(world,options={}){
   for(const b of agents)if(b!==a&&floorFree(b)&&dist(a,b)<.07&&!['sleep','nesting','courtship'].includes(b.behavior)&&clock-(b.lastAlert??-10)>8){b.lastAlert=clock;b.face=angle(b,a);rest(b,'alert',.7)}
   return true
  }
- function requestHold(id){const a=agents.find(p=>p.id===id);if(!a||held||arranging||pairing?.phase==='nesting'&&pairing.mother===id)return false;orders.clear(id);holdFailure=null;held={id,status:'waiting',requestedAt:clock,progressAt:clock,lastPos:V(a.x,a.y,a.z)};a.guidePending=null;a.guideAwaiting=false;a.scurryPending=false;a.queuedPark=null;if(a.behavior==='sleep')rest(a,'wake',.8);else if(!a.contact&&!a.contactAnchor&&!a.waterPhase&&!a.wheelPhase){rest(a,'sniff',.1);choose(a)}return true}
+ function requestHold(id){const a=agents.find(p=>p.id===id);if(!a||held||arranging||pairing?.phase==='nesting'&&pairing.mother===id)return false;orders.clear(id);holdFailure=null;held={id,status:'waiting',requestedAt:clock,progressAt:clock,lastPos:V(a.x,a.y,a.z)};a.guidePending=null;a.guideAwaiting=false;a.scurryPending=false;a.queuedPark=null;prepareForPlayer(a);if(!['wake','sleep'].includes(a.behavior)&&!guideBusy(a))choose(a);return true}
  function releaseHold(){
   if(!held)return false
   const a=agents.find(p=>p.id===held.id),landed=held.status==='ready'&&a?.node===doorPad
@@ -741,26 +750,50 @@ export function createDetailedMotion(world,options={}){
  const pairReady=()=>{const a=agents.find(a=>a.id===pairing?.father),b=agents.find(a=>a.id===pairing?.mother);return !!(a&&b&&a.behavior==='courtship'&&b.behavior==='courtship'&&a.phase==='perform'&&b.phase==='perform'&&dist(a,b)<.14&&pairLane(a,b))};
  const pairingProgressing=()=>!!pairing&&clock-pairStartedAt<90&&agents.some(a=>[pairing.father,pairing.mother].includes(a.id)&&a.phase==='travel'&&['courtship','nesting'].includes(a.behavior)&&a.blocked<2.5);
  const nestReady=()=>agents.some(a=>a.id===pairing?.mother&&a.behavior==='nesting'&&a.node===nestNode&&a.phase==='perform')&&nursery.length>0;
- function beginGuideMode(id){const a=agents.find(b=>b.id===id);if(!a||arranging||held)return false;a.guideAwaiting=true;if(!guideBusy(a)&&a.hunger<=86&&a.thirst<=86){if(a.id===wheelOwner&&!a.wheelPhase)wheelOwner=null;if(a.id===waterOwner&&!a.waterPhase)waterOwner=null;a.supplyYield=null;a.portalYield=false;a.yieldUntil=0;if(a.behavior==='sleep')rest(a,'wake',.8);else rest(a,'sniff',.8)}return true}
+ const hasPlayerOrder=a=>held?.id===a.id||!!a.guidePending||a.guideAwaiting&&orders.state?.id===a.id&&orders.state.points.length>0
+ const protectedNest=a=>pairing?.phase==='nesting'&&pairing.mother===a.id
+ function prepareForPlayer(a){
+  a.supplyYield=null;a.portalYield=false;a.yieldUntil=0
+  a.scurryPending=false;a.queuedPark=null
+  if(a.waterPhase==='wait'){a.waterPhase=null;if(waterOwner===a.id)waterOwner=null}
+  if(a.waterPhase||a.wheelPhase||nodes[a.node].kind==='portal-link')return
+  if(undergroundKind(nodes[a.node].kind)){if(a.phase==='perform')a.remain=0;return}
+  if(a.contact||a.contactAnchor||a.behavior==='sleep'){rest(a,'wake',.8);return}
+  if(a.behavior==='wake')return
+  if(a.id===wheelOwner)wheelOwner=null
+  if(a.id===waterOwner)waterOwner=null
+  if(a.behavior!=='guide')rest(a,'sniff',.10)
+ }
+ function beginGuideMode(id){
+  const a=agents.find(b=>b.id===id);if(!a||arranging||held||protectedNest(a))return false
+  a.guideAwaiting=true;return true
+ }
  function cancelGuide(id){const a=agents.find(b=>b.id===id);if(!a)return false;const had=!!a.guidePending||a.guideAwaiting||a.behavior==='guide';a.guidePending=null;a.guideAwaiting=false;if(a.behavior==='guide')rest(a,'sniff',.8);return had}
- const guideBusy=a=>a.contact||a.contactAnchor||a.waterPhase||a.wheelPhase||nodes[a.node].kind==='portal-link'||undergroundKind(nodes[a.node].kind)||['eat','drink','collect','supply-exit','nesting','courtship','pickup'].includes(a.behavior);
- function guideCandidates(a,point){const target=V(point.x,point.y,point.z),region=connectedFor(a.radius);return [...groundNodes,...deck,...deckBranch,...wheelBranch,...access,...landing.slice(1),...(villa?[...lower,...entry,...entryApproach]:[])].filter(i=>Math.abs(nodes[i].p.y-target.y)<.013&&dist(nodes[i].p,target)<(nodes[i].kind==='villa-floor'||['floor','road'].includes(nodes[i].kind)?.019:.028)&&(nodes[i].kind==='access'||region.has(i))&&permit(i,a,false)).sort((i,j)=>dist(nodes[i].p,target)-dist(nodes[j].p,target))}
+ const guideBusy=a=>a.contact||a.contactAnchor||a.waterPhase||a.wheelPhase||nodes[a.node].kind==='portal-link'||undergroundKind(nodes[a.node].kind)||['wake','nesting','pickup'].includes(a.behavior);
+ function guideCandidates(a,point){
+  const target=V(point.x,point.y,point.z),region=connectedFor(a.radius)
+  return [...groundNodes,...deck,...deckBranch,...wheelBranch,...access,...landing.slice(1),...(villa?[...lower,...entry,...entryApproach]:[])].filter(i=>{
+   const {p,kind}=nodes[i],flat=guideFlat(kind)||kind==='villa-floor'
+   return Math.abs(p.y-target.y)<(flat?.012:.018)&&dist(p,target)<(flat?.020:.031)&&(kind==='access'||region.has(i))&&permit(i,a,true)&&(!onRamp(kind)||raisedClear(p,a.radius))
+  }).sort((i,j)=>dist(nodes[i].p,target)-dist(nodes[j].p,target))
+ }
  function guidePathPreview(id,point,previous=null){
-  const a=agents.find(b=>b.id===id);if(!a||!point||a.hunger>86||a.thirst>86)return null;
+  const a=agents.find(b=>b.id===id);if(!a||!point||protectedNest(a))return null;
   const possible=guideCandidates(a,point);if(!possible.length)return null;
   const start=previous?V(previous.x,previous.y,previous.z):V(a.x,a.y,a.z);const startIndex=previous?nodes.findIndex(q=>dist(q.p,start)<.001):null;if(previous&&startIndex<0)return null;
   if(!previous&&guideBusy(a))return {queued:true,target:nodes[possible[0]].p.toArray(),distance:dist(start,nodes[possible[0]].p)};
-  for(const i of possible.slice(0,8)){const path=route(a,i,{ignoreAgents:!!previous,strictGuide:true,startIndex});if(path===null)continue;const target=nodes[i].p,points=[start,...path.map(j=>nodes[j].p)];let length=0;for(let j=1;j<points.length;j++)length+=dist(points[j],points[j-1]);return {target:target.toArray(),distance:dist(start,target),pathLength:length,directBlocked:!validSegment(start,target,a.radius*.8),queued:false}}
+  for(const i of possible.slice(0,8)){const path=route(a,i,{ignoreAgents:true,strictGuide:true,startIndex});if(path===null)continue;const target=nodes[i].p,points=[start,...path.map(j=>nodes[j].p)];let length=0;for(let j=1;j<points.length;j++)length+=dist(points[j],points[j-1]);return {target:target.toArray(),distance:dist(start,target),pathLength:length,directBlocked:!validSegment(start,target,a.radius*.8),queued:false}}
   return null
  }
  function guidePreview(id,point){return !!guidePathPreview(id,point)}
  function requestGuide(id,point,internal=false){
   const a=agents.find(b=>b.id===id);if(!a||arranging||held||!point||![point.x,point.y,point.z].every(Number.isFinite))return {ok:false,reason:'blocked'};
-  if(a.hunger>86||a.thirst>86)return {ok:false,reason:'busy'};
+   if(protectedNest(a))return {ok:false,reason:'busy'};
   const possible=guideCandidates(a,point).filter(i=>!orders.state?.call||dist(nodes[i].p,point)<.002);
-  if(!possible.length)return {ok:false,reason:'unreachable'};
-  if(guideBusy(a)){if(internal)return {ok:false,reason:'busy'};const p=nodes[possible[0]].p;a.guidePending={x:p.x,y:p.y,z:p.z};return {ok:true,queued:true,point:a.guidePending}}
-  for(const i of possible.slice(0,12))if(aim(a,[i],'guide',{remain:1.1,ignoreAgents:!!orders.state?.call,strictGuide:true})){const p=nodes[i].p;a.guidePending=null;return {ok:true,point:{x:p.x,y:p.y,z:p.z}}}
+   if(!possible.length)return {ok:false,reason:'unreachable'};
+   if(!internal)prepareForPlayer(a)
+   if(guideBusy(a)){if(internal)return {ok:false,reason:'busy'};const p=nodes[possible[0]].p;a.guidePending={x:p.x,y:p.y,z:p.z};return {ok:true,queued:true,point:a.guidePending}}
+  for(const i of possible.slice(0,12))if(aim(a,[i],'guide',{remain:1.1,ignoreAgents:true,strictGuide:true})){const p=nodes[i].p;a.guidePending=null;return {ok:true,point:{x:p.x,y:p.y,z:p.z}}}
   return {ok:false,reason:'unreachable'}
  }
  function requestPark(id,station){const a=agents.find(p=>p.id===id);if(!a||held||!floorFree(a))return false;if(a.behavior==='sleep'){a.queuedPark=station;rest(a,'wake',1.2);return true}return park(a,station)}
@@ -790,7 +823,7 @@ export function createDetailedMotion(world,options={}){
    if(dt>0&&activeLife&&queueManaged())relieveCrowd();
    if(dt>0&&activeLife&&queueManaged()&&!serviceFull()&&clock>=nextDrinkDispatch){
     nextDrinkDispatch=clock+.45;
-    const exitWheel=agents.find(a=>a.wheelPhase==='exiting');const eligible=a=>floorFree(a)&&!(a.yieldUntil>clock)&&!a.supplyYield&&!(exitWheel&&nearWheelGate(a))&&(!a.guideAwaiting||a.hunger>80||a.thirst>80)&&!['sleep','eat','drink','collect','supply-exit','wake','courtship','nesting','pickup'].includes(a.behavior);
+    const exitWheel=agents.find(a=>a.wheelPhase==='exiting');const eligible=a=>floorFree(a)&&!(a.yieldUntil>clock)&&!a.supplyYield&&!(exitWheel&&nearWheelGate(a))&&!hasPlayerOrder(a)&&!['sleep','eat','drink','collect','supply-exit','wake','courtship','nesting','pickup'].includes(a.behavior);
     const hasFood=options.consume?.('food',0,false)!==false;
     const pending=agents.some(a=>a.refillFoodDue!=null);
     const food=hasFood?agents.filter(a=>eligible(a)&&(a.refillFoodDue!=null&&clock>=a.refillFoodDue||a.hunger>28)&&clock>=(a.nextFoodAttempt||0)).sort((a,b)=>(a.refillFoodDue==null)-(b.refillFoodDue==null)||(a.lastAte??-1e9)-(b.lastAte??-1e9)||Math.min(...foodStations.map(st=>Math.hypot(a.x-st.site.x,a.z-st.site.z)))-Math.min(...foodStations.map(st=>Math.hypot(b.x-st.site.x,b.z-st.site.z)))):[];
@@ -811,7 +844,7 @@ export function createDetailedMotion(world,options={}){
    }
    if(dt>0&&activeLife&&!queueManaged()&&freeDrink()&&clock>=nextDrinkDispatch){
     nextDrinkDispatch=clock+.5;
-    const candidates=agents.filter(a=>a.thirst>20&&(!a.guideAwaiting||a.thirst>80)&&clock>=(a.nextDrinkAttempt||0)&&floorFree(a)&&(a.refillFoodDue==null||!foodReservations.has(a.id)&&a.thirst>30)&&!['sleep','eat','drink','collect','supply-exit','wake','courtship','nesting','pickup'].includes(a.behavior)).sort((a,b)=>(a.lastDrink??-1e9)-(b.lastDrink??-1e9)||b.thirst-a.thirst);
+    const candidates=agents.filter(a=>a.thirst>20&&!hasPlayerOrder(a)&&clock>=(a.nextDrinkAttempt||0)&&floorFree(a)&&(a.refillFoodDue==null||!foodReservations.has(a.id)&&a.thirst>30)&&!['sleep','eat','drink','collect','supply-exit','wake','courtship','nesting','pickup'].includes(a.behavior)).sort((a,b)=>(a.lastDrink??-1e9)-(b.lastDrink??-1e9)||b.thirst-a.thirst);
     for(const a of candidates){if(!freeDrink())break;aimDrink(a)}
    }
    trafficCache=null;let walking=new Map();if(dt>0)for(const a of agents)walking.set(a.id,update(a,dt,met));if(world.cfg.deep&&!agents.some(a=>a.behavior==='dig'&&a.phase==='perform'))world.updateDig(world.digAmount,clock,false);world.ecology?.update(agents,clock);

@@ -202,7 +202,7 @@ export function habitatCareCommand(root,action,value){
  else if(action==='pet'){result={ok:m.interact(value),reason:'gentle-wait'};if(result.ok){const pet=s.residents.find(p=>p.id===value);if(pet&&s.day-(pet.lastAffectionDay??-1)>=.25){pet.happiness=Math.min(100,(pet.happiness??82)+2);pet.lastAffectionDay=s.day}}}
  else if(action==='affection'){const pet=s.residents.find(p=>p.id===value);if(!pet||m.held?.id!==value)return {ok:false,reason:'holding'};if(s.day-(pet.lastAffectionDay??-1)>=.25){pet.happiness=Math.min(100,(pet.happiness??82)+3);pet.lastAffectionDay=s.day}result={ok:true}}
  else if(action==='park')result={ok:m.requestPark(value.id,value.station),reason:'space'}
- else if(action==='hold'){if(refillingIds(root).length)return {ok:false,reason:'refilling'};result={ok:m.requestHold(value),reason:'space'}}
+ else if(action==='hold'){result={ok:m.requestHold(value),reason:'space'}}
  else if(action==='release')result={ok:m.releaseHold(),reason:'holding'}
  else if(action==='arrange-start'){result={ok:m.beginArrange(),reason:'holding'};if(result.ok)root.userData.arrangingPets=true}
  else if(action==='arrange-end'){dropPreview(root);m.endArrange();root.userData.catalogPreview=null;root.userData.arrangingPets=false;result={ok:true}}
@@ -343,7 +343,7 @@ export function updateHamster(root,dt,activeCare=false,calendarDt=dt){
  if(managed){motion=managedMotion(root,store);activeCare=!!activeCare&&!store.state.paused&&!motion.held&&!root.userData.arrangingPets;root.userData.careActive=activeCare;departed=store.tick(calendarDt,activeCare,id=>motion.canDepart(id),true);motion.syncResidents(store.state.residents);motion.setPairing(store.state.pairing);motion.clearSnackExcept(null);applyCareAccessories(root,store.state)}
  else if(!root.userData.hamsterMotion?.advance){const seed=Number.isInteger(root.userData.hamsterSeed)?root.userData.hamsterSeed:601;root.userData.hamsterMotion=createSocialHabitat(seed)}
  let state=root.userData.hamsterMotion.advance(dt,managed?(activeCare?calendarDt*speedMultiplier(store.state.speed):0):dt)
- if(managed){const s=store.state,event=advancePairing(s,calendarDt,activeCare&&(hasFeature(s.layout,'house')||!!s.pairing),s.pairing?.phase==='nesting'?motion.nestReady():pairPerformance(root,state,s.pairing,motion.pairReady(),activeCare?dt:0),p=>motion.insertResidentNearNest(p),Math.random,motion.pairingProgressing?.()===true)
+ if(managed){const s=store.state,event=(!root.userData.choosingPair||s.pairing)&&advancePairing(s,calendarDt,activeCare&&(hasFeature(s.layout,'house')||!!s.pairing),s.pairing?.phase==='nesting'?motion.nestReady():pairPerformance(root,state,s.pairing,motion.pairReady(),activeCare?dt:0),p=>motion.insertResidentNearNest(p),Math.random,motion.pairingProgressing?.()===true)
   if(event){store.changed();motion.setPairing(s.pairing);if(event.stage==='birth'){newBaby=event.resident.id;state=motion.advance(0)}}
   else if(s.pairing&&activeCare)store.changed(false)
   pairHeart(root,state.agents,root.userData.arrangingPets?null:s.pairing)

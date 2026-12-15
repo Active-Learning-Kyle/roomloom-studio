@@ -36,10 +36,9 @@ export function waypoints({find,plan,walk,begin,cancel,nearDoor,random}) {
   s.glance=Math.max(0,(s.glance||0)-dt)
   const a=find(s.id)
   if(!a){session=null;return}
-  if(a.thirst>85||a.hunger>85){if(a.guideAwaiting)cancel(s.id);return}
   if(!a.guideAwaiting&&!begin(s.id))return
   if(a.guidePending||a.behavior==='guide'&&a.phase==='travel'||a.behavior==='wake')return
-  if(!s.call&&!s.points.length)return
+  if(!s.call&&!s.points.length){clear(s.id);return}
   if(s.call&&!s.checked&&['guide','sniff','rest'].includes(a.behavior)&&nearDoor(a,true).some(p=>close(a,p,.008))){
    s.checked=true
    if((cooldown.get(a)??-Infinity)+45<=elapsed&&random(a)<.12){
@@ -56,7 +55,7 @@ export function waypoints({find,plan,walk,begin,cancel,nearDoor,random}) {
   }
   if(close(a,s.points[0],.006)){s.points.shift();s.index++;s.misses=0}
   const target=s.points[0]
-  if(!target)return
+  if(!target){clear(s.id);return}
   let next=walk(s.id,target)
   // Give passing residents time to clear a queued stop. Approach a free edge
   // if occupied longer, never displace another resident or cross a barrier.
