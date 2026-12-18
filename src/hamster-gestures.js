@@ -242,3 +242,259 @@ export function groomContact(r,p,lip,nose){
  m.quaternion.setFromUnitVectors(V(0,1,0),delta)
  m.scale.set(.044*lick,.58*len+.02,.039*lick)
 }
+// The release GLB already contains the gesture targets. Fit its lower
+// muzzle and flex the wrists once, before creating fur shells and LODs.
+export function fitFeedingPose(group){
+ let body
+ group.traverse(m=>{if(m.name.startsWith('New_awake'))body=m})
+ if(!body||body.geometry.userData.muzzleFit||body.morphTargetDictionary.cup!==52)return
+ const g=body.geometry,base=g.attributes.position
+ const lips=['Lip_crease_-1','Lip_crease_1'].map(n=>group.getObjectByName(n))
+ if(!lips.every(Boolean))return
+ const originalStand=g.morphAttributes.position[7].clone()
+ const work=new T.BufferGeometry(),pos=base.clone(),v=V(),b=V(),rear=V(),delta=V()
+ work.setIndex(g.index);work.setAttribute('position',pos)
+ const tip=V(),ray=new T.Ray(V(),V(0,0,1))
+ const index=g.index.array
+ for(const k of [2,3,4,5,6,7,52,53,54,55,56]){
+  const target=g.morphAttributes.position[k],normal=g.morphAttributes.normal[k]
+  const strength=k<8?s(1,7,k):1
+  for(let i=0;i<base.count;i++){
+   b.fromBufferAttribute(base,i).add(body.position)
+   rear.fromBufferAttribute(originalStand,i).add(b)
+   v.fromBufferAttribute(target,i).add(b)
+   const paw=s(.85,.17,b.y)*s(-.28,-.88,b.z)*s(.14,.40,Math.abs(b.x))
+   // Add the missing chin in the local head frame. Use the standing
+   // reference even when the head is angled for a bite.
+   const chin=.145*strength*(1-paw)*s(2.46,2.91,rear.y)*s(3.16,2.97,rear.y)*s(-.98,-1.34,rear.z)*s(.60,.09,Math.abs(rear.x))
+   if(k<=7)v.z-=chin
+   else{
+    delta.set(0,0,-chin).applyAxisAngle(X,k>=57?(k===57?-.39:-.49):k>=54?-.12:k===53?-.094:-.025)
+    if(k>=57)delta.applyAxisAngle(Y,.452)
+    v.add(delta)
+    if(paw>0&&k<=56){
+     // The baked grip reversed the depth of the digits and flattened
+     // the palm. Restore its thickness and curl the fingertips inward.
+     const wrist=paw*s(.49,.16,b.y),finger=s(-1.07,-1.52,b.z)
+     v.z+=wrist*((b.y-.13)*1.56+.019+(k<55?.069:.018)*finger)
+     v.y+=wrist*(.27*(b.y-.09)+(k===53?-.062:k===52?.038:-.009)*finger)
+     v.x+=Math.sign(b.x)*wrist*(k===53?.016:.003)
+    }
+   }
+   pos.setXYZ(i,v.x,v.y,v.z)
+   v.sub(b);target.setXYZ(i,v.x,v.y,v.z)
+  }
+  work.computeVertexNormals()
+  for(let i=0;i<normal.array.length;i++)normal.array[i]=work.attributes.normal.array[i]-g.attributes.normal.array[i]
+  // Seat the mouth ribbon on the deformed skin. Preserve its small
+  // round cross-section by translating each whole ring together.
+  const dir=ray.direction;dir.set(0,0,1)
+  if(k>=57)dir.applyAxisAngle(Y,.452)
+  const a=V(),c=V(),d=V(),p=V(),pt=V()
+  const faces=[]
+  for(let j=0;j<index.length;j+=3){
+   a.fromBufferAttribute(pos,index[j])
+   if(a.y>1.5&&a.z<-.55&&Math.abs(a.x)<1.12)faces.push(j)
+  }
+  for(const lip of lips){
+   const geo=lip.geometry,src=geo.attributes.position,t=geo.morphAttributes.position[k]
+   for(let i=0;i<src.count;i+=9){
+    p.set(0,0,0)
+    for(let j=i;j<i+9;j++)p.add(pt.fromBufferAttribute(src,j)).add(pt.fromBufferAttribute(t,j))
+    p.multiplyScalar(1/9).add(lip.position)
+    ray.origin.copy(p).addScaledVector(dir,-.28)
+    let near=Infinity
+    for(const j of faces){
+     a.fromBufferAttribute(pos,index[j]);if(Math.abs(a.y-p.y)>.28||Math.abs(a.x-p.x)>.37)continue
+     if(ray.intersectTriangle(a,c.fromBufferAttribute(pos,index[j+1]),d.fromBufferAttribute(pos,index[j+2]),false,tip))near=Math.min(near,tip.distanceTo(ray.origin))
+    }
+    if(!Number.isFinite(near)||Math.abs(near-.28)>.19)continue
+    for(let j=i;j<i+9;j++){
+     pt.fromBufferAttribute(t,j).addScaledVector(dir,near-.282)
+     t.setXYZ(j,pt.x,pt.y,pt.z)
+    }
+   }
+  }
+ }
+ work.dispose();settlePoses(group,body);g.userData.muzzleFit=true
+}
+const X=V(1,0,0),Y=V(0,1,0)
+
+// Apply the same spatial map to facial features and skin. In particular,
+// a groom used to rotate the nose rigidly but barely rotate its support.
+function settlePoses(group,body){
+ const p=V(),b=V(),q=V(),moved=V(),origin=V(0,2.73,-.37)
+ const meshes=[]
+ group.traverse(m=>{if(m.geometry?.morphAttributes.position?.length===63)meshes.push(m)})
+ for(const mesh of meshes){
+  const g=mesh.geometry,base=g.attributes.position,positions=g.morphAttributes.position
+  const temp=new T.BufferGeometry(),pos=base.clone()
+  temp.setIndex(g.index);temp.setAttribute('position',pos)
+  // Derive the two head dips from the corrected neutral upright pose.
+  for(const k of [57,58,52,53,54,55,56,2,3,4,5,6,7,19,20,21,22,23,27,28,29,30,31]){
+   const target=positions[k],normal=g.morphAttributes.normal[k]
+   for(let i=0;i<base.count;i++){
+    b.fromBufferAttribute(base,i).add(mesh.position)
+    p.fromBufferAttribute(target,i).add(b)
+    if(k===57||k===58){
+     p.fromBufferAttribute(positions[7],i).add(b)
+     const h=s(1.89,2.84,p.y),dip=k===58
+     moved.copy(p).sub(origin).applyAxisAngle(X,dip?-.42:-.29).applyAxisAngle(Y,dip?.17:.13).add(origin)
+     moved.y-=dip?.17:.115
+     p.lerp(moved,h*(.15+.85*s(1.1,-.18,p.z)))
+     const pad=mesh===body?s(.70,.17,b.y)*s(-.28,-.88,b.z)*s(.14,.40,Math.abs(b.x)):0
+     p.z-=.13*pad;p.x*=1-.20*pad;p.y+=.015*pad
+    }
+    if(k<=7||k>=52){
+     const a=k>7?1:s(2,7,k),height=p.y
+     const weight=s(.48,1.25,Math.abs(p.x))
+     // A broad arc across rib cage and haunches, with a narrower base.
+     const bottom=s(1.32,.11,height)
+     const shoulder=s(.48,1.9,height)*s(3.18,2.32,height)
+     p.x*=1+a*(.043*shoulder*weight-.116*bottom-.052*weight*Math.exp(-(((height-1.99)/.46)**2))+.023*s(2.41,3.20,height))
+     p.y+=a*(.066*s(1.05,.29,height)*s(.49,1.23,Math.abs(p.x))-.082*s(.06,.79,height))
+     p.z+=a*(.026-.25*((height-1.32)**2))*s(.55,1.52,p.z)*s(2.78,1.88,height)
+     if(k>=52&&k<=54&&mesh===body){
+      const weight=s(.46,.15,b.y)*s(-.65,-1.22,b.z)*s(.12,.41,Math.abs(b.x))
+      p.x+=weight*Math.sign(b.x)*(.037-.055*s(-1.13,-1.48,b.z))
+      p.y-=weight*.023*Math.abs(b.x)
+     }
+    }else if(k<=23){
+     // Lift the muzzle, leaving the tucked paws and the belly grounded.
+     const a=s(18,23,k),head=s(-.29,-1.49,p.z)
+     p.y+=a*head*(.116*s(.01,.28,p.y)+.076*s(.68,1.47,p.y))
+     p.z-=a*head*(.084*s(.08,.42,p.y)*s(1.41,.81,p.y))
+     p.x*=1+a*.045*head*s(.04,.42,p.y)
+     const lumbar=s(-1.23,-.16,p.z)
+     const weight=s(.74,1.87,p.y)
+     const dome=1.91-.285*(p.z-.14)**2
+     p.y+=a*lumbar*weight*.71*(dome-p.y)
+     p.y-=a*.055*s(.04,.50,p.y)*s(1.72,.74,p.y)
+     p.x*=1+a*.059*s(.05,.46,p.y)*s(1.48,.55,p.y)
+     p.z+=a*s(.83,1.87,p.z)*(.03-.32*((p.y-.82)**2))
+     const rim=1.85-.69*((p.y-.79)**2)-.47*p.x*p.x
+     p.z+=a*.64*s(1.02,1.74,p.z)*s(.02,.23,p.y)*s(1.56,1.18,p.y)*(rim-p.z)
+    }else{
+     const a=s(26,31,k),head=s(-.38,-1.23,p.z)
+     const lift=s(.03,.78,p.y)
+     // Uncurl the neck against the floor and let the feet rest inward.
+     p.z+=a*(.115*s(.39,1.59,p.z)-.265*head*lift)
+     p.y-=a*(.21*head+.18)*lift
+     p.x-=a*.07*head*lift
+     // A broad contact patch and a soft flank displaced toward the
+     // floor. The easing starts during the roll, rather than at its end.
+     const flank=s(.01,.64,p.y)*s(1.79,.58,p.y)
+     p.x*=1+a*.057*flank
+     p.y-=a*.135*head*lift
+     p.y+=a*.13*s(1.43,2.16,p.y)*s(-1.76,-1.06,p.z)*s(-.22,-.72,p.z)*s(.14,.48,Math.abs(p.x))
+     p.y*=1-a*.68*s(.63,.005,p.y)
+     p.z-=a*.07*head*flank
+     if(mesh.name.startsWith('Soft_pinna')){
+      const side=Math.sign(p.x)
+      p.x+=a*(side>0?-.064:.003)
+      p.z+=a*(side>0?.083:-.018)
+     }
+     if(mesh===body){
+      const fore=s(.54,.12,b.y)*s(-.35,-.96,b.z)*s(.12,.45,Math.abs(b.x))
+      const hind=s(1.33,1.94,p.y)*s(.28,.81,p.z)*s(.32,.74,Math.abs(p.x))
+      p.x*=1-a*(.22*fore+.14*hind)
+      p.z-=a*(.155*fore+.068*hind)
+      p.y-=a*(.104*fore+.08*hind)
+     }
+    }
+    p.sub(mesh.position);pos.setXYZ(i,p.x,p.y,p.z);p.sub(q.fromBufferAttribute(base,i))
+    target.setXYZ(i,p.x,p.y,p.z)
+   }
+   if(mesh===body){
+    if(k===23||k===31||k===22||k===30||k===7||k>=52){
+     smoothContour(pos,g,mesh.position,k)
+     for(let j=0;j<target.array.length;j++)target.array[j]=pos.array[j]-base.array[j]
+    }
+    temp.computeVertexNormals()
+    for(let j=0;j<normal.array.length;j++)normal.array[j]=temp.attributes.normal.array[j]-g.attributes.normal.array[j]
+   }
+  }
+  temp.dispose()
+ }
+ fitClosedEyes(body,group)
+}
+function fitClosedEyes(body,group){
+ const tri=body.geometry.index.array,skin=body.geometry,hit=V(),ray=new T.Ray(V(),V(0,0,1))
+ const p=V(),a=V(),b=V(),c=V(),d=V()
+ const coords=skin.attributes.position.clone()
+ for(const k of [23,31]){
+  const back=k===31,faces=[]
+  for(let j=0;j<coords.array.length;j++)coords.array[j]=skin.attributes.position.array[j]+skin.morphAttributes.position[k].array[j]
+  for(let j=0;j<tri.length;j+=3){
+   a.fromBufferAttribute(coords,tri[j]).add(body.position)
+   if(a.z<-.96&&Math.abs(a.x)<1.15)faces.push(j)
+  }
+  for(const side of [-1,1]){
+   const eye=group.getObjectByName('Almond_eye_'+side)
+   const g=eye.geometry,base=g.attributes.position,t=g.morphAttributes.position[k]
+   const sign=back?-side:side,limits=new T.Box3()
+   for(let i=0;i<base.count;i++)limits.expandByPoint(p.fromBufferAttribute(base,i).add(d.fromBufferAttribute(t,i)).add(eye.position))
+   const mid=limits.getCenter(V()),span=limits.getSize(V())
+   const samples=[]
+   ray.direction.set(-sign*.52,back?-.86:-.23,back?.17:.85).normalize()
+   for(let i=0;i<=24;i++){
+    const u=i/12-1
+    p.set(sign*((back?.66:.625)+(back?.126:.148)*u),back?1.61-.11*u+.018*(1-u*u):.83+.088*u+.024*(1-u*u),back?-1.55:-1.77)
+    ray.origin.copy(p).addScaledVector(ray.direction,-.34)
+    let near=Infinity
+    for(const j of faces){
+     a.fromBufferAttribute(coords,tri[j]).add(body.position);if(Math.abs(a.x-p.x)>.42)continue
+     if(ray.intersectTriangle(a,b.fromBufferAttribute(coords,tri[j+1]).add(body.position),c.fromBufferAttribute(coords,tri[j+2]).add(body.position),false,hit))near=Math.min(near,hit.distanceTo(ray.origin))
+    }
+    samples.push(Number.isFinite(near)?ray.at(near-.018,V()):p.clone())
+   }
+   const box=new T.Box3().setFromBufferAttribute(base),center=box.getCenter(V()),size=box.getSize(V())
+   for(let i=0;i<base.count;i++){
+    a.fromBufferAttribute(base,i);p.copy(a).add(d.fromBufferAttribute(t,i)).add(eye.position)
+    const u=Math.max(0,Math.min(24,(.5+sign*(p.x-mid.x)/span.x)*24)),l=Math.min(23,Math.floor(u))
+    b.copy(samples[l]).lerp(samples[l+1],u-l)
+    b.y+=.026*(a.y-center.y)/size.y
+    b.z+=.025*(a.z-center.z)/size.z
+    b.sub(p)
+    for(let m=k-1;m<=k;m++){
+     const w=g.morphAttributes.position[m]
+     c.fromBufferAttribute(w,i).addScaledVector(b,m===k?1:.35)
+     w.setXYZ(i,c.x,c.y,c.z)
+    }
+   }
+  }
+ }
+}
+
+// Average only the broad trunk, never the line of the lips or the digits.
+// Use the bind position to weld duplicated UV seam vertices.
+function smoothContour(pos,g,offset,k){
+ const n=pos.count,src=g.attributes.position,idx=g.index.array
+ const map=new Map(),links=new Uint32Array(n),alpha=new Float32Array(n)
+ const a=new Float32Array(n*4),v=V(),b=V()
+ for(let i=0;i<n;i++){
+  b.fromBufferAttribute(src,i)
+  const key=Math.round(b.x*10000)*1e10+Math.round(b.y*10000)*1e5+Math.round(b.z*10000)
+  if(!map.has(key))map.set(key,i)
+  links[i]=map.get(key)
+  b.add(offset);v.fromBufferAttribute(pos,i).add(offset)
+  if(k===23||k===22)alpha[i]=s(-1.04,-.30,v.z)*s(.04,.38,v.y)*(k===23?.49:.22)
+  else if(k===31||k===30)alpha[i]=s(-1.36,-.82,v.z)*s(.03,.40,v.y)*s(1.87,1.36,v.y)*(k===31?.41:.22)
+  else alpha[i]=s(.10,.67,v.y)*s(2.8,2.16,v.y)*s(-1.02,-.19,v.z)*.44
+ }
+ for(let pass=0;pass<12;pass++){
+  a.fill(0)
+  for(let j=0;j<idx.length;j+=3){
+   for(let x=0;x<3;x++){
+    const i=idx[j+x],p=links[i]*4,h=idx[j+(x+1)%3]*3
+    if(alpha[i]===0)continue
+    a[p]+=pos.array[h];a[p+1]+=pos.array[h+1];a[p+2]+=pos.array[h+2];a[p+3]++
+   }
+  }
+  for(let i=0;i<n;i++){
+   const p=links[i]*4
+   if(!alpha[i]||!a[p+3])continue
+   for(let j=0;j<3;j++)pos.array[3*i+j]+=alpha[i]*(a[p+j]/a[p+3]-pos.array[3*i+j])
+  }
+ }
+}

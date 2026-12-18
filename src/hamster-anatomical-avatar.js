@@ -1,7 +1,7 @@
 import {buildAnatomicalLOD,chooseAnatomicalLOD,chooseFarLOD} from './anatomical-lod.js'
 import {preparePairSupport} from './hamster-pair-contact.js'
 import {ageShape,bindFlanks} from './hamster-age-shape.js'
-import {gesture,groomContact} from './hamster-gestures.js'
+import {gesture,groomContact,fitFeedingPose} from './hamster-gestures.js'
 // Local experimental avatar. No change to persisted care state or navigation.
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -34,7 +34,7 @@ async function readAvatar(){
  }))
  return result.buffer
 }
-export function preloadAnatomicalAvatar(){if(pending)return pending;pending=(async()=>{const gltf=await new GLTFLoader().parseAsync(await readAvatar(),'./');const scene=gltf.scene;scene.userData.standingFace4=gltf.asset?.extras?.standingFace4===true;preparePairSupport(scene);const coat=await attachAnatomicalCoat(scene,null,4),body=bodyOf(scene);if(!body||!coat.sharedMorph||body.morphTargetInfluences.length!==64)throw Error('Incomplete local anatomical avatar');
+export function preloadAnatomicalAvatar(){if(pending)return pending;pending=(async()=>{const gltf=await new GLTFLoader().parseAsync(await readAvatar(),'./');const scene=gltf.scene;scene.userData.standingFace4=gltf.asset?.extras?.standingFace4===true;if(!gltf.asset?.extras?.poseFit31)fitFeedingPose(scene);preparePairSupport(scene);const coat=await attachAnatomicalCoat(scene,null,4),body=bodyOf(scene);if(!body||!coat.sharedMorph||body.morphTargetInfluences.length!==64)throw Error('Incomplete local anatomical avatar');
  makeAnatomicalLongGroom(body);
  // Shared conservative bounds include ALL authored morph targets. A 0.35
  // margin exceeds the longest shader-combed strand and undercoat; age only

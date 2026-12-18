@@ -5,7 +5,7 @@ export const hamsterObservationCode=`
   observationScene.environment=scene.environment;observationScene.environmentIntensity=.36;observationScene.background=new T.Color(STUDIO_BACKGROUND)
   let lastHandSnack='',anatomicalFeeder=null,observationControls=null,observationFrame=0,observationFit=1,observationDecor=null,careOutline=null,careDrag=null,lastObservationHudAt=0,lastObservationRendered=0,observationPrepareTimer=0,arrangeCamera=null,arrangeShells=[],arrangeGrid=null,arrangeKey='',arrangeRoot=null,arrangePerspective=null,refillShot=null,selectedResidentId='',residentHalo=null,holdVisual=null,studioShadows=null,followState=null,guideState=null,guideMarker=null
   const observationPanel=document.createElement('section');observationPanel.id='hamsterObservation';observationPanel.hidden=true;observationPanel.setAttribute('role','dialog');observationPanel.setAttribute('aria-modal','true');observationPanel.setAttribute('aria-label','倉鼠觀察')
-  observationPanel.innerHTML='<div class="habitatTop"><button type="button" id="leaveHabitat"><span aria-hidden="true">←</span><b></b></button><div class="habitatTitle"><small>COZY ROOM</small><strong></strong></div><button type="button" id="habitatResidents"><span class="residentDot"></span><b></b><span aria-hidden="true">›</span></button></div><div class="habitatBottom"><span id="habitatGesture"></span><button id="habitatStopFollow" type="button" hidden></button><button id="habitatStopGuide" type="button" hidden style="background:#f9f5eb;color:#395f49;border:1px solid #97ad91;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:650;white-space:nowrap;font-size:13px;flex-shrink:0"></button><div class="habitatZoom"><button id="habitatZoomOut" type="button" aria-label="縮小">−</button><button id="habitatRecenter" type="button" aria-label="回到正面">↺</button><button id="habitatZoomIn" type="button" aria-label="放大">＋</button></div></div><div id="habitatTransition" aria-hidden="true"></div>'
+  observationPanel.innerHTML='<div class="habitatTop"><button type="button" id="leaveHabitat"><span aria-hidden="true">←</span><b></b></button><div class="habitatTitle"><small>COZY ROOM</small><strong></strong></div><button type="button" id="habitatResidents"><span class="residentDot"></span><b></b><span aria-hidden="true">›</span></button></div><div class="habitatBottom"><button id="habitatPhoto" type="button" hidden></button><span id="habitatGesture"></span><button id="habitatStopFollow" type="button" hidden></button><button id="habitatStopGuide" type="button" hidden style="background:#f9f5eb;color:#395f49;border:1px solid #97ad91;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:650;white-space:nowrap;font-size:13px;flex-shrink:0"></button><div class="habitatZoom"><button id="habitatZoomOut" type="button" aria-label="縮小">−</button><button id="habitatRecenter" type="button" aria-label="回到正面">↺</button><button id="habitatZoomIn" type="button" aria-label="放大">＋</button></div></div><div id="habitatTransition" aria-hidden="true"></div>'
   host.append(observationPanel)
   const obGet=id=>observationPanel.querySelector('#'+id)
   const carePanel=makeHabitatCarePanel(observationPanel,{language:habitatLanguage,read:()=>({...habitatCareSnapshot(),held:currentHeld(),refilling:observation?.root?refillingIds(observation.root):[]}),command:(action,value)=>{
@@ -338,19 +338,35 @@ export const hamsterObservationCode=`
    if(!careOutline){careOutline=new T.BoxHelper(o,0xb88c62);careOutline.material.depthTest=false;careOutline.material.transparent=true;careOutline.material.opacity=.78;careOutline.layers.set(observationLayer);observationScene.add(careOutline)}
    careOutline.setFromObject(o);careOutline.material.color.set(carePanel.draft?(carePanel.draft.ok?0x4f805f:0xb45045):0xb88c62);careOutline.visible=true
   }
+  obGet('habitatPhoto').onclick=()=>{
+   if(observation?.phase!=='active')return
+   observation.snapshot=true;paint()
+  }
+  function saveHabitatFrame(){
+   const en=habitatLanguage()==='en'
+   renderer.domElement.toBlob(blob=>{
+    if(!blob){carePanel.guideNotice(en?'Photo unavailable':'暫時無法拍照',false);return}
+    const link=document.createElement('a'),url=URL.createObjectURL(blob)
+    link.href=url;link.download='Cozy-'+Date.now()+'.jpg';link.click()
+    setTimeout(()=>URL.revokeObjectURL(url),30000)
+   },'image/jpeg',.94)
+  }
   function observationLabel(){
    if(!observation)return
    observationPanel.querySelector('#leaveHabitat b').textContent=t('返回小窩')
    observationPanel.querySelector('.habitatTitle strong').textContent=holdVisual?(habitatLanguage()==='en'?'Palm observation':'手上觀察'):(habitatLanguage()==='en'?'Hamster house':'倉鼠小屋');observationPanel.querySelector('.habitatTitle strong').dataset.arrange=habitatLanguage()==='en'?'Residents resting':'住客休息中'
    const active=observation.phase==='active',count=active?habitatCareSnapshot().state.residents.length:observation.root.children.filter(o=>o.userData.coat).length
    obGet('habitatResidents').querySelector('b').textContent=count+'/30 '+t('位小住客')
+   const photo=obGet('habitatPhoto')
+   photo.hidden=!active||!!holdVisual||carePanel.view!=='care'||observationPanel.dataset.tutorial==='true'||!!followState||!!guideState
+   photo.textContent=habitatLanguage()==='en'?'Photo':'拍照'
    obGet('habitatGesture').textContent=active?(holdVisual?(habitatLanguage()==='en'?'Drag to orbit · pinch to zoom · return when ready':'拖動環視 · 雙指縮放 · 完成後放回小屋'):carePanel.editSupply?(carePanel.editSupply==='cage'?(habitatLanguage()==='en'?'Habitat preview':'場景預覽'):(habitatLanguage()==='en'?'Floor grid · tap green spots · confirm or cancel':'地面格點 · 點綠色位置 · 確認或取消')):(habitatLanguage()==='en'?'Tap a hamster · drag to orbit · pinch to zoom':'輕點倉鼠互動 · 拖動旋轉 · 雙指縮放')):t(observation.phase==='returning'?'回到小窩中…':'正在靠近小小世界…')
    const status=observationPanel.querySelector('.habitatTitle small'),clock=active?habitatCareSnapshot().state:null,showClock=!!clock&&!holdVisual&&carePanel.view==='care'&&(clock.paused||clock.speed!=='1x');status.textContent=showClock?(clock.paused?(habitatLanguage()==='en'?'Time paused':'時間已暫停'):(habitatLanguage()==='en'?'Game time ':'遊戲時間 ')+clock.speed):'COZY ROOM';observationPanel.dataset.clockStatus=String(showClock)
    if(selectedResidentId&&!guideState&&!followState&&!currentHeld()&&carePanel.view!=='layout')obGet('habitatGesture').textContent=habitatLanguage()==='en'?'Tap the ground to move':'點地面就能走過去'
    const stop=obGet('habitatStopFollow');stop.hidden=!followState;const gs=obGet('habitatStopGuide');gs.hidden=!guideState;if(guideState){const en=habitatLanguage()==='en',n=observation.root.userData.hamsterMotion?.orders?.points.length||0;
     gs.textContent=(en?'Cancel guide':'取消引導')+(n?' · '+n:'')
     obGet('habitatGesture').textContent=en?'Tap to add stops':'連點地面排路線';observationPanel.dataset.guiding='true'}
-   if(followState){const person=habitatCareSnapshot().state.residents.find(p=>p.id===followState.id),raw=person?.name||'',n=habitatLanguage()==='en'?({'灰灰':'Gray','雪球':'Snowball','金豆':'Goldie','奶糖':'Cream','芝麻':'Sesame','灰豆':'Graybean'}[raw]||raw):raw;observationPanel.querySelector('.habitatTitle strong').textContent=(habitatLanguage()==='en'?'Following · ':'跟隨 · ')+n;stop.textContent=habitatLanguage()==='en'?'← Wide view':'← 返回全景';stop.setAttribute('aria-label',stop.textContent)}
+   if(followState){observationPanel.querySelector('.habitatTitle strong').textContent=habitatLanguage()==='en'?'Following':'跟隨觀察';stop.textContent=habitatLanguage()==='en'?'← Wide view':'← 返回全景';stop.setAttribute('aria-label',stop.textContent)}
    observationPanel.dataset.following=String(!!followState)
    observationPanel.dataset.phase=observation.phase;observationPanel.dataset.handPhase=holdVisual?.phase||''
    if(observation.warming)obGet('habitatGesture').textContent=habitatLanguage()==='en'?'Preparing 3D materials…':'正在準備場景材質…';
@@ -381,8 +397,9 @@ export const hamsterObservationCode=`
    const area=host.getBoundingClientRect(),hud=observationPanel.querySelector('.careQuickHud'),quick=hud&&!hud.hidden&&hud.offsetWidth
    const arrange=!!arrangeRoot&&carePanel.editSupply!=='cage'
    const left=!portrait&&quick&&w>690?hud.getBoundingClientRect().right-area.left+10:0
-   const top=portrait&&quick?Math.max(110,hud.getBoundingClientRect().bottom-area.top+4):portrait?127:68
-   const bottom=portrait&&panel.height?Math.max(90,area.bottom-panel.top+(arrange?9:43)):portrait?119:h<530?68:95
+   const suppliesBelow=portrait&&quick&&hud.getBoundingClientRect().top>area.top+h*.4
+   const top=portrait&&quick&&!suppliesBelow?Math.max(110,hud.getBoundingClientRect().bottom-area.top+4):portrait?122:68
+   const bottom=suppliesBelow?area.bottom-hud.getBoundingClientRect().top+50:portrait&&panel.height?Math.max(90,area.bottom-panel.top+(arrange?9:43)):portrait?119:h<530?68:95
    const availW=Math.max(120,w-rail-left-16),availH=Math.max(92,h-top-bottom)
    observationCamera.aspect=a;const handOffset=bottomCard&&holdVisual?(h-(panel.height?panel.top-area.top:h-88)-(portrait?114:62))/2:null
    observationCamera.setViewOffset(w,h,(rail-left)/2,handOffset??(bottom-top)/2,w,h);observationCamera.updateProjectionMatrix()
@@ -444,17 +461,24 @@ export const hamsterObservationCode=`
    if(!world){const dir=dirs[0];dir.y=.30;return {target,dir:dir.normalize(),radius}}
    let blockers=framingWorlds.get(world)
    if(!blockers){
-    const boxes=world.walkObstacles.map(([x,y,z,u,v,w])=>new T.Box3(V(x,y,z),V(u,v,w)))
+    const boxes=world.sightObstacles||world.walkObstacles.map(([x,y,z,u,v,w])=>new T.Box3(V(x,y,z),V(u,v,w)))
     const surfaces=[];world.root.traverse(o=>{if(o.isMesh&&(o===world.terrain||o.userData.walkSurface))surfaces.push(o)})
     blockers={boxes,surfaces};framingWorlds.set(world,blockers)
    }
    const ray=new T.Raycaster(),center=world.root.worldToLocal(target.clone()),hit=V()
-   for(const height of lower?[.09,.19,.29]:[.32,.46,.15]){
+   // Check the face and both sides of the silhouette before settling on a view.
+   ray.layers.enableAll()
+   for(const height of lower?[.09,.19,.29]:[.32,.46,.15,.73,1.08]){
     for(const candidate of dirs){
      const dir=candidate.clone();dir.y=height;dir.normalize()
      const eye=target.clone().addScaledVector(dir,radius),from=world.root.worldToLocal(eye.clone()),toward=center.clone().sub(from),distance=toward.length()
      const local=new T.Ray(from,toward.normalize())
-     if(blockers.boxes.some(box=>local.intersectBox(box,hit)&&hit.distanceTo(from)<distance-.018))continue
+     const edge=V(-local.direction.z,0,local.direction.x).normalize().multiplyScalar(.012*p.scale.x/.58)
+     const blocked=offset=>{
+      local.origin.copy(from).addScaledVector(edge,offset)
+      return blockers.boxes.some(box=>local.intersectBox(box,hit)&&hit.distanceTo(local.origin)<distance-.010)
+     }
+     if(blocked(0)||blocked(1)||blocked(-1))continue
      ray.set(eye,target.clone().sub(eye).normalize());ray.far=radius*.91
      if(!ray.intersectObjects(blockers.surfaces,false).length)return {target,dir,radius}
     }
@@ -464,7 +488,7 @@ export const hamsterObservationCode=`
   function startResidentFollow(id){
    if(!observationControls||currentHeld()||arrangeRoot||refillShot)return false
    const p=observation.root.children.find(o=>o.name===id&&o.userData.coat);if(!p)return false
-   const framing=followFraming(p);followState={id,last:performance.now(),elapsed:0,framing,nextSurvey:performance.now()+850,layer:framing.target.y};observationControls.minAzimuthAngle=-Infinity;observationControls.maxAzimuthAngle=Infinity;observationControls.minDistance=.083;observationControls.maxDistance=.80;observationPanel.dataset.following='true'
+   const framing=followFraming(p);followState={id,last:performance.now(),elapsed:0,framing,nextSurvey:performance.now()+850,anchor:framing.target.clone(),layer:framing.target.y};observationControls.minAzimuthAngle=-Infinity;observationControls.maxAzimuthAngle=Infinity;observationControls.minDistance=.083;observationControls.maxDistance=.80;observationPanel.dataset.following='true'
    if(cozyReducedMotion()&&p.visible){observationControls.target.copy(framing.target);observationCamera.position.copy(framing.target).addScaledVector(framing.dir,framing.radius);observationCamera.lookAt(framing.target);followState.elapsed=2}
    refreshObservationHud(true);paint();return true
   }
@@ -481,8 +505,10 @@ export const hamsterObservationCode=`
    const target=observation.root.localToWorld(pet.position.clone().add(V(0,.022*pet.scale.x/.58,0))),prior=observationControls.target.clone(),next=trackPoint(prior,target,dt),offset=observationCamera.position.clone().sub(prior)
    // Smoothly approach the chosen individual; after the initial approach
    // the player can orbit or zoom while the tracking anchor follows them.
-   if(!f.manual&&now>=f.nextSurvey&&Math.abs(target.y-f.layer)>.025){
-    f.framing=followFraming(pet);f.layer=target.y;f.elapsed=0;f.nextSurvey=now+850
+   if(!f.manual&&now>=f.nextSurvey&&(Math.abs(target.y-f.layer)>.025||target.distanceTo(f.anchor)>.08)){
+    const view=followFraming(pet)
+    f.anchor.copy(target);f.layer=target.y;f.nextSurvey=now+1100
+    if(view.dir.dot(f.framing.dir)<.85){f.framing=view;f.elapsed=0}
    }
    if(f.elapsed<1.6&&!f.manual){
     const {radius,dir}=f.framing,d=offset.length()
@@ -593,7 +619,7 @@ export const hamsterObservationCode=`
    const clipping=renderer.clippingPlanes,exposure=renderer.toneMappingExposure,shadows=renderer.shadowMap.enabled,dirty=renderer.shadowMap.needsUpdate
    const detail=!!observation.root.userData.detailedWorld;renderer.toneMappingExposure=detail?(observationDecor?.exposure??.95):.82;renderer.clippingPlanes=[];renderer.shadowMap.enabled=detail&&observation.shadowMode!==false;if(renderer.shadowMap.enabled&&performance.now()-(observation.lastShadow||0)>170){observationDecor.key.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;observation.lastShadow=performance.now()}
    observation.lastDrawStart=performance.now();
-   try{renderer.render(observationScene,observationCamera);observation.submittedFrames=(observation.submittedFrames||0)+1;sealObservationFrame(observation)}finally{renderer.shadowMap.enabled=shadows;renderer.shadowMap.needsUpdate=dirty;renderer.clippingPlanes=clipping;renderer.toneMappingExposure=exposure;lastObservationRendered=performance.now()}
+   try{renderer.render(observationScene,observationCamera);if(observation.snapshot){observation.snapshot=false;saveHabitatFrame()}observation.submittedFrames=(observation.submittedFrames||0)+1;sealObservationFrame(observation)}finally{renderer.shadowMap.enabled=shadows;renderer.shadowMap.needsUpdate=dirty;renderer.clippingPlanes=clipping;renderer.toneMappingExposure=exposure;lastObservationRendered=performance.now()}
    if(observation.themeFrameDone){const finish=observation.themeFrameDone;delete observation.themeFrameDone;requestAnimationFrame(()=>finish(true))}
    return true
   }
@@ -724,7 +750,9 @@ export const hamsterObservationCode=`
    followDrag={x:e.clientX,y:e.clientY};
    if(observation?.phase!=='active'||carePanel.editSupply||currentHeld()||e.button!==0)return;
    const groundHit=selectedResidentId&&carePanel.view!=='layout'?guideSurface(e):null
-   const pet=carePanel.collapsed&&selectedResidentId?null:pickResident(e,groundHit)
+   // A selected resident owns terrain taps. Only the portrait strip or roster
+   // can change that target, including while the sheet is folded.
+   const pet=selectedResidentId?null:pickResident(e,groundHit)
    residentTap={id:e.pointerId,x:e.clientX,y:e.clientY,petId:pet?.name,guideId:selectedResidentId,guideHit:groundHit};
   },true)
   cv.addEventListener('pointercancel',()=>{residentTap=null;followDrag=null},true)

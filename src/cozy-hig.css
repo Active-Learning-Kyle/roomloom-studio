@@ -688,3 +688,66 @@ html[data-design=hig] .higSettingsRows>button:disabled{opacity:.48;cursor:defaul
 #hamsterObservation .carePairFooter>#carePairReason{grid-column:1/-1;font-size:11px;color:#685945;line-height:1.35}
 #hamsterObservation .carePairFooter>button{min-height:44px;width:100%;margin:0}
 #hamsterObservation #carePageResidents[data-pairing=true] .carePairPortraits img{max-height:46px}
+/* Resident observation sheet. The desktop right rail and tutorial stay in place. */
+#hamsterObservation .careSupplyHead,#hamsterObservation .careRosterHeading{display:flex;align-items:center;justify-content:space-between;min-height:40px;font-size:16px;font-weight:650}
+#hamsterObservation .careSupplyHead .careSharedSnack{background:transparent;color:#446650;border:0;box-shadow:none;min-height:44px;font-size:13px;padding-inline:9px}
+#hamsterObservation .careThemeLabel{position:absolute;top:calc(var(--obsTop) + 55px);left:var(--obsSide);pointer-events:none;display:none}
+#hamsterObservation #habitatPhoto[hidden],#hamsterObservation .careRosterHeading[hidden],#hamsterObservation .careThemeLabel[hidden],#hamsterObservation #habitatPhoto:not([hidden])+#habitatGesture{display:none!important}
+#hamsterObservation #habitatPhoto{pointer-events:auto;min-height:44px;padding:0 17px;color:#365744;background:#fffbf3;border-radius:14px;border:1px solid #e9e1d4}
+#hamsterObservation .habitatStatusStack span{font-size:14px;padding:7px 12px;border-radius:20px;background:#fffcf6f5;overflow-wrap:anywhere}
+#hamsterObservation .habitatStatusStack .habitatSelectedActivity:before{content:'';display:inline-block;width:7px;height:7px;background:#809d7b;border-radius:100%;margin:0 7px 2px 0}
+#hamsterObservation .careResidentSwitch{justify-content:safe center;gap:8px}
+#hamsterObservation .careResidentSwitch>button{font-size:12px;min-height:54px;flex-basis:64px;border-radius:13px;box-shadow:none}
+#hamsterObservation .careResidentSwitch>button[aria-pressed=true]{border-color:#4d6d58;background:#e5ecdf;box-shadow:inset 0 0 0 1px #4d6d58}
+#hamsterObservation .careRosterTools{margin:10px 0 5px}
+#hamsterObservation .careRosterTools .careInviteButton,#hamsterObservation #careIndividual [data-act=hold]{background:#496956;color:#fff;border-color:#496956}
+#hamsterObservation .careRosterTools>#careInviteCapacity{text-align:center}
+#hamsterObservation #careIndividual{background:none;border:0;box-shadow:none;padding:0 4px}
+#hamsterObservation #careIndividual .careIndividualActions button{border-radius:13px;box-shadow:none}
+#hamsterObservation #carePageResidents[data-detail=true]:not([data-held=true]) .careIndividualActions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+#hamsterObservation #carePageResidents[data-held=false] .careIndividualTitle{display:none}
+#hamsterObservation #careSelectedState{line-height:1.5;font-size:13px;margin:4px 0 9px}
+#hamsterObservation #careRoster .careResident{background:#f3ede3;border:1px solid #ebe2d4;box-shadow:none;border-radius:14px;min-height:68px;align-content:center;overflow-wrap:anywhere}
+#hamsterObservation .careRosterHeading{min-height:34px}
+#hamsterObservation #careRoster .careResident .careVitals{font-size:11px}
+#hamsterObservation .careFoldBar[aria-expanded=true]{position:absolute;right:10px;top:6px;width:48px;height:44px;border:0;background:transparent;z-index:5;line-height:1;font-size:20px}
+#hamsterObservation .careDetailBack{width:calc(100% - 52px);padding:0 4px;box-shadow:none}
+#hamsterObservation .careFoldBar[aria-expanded=false]{border:0;background:transparent}
+#hamsterObservation .habitatCare:has([data-pairing=true]) .careFoldBar[aria-expanded=true]{display:none}
+#hamsterObservation .carePairGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#hamsterObservation .carePairCandidate img{object-fit:contain}
+#hamsterObservation .carePairCandidate{box-shadow:none;border-radius:13px;background:#f4eee4}
+html[data-design=hig] #hamsterObservation .careTabs{gap:3px;background:#fffcf5f7;border-radius:18px;padding:5px;box-shadow:0 4px 18px #5d402017;box-sizing:border-box}
+html[data-design=hig] #hamsterObservation .careTabs button:not([data-active=true]){border:0;background:transparent;box-shadow:none}
+html[data-design=hig] #hamsterObservation .careQuickHud{background:#fffbf3f7;border:1px solid #e9e0d4;border-radius:20px;padding:6px 12px 13px;box-shadow:0 3px 16px #58432114;box-sizing:border-box}
+html[data-design=hig] #hamsterObservation .careQuickHud .careButtons button{background:none;border:0;box-shadow:none;gap:6px;padding:3px 1px}
+html[data-design=hig] #hamsterObservation .careQuickHud .quickAction{display:block;width:100%;text-align:center;padding:9px 1px;background:#efe9dd;color:#524a3c;border-radius:11px;box-sizing:border-box;font-size:14px}
+#hamsterObservation .careQuickHud [data-act=fill-water] progress::-webkit-progress-value{background:#789a9c}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation .habitatCare:not([data-collapsed=true]){bottom:calc(var(--obsBottom) + 62px);border-radius:21px;background:#fffbf4fa}
+ html[data-design=hig] #hamsterObservation[data-hand-ready=true] .habitatCare{bottom:var(--obsBottom)}
+ html[data-design=hig] #hamsterObservation[data-care-view=guide] .habitatCare{bottom:var(--obsBottom)}
+ html[data-design=hig] #hamsterObservation[data-care-view=residents]:has(#carePageResidents[data-detail=true][data-held=false][data-pairing=false]):not([data-panel-collapsed=true]):not([data-tutorial=true]){--hig-care-height:clamp(222px,29dvh,256px)}
+ html[data-design=hig] #hamsterObservation[data-panel-collapsed=true] .habitatCare{bottom:calc(var(--obsBottom) + 62px);width:fit-content;right:auto;border-radius:14px}
+ html[data-design=hig] #hamsterObservation[data-panel-collapsed=true] .careFoldBar{padding-inline:16px}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-panel-collapsed=true] .habitatBottom{bottom:calc(var(--obsBottom) + 116px)!important}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation:not([data-panel-collapsed=true]):not([data-holding=true]):is([data-care-view=residents],[data-care-view=layout]) .habitatBottom{bottom:calc(var(--obsBottom) + 70px + var(--hig-care-height))}
+ html[data-design=hig] #hamsterObservation:not([data-tutorial=true]) .careQuickHud{top:auto;bottom:calc(var(--obsBottom) + 62px);left:var(--obsSide);right:var(--obsSide);width:auto;max-width:none}
+ html[data-design=hig] #hamsterObservation[data-care-view=care]:not([data-tutorial=true]) .careThemeLabel{display:block;background:#fffbf3ef;border-radius:22px;color:#415b47;padding:9px 15px;font-size:14px}
+ html[data-design=hig] body.cozyHamsterObservation #hamsterObservation[data-care-view=care]:not([data-tutorial=true]) .habitatBottom{bottom:calc(var(--obsBottom) + 70px + var(--supply-height,156px))}
+ #hamsterObservation .habitatTitle{align-self:center}
+ #hamsterObservation .careThemeGrid img{height:clamp(56px,8dvh,90px)}
+ #hamsterObservation .careThemeChooser summary small{display:none}
+ #hamsterObservation .careThemeGrid button{padding:4px}
+ #hamsterObservation .careThemeGrid{gap:6px}
+ #hamsterObservation .careQuickHud #careWarning{max-height:65px;overflow:auto}
+}
+#hamsterObservation[data-following=true] .habitatTitle strong{background:#fffbf3ed;color:#423b33;border-radius:14px;padding:7px 10px}
+#hamsterObservation .careSupplyHead{background:none;color:#423b33}
+#hamsterObservation .careQuickHud .careSupplyHead button:disabled{opacity:.55}
+#hamsterObservation .careResidentSwitch>button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#hamsterObservation .careFoldBar[aria-expanded=true]{box-shadow:none}
+@media(orientation:portrait){
+ html[data-design=hig] #hamsterObservation[data-care-view=residents]:has(#carePageResidents[data-detail=true][data-held=false][data-pairing=false]):not([data-panel-collapsed=true]):not([data-tutorial=true]){--hig-care-height:clamp(224px,28dvh,242px)}
+ html[data-design=hig] #hamsterObservation:not([data-holding=true]) .careQuickHud .careSupplyHead button{padding-inline:4px}
+}

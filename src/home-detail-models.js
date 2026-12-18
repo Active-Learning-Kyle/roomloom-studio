@@ -362,7 +362,7 @@ export function updateHamster(root,dt,activeCare=false,calendarDt=dt){
  }
  tickFarewells(root,dt);tickRehomings(root,dt)
  if(managed){const old=[store.state.food,store.state.water],had=refillingIds(root).length;const completed=tickRefillEffects(root,store.state,dt);for(const id of completed)motion.announceRefill(id);if(old[0]!==store.state.food||old[1]!==store.state.water)store.changed(had>refillingIds(root).length);applyCareAccessories(root,store.state);if(customLayout(store.state.layout)&&!root.userData.detailedWorld)deformBedding(root,state.agents)}
- if(managed)lifeActivity=Object.fromEntries(state.agents.map(p=>[p.id,p.snack?'snack':p.behavior]))
+ if(managed)lifeActivity=Object.fromEntries(state.agents.map(p=>[p.id,p.snack?'snack':p.behavior==='sleep'&&p.phase==='travel'?'toSleep':p.behavior]))
  const refs=accessoryRefs(root),ride=refs.ride;if(ride&&!reducedMotion())ride.rotation.y=state.carouselAngle||0
  const wheel=refs.wheel;if(wheel)wheel.rotation.z=-state.wheelAngle
  root.userData.socialState=state
