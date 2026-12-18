@@ -53,27 +53,14 @@ export function waypoints({find,plan,walk,begin,cancel,nearDoor,random}) {
    }
    s.delay=.65;return
   }
-  if(close(a,s.points[0],.006)){s.points.shift();s.index++;s.misses=0}
+  if(close(a,s.points[0],.0015)){s.points.shift();s.index++;s.misses=0}
   const target=s.points[0]
   if(!target){clear(s.id);return}
   let next=walk(s.id,target)
-  // Give passing residents time to clear a queued stop. Approach a free edge
-  // if occupied longer, never displace another resident or cross a barrier.
-  if(!next.ok&&next.reason==='unreachable'&&s.misses>=3){
-   for(const d of [.012,.023,.034]){
-    const angle=Math.atan2(a.z-target.z,a.x-target.x)
-    for(const offset of [0,1,-1,2,-2,Math.PI]){
-     const p={x:target.x+d*Math.cos(angle+offset),y:target.y,z:target.z+d*Math.sin(angle+offset)}
-     const planB=plan(s.id,p)
-     if(!planB||planB.queued||!close(target,{x:planB.target[0],y:planB.target[1],z:planB.target[2]},.036))continue
-     next=walk(s.id,p)
-     if(next.ok)break
-    }
-    if(next.ok)break
-   }
-  }
+  // Retry the actual queued position. Never walk to an unrelated nearby
+  // spot or count an interrupted command as an arrival.
   if(next.ok){Object.assign(target,next.point);s.misses=0}
-  else{s.misses=(s.misses||0)+1;s.delay=.55}
+  else{s.misses=(s.misses||0)+1;s.delay=.15}
  }
  return {glance:a=>session?.id===a.id&&session.glance>0&&a.guideAwaiting&&a.thirst<86&&a.hunger<86,tick,clear,beginMode,add,get state(){return session}}
 }
@@ -82,6 +69,13 @@ export function waypoints({find,plan,walk,begin,cancel,nearDoor,random}) {
 export function steer(a,angle,dt,limit){
  const delta=Math.atan2(Math.sin(angle-a.heading),Math.cos(angle-a.heading))
  if(dt<=0)return 0
+ // Turn on the first frame of a direct command. The position stays on
+ // the collision-tested segment even through a tight turnaround.
+ if(a.behavior==='guide'||a.behavior==='pickup'){
+  const turn=Math.sign(delta)*Math.min(Math.abs(delta),dt*12)
+  a.heading+=turn;a.turnVelocity=0
+  return .26+.74*Math.max(0,Math.cos(delta-turn))
+ }
  const last=a.turnVelocity||0,desired=Math.sign(delta)*Math.min(limit,Math.sqrt(86*Math.abs(delta)),Math.abs(delta)*12)
  const velocity=last+Math.max(-dt*52,Math.min(dt*52,desired-last))
  const move=Math.sign(delta)*Math.min(Math.abs(delta),Math.max(0,Math.sign(delta)*velocity)*dt)

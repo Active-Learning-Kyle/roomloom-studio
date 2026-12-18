@@ -246,7 +246,7 @@ export function createSocialHabitat(seed=601,options={}){
  }
  function cancelTravel(a){a.nurseryYield=false;if(drinkReservation===a.id)drinkReservation=null;if(wheelOwner===a.id)wheelOwner=null;if(tubeOwner===a.id)tubeOwner=null;if(hideOwner===a.id)hideOwner=null;a.route=[];a.tubePhase=null;a.tube=null;a.phase='idle';a.behavior='rest';a.remain=.5+rand(a)*.6;a.nextTube=Math.max(a.nextTube,clock+3)}
  function walk(a,dt){
-  if(a.behavior==='guide'&&(a.hunger>88||a.thirst>88)){cancelGuide(a.id);return false}
+  if(a.behavior==='guide'&&orders.state?.call&&(a.hunger>88||a.thirst>88)){cancelGuide(a.id);return false}
   const friend=a.behavior==='play'&&a.partnerId&&agents.find(p=>p.id===a.partnerId)
   if(friend&&a.playTrips<2&&!friend.wheelPhase&&!friend.tubePhase&&a.partnerLast&&dist(friend,a.partnerLast)>.04&&dist(friend,a)>.14){
    a.partnerLast={x:friend.x,z:friend.z};const peers=navigationPeers(a)
@@ -257,7 +257,7 @@ export function createSocialHabitat(seed=601,options={}){
   if(d<1e-8){a.route.shift();if(!a.route.length)arrival(a);return false}
   const angle=Math.atan2(dx,dz),turn=wrap(angle-a.heading);const bend=steer(a,angle,dt,6.5)
   if(!bend)return false
-  const speed=bend*(['play','scurry'].includes(a.behavior)||a.behavior==='guide'&&orders.state?.call?.092:.064)*(a.role==='baby'?.78:1)*a.pace*(a.route.length===1?clamp(d/.024,.30,1):1),step=Math.min(d,dt*speed),p={x:a.x+dx/d*step,z:a.z+dz/d*step}
+  const speed=bend*(['play','scurry'].includes(a.behavior)||a.behavior==='guide'?.092:.064)*(a.role==='baby'?.78:1)*a.pace*(a.route.length===1&&a.behavior!=='guide'?clamp(d/.024,.30,1):1),step=Math.min(d,dt*speed),p={x:a.x+dx/d*step,z:a.z+dz/d*step}
   if(!canOccupy(a,p)){
    a.blocked+=dt
    if(a.blocked>.75){

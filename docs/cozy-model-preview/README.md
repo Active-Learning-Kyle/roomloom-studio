@@ -1,8 +1,8 @@
-# 窩居 · Cozy Room — Detail 26.32
+# 窩居 · Cozy Room — Detail 26.35
 
 **[正式遊戲入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)**
 
-發布版本：`18.5-detail26-r32`。調整趴睡、仰睡與翻身時的接地，收合觀察面板仍可查看住客動作。
+發布版本：`18.5-detail26-r35`。調整倉鼠臉頰、短絨毛、刨地動作及路線引導。
 
 ![26.29 實際桌面入口](../../assets/screenshots/cozy29-desktop-ready.webp)
 
@@ -20,11 +20,15 @@ python3 -m http.server 8000 --directory docs
 
 ```bash
 npm ci
-node tools/build-detail26-r32.mjs
+# 已附模型。如需重建，請先安裝 Python 3 和 NumPy，依序執行以下三個腳本。
+python3 tools/bake-grounded-dig.py
+python3 tools/bake-pudding.py
+python3 tools/bake-cloudcoat.py
+node tools/build-detail26-r35.mjs
 npm test
 ```
 
-26.32 使用獨立版本的主程式。Service worker 會在成功讀取新入口後切換快取。若短時間仍顯示舊頁，重新載入即可。
+26.35 使用獨立版本的主程式。Service worker 會在成功讀取新入口後切換快取。若短時間仍顯示舊頁，重新載入即可。
 
 已附四個模型檔。若要從原始網格重建，先執行 `node tools/bake-hamster-poses.mjs`，再用已安裝 NumPy 和 SciPy 的 Python 執行 `python3 tools/bake-sleep-r3.py`。
 

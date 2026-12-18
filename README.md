@@ -2,7 +2,7 @@
 
 [立即遊玩](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/) · [更新日誌](CHANGELOG.md)
 
-**Detail 26.32**｜在瀏覽器布置 3D 小窩，也能照料自己的倉鼠住客。支援手機和電腦。
+**Detail 26.35**｜在瀏覽器布置 3D 小窩，也能照料自己的倉鼠住客。支援手機和電腦。
 
 ![窩居遊戲畫面](assets/screenshots/cozy29-desktop-ready.webp)
 

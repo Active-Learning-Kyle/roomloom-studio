@@ -8,7 +8,7 @@ export function buildEcology(world,assets,memory){
  const flying=snackModel('seed');flying.name='individual stored grain';flying.visible=false;g.add(flying);
  const bathX=world.id==='lake'?-.052:-.022,bathZ=world.id==='lake'?-.022:-.035,bathSite=V(bathX,world.height(bathX,bathZ)+.004,bathZ),bath=new T.Group();bath.name='dry sand bath with solid dish';bath.position.copy(bathSite).add(V(0,-.003,0));g.add(bath);
  const dish=new T.Mesh(new T.LatheGeometry([[0,.0008],[.032,.0008],[.035,.002],[.035,.0054],[.033,.0059],[.031,.004],[.029,.0031],[0,.0031]].map(p=>new T.Vector2(...p)),64),mat('#c3ac83'));dish.scale.z=.84;dish.receiveShadow=true;bath.add(dish);
- const sand=new T.Mesh(new T.SphereGeometry(1,36,16),mat('#d8b882',{map:assets.map.sand_01?.d,normalMap:assets.map.sand_01?.n}));sand.scale.set(.031,.0015,.026);sand.position.y=.0032;bath.add(sand)
+ const sand=new T.Mesh(new T.SphereGeometry(1,36,16),mat('#d8b882',{map:assets.map.sand_01?.d,normalMap:assets.map.sand_01?.n}));sand.scale.set(.031,.0015,.026);sand.position.y=.0032;sand.userData.walkSurface=true;dish.userData.walkSurface=true;bath.add(sand)
  const dust=new T.InstancedMesh(new T.IcosahedronGeometry(.00070,0),mat('#dac091'),64);bath.add(dust);dust.visible=false;const dummy=new T.Object3D();
  function update(agents,t){pieces.forEach((o,i)=>o.visible=i<(memory.stash||0));flying.visible=false;dust.visible=false;
   const a=agents.find(q=>q.behavior==='sandbath'&&q.phase==='perform');if(a){dust.visible=true;for(let i=0;i<64;i++){const q=(t*1.8+i*.071)%1,angle=i*2.39996,r=.006+.026*q;dummy.position.set(Math.cos(angle)*r,.004+Math.sin(Math.PI*q)*.012,Math.sin(angle)*r);dummy.scale.setScalar(.45+.6*(1-q));dummy.updateMatrix();dust.setMatrixAt(i,dummy.matrix)}dust.instanceMatrix.needsUpdate=true}

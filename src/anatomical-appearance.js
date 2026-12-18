@@ -27,7 +27,12 @@ vec3 coatColor(vec3 pos,vec3 original){
  vec3 c=mix(coat,uCoatBelly,pale);c=mix(c,uCoatCheek,cheek*.15);
  float p=uCoatPattern;
  vec3 white=vec3(.95,.86,.74),ink=vec3(.06,.045,.036);
- if(p==1.)c=mix(c,vec3(.68,.42,.14),dorsal*.38);
+ if(p==1.){
+  float milk=1.-smoothstep(1.14,1.68,z+.026*cgauss(ax,.70,.40));
+  milk=mix(milk,1.,.27*muzzle+.10*cheek);
+  c=mix(mix(uCoatA,uCoatB,dorsal*.5),vec3(.97,.389,.096),.64*dorsal);
+  c=mix(c,vec3(1.,.847,.656),milk*(.68+.29*smoothstep(.34,1.53,y)));
+ }
  if(p==2.)c=mix(c,vec3(.38,.26,.17),dorsal*.52);
  if(p==3.)c=mix(c,vec3(.27,.32,.33),dorsal*.55);
  if(p==4.||p==7.)c=mix(c,uCoatB,min(.95,stripe*.9+(p==7.?flank*.8:0.)));
@@ -79,12 +84,35 @@ function profileMaterial(src,p,isShell,isGuide=false){
       float ang=atan(p.y-1.25,abs(p.x)+.066);
       vec2 fuv=vec2(ang*.235+sin(p.z*4.1+ang)*.017,-p.z*.78-.125*p.y);
       vec3 fine=texture2D(map,fuv).rgb;
+      float cheekMask=smoothstep(.92,1.76,-p.z);
+      vec2 radial=vec2(p.x,p.y-1.245);
+      float combDistance=length(radial);
+      vec2 comb=vec2(atan(radial.y,abs(radial.x)+.015)*.31,combDistance*.31);
+      comb.x+=.016*sin(combDistance*6.+comb.x*3.);
+      vec3 fibres=texture2D(map,comb).rgb;
+      fine=mix(fine,fibres,cheekMask*smoothstep(.09,.37,combDistance)*.91);
       vec3 under=texture2D(map,vMapUv).rgb;
       if(uSolidSnow>.5){under=vec3(dot(under,vec3(.2126,.7152,.0722)));fine=vec3(dot(fine,vec3(.2126,.7152,.0722)));}
-      diffuseColor.rgb*=mix(under,vec3(.83),.43+.45*crown)*mix(vec3(1.),fine*1.22,.46+.20*crown);
+      diffuseColor.rgb*=mix(under,vec3(.83),.43+.45*crown)*mix(vec3(1.),clamp(fine*1.62-.30,.36,1.22),.6+.23*crown);
     #endif
   `);
-  if(isGuide)shader.uniforms.uFurGround=floor;
+  if(look.pattern==='pudding'){
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float fuzz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+    float ruff=smoothstep(.42,1.12,-hairCoord.z)*(1.-smoothstep(1.15,1.57,-hairCoord.z));
+    outgoingLight*=1.-.151*ruff*smoothstep(.38,.78,abs(hairCoord.x))*(1.-smoothstep(.74,1.55,hairCoord.y));
+    float milkShade=smoothstep(.16,.89,hairCoord.y)*(1.-smoothstep(1.36,1.80,hairCoord.y));
+    outgoingLight+=diffuseColor.rgb*(vec3(.17,.132,.091)*milkShade*(.22+.78*smoothstep(.1,1.36,-hairCoord.z))+vec3(.36,.254,.152)*fuzz);
+    #include <opaque_fragment>`);
+  }
+  if(isGuide){
+   shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+    float grazing=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+    gl_FragColor.rgb*=1.08+.32*grazing;
+    #include <tonemapping_fragment>`);
+   shader.uniforms.uFurGround=floor;
+   shader.uniforms.uGuardScale={value:long?1:.46};
+  }
   if(isShell&&shader.uniforms.uFurHeight){
    shader.uniforms.uFurGround=floor;
    shader.vertexShader='uniform float uFurGround;\n'+shader.vertexShader;
@@ -95,7 +123,7 @@ function profileMaterial(src,p,isShell,isGuide=false){
    
   }
  };
- m.customProgramCacheKey=()=>priorKey+'|cozy-profile-v3|'+(isGuide?'guide':isShell?'undercoat':'skin');
+ m.customProgramCacheKey=()=>priorKey+'|cozy-profile-v4|'+(look.pattern==='pudding'?'apricot':'base')+'|'+(isGuide?'guide':isShell?'undercoat':'skin');
  return m;
 }
 export function applyAnatomicalProfile(group,body,shells,p,guides=[]){

@@ -159,8 +159,8 @@ export function authorGestures(group){
 }
 export function gesture(body,p,state){
  if(state.sleep>.001||p.walking)return
- if(p.phase==='perform'&&state.rear<.001&&state.gait<.001&&['dig','sandpit','burrow'].includes(p.behavior)){
-  const a=p.actionTime||0,amp=s(0,.28,a),cycle=(a*2.35%1)*4
+ if(p.phase==='perform'&&state.rear<.001&&state.gait<.001&&['dig','sandpit','sandbath','burrow'].includes(p.behavior)){
+  const a=p.actionTime||0,amp=s(0,p.behavior==='burrow'?.28:.14,a),cycle=(a*(p.behavior==='burrow'?2.35:p.behavior==='sandbath'?1.24:1.72)%1)*4
   const w=body.morphTargetInfluences,seq=[59,61,60,62,59],k=Math.floor(cycle),t=s(0,1,cycle-k)
   w[seq[k]]=amp*(1-t);w[seq[k+1]]=amp*t;return
  }

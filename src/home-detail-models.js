@@ -274,7 +274,7 @@ export function tickFarewells(root,dt){
 // A short shared animation only after both residents have met. The care
 // clock, eligibility and litter rules remain authoritative across reloads.
 function stepResidentSkin(pet,agent,dt){
-  animateHamsterSculpt(pet,agent.dig?{...agent,y:agent.y-.010*agent.dig,behavior:'sandpit'}:agent,dt);if(agent.mountPitch){pet.rotateX(agent.mountPitch);pet.position.y+=agent.mountHeight}
+  animateHamsterSculpt(pet,agent.dig?{...agent,y:agent.y-.001*agent.dig,behavior:'sandpit'}:agent,dt);if(agent.mountPitch){pet.rotateX(agent.mountPitch);pet.position.y+=agent.mountHeight}
 }
 function pairPerformance(root,state,pair,ready,dt){
  const a=state.agents.find(v=>v.id===pair?.father),b=state.agents.find(v=>v.id===pair?.mother)

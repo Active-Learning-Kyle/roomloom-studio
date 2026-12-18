@@ -115,7 +115,7 @@ export function makeAnatomicalAvatar(pet,rig,worldScale){if(!template)return nul
 }
 export function updateAnatomicalAvatar(pet,r,p,rig,close){
  r.ageLean.value=ageShape(pet.userData.virtualAge).lean
- const contact=p.pairPose>0||['drink','held','hand-feed','hand-pet','eat'].includes(p.behavior);const tick=Math.floor((p.clock||0)/(close||contact?.032:.10)+r.phase);const changed=r.lastState?.behavior!==p.behavior||r.lastState?.sleeping!==p.sleeping||r.lastState?.visualSleepPose!==p.visualSleepPose;for(const [i,sh] of r.shells.entries())sh.visible=i===3||(i===1&&close);for(const hair of r.guides)hair.visible=r.profile.fur==='long';const rising = p.rear!==r.lastState?.rear || (p.gait!==r.lastState?.gait && (p.rear || r.lastState?.rear));
+ const contact=p.pairPose>0||['drink','held','hand-feed','hand-pet','eat','dig','sandpit','sandbath'].includes(p.behavior);const tick=Math.floor((p.clock||0)/(close||contact?.032:.10)+r.phase);const changed=r.lastState?.behavior!==p.behavior||r.lastState?.sleeping!==p.sleeping||r.lastState?.visualSleepPose!==p.visualSleepPose;for(const [i,sh] of r.shells.entries())sh.visible=i===3||(i===1&&close);for(const hair of r.guides)hair.visible=close||r.profile.fur==='long';const rising = p.rear!==r.lastState?.rear || (p.gait!==r.lastState?.gait && (p.rear || r.lastState?.rear));
  if(!changed&&!rising&&r.lastTick===tick&&!close&&!contact)return r;
  // Every resident has independent weights, but exactly the same body
  // geometry and materials at all ages and poses.
@@ -159,7 +159,7 @@ export function setAnatomicalRenderSize(root,camera,height,forceIds=[]){
   const yes=!!r.low.length&&chooseAnatomicalLOD(px,r.lowActive,force),far=yes&&chooseFarLOD(px,r.farActive);r.lowActive=yes;r.farActive=far;const tier=far?2:yes?1:0
   r.body.visible=!yes;r.body.castShadow=true
   for(const [i,o] of r.shells.entries()){o.visible=!yes&&(i===3||(i===1&&!!pet.userData.naturalClose));o.castShadow=false}
-  for(const o of r.guides){o.visible=!yes&&r.profile.fur==='long';o.castShadow=false}
+  for(const o of r.guides){o.visible=!yes&&(pet.userData.naturalClose||r.profile.fur==='long');o.castShadow=false}
   for(const src of r.partSources)src.visible=!far
   for(const {src,o,tier:k} of r.low){o.visible=k===tier&&(src===r.body||r.shells.includes(src)||r.partSources.includes(src)||r.profile.fur==='long');o.castShadow=src===r.body}
   pet.userData.renderLOD=far?'tiny':yes?'distant':'full'

@@ -207,9 +207,13 @@ export const hamsterObservationCode=`
    if(guideMarker){guideMarker.removeFromParent();guideMarker.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});guideMarker=null}
    obGet('habitatStopGuide').hidden=true;delete observationPanel.dataset.guiding
   }
+  function disposeDrop(drop){
+   drop.removeFromParent();for(const o of drop.children){o.material.dispose();o.geometry.dispose()}
+  }
   function markGuide(point,repeat){
    if(!guideMarker){guideMarker=new T.Group();guideMarker.name='Path ripples';observation.root.add(guideMarker)}
    if(repeat&&guideMarker.children.length){guideMarker.children.at(-1).userData.born=performance.now();return}
+   while(guideMarker.children.length>=2)disposeDrop(guideMarker.children[0])
    for(const old of guideMarker.children){old.userData.latest=false;old.userData.born=performance.now()}
    const drop=new T.Group();drop.userData.born=performance.now();drop.userData.point=point;drop.userData.latest=true;
    const root=observation.root,world=root.userData.detailedWorld;
@@ -234,7 +238,7 @@ export const hamsterObservationCode=`
     const pt=drop.userData.point,s0=drop.userData.surface,s=s0&&Math.hypot(s0.x-pt.x,s0.y-pt.y,s0.z-pt.z)<.018?s0:pt,age=(now-drop.userData.born)/1000
     drop.position.set(s.x,s.y+.001,s.z)
     const i=list.indexOf(pt),latest=drop.userData.latest&&i>=0;
-    if(!latest&&age>.85){drop.removeFromParent();for(const o of drop.children){o.material.dispose();o.geometry.dispose()}continue}
+    if(i<0||i<list.length-2){disposeDrop(drop);continue}
     const reduced=cozyReducedMotion(),r=latest?.016:.013
     drop.children.forEach((o,k)=>{
       if(k===4){
@@ -243,7 +247,7 @@ export const hamsterObservationCode=`
        o.quaternion.copy(drop.getWorldQuaternion(new T.Quaternion()).invert()).multiply(observationCamera.quaternion)
        o.scale.setScalar(size);o.material.opacity=.9;return
       }
-      const t=clamp((age-(k-1)*.12)/.8,0,1),fade=latest?1:Math.max(0,1-age/.85)
+      const t=clamp((age-(k-1)*.12)/.8,0,1),fade=latest?1:.64
       o.scale.setScalar(k===0?r:k===3?.0025:reduced?r*.9:.007+.026*t)
       o.material.opacity=(k===0?.7:k===3?.85:reduced?.5:.75*(1-t))*fade
     })
@@ -286,7 +290,7 @@ export const hamsterObservationCode=`
    if(guideState&&!habitatCareSnapshot().state.residents.some(p=>p.id===guideState.id))stopPointGuide();animateDrops(root)
    const a=root.userData.socialState?.agents.find(a=>a.id===selectedResidentId),p=a&&root.children.find(o=>o.name===a.id&&o.userData.coat)
    if(!p||!p.visible||arrangeRoot||holdVisual){if(residentHalo)residentHalo.visible=false;return}
-   if(!residentHalo){residentHalo=new T.Mesh(new T.RingGeometry(.91,1,56),new T.MeshBasicMaterial({color:'#dcaa59',transparent:true,opacity:.92,side:T.DoubleSide,depthTest:false,depthWrite:false}));residentHalo.name='selected-resident-gold-halo';residentHalo.renderOrder=24;residentHalo.raycast=()=>{};residentHalo.layers.enable(observationLayer)}
+   if(!residentHalo){residentHalo=new T.Mesh(new T.RingGeometry(.91,1,56),new T.MeshBasicMaterial({color:'#dcaa59',transparent:true,opacity:.92,side:T.DoubleSide,depthTest:true,depthWrite:false}));residentHalo.name='selected-resident-gold-halo';residentHalo.renderOrder=24;residentHalo.raycast=()=>{};residentHalo.layers.enable(observationLayer)}
    if(residentHalo.parent!==root)root.add(residentHalo)
    const up=new T.Vector3(...(holdVisual?.id===a.id?[0,1,0]:a.tube?.up||a.terrain?.up||[0,1,0])).normalize(),radius=a.radius+.010
    residentHalo.scale.set(radius,radius,1);residentHalo.position.copy(p.position).addScaledVector(up,.003);residentHalo.quaternion.setFromUnitVectors(V(0,0,1),up);residentHalo.visible=true

@@ -28,7 +28,18 @@ const supplyScale=(p,pop)=>{
 export function createDetailedMotion(world,options={}){
  const agents=[],nodes=[],edges=[],groundNodes=[],u=world.underground,worldClock=()=>clock;
  const foodReservations=new Set(),drinkReservations=new Map();const population=options.residents?.length||0,placementScale=Math.max(.18,...(options.residents||[]).map(p=>supplyScale(p,population)));const denseCircusTraffic=world.id==='circus'&&population>=20;let nextDrinkDispatch=0,nextCrowdRelief=0,lastServiceKind='water';let clock=0,arranging=false,held=null,holdFailure=null,pairing=null,pairSignature='',pairStartedAt=0,owner=null,waterOwner=null,wheelOwner=null,floatPositions=[],activeLife=false;
- const ground=(x,z)=>V(x,world.height(x,z)+.0035+LIFT,z);
+ // The sand, its oval lip and the timber landing sit above the substrate.
+ // Use the same support for grid points, the authored road and foot contact.
+ const bath=world.ecology?.bathSite
+ function ground(x,z){
+  let y=world.height(x,z)+.0035
+  if(bath){
+   const d=Math.hypot(x-bath.x,(z-bath.z)/.84)
+   const sand=bath.y+.0017+.0015*Math.exp(-(((d-.033)/.007)**2))
+   y+=Math.max(0,sand-y)*clamp((.047-d)/.011)
+  }
+  return V(x,y+LIFT,z)
+ }
  let lastDig=-1;const groundCache=new Map();const obstacles=world.walkObstacles||[],memory=world.ecology?.memory||{stash:0,dig:0,carried:{}};
  function computeGround(x,z,r=.012,ignoreWater=false,ignoreFood=false){
   if(Math.abs(x)+r>.255||Math.abs(z)+r>.151)return false;
@@ -36,7 +47,8 @@ export function createDetailedMotion(world,options={}){
   // stand and the complete swept rim solid, except on the boarding trajectory.
   if(!wheelFootprintClear({x,z},r))return false;
   if(!ignoreFood&&(world.foodStations?.map(v=>v.site)??[world.foodSite]).some(v=>Math.hypot(x-v.x,z-v.z)<r+(v.radius??.035))||!ignoreWater&&(world.waterStations?.map(v=>v.site)??[world.waterSite]).some(v=>Math.hypot(x-v.x,z-v.z)<r+.021))return false;
-  if(Math.abs(x)<.04+r&&z>.065)return false; // reserved actual ramp
+  if(Math.abs(x)<.0885+r&&z>.1135-r)return false
+  if(Math.abs(x)<.0365+r&&z>.046-r*.55)return false; // reserved actual ramp
   if(world.lake&&Math.hypot((x-world.lake.center[0])/(world.lake.rx+r),(z-world.lake.center[1])/(world.lake.rz+r))<1.03)return false;
   const y=world.height(x,z);
   // The true ramp lip is walkable: a whole-ramp AABB blocked its own entry.
@@ -166,7 +178,7 @@ export function createDetailedMotion(world,options={}){
  // Exact authored routes, not straight shortcuts through rock or acrylic.
  function nearest(p,list=groundNodes){return [...list].sort((a,b)=>nodes[a].p.distanceTo(p)-nodes[b].p.distanceTo(p))[0]}
  function addPath(path,kind,connectEnds=true){const ids=path.map(p=>add(p.clone().add(V(0,LIFT,0)),kind));for(let i=1;i<ids.length;i++)connect(ids[i-1],ids[i]);if(connectEnds)for(const i of [ids[0],ids.at(-1)]){const p=nodes[i].p;for(const j of [...groundNodes].sort((a,b)=>nodes[a].p.distanceTo(p)-nodes[b].p.distanceTo(p)).slice(0,8)){if(nodes[j].p.distanceTo(p)<.035&&validSegment(p,nodes[j].p)){connect(i,j);break}}}return ids}
- const road=addPath(Array.from({length:48},(_,i)=>world.groundP(i/48)),'road',true);connect(road[0],road.at(-1));
+ const road=addPath(Array.from({length:48},(_,i)=>world.groundP(i/48)).map(p=>{p.y=Math.max(p.y,ground(p.x,p.z).y-LIFT);return p}),'road',true);connect(road[0],road.at(-1));
  // The whole authored path is a navigable spine. Join adjacent safe mesh
  // cells along its length, rather than leaving distant portions as islands.
  for(const i of road){const p=nodes[i].p;for(const j of groundNodes.filter(j=>nodes[j].p.distanceTo(p)<.032).sort((a,b)=>nodes[a].p.distanceTo(p)-nodes[b].p.distanceTo(p)).slice(0,5))if(validSegment(p,nodes[j].p,.010))connect(i,j)}
@@ -180,8 +192,8 @@ export function createDetailedMotion(world,options={}){
  const landing=[doorPad]
  for(const side of [-1,1]){
   let last=doorPad
-  for(const x of [.016,.032,.046]){
-   const p=nodes[doorPad].p.clone();p.x=side*x
+  for(const x of [.016,.032,.046,.056]){
+   const p=nodes[doorPad].p.clone();p.x=side*x;p.y=LIFT+world.cfg.door+.002+Math.max(0,1-x/.042)*.003
    const i=add(p,'access');connect(last,i);last=i;landing.push(i)
   }
  }
@@ -551,12 +563,19 @@ export function createDetailedMotion(world,options={}){
   const r=random(a);if(r<.51){chooseSleep(a);return}if(r<.58){rest(a,'wash',2.7);return}if(r<.63){rest(a,'groom',3.2);return}if(r<.67){rest(a,'sniff',1.5);return}
   if(r<.71&&bathNode!==null&&aim(a,[bathNode],'sandbath',{remain:4.5}))return;
   if(r<.76&&(!queueManaged()||!busySupply()&&agents.every(b=>b.thirst<30&&b.hunger<35&&b.refillFoodDue==null))&&activeLife&&memory.stash<30&&!agents.some(b=>b.refillFoodDue!=null)&&aimFood(a,'collect'))return;
-  if(r<.80&&activeLife&&world.cfg.deep&&aim(a,[nearest(ground(world.digSpot.x,world.digSpot.z))].filter(i=>i!==undefined),'dig',{remain:4}))return;
+  if(r<.80&&activeLife&&world.cfg.deep&&aim(a,digSites(a),'dig',{remain:4}))return;
   if(r<.83&&seekBurrow(a))return;if(r<.89&&choosePlay(a))return;
   if(r<.89&&world.lake&&park(a,'lake'))return;if(r<.93&&(!activeLife||a.hunger<80&&a.thirst<80)&&!a.yieldUntil&&park(a,'wheel'))return;if(r<.96&&deck.length&&aim(a,[deck[(deck.length*.65)|0]],'terrace'))return;
   const list=(relaxSites.length?relaxSites:sleepSites).map(i=>[i,random(a)]).sort((x,y)=>x[1]-y[1]).slice(0,20).map(x=>x[0]);if(!aim(a,list,'explore'))rest(a)
  }
+ function digSites(a){
+  const reach=.029*a.scale
+  const distance=i=>Math.hypot(nodes[i].p.x-world.digSpot.x,nodes[i].p.z-world.digSpot.z)
+  return groundNodes.filter(i=>distance(i)<reach+.012&&distance(i)>reach*.55&&permit(i,a))
+    .sort((i,j)=>Math.abs(distance(i)-reach)-Math.abs(distance(j)-reach))
+ }
  function arrive(a){
+  if(a.behavior==='dig')a.face=angle(a,world.digSpot)
   a.phase='perform';a.actionTime=0;a.inventoryTime=0;a.actionUnits=0;a.visits[a.behavior]=(a.visits[a.behavior]||0)+1;
   if(a.behavior==='supply-exit'){foodReservations.delete(a.id);a.supplyExitKind=null;releaseDrink(a);rest(a,'rest',.7);return}
   if(a.behavior==='pickup'&&held?.id===a.id){held.status='ready';a.behavior='held';a.remain=Infinity;return}
@@ -656,7 +675,7 @@ export function createDetailedMotion(world,options={}){
   if(a.refillFoodDue!=null&&clock>=a.refillFoodDue&&a.contact){a.contact.retreat=true;a.contactPending={kind:'wake',d:1.2}}
   if(a.contact)return contactTick(a,dt);if(a.contactAnchor){const follower=agents.find(q=>q.id===a.contactAnchor);if(follower?.contact){a.remain-=dt;if(a.remain<=0||a.contactPending)follower.contact.retreat=true;return false}a.contactAnchor=null}
   if(a.waterPhase)return swim(a,dt);if(a.wheelPhase)return runWheel(a,dt);
-  if(a.guidePending&&held?.id!==a.id&&!guideBusy(a)&&clock>=(a.nextGuideAttempt||0)){a.nextGuideAttempt=clock+.8;const r=requestGuide(a.id,a.guidePending,true);if(r.ok)a.guidePending=null}
+  if(a.guidePending&&held?.id!==a.id&&!guideBusy(a)&&clock>=(a.nextGuideAttempt||0)){a.nextGuideAttempt=clock+.18;const r=requestGuide(a.id,a.guidePending,true);if(r.ok)a.guidePending=null}
   if(queueManaged()&&a.phase==='travel'&&!serving(a)&&['explore','play','scurry','return'].includes(a.behavior)&&!a.yieldUntil&&!undergroundKind(nodes[a.node].kind)&&['floor','road','food','drink'].includes(nodes[a.node].kind)&&(a.refillFoodDue!=null&&clock>=a.refillFoodDue||a.lastDrink==null&&a.thirst>35)){rest(a,'sniff',.6)}
   if(a.supplyYield&&floorFree(a)&&!['eat','drink','collect','courtship','nesting','pickup','wake'].includes(a.behavior)){if(a.behavior==='sleep')rest(a,'wake',.9);else choose(a)}
   if(!hasPlayerOrder(a)&&!queueManaged()&&a.refillFoodDue!=null&&clock>=a.refillFoodDue&&floorFree(a)&&foodReservations.size<Math.min(3,Math.max(1,Math.ceil(agents.length/5)))&&!['eat','drink','collect','supply-exit','wake','courtship','nesting','pickup'].includes(a.behavior)){a.hunger=Math.max(a.hunger,25);if(a.behavior==='sleep')rest(a,'wake',1.2);else if(!aimFood(a)){a.refillFoodDue=clock+.8+random(a)*2;}}
@@ -676,7 +695,10 @@ export function createDetailedMotion(world,options={}){
     a.nextSmooth=clock+.24;const at=V(a.x,a.y,a.z),flat=k=>['floor','road','food','drink'].includes(nodes[k].kind);
     for(let j=Math.min(a.route.length-1,7);j>0;j--){const i=a.route[j],p=nodes[i].p;if(!a.route.slice(0,j+1).every(flat)||dist(at,p)>.078||!validSegment(at,p,a.radius*.8))continue;if(![.2,.4,.6,.8,1].every(t=>clear(at.clone().lerp(p,t),a)))continue;a.route.splice(0,j);break}
    }
-   const i=a.route[0];if(i===undefined){arrive(a);return false}const p=nodes[i].p;const t=angle(a,p);const bend=steer(a,t,dt,7);if(!bend)return false;const d=dist(a,p),step=Math.min(d,.052*a.pace*dt*bend*(a.behavior==='guide'&&orders.state?.call?1.48:1)*(['drink','eat','supply-exit'].includes(a.behavior)?1.40:['scurry','play'].includes(a.behavior)?1.32:1)),v=d>1e-8?V(a.x,a.y,a.z).lerp(p,step/d):p;
+   const i=a.route[0];if(i===undefined){arrive(a);return false}const p=nodes[i].p;const t=angle(a,p);const bend=steer(a,t,dt,7);if(!bend)return false;const d=dist(a,p),step=Math.min(d,.052*a.pace*dt*bend*(a.behavior==='guide'?1.56:1)*(['drink','eat','supply-exit'].includes(a.behavior)?1.40:['scurry','play'].includes(a.behavior)?1.32:1)),v=d>1e-8?V(a.x,a.y,a.z).lerp(p,step/d):p;
+   // A shortcut may cross the rim even if both ends are on the floor.
+   if(bath&&d>step&&guideFlat(nodes[a.node].kind)&&guideFlat(nodes[i].kind)&&Math.hypot(v.x-bath.x,v.z-bath.z)<.047)
+    v.y=Math.max(v.y,ground(v.x,v.z).y)
    trafficCache=null;
    // A resident returning through the one-person burrow mouth must
    // complete its physical exit before competing for floor service lanes.
@@ -695,14 +717,27 @@ export function createDetailedMotion(world,options={}){
      const reserved=['drink','eat','collect'].includes(b.behavior);if(reserved){if(b.phase!=='travel'||!isPortalExit&&(b.drinkStart??b.foodStart??clock)<=(a.drinkStart??a.foodStart??clock))continue;}
      if(!requestSupplyYield(b,a,v)){b.supplyYield={x:v.x,y:v.y,z:v.z};if(b.behavior==='sleep')rest(b,'wake',.9);else if(b.phase==='travel'&&!(b.yieldUntil>clock))rest(b,'alert',.18);else if(b.phase!=='travel')b.remain=0;}
     }}
-    a.blocked=(a.blocked||0)+dt;if(a.blocked>(['drink','eat','supply-exit','guide'].includes(a.behavior)?5:3)){const path=route(a,a.goal,{tunnel:owner===a.id,ignoreAgents:false,strictGuide:a.behavior==='guide'});if(path?.length){a.route=path;a.blocked=0}else{if(a.behavior==='guide'&&Number.isInteger(a.goal)){const goal=nodes[a.goal].p;a.guidePending={x:goal.x,y:goal.y,z:goal.z};a.nextGuideAttempt=clock+1.4}foodReservations.delete(a.id);if(waterOwner===a.id&&!a.waterPhase)waterOwner=null;if(wheelOwner===a.id&&!a.wheelPhase)wheelOwner=null;releaseDrink(a);a.remain=.8;a.phase='perform';if(a.behavior==='drink')a.nextDrinkAttempt=clock+7+random(a)*8;a.behavior='rest';a.route=[]}}return false}
-   const oldNode=nodes[a.node],nextNode=nodes[i],sloped=['deck','deck-link','villa-stair'].includes(oldNode.kind)||['deck','deck-link','villa-stair'].includes(nextNode.kind);
-   if(sloped){const tangent=p.clone().sub(V(a.x,a.y,a.z)).normalize();if(tangent.lengthSq()>.2){const right=V(0,1,0).cross(tangent).normalize(),up=tangent.clone().cross(right).normalize();if(right.lengthSq()>.1)a.surfaceFrame={right:right.toArray(),up:up.toArray(),tangent:tangent.toArray(),tier:'terrace'}}}else a.surfaceFrame=null;
+    a.blocked=(a.blocked||0)+dt;if(a.blocked>(a.behavior==='guide'?.34:['drink','eat','supply-exit'].includes(a.behavior)?5:3)){const path=route(a,a.goal,{tunnel:owner===a.id,ignoreAgents:false,strictGuide:a.behavior==='guide'});if(path?.length){a.route=path;a.blocked=0}else{if(a.behavior==='guide'&&Number.isInteger(a.goal)){const goal=nodes[a.goal].p;a.guidePending={x:goal.x,y:goal.y,z:goal.z};a.nextGuideAttempt=clock+.15}foodReservations.delete(a.id);if(waterOwner===a.id&&!a.waterPhase)waterOwner=null;if(wheelOwner===a.id&&!a.wheelPhase)wheelOwner=null;releaseDrink(a);a.remain=.8;a.phase='perform';if(a.behavior==='drink')a.nextDrinkAttempt=clock+7+random(a)*8;a.behavior='rest';a.route=[]}}return false}
+   const oldNode=nodes[a.node],nextNode=nodes[i],sloped=['deck','deck-link','villa-stair','access'].includes(oldNode.kind)||['deck','deck-link','villa-stair','access'].includes(nextNode.kind);
+   if(sloped){
+    // The segment supplies the slope, not the body yaw. A reversal on
+    // the same ramp keeps its normal while the animal turns in steps.
+    const along=p.clone().sub(V(a.x,a.y,a.z)).normalize()
+    const across=V(0,1,0).cross(along)
+    if(across.lengthSq()>.01){
+     const up=along.cross(across).normalize()
+     const right=up.clone().cross(V(Math.sin(a.heading),0,Math.cos(a.heading))).normalize()
+     const tangent=right.clone().cross(up)
+     a.surfaceFrame={right:right.toArray(),up:up.toArray(),tangent:tangent.toArray(),tier:'terrace'}
+    }
+   }else a.surfaceFrame=null;
    a.x=v.x;a.y=v.y;a.z=v.z;if(step>0&&serving(a))a.serviceProgress=clock;a.stride+=step*120/a.scale;a.blocked=0;if(d<=step+1e-8){a.node=i;a.route.shift();if(villa&&oldNode.kind==='nest'&&nextNode.kind==='villa-floor'){if(owner===a.id)owner=null;a.bornInNest=false}if(!a.route.length)arrive(a)}return step>0;
   }
   if(a.face!=null&&a.behavior!=='sleep')turn(a,a.face,dt);
   a.actionTime=(a.actionTime||0)+dt;if(activeLife)a.inventoryTime=(a.inventoryTime||0)+dt;if(a.behavior==='sleep')tryContact(a);
-  if(activeLife&&a.behavior==='dig'){world.updateDig(Math.min(1,world.digAmount+dt*.18),clock,true);memory.dig=world.digAmount;for(const i of groundNodes){const p=nodes[i].p;if(Math.hypot(p.x-world.digSpot.x,p.z-world.digSpot.z)<.09)p.y=ground(p.x,p.z).y}a.y=ground(a.x,a.z).y}
+  if(activeLife&&a.behavior==='dig'){
+   const reach=.029*a.scale
+   world.updateDig(Math.min(1,world.digAmount+dt*.18),a.actionTime,true,{x:a.x+Math.sin(a.heading)*reach,z:a.z+Math.cos(a.heading)*reach});memory.dig=world.digAmount;for(const i of groundNodes){const p=nodes[i].p;if(Math.hypot(p.x-world.digSpot.x,p.z-world.digSpot.z)<.09)p.y=ground(p.x,p.z).y}a.y=Math.max(ground(a.x,a.z).y,world.undug(a.x,a.z)+LIFT+.0008)}
   if(activeLife&&['eat','drink'].includes(a.behavior)&&a.phase==='perform'){
    if(a.behavior==='drink'&&(!Number.isInteger(a.drinkStation)||drinkReservations.get(a.drinkStation)!==a.id)){rest(a,'rest',.6);return false}
    const id=a.behavior==='eat'?'food':'water',n=Math.max(0,Math.floor(((a.inventoryTime||0)-(id==='water'?.55:.28))/(id==='food'?.70:.48)));
@@ -758,7 +793,7 @@ export function createDetailedMotion(world,options={}){
   if(a.waterPhase==='wait'){a.waterPhase=null;if(waterOwner===a.id)waterOwner=null}
   if(a.waterPhase||a.wheelPhase||nodes[a.node].kind==='portal-link')return
   if(undergroundKind(nodes[a.node].kind)){if(a.phase==='perform')a.remain=0;return}
-  if(a.contact||a.contactAnchor||a.behavior==='sleep'){rest(a,'wake',.8);return}
+  if(a.contact||a.contactAnchor||a.behavior==='sleep'){rest(a,'wake',.26);return}
   if(a.behavior==='wake')return
   if(a.id===wheelOwner)wheelOwner=null
   if(a.id===waterOwner)waterOwner=null
@@ -792,8 +827,8 @@ export function createDetailedMotion(world,options={}){
   const possible=guideCandidates(a,point).filter(i=>!orders.state?.call||dist(nodes[i].p,point)<.002);
    if(!possible.length)return {ok:false,reason:'unreachable'};
    if(!internal)prepareForPlayer(a)
-   if(guideBusy(a)){if(internal)return {ok:false,reason:'busy'};const p=nodes[possible[0]].p;a.guidePending={x:p.x,y:p.y,z:p.z};return {ok:true,queued:true,point:a.guidePending}}
-  for(const i of possible.slice(0,12))if(aim(a,[i],'guide',{remain:1.1,ignoreAgents:true,strictGuide:true})){const p=nodes[i].p;a.guidePending=null;return {ok:true,point:{x:p.x,y:p.y,z:p.z}}}
+   if(guideBusy(a)){if(internal)return {ok:false,reason:'busy'};const p=nodes[possible[0]].p;a.nextGuideAttempt=clock;a.guidePending={x:p.x,y:p.y,z:p.z};return {ok:true,queued:true,point:a.guidePending}}
+  for(const i of possible.slice(0,12))if(aim(a,[i],'guide',{remain:1.1,ignoreAgents:true,strictGuide:true})){const p=nodes[i].p;a.guidePending=null;a.face=null;return {ok:true,point:{x:p.x,y:p.y,z:p.z}}}
   return {ok:false,reason:'unreachable'}
  }
  function requestPark(id,station){const a=agents.find(p=>p.id===id);if(!a||held||!floorFree(a))return false;if(a.behavior==='sleep'){a.queuedPark=station;rest(a,'wake',1.2);return true}return park(a,station)}
