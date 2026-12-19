@@ -9,7 +9,7 @@ test('the approved design is compiled into the actual private editor, not a stat
  assert.match(css,/cozy-hig|Detail 25/)
  assert.match(read('src/cozy-hig.css'),/#tutorialNext|tutorialNav/)
  assert.match(css,/#careBirthHint/)
- assert.match(html,/style-detail26-r18-unified\.css\?v=18\.5-detail26-r36/)
+ assert.match(html,/style-detail26-r18-unified\.css\?v=18\.5-detail26-r37/)
 })
 test('all settings actions remain reachable and closing the settings modal uses a labelled action',()=>{
  const build=read('tools/build-cozy-preview.mjs'),app=read('src/app.js')
