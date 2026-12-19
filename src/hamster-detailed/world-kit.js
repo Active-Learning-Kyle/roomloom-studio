@@ -78,7 +78,7 @@ export function buildWorld(id,assets,profile={}){
  dynamic.add(door);dynamic.add(shell);
  // Always reserve the central door approach. The high physical landing is
  // reachable by a gentle wooden/stone ramp with genuine support posts.
- const accessCurve=new T.CatmullRomCurve3([V(0,height(0,.012)+.003,.012),V(0,Math.max(height(0,.044)+.006,doorY-.033),.044),V(0,doorY-.013,.088),V(0,doorY+.001,.118),V(0,doorY+.001,.158)]);
+ const accessCurve=new T.CatmullRomCurve3([V(0,height(0,.012)-.0006,.012),V(0,Math.max(height(0,.044)+.006,doorY-.033),.044),V(0,doorY-.013,.088),V(0,doorY+.001,.118),V(0,doorY+.001,.158)]);
  function deck(curve,width=.060,ma=matte.wood,rail=true,group=root,railGap=null){
   const len=curve.getLength(),n=Math.max(6,Math.ceil(len/.010)),pieceMat=ma;for(let i=0;i<n;i++){const t=(i+.5)/n,p=curve.getPointAt(t),d=curve.getTangentAt(t),o=box(width,.0055,len/n+.0004,pieceMat,0,0,0,group,.0008);o.userData.walkSurface=true;o.position.copy(p);o.quaternion.setFromUnitVectors(V(0,0,1),d.normalize());if(i%3===0){const junction=railGap!==null&&Math.abs(t-railGap)<.20;if(junction&&p.y-height(p.x,p.z)>.012)beam(V(p.x,height(p.x,p.z),p.z),V(p.x,p.y-.004,p.z),.0038,.0038,matte.darkWood,group,8);const a=V(d.z,0,-d.x).normalize();for(let sign of [-1,1]){let b=p.clone().addScaledVector(a,sign*(width/2-.006)),y=height(b.x,b.z);if(!junction&&b.y-y>.006){beam(V(b.x,y,b.z),V(b.x,b.y-.002,b.z),.0038,.0038,matte.darkWood,group,8);beam(V(b.x,b.y-.012,b.z),V(p.x,p.y-.003,p.z),.0022,.0024,matte.darkWood,group,8)}if(rail&&t>.07&&t<.93&&(railGap===null||Math.abs(t-railGap)>.20)){let c=V(b.x,b.y+.019,b.z);beam(b,c,.0025,.0028,matte.darkWood,group,9);sphere(.0029,.0029,.0029,matte.gold,...c.toArray(),group)}}}}
   if(rail)for(const sign of [-1,1]){
@@ -88,7 +88,7 @@ export function buildWorld(id,assets,profile={}){
  }
  deck(accessCurve,.073,id==='snow'?matte.darkWood:matte.wood,false);box(.177,.006,.045,matte.wood,0,doorY-.001,.136,root,.0018).userData.walkSurface=true;for(let sx of [-1,1]){beam(V(sx*.079,height(sx*.079,.132),.132),V(sx*.079,doorY-.003,.132),.0045,.0045,matte.darkWood);box(.010,.010,.045,matte.darkWood,sx*.085,doorY+.006,.136,root,.001)}
  // physical entrance-route width and floor height metadata for animation and tests
- const accessPath=[...Array.from({length:30},(_,i)=>accessCurve.getPointAt(i/29).add(V(0,.003,0))),V(0,doorY+.004,.165),V(0,doorY+.004,FRONT+h-.006)];
+ const accessPath=[...Array.from({length:30},(_,i)=>accessCurve.getPointAt(i/29).add(V(0,.0034,0))),V(0,doorY+.004,.165),V(0,doorY+.004,FRONT+h-.006)];
  // One continuous real walking path in the central aisle; supplies stay at front corners.
  const groundPath=new T.CatmullRomCurve3([cfg.water?V(-.060,0,.031):V(-.081,0,.005),V(-.074,0,-.051),V(-.026,0,-.076),V(cfg.water?.010:.044,0,-.063),V(cfg.water?.019:.055,0,-.007),V(cfg.water?.014:.034,0,.012),V(-.035,0,.013)],true);
  function groundP(t){let p=groundPath.getPointAt((t%1+1)%1);p.y=height(p.x,p.z)+.004;return p}
