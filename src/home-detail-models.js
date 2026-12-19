@@ -1,3 +1,4 @@
+import {supportOnBoards} from './hamster-detailed/support.js'
 import { OVERVIEW_WALL_OPACITY } from './overview-walls.js'
 import {mountContact} from './hamster-pair-contact.js'
 import {appearanceOf,appearanceKey} from './hamster-appearance.js'
@@ -356,6 +357,7 @@ export function updateHamster(root,dt,activeCare=false,calendarDt=dt){
   if(!pet){pet=hamsterSculpt(agent.color,agent.id,agent.scale,{breed:agent.breed,fur:agent.fur});pet.userData.newborn=true;if(agent.id!==newBaby&&root.userData.newlyInvited?.has(agent.id)){pet.userData.arrivalAnimation=0;root.userData.newlyInvited.delete(agent.id)}root.add(pet)}
   if(managed)pet.userData.virtualAge=store.state.residents.find(p=>p.id===agent.id)?.age
   stepResidentSkin(pet,agent,dt)
+  supportOnBoards(root,pet,agent,root.userData.detailedWorld)
   updateDetailedSleepShadow(pet,agent,root.userData.detailedWorld);pet.visible=!root.userData.arrangingPets
   if(pet.userData.arrivalAnimation!==undefined){const q=Math.min(1,pet.userData.arrivalAnimation+Math.max(0,dt)/1.05);pet.userData.arrivalAnimation=q;pet.scale.multiplyScalar(.84+.16*q*q*(3-2*q));if(q===1)delete pet.userData.arrivalAnimation}
   if(pet.userData.birthAnimation!==undefined){const q=Math.min(1,pet.userData.birthAnimation+Math.max(0,dt)/1.6);pet.userData.birthAnimation=q;pet.scale.multiplyScalar(.28+.72*q*q*(3-2*q));if(q===1)delete pet.userData.birthAnimation}
