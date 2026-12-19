@@ -1,10 +1,10 @@
-# 窩居 · Cozy Room — Detail 26.35
+# 窩居 · Cozy Room — Detail 26.36
 
-**[正式遊戲入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/)**
+**[正式遊戲入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r36)**
 
-發布版本：`18.5-detail26-r35`。調整倉鼠臉頰、短絨毛、刨地動作及路線引導。
+發布版本：`18.5-detail26-r36`。更新主題圖鑑、四季場景與倉鼠避讓。
 
-![26.29 實際桌面入口](../../assets/screenshots/cozy29-desktop-ready.webp)
+[查看四季主題與操作方式](../../README.md#倉鼠小屋的四季)
 
 ## 在本機查看正式版
 
@@ -24,11 +24,11 @@ npm ci
 python3 tools/bake-grounded-dig.py
 python3 tools/bake-pudding.py
 python3 tools/bake-cloudcoat.py
-node tools/build-detail26-r35.mjs
+node tools/build-detail26-r36.mjs
 npm test
 ```
 
-26.35 使用獨立版本的主程式。Service worker 會在成功讀取新入口後切換快取。若短時間仍顯示舊頁，重新載入即可。
+26.36 使用獨立版本的主程式。Service worker 會在成功讀取新入口後切換快取。若短時間仍顯示舊頁，重新載入即可。
 
 已附四個模型檔。若要從原始網格重建，先執行 `node tools/bake-hamster-poses.mjs`，再用已安裝 NumPy 和 SciPy 的 Python 執行 `python3 tools/bake-sleep-r3.py`。
 

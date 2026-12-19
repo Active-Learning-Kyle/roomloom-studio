@@ -1,5 +1,5 @@
 import {indexedBatchClone} from './indexed-batch.js'
-import {forestSteam,upper} from './estates.js'
+import {forestSteam,upper,seasonDetails} from './estates.js'
 import {burrowField} from './underground.js'
 import {waterOutlet} from '../hamster-supply.js'
 import * as T from 'three'
@@ -361,6 +361,7 @@ function wheel(x,z,style='wood',R=.061){let y=height(x,z)+R+.009,base=propTag(ne
   return {count,rejected,placement:'rear rim supported garland; no floor occupancy',minY:.247,maxY:.318};
  }
  const storybook={...(cfg.water||id==='rainforest'?{}:storybookReliefs()),pavilion};
+ seasonDetails(id,root,height)
  const wheelClearance=fitWheel();
  // Batch only static opaque objects with compatible attributes, retaining
  // individual actions, door, wheel, deformable ground and live water/rings.

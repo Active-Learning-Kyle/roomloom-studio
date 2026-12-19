@@ -4,13 +4,17 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {hamsterSculpt,animateHamsterSculpt,poseHamsterFarewell,getUnifiedRig} from '../src/hamster-sculpt.js'
 const base={behavior:'sleep',phase:'perform',walking:false,x:0,y:0,z:0,heading:0,clock:0,scale:.58,bob:0}
-test('all three real sculpt coats have a lower continuous sleeping mesh and closed eyelids',()=>{
+test('all three fallback sculpt coats have a lower continuous sleeping mesh and closed eyelids',()=>{
  for(const coat of ['gray','white','gold']){
-  const p=hamsterSculpt(coat);for(let k=0;k<24;k++)animateHamsterSculpt(p,{...base,clock:k*.07},.07)
+  const p=hamsterSculpt(coat);animateHamsterSculpt(p,{...base,behavior:'rest'},.07)
+  const rig=getUnifiedRig(p),height=()=>{const box=new T.Box3(),v=new T.Vector3();rig.body.updateWorldMatrix(true,false)
+   for(let i=0;i<rig.body.geometry.attributes.position.count;i++)box.expandByPoint(rig.body.getVertexPosition(i,v).applyMatrix4(rig.body.matrixWorld))
+   return box.max.y-box.min.y}
+  const awake=height()
+  for(let k=0;k<24;k++)animateHamsterSculpt(p,{...base,clock:k*.07},.07)
   const active=p.children.find(o=>o.visible);assert.equal(active.name,'hamster-pose-unified');assert.equal(p.children.filter(o=>o.visible).length,1)
-  const body=active.getObjectByName('continuous-sculpted-fur-body'),s=new T.Box3(),v=new T.Vector3();for(let k=0;k<body.geometry.attributes.position.count;k++)s.expandByPoint(body.getVertexPosition(k,v))
-  const old=p.getObjectByName('hamster-pose-unified').getObjectByName('continuous-sculpted-fur-body'),q=new T.Box3().setFromBufferAttribute(old.geometry.attributes.position).getSize(new T.Vector3())
-  assert.ok(s.getSize(new T.Vector3()).y<q.y*.85,'actual settled body is lower than awake');assert.equal(active.children.filter(o=>o.name==='sleep-eyelid'&&o.visible).length,2)
+  const ratio=height()/awake
+  assert.ok(ratio<.88&&ratio>.82,'supported prone to awake height '+ratio);assert.equal(active.children.filter(o=>o.name==='sleep-eyelid'&&o.visible).length,2)
   assert.ok(active.getObjectByName('sleep-nose-bubble').visible)
  }
 })
@@ -71,4 +75,34 @@ test('sleep deformation remains orientation-preserving at intermediate stages an
   determinant=Math.min(determinant,basis[0].dot(basis[1].clone().cross(basis[2])))
  }
  assert.ok(determinant>.008,'continuous field must not fold over: '+determinant)
+})
+
+// The four byte lanes below belong to the shipped anatomical actor.
+// Check the original 85% requirement on its two real, fully settled poses.
+import {gunzipSync} from 'node:zlib'
+import {readFileSync} from 'node:fs'
+test('release geometry has lower, wider settled C and D poses and eight finite poses on each transition',()=>{
+ const lanes=[0,1,2,3].map(i=>gunzipSync(readFileSync(new URL('../docs/cozy-model-preview/coat24-r35-'+i+'.bin',import.meta.url))))
+ const bytes=Buffer.alloc(lanes[0].length*4)
+ lanes.forEach((lane,k)=>{let n=0;for(let i=0;i<lane.length;i++)bytes[4*i+k]=(n+=lane[i])&255})
+ const end=20+bytes.readUInt32LE(12),doc=JSON.parse(bytes.toString('utf8',20,end))
+ const mesh=doc.meshes[doc.nodes.find(n=>/^New[ _]awake/.test(n.name)).mesh],primitive=mesh.primitives[0]
+ function values(i){
+  const a=doc.accessors[i],b=doc.bufferViews[a.bufferView]
+  assert.equal(a.componentType,5126);assert.equal(a.type,'VEC3')
+  return new Float32Array(bytes.buffer,bytes.byteOffset+end+8+(b.byteOffset||0)+(a.byteOffset||0),a.count*3)
+ }
+ const base=values(primitive.attributes.POSITION)
+ function span(axis,delta){
+  let lo=Infinity,hi=-Infinity
+  for(let i=axis;i<base.length;i+=3){const v=base[i]+(delta?delta[i]:0);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  assert.ok(Number.isFinite(hi-lo));return hi-lo
+ }
+ for(const family of ['Prone sleep C ','Supine sleep D ']){
+  const steps=mesh.extras.targetNames.flatMap((s,i)=>s.startsWith(family)?[values(primitive.targets[i].POSITION)]:[])
+  assert.equal(steps.length,8)
+  for(const delta of steps)for(const axis of [0,1,2])assert.ok(span(axis,delta)>0)
+  assert.ok(span(1,steps.at(-1))<.85*span(1))
+  assert.ok(span(0,steps.at(-1))>span(0))
+ }
 })

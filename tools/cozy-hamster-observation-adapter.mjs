@@ -330,7 +330,7 @@ export const hamsterObservationCode=`
     for(const o of arrangeRoot.children.filter(o=>!habitatCareSnapshot().state.layout.catalog&&(o.name==='complete-hollow-tunnel'||o.name==='Dream Carnival Village — approved B'))){arrangeShells.push([o,o.visible]);o.visible=false}
     observationControls.enabled=false;observationPanel.dataset.arranging='true';observationResize(true)
    }
-   const perspective=id==='cage';if(perspective!==arrangePerspective){arrangePerspective=perspective;observationResize(true)}if(perspective){if(arrangeGrid)arrangeGrid.visible=false;if(careOutline)careOutline.visible=false}else{drawArrangeGrid(id);if(arrangeGrid)arrangeGrid.visible=true;updateCareOutline()}observationLabel();paint()
+   const perspective=id==='cage';observationControls.enabled=perspective;if(perspective!==arrangePerspective){arrangePerspective=perspective;observationResize(true)}if(perspective){if(arrangeGrid)arrangeGrid.visible=false;if(careOutline)careOutline.visible=false}else{drawArrangeGrid(id);if(arrangeGrid)arrangeGrid.visible=true;updateCareOutline()}observationLabel();paint()
   }
   function updateCareOutline(){
    const supply=carePanel.editSupply
@@ -424,6 +424,7 @@ export const hamsterObservationCode=`
    if(observationControls){observationControls.minDistance=observationFit*.41;observationControls.maxDistance=observationFit*2.25;observationControls.target.copy(c);if(!arranging)observationControls.update()}
   }
   function refreshObservationHud(force=false){
+   if(observation?.root?.userData.hamsterMotion?.takeGuideFailure?.())carePanel.guideNotice(habitatLanguage()==='en'?'Path blocked. Pick another spot.':'通道仍被佔用，請改選其他落點。',false)
    const failed=observation?.root?.userData.hamsterMotion?.takeHoldFailure?.();if(failed)carePanel.guideNotice(habitatLanguage()==='en'?'The way to the door is blocked. Try picking up again shortly.':'通往門口的路被擋住了，請稍候再捧起。',false);
    if(observation?.phase!=='active')return
    if(guideState&&!observation.root.userData.hamsterMotion?.orders)stopPointGuide()

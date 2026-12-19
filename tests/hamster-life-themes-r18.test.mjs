@@ -33,7 +33,7 @@ test('long-lived well-cared seniors persist across reload; only sustained resour
 })
 test('each theme is an original supported model and validated dry navigation layout',()=>{
  const seen=new Set();for(const t of HABITAT_THEMES){const l=themeLayout(t.id);assert.ok(validHabitatLayout(l),t.id);assert.ok(l.catalog.items.house&&l.catalog.items.wheel);assert.equal(previewCatalog(l,'house',0).ok,false);const g=buildThemeSample(t.id),box=new T.Box3().setFromObject(g);assert.ok(box.max.y>.2&&box.min.y>=-.02);let house=g.getObjectByName('catalog-house');assert.ok(house);let n=0;house.traverse(o=>{if(o.isMesh)n++});assert.ok(n>8);seen.add(n+':'+t.id)}
- assert.equal(seen.size,7)
+ assert.deepEqual(HABITAT_THEMES.map(t=>t.id),['rainforest','lake','desert','snow']);assert.equal(seen.size,4)
 })
 test('fixed theme switching preserves custom positions, rotation, food, water, age and identity; old save is backed up',()=>{
  const s=defaultCare();let l=emptyHabitatLayout(),placed;for(let x=-.12;x<.13&&!placed;x+=.04){for(let z=-.07;z<.08&&!placed;z+=.038){const p=previewCatalog(l,'house',1,x,z,false,1);if(p.ok)placed=p.layout}}assert.ok(placed);s.layout=placed;s.food=31;s.water=49;let residents=JSON.stringify(s.residents),before=copyLayout(s.layout)
@@ -41,11 +41,11 @@ test('fixed theme switching preserves custom positions, rotation, food, water, a
  assert.ok(selectHabitatTheme(s,'custom').ok);assert.deepEqual(s.layout,before);assert.deepEqual(sanitizeCare(JSON.parse(JSON.stringify(s))).layout,before)
  const raw=JSON.parse(JSON.stringify(s));delete raw.themeSchema;const previous=JSON.stringify(raw),m=new Map([[CARE_KEY,previous]]),store=createCareStore({getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)});store.save();assert.equal(m.get(CARE_KEY+'.pre26.18'),previous);assert.deepEqual(store.state.layout,before)
 })
-test('30 actual motion agents fit all seven preset layouts over multiple seeded simulations',()=>{
+test('30 actual motion agents fit all four preset layouts over multiple seeded simulations',()=>{
  const s=population(30);for(const t of HABITAT_THEMES)for(const seed of [601,27,911]){const l=themeLayout(t.id),obs=habitatObstacles(l),m=createSocialHabitat(seed,{managed:true,residents:s.residents,layout:l,consume:()=>true});for(let j=0;j<150;j++){const a=m.advance(.06).agents;assert.equal(a.length,30,t.id);for(let k=0;k<a.length;k++){const p=a[k];if(!p.tube&&!p.wheelPhase&&!p.hidePhase)assert.ok(safeHamsterPoint(p.x,p.z,p.radius,obs),t.id);for(let n=k+1;n<a.length;n++){const q=a[n];assert.ok(Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)>=p.radius+q.radius+.0069,t.id)}}}}
 })
 test('all three normal supplies use only vessels and real material arrivals; shared treat adds exactly ten',()=>{
- const root=hamsterCageModel(),s=defaultCare();s.food=20;s.water=25;syncCatalogVisuals(root,themeLayout('cream'))
+ const root=hamsterCageModel(),s=defaultCare();s.food=20;s.water=25;syncCatalogVisuals(root,s.layout)
  assert.ok(enqueueRefill(root,'food',s.food,'snack'));assert.ok(enqueueRefill(root,'water',s.water));let snackComplete=false;for(let i=0;i<180;i++){for(const e of Object.values(root.userData.careRefills||{})){assert.equal(e.group.getObjectByName('solid continuous knit forearm'),undefined);assert.ok(e.group.getObjectByName('care-pouring-vessel'))}const done=tickRefillEffects(root,s,.06);if(done.includes('food')){assert.equal(s.food,30);snackComplete=true}assert.ok(s.food<=30&&s.water<=100)}assert.ok(snackComplete);assert.equal(s.water,100);assert.deepEqual(refillingIds(root),[])
 })
 test('two actual mirrored sculpted palms have closed continuous full-length sleeves, no hollow cuff ends',()=>{
