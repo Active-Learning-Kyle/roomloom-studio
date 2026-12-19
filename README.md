@@ -1,13 +1,13 @@
 # 窩居 · Cozy Room
 
-[立即遊玩](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r36) · [更新日誌](CHANGELOG.md)
+[立即遊玩](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r37) · [更新日誌](CHANGELOG.md)
 
-**Detail 26.36**｜在瀏覽器布置 3D 小窩，也能照料自己的倉鼠住客。支援手機和電腦。
+**Detail 26.37**｜在瀏覽器布置 3D 小窩，也能照料自己的倉鼠住客。支援手機和電腦。
 
 ![窩居遊戲畫面](assets/screenshots/cozy29-desktop-ready.webp)
 
 - **小窩**　旋轉全屋預覽、布置家具、進屋走動，切換燈光和日夜。
-- **倉鼠小屋**　點住客跟拍，點地面引導牠繞過其他住客。也能捧起、撫摸和餵零食。
+- **倉鼠小屋**　點住客跟拍，點地面引導牠繞過其他住客。路面重疊時，輕點選上層，長按選下方。也能捧起、撫摸和餵零食。
 - **教學與存檔**　完成住宅教學後可選擇繼續倉鼠教學。進度儲存在瀏覽器，可從設定匯出完整備份。
 
 ## 倉鼠小屋的四季
