@@ -1,3 +1,4 @@
+import {degrees,roomAt,pack,packed,destinations,placeChanges,locate} from './relocation.js'
 import {BRAND_EN,productName,displayRelease} from './brand.js'
 import {artSpecs} from './art-catalog.js'
 import {placementOptions,placementKey,placementFor,findPlacement} from './placement.js'
@@ -141,7 +142,10 @@ function modal(title, ...content) {
   $('#close').textContent = title==='设置'?(language()==='en'?'Done':'完成'):'×'
   $('#close').setAttribute('aria-label',title==='设置'?(language()==='en'?'Done':'完成'):t('关闭'))
   D.classList.toggle('higSettingsDialog',title==='设置')
+  visibleCards.disconnect()
   body.replaceChildren(...content)
+  body.querySelectorAll('.inventoryCard img').forEach(img=>visibleCards.observe(img))
+  body.scrollTop=0
   if (!D.open) D.showModal()
 }
 function close() {
@@ -249,6 +253,11 @@ function commitEdits() {
   tutorial?.event('save',true)
   return true
 }
+function followHistoryRoom(){
+  if(!getRoom(room))room=''
+  const follow=room&&doc.items.find(o=>o.id===selected&&!o.stored)
+  if(follow&&room!==follow.room){room=follow.room;filter='';scene.fit(room)}
+}
 function discard() {
   if(!pendingSave||drag)return
   const {before,context}=pendingSave
@@ -260,7 +269,7 @@ function discard() {
     room=context.room;selected=context.selected;selectedDoor=context.selectedDoor;bulk=context.bulk;filter=context.filter
     if(mode!==context.mode)setMode(context.mode)
   }
-  if(!getRoom(room))room=''
+  followHistoryRoom()
   past.splice(0,past.length,...context.past)
   future.splice(0,future.length,...context.future)
   refresh()
@@ -295,7 +304,7 @@ function swap(list, other) {
   const before=clone(doc),context=checkpoint()
   other.push(before)
   doc=list.pop()
-  if(!getRoom(room))room=''
+  followHistoryRoom()
   if(!doc.items.some(i=>i.id===selected&&!i.stored))selected=''
   markDraft(before,context)
   refresh()
@@ -569,6 +578,13 @@ function sheetTools(box) {
   grip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setTall(!expanded())}}
   return div('sheetControls',grip,div('sheetButtons',more,collapse))
 }
+function fullPlan(){
+  room='';filter='';clearInteraction()
+  document.body.classList.remove('detailsOpen','sheetTall')
+  setMode('plan')
+  scene.fit('')
+  say('拖到目标房间的空位')
+}
 function batchPanel() {
   const panel=$('#inspector'),box=$('#inspectorFields')
   panel.hidden=false
@@ -594,6 +610,13 @@ function batchPanel() {
     dz = input('number', 0)
   box.append(
     visibilityButton(group),
+    ...(!group.some(o=>o.fixed||o.curtain||o.mount==='wall')?[
+      div('moveButtons',button('全屋拖动',fullPlan),button('移入收纳箱',()=>change(()=>{
+        const roots=group.filter(i=>!group.some(o=>o.id===i.parent))
+        for(const item of roots){previewCache.delete(item);pack(doc,item)}
+        bulk=null;selected=''
+      })))
+    ]:[]),
     colorControls(group),
     div('positionFields', label('平移 X（cm）', dx), label('平移 Z（cm）', dz)),
     button('应用平移', () => {
@@ -665,12 +688,11 @@ function apply(i, o) {
 }
 function store(i) {
   change(() => {
-    for (const a of family(doc, i.id)) a.stored = true
-    delete i.parent
-    if(!i.doorPaper)delete i.doorMount
+    previewCache.delete(i)
+    pack(doc,i)
     selected = ''
   })
-  say('已收纳，可以选择其他房间重新加入')
+  say(t(i.name)+' · '+t('已放入「添加物品」的收纳箱'))
 }
 function remove(i) {
   change(() => {
@@ -839,6 +861,15 @@ function inspect() {
     )
     return
   }
+  if(i.fixed)return
+  const goWide=button('全屋拖动',fullPlan)
+  goWide.id='dragAcross'
+  const move=button('移动到',()=>reposition(i),'primary')
+  move.id='relocateItem'
+  const packButton=button(i.doorPaper||i.doorMount?'取下并收纳':'移入收纳箱',()=>store(i))
+  packButton.title=t('可以重新放入其他房间')
+  box.append(div('moveButtons',move,packButton))
+  if(i.mount!=='wall')box.append(goWide)
   const fields = i.size.map((v) => {
     const n = input('number', +(v * 100).toFixed(1))
     n.step = '.1'
@@ -878,12 +909,16 @@ function inspect() {
   }
   box.append(label('整体缩放', scale))
   const angle = input('number', Math.round(i.angle))
-  angle.step = 15
+  angle.value=degrees(i.angle)
   angle.onchange = () => {
-    if (Number.isFinite(angle.valueAsNumber)) apply(i, { ...i, angle: angle.valueAsNumber % 360 })
-    else { inspect(); say('请输入有效数值',false,true) }
+    if (!Number.isFinite(angle.valueAsNumber)){ inspect();say('请输入有效数值',false,true);return }
+    const result=locate(doc,i,{room:i.room,mount:i.mount,target:i.parent,face:i.surfaceId},angle.valueAsNumber,1,{rotate:true})
+    if(!result){inspect();say('这里放不下，请转向或换一个放置面',false,true);return}
+    const offset=Math.hypot(result[0].x-i.x,result[0].z-i.z)
+    change(()=>placeChanges(doc,result))
+    if(offset>.003)say(t('旋转时已避让')+' '+Math.round(offset*100)+' cm')
   }
-  if (i.mount !== 'wall') box.append(label('旋转角度 °', angle))
+  if (i.mount !== 'wall') box.append(hint('旋转角度 °'),rotationRow(angle,angle.onchange))
   else {
     const h = input('number', Math.round(i.y * 100))
     h.step='.1'
@@ -923,7 +958,7 @@ function inspect() {
   }
   if (mounts(i.type).includes('top')) {
     const targets = doc.items.filter(
-      (t) => t.id !== i.id && t.room === i.room && !t.stored && surface(t)
+      (t) => t.id !== i.id && t.room === i.room && !t.stored && (t.asset!=='living-piano'||i.parent===t.id) && surface(t)
     )
     const options = targets
       .filter((obj) => !obj.hidden)
@@ -957,10 +992,8 @@ function inspect() {
     if(o)apply(i,o)
     else say('所选位置没有足够空间',false,true)
   }),hint('门上挂件沿门板移动，开关门时随门一起移动。'))
-  const pack = button(i.doorPaper || i.doorMount ? '取下并收纳' : '移入收纳箱', () => store(i))
-  pack.title = t('可以重新放入其他房间')
   box.append(
-    div('itemActions', button('复制', () => duplicate(i)), pack),
+    div('itemActions',button('复制',()=>duplicate(i)),button('收纳箱',storage)),
     div('deleteAction', Object.assign(button('删除物品', () => {if(lessonSnapshot)remove(i);else modal('删除物品',hint(t('将移除')+' '+t(i.name)+' · '+t('可撤销')),div('row',button('取消',close),button('确认删除',()=>{remove(i);close()},'danger')))}, 'danger'),{id:'deleteItemButton'}))
   )
 }
@@ -1039,14 +1072,15 @@ function dragging(phase, id, x, z, targetId, faceId) {
   if(phase==='move'||phase==='wall'||phase==='group'){
     const dx=phase==='wall'?x:x-src.x,dz=phase==='wall'?z:z-src.z
     // When transferring to a different support, permit diagonal alignment to it.
-    const config=phase==='move'&&(target?.id||null)!==(src.parent||null)&&drag.precision.axis==='auto'?{...drag.precision,axis:'off'}:drag.precision
+    const crossing=!room&&roomAt(doc,x,z)?.id!==src.room
+    const config=(phase==='move'||phase==='group')&&(crossing||(target?.id||null)!==(src.parent||null))&&drag.precision.axis==='auto'?{...drag.precision,axis:'off'}:drag.precision
     assist=precisionMotion(dx,dz,config,drag.axis)
     drag.axis=assist.axis
     x=phase==='wall'?assist.dx:src.x+assist.dx
     z=phase==='wall'?assist.dz:src.z+assist.dz
   }
   if(phase==='group'&&drag.group){
-    const dx=x-src.x,dz=z-src.z,moved=shiftGroup(drag.before,drag.group,dx,dz)
+    const dx=x-src.x,dz=z-src.z,moved=shiftGroup(drag.before,drag.group,dx,dz,!room&&roomAt(drag.before,x,z))
     const accepted=doc.items.find(i=>i.id===id)
     const reportGroup=(item,blocked)=>{const reading=measureDrag(drag.before,src,item,false,assist.step);const f=blocked?{changed:false}:drag.steps.accept(reading,performance.now(),drag.haptic);scene.precisionGuide(src,item,assist,false);scene.precisionReadout(reading,assist,false,blocked,f.changed)}
     if(!Array.isArray(moved)){scene.reject(members(drag.before,drag.group).map(i=>({...i,x:i.x+dx,z:i.z+dz})));reportGroup(accepted,true);say(moved,false,true);return}
@@ -1057,7 +1091,10 @@ function dragging(phase, id, x, z, targetId, faceId) {
     o = { ...src, size: src.size.map((v) => v * x) }
     if (o.mount === 'ceiling') o.y = getRoom(o.room).height - o.size[2]
   } else if(phase==='wall') o=slideWall(drag.before,src,x,z)
-  else if (phase !== 'face') o = attach({ ...src,room:target?.room||src.room }, getRoom(target?.room||src.room), x, z, m, target, src.y, faceId)
+  else if (phase !== 'face') {
+    const dest=target?.room||(!room&&roomAt(drag.before,x,z)?.id)||src.room
+    o=attach({...src,room:dest},getRoom(dest),x,z,m,target,src.y,faceId)
+  }
   if(phase==='wall'&&!o)return
   const report=(accepted,blocked)=>{
     if(!assist||!accepted)return
@@ -1104,8 +1141,9 @@ function dragging(phase, id, x, z, targetId, faceId) {
 function add(type, roomId, props = {}, placement=null) {
   const i = createItem(type, roomId, props)
   let pos = placement?findPlacement(doc,i,placement):findSpace(doc,i,roomId)
+  if(!pos&&placement&&!placement.point&&placement.mount==='floor')pos=locate(doc,i,placement)?.[0]
   if(!placement&&!pos&&mounts(type).includes('top'))
-    for(const target of doc.items.filter(o=>o.room===roomId&&!o.stored&&!o.hidden&&surface(o))){
+    for(const target of doc.items.filter(o=>o.room===roomId&&!o.stored&&!o.hidden&&o.asset!=='living-piano'&&surface(o))){
       pos=findSpace(doc,i,roomId,target);if(pos)break
     }
   if (!pos) {say('所选放置面空间不足，或不适合这种物品。请换一个位置。',true,true);return false}
@@ -1116,62 +1154,113 @@ function add(type, roomId, props = {}, placement=null) {
   say('已加入'+getRoom(roomId).name)
   return true
 }
-function storage() {
-  const d = div('')
-  const objects = doc.items.filter((i) => i.stored && !i.parent)
-  if (!objects.length) d.append(hint('收起来的家具会出现在这里。选择目标房间就能重新摆放。'))
-  for (const i of objects) {
-    const row = div('listrow'),
-      r = select(
-        doc.rooms.map((r) => [r.id, r.name]),
-        room || i.room
-      ),
-      ratio = input('number', 100)
-    ratio.min = 1
-    ratio.max = 500
-    ratio.title = t('加入时缩放百分比')
-    ratio.style.width = '62px'
-    const restore = () => {
-      const factor = Number(ratio.value) / 100
-      if (!(factor > 0 && factor <= 5)) return say('请填写 1–500% 缩放比例')
-      const draft = { ...i, hidden: false, size: i.size.map((x) => x * factor) }
-      const o = findSpace(doc, draft, r.value)
-      if (!o) {
-        say('目标房间空间不足，可缩小或选择其他房间')
-        return
-      }
-      const changes = transform(doc, i.id, o)
-      if (typeof changes === 'string') {
-        say(changes)
-        return
-      }
-      change(() => {
-        for (const a of changes){
-          const item=doc.items.find(t=>t.id===a.id)
-          Object.assign(item,a)
-          if(!a.doorMount)delete item.doorMount
-        }
-        bulk = null
-        selected = i.id
-        room = r.value
-      })
-      scene.fit(room)
-      close()
-    }
-    row.append(
-      el('span', i.name),
-      r,
-      ratio,
-      button('加入', restore),
-      button('×', () => {
-        remove(i)
-        storage()
-      })
-    )
-    d.append(row)
-  }
-  modal('收纳箱', d)
+function rotationRow(angle,run) {
+  angle.step='any'
+  angle.setAttribute('aria-label',t('旋转角度 °'))
+  const turn=delta=>{angle.value=degrees((angle.valueAsNumber||0)+delta);run?.()}
+  return div('turnRow',button('↶ 90°',()=>turn(-90)),angle,button('90° ↷',()=>turn(90)))
 }
+function reposition(item,preferred,back){
+  const r=select(doc.rooms.map(o=>[o.id,o.name]),preferred?.room||room||item.room)
+  r.id='moveRoom'
+  const surface=select([],''),angle=input('number',degrees(item.angle)),ratio=input('number',100)
+  ratio.min=1;ratio.max=500;ratio.step='any'
+  const rotation=div('moveAngle',hint('旋转角度 °'),rotationRow(angle))
+  const refreshTargets=()=>{
+    const choices=destinations(doc,item,r.value)
+    surface.replaceChildren(...choices.map(([id,name])=>Object.assign(el('option',name),{value:id})))
+    const preferredKey=preferred?.room===r.value?placementKey(preferred):item.mount
+    if(choices.some(([key])=>key===preferredKey))surface.value=preferredKey
+    rotation.hidden=surface.value==='wall'
+  }
+  r.onchange=()=>{preferred=null;refreshTargets()}
+  surface.onchange=()=>{preferred=null;rotation.hidden=surface.value==='wall'}
+  refreshTargets()
+  const familyList=family(doc,item.id).filter(o=>o!==item)
+  const status=hint('')
+  status.setAttribute('role','status')
+  function put(original){
+    const point=preferred&&placementKey(preferred)===surface.value?preferred.point:null
+    const dest=original?{room:item.room,mount:'original'}:placementFor(doc,r.value,surface.value,point)
+    const factor=original?1:ratio.valueAsNumber/100
+    const turn=original||dest.mount==='wall'?item.angle:angle.valueAsNumber
+    if(!Number.isFinite(turn)||!(factor>0&&factor<=5)){status.textContent=t('请输入有效数值');return}
+    const changes=locate(doc,item,dest,turn,factor)
+    if(!changes){
+      status.textContent=t(original?'原位已被占用，请重新选择位置':'这里放不下，请转向或换一个放置面')
+      return
+    }
+    change(()=>{
+      placeChanges(doc,changes)
+      clearInteraction();bulk=null;selected=item.id;room=dest.room;filter=''
+    })
+    close()
+    scene.revealItem(item.id)
+    refresh()
+    say(t(item.name)+' · '+t(getRoom(room).name)+' · '+degrees(changes[0].angle)+'°')
+  }
+  const fields=div('relocate',
+    hint(t(getRoom(item.room).name)+' · '+item.size.map(n=>Math.round(n*100)).join(' × ')+' cm'),
+    div('positionFields',label('目标房间',r),label('放置面',surface)),rotation)
+  if(item.stored)fields.append(label('加入时缩放百分比',ratio))
+  if(familyList.length)fields.append(hint(t('一起移动')+' · '+familyList.map(o=>t(o.name)).join('、')))
+  fields.append(status)
+  if(item.stored)fields.append(button('放回原位',()=>put(true)))
+  fields.append(div('moveButtons',button(back?'返回':'取消',back||close),
+    Object.assign(button('确认摆放',()=>put(false),'primary'),{id:'placeExisting'})))
+  modal(item.name,fields)
+}
+// Only draw thumbnails as the corresponding cards enter the viewport.
+const previewCache=new WeakMap()
+const visibleCards=new IntersectionObserver(events=>{
+  for(const {target,isIntersecting} of events){
+    if(!isIntersecting)continue
+    visibleCards.unobserve(target)
+    requestAnimationFrame(()=>{
+      if(!target.isConnected||!D.open)return
+      const item=doc.items.find(o=>o.id===target.dataset.id&&o.stored)
+      if(!item)return
+      const url=previewCache.get(item)||scene.preview(item.id)
+      if(url){previewCache.set(item,url);target.src=url}
+    })
+  }
+})
+function inventoryCard(i,preferred,back){
+  const card=button('',()=>reposition(i,preferred,back),'inventoryCard')
+  const icon=el('img')
+  icon.alt='';icon.dataset.id=i.id
+  visibleCards.observe(icon)
+  const group=family(doc,i.id)
+  const note=[getRoom(i.room).name,...group.filter(o=>o.id!==i.id).map(o=>o.name)].map(t).join(' · ')
+  card.append(icon,div('',el('b',i.name),el('small',t('已收纳')+' · '+note)),el('span','›'))
+  return card
+}
+function storage() {
+  const d=div('storedList')
+  const objects=packed(doc)
+  if(!objects.length)d.append(hint('收起来的家具会出现在这里。选择目标房间就能重新摆放。'))
+  const search=input('search','')
+  search.placeholder=t('搜索家具')
+  const results=div('storedList')
+  function populate(){
+    results.querySelectorAll('img').forEach(img=>visibleCards.unobserve(img))
+    results.replaceChildren()
+    for(const i of objects.filter(o=>matchesStored(o,search.value))){
+      const del=button('删除物品',()=>modal('删除物品',hint(family(doc,i.id).map(o=>t(o.name)).join('、')),
+        div('moveButtons',button('取消',storage),button('确认删除',()=>{remove(i);storage()},'danger'))),'danger')
+      results.append(div('storedRow',inventoryCard(i,null,storage),del))
+    }
+    if(!results.childElementCount)results.append(hint('没有匹配的物品'))
+  }
+  if(objects.length){search.oninput=populate;populate();d.append(search,results)}
+  d.append(button('添加物品',()=>library()))
+  modal('收纳箱',d)
+}
+function matchesStored(i,term) {
+  const key=term.trim().toLowerCase()
+  return !key||family(doc,i.id).some(o=>(t(o.name)+' '+o.name+' '+(o.asset||'')).toLowerCase().includes(key))
+}
+
 let placementPicking=false
 function library(picked=null) {
   if(!picked?.mount)picked=null
@@ -1187,6 +1276,9 @@ function library(picked=null) {
   }
   updateSurfaces()
   const grid=div('catalog richCatalog')
+  const stored=packed(doc),matches=div('storedList')
+  const tab=button('',storage,'storageTab')
+  tab.append(el('b',t('收纳箱')+' · '+stored.length),el('span',t('全部房间')+' ›'))
   const catalog=catalogEntries(base.items,scene.catalogAvailable?.()===true)
   const choose=select([['','全部分类'],...categories.map(c=>[c,c])],'')
   const style=select([['','全部样式'],['基本款','基本款'],['家中款式','家中款式'],['Kenney','Kenney · 低多边形'],['艺术挂画','艺术挂画'],['艺术摆件','艺术摆件']],'')
@@ -1195,6 +1287,11 @@ function library(picked=null) {
   function selectedPlacement(){return placementFor(doc,r.value,place.value,point)}
   function populate(){
     grid.replaceChildren()
+    matches.querySelectorAll('img').forEach(img=>visibleCards.unobserve(img))
+    matches.replaceChildren()
+    for(const i of stored.filter(o=>matchesStored(o,search.value)&&(!choose.value||category(o)===choose.value))){
+      matches.append(inventoryCard(i,selectedPlacement(),()=>library(selectedPlacement())))
+    }
     for(const entry of catalog){
       if(choose.value&&category(entry)!==choose.value||style.value&&entry.style!==style.value)continue
       if(search.value&&!((t(entry.name)+' '+entry.name+' '+(entry.asset||'')).toLowerCase().includes(search.value.toLowerCase())))continue
@@ -1204,12 +1301,16 @@ function library(picked=null) {
         const props={name,size:[...size],...(asset?{asset,faces,foot,color,...(asset.startsWith('kenney-')?{catalogPalette:true}:{})}:{color,catalogPalette:true})}
         const target=selectedPlacement()
         if(!allowed){say('这种物品不支持这个安装面',false,true);return}
-        const create=()=>add(type,r.value,props,target)
+        const a=input('number',0)
+        const create=()=>{
+          if(!Number.isFinite(a.valueAsNumber)){say('请输入有效数值',false,true);return}
+          add(type,r.value,{...props,angle:degrees(a.valueAsNumber)},target)
+        }
         const confirm=button('确认加入',create,'primary');confirm.id='confirmTutorialAdd'
         const cancel=button('取消',()=>library(target));cancel.id='cancelTutorialAdd'
         const summary=hint(t(name)+' · '+place.selectedOptions[0].textContent+' · '+t(getRoom(r.value).name))
         const pic=scene.catalogThumbnail?.(asset,type,color)
-        modal('确认添加物品',...(pic?[pic]:[]),summary,div('row',cancel,confirm))
+        modal('确认添加物品',...(pic?[pic]:[]),summary,...(target.mount==='wall'?[]:[hint('旋转角度 °'),rotationRow(a)]),div('row',cancel,confirm))
       })
       const thumb=scene.catalogThumbnail?.(asset,type,color)
       if(thumb)b.append(thumb)
@@ -1219,7 +1320,7 @@ function library(picked=null) {
       b.classList.toggle('incompatible',!allowed)
       if(allowed)grid.append(b)
     }
-    if(!grid.children.length)grid.append(hint('当前放置面没有匹配的物品。请切换分类或放置面。'))
+    if(!grid.children.length&&!matches.children.length)grid.append(hint('当前放置面没有匹配的物品。请切换分类或放置面。'))
   }
   r.onchange=()=>{picked=null;point=null;updateSurfaces();populate()}
   place.onchange=()=>{point=null;locationHint.textContent=t('已选择放置面');populate()}
@@ -1246,8 +1347,8 @@ function library(picked=null) {
   pickButton.id='pickPlacement'
   const photoButton=button('拍照 / 上传照片',()=>photo(r.value,selectedPlacement()),'primary')
   populate()
-  modal('添加物品',div('positionFields',label('加入房间',r),label('放置面',place)),div('row',pickButton),locationHint,
-    div('row photoEntry',photoButton),div('positionFields',label('物品分类',choose),label('样式',style)),search,grid)
+  modal('添加物品',tab,div('positionFields',label('加入房间',r),label('放置面',place)),div('row',pickButton),locationHint,
+    div('row photoEntry',photoButton),div('positionFields',label('物品分类',choose),label('样式',style)),search,matches,grid)
 }
 function photo(roomId,placement=null) {
   const addPhoto=(type,r,props)=>add(type,r,props,placement&&placement.room===r?placement:null)

@@ -48,7 +48,7 @@ if(detail){
 }
 if(!editorOnly){
 await writeFile(output+'/index.html',html)
-if(detail)await writeFile(output+'/welcome.css',(await readFile('src/cozy-preview.css','utf8'))+'\n'+(await readFile('src/cozy-detail-progress.css','utf8'))+'\n'+(await readFile('src/cozy-hig.css','utf8'))+'\n'+(await readFile('src/cozy-homepage.css','utf8'))+'\n'+(await readFile('src/cozy-season-progress.css','utf8')))
+if(detail)await writeFile(output+'/welcome.css',(await readFile('src/cozy-preview.css','utf8'))+'\n'+(await readFile('src/cozy-detail-progress.css','utf8'))+'\n'+(await readFile('src/cozy-hig.css','utf8'))+'\n'+(await readFile('src/cozy-homepage.css','utf8'))+'\n'+(await readFile('src/cozy-season-progress.css','utf8'))+'\n'+(await readFile('src/cozy-home-edit.css','utf8')))
 else await copyFile('src/cozy-preview.css',output+'/welcome.css')
 await copyFile('src/preview-brand-a2.png',output+'/brand-a2.png')
 if(detail)await copyFile('src/cozy-welcome-diorama.webp',output+'/welcome-diorama.webp')
@@ -471,11 +471,12 @@ const plugin={name:'cozy-isolated-preview',setup(b){
   else if(args.path.endsWith('/app.js'))s=previewApp(s)
   else if(args.path.endsWith('/view.js')){
    if(detail)s=change(s,"new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })","new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' })\n  renderer.setClearAlpha(1)")
-   s="import {reducedMotion as cozyReducedMotion} from './cozy-motion.js'\nimport { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ease,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_PAUSE_MS,FRONT_COVER_FADE_MS,FRONT_HOLD_SECONDS,frontEntryFrame,buildEntranceApproach,entranceApproachFrame} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\nimport {BELL_SHOT,bellShotFrame,ensureEntranceBell,applyBellShot} from './cozy-entrance-bell.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
+   s="import {reducedMotion as cozyReducedMotion} from './cozy-motion.js'\nimport { assemblyPoses,assemblyCamera,assemblyPhase,ASSEMBLY_TIMING,entranceProgress } from './assembly-preview.js'\nimport {showcaseOrder,showcaseRoomPose,showcaseRoomWide,showcaseWholePose,entryOverview,showcaseWideTurnPose,poseAngles,mixOrbitPose,furnitureOrder,furniturePop,furnitureScale,furnitureLift,buildShowcaseTimeline,showcasePlaybackTime,showcaseTimelineFrame,ease,readyOrbitSpeed,readyOrbitFitRadius,READY_ORBIT_PAUSE_MS,FRONT_COVER_FADE_MS,FRONT_HOLD_SECONDS,frontEntryFrame,buildEntranceApproach,entranceApproachFrame} from './cozy-showcase.js'\nimport {doorPose} from './room-doors.js'\nimport { clearCoverDissolve } from './cover-dissolve.js'\nimport {BELL_SHOT,bellShotFrame,ensureEntranceBell,applyBellShot} from './cozy-entrance-bell.js'\n"+change(change(s,'  const sliding=new Map()',adapter+'\n  const sliding=new Map()'),'    prepareInterior,playIntro,','    prepareInterior,playIntro,prepareAssemblyEntry,startAssemblyCover,playCozyEntrance,')
    if(detail)s=s.replaceAll("matchMedia('(prefers-reduced-motion: reduce)').matches","cozyReducedMotion()")
    s=change(s,'  let pendingFrame = false','  let previewOwnsFrame=false\n  let pendingFrame = false')
    s=change(s,'    if (pendingFrame) return','    if (pendingFrame||previewOwnsFrame) return')
    s=change(s,'      pendingFrame = false','      pendingFrame = false\n      if(previewOwnsFrame)return')
+   s=change(s,'new ResizeObserver(size).observe(host)','new ResizeObserver(()=>{if(!previewOwnsFrame)size()}).observe(host)')
    if(detail){
     s=change(s,"async function prepareAssemblyEntry(){\n    await prepareInterior()\n    if(!cutShell||!cutWalls||!fullShell)throw Error('完整的小窩模型未能載入')","async function prepareAssemblyEntry(complete=false){\n    ensureFullShell()\n    if(complete){await prepareInterior();if(!fullShell)throw Error('完整的小窩模型未能載入')}\n    if(!cutShell||!cutWalls)throw Error('小窩核心模型未能載入')")
     s=change(s,"let lastW=0,lastH=0,resolveReady,","let paintedProgress=0,paintedRoom='';let lastW=0,lastH=0,resolveReady,")

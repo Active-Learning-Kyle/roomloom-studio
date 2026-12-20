@@ -3,7 +3,7 @@ import {surfacePlane,surfaces,supportPoint} from './supports.js'
 
 export function placementOptions(doc,room){
  const result=[['floor','地面'],['ceiling','天花板'],['wall','墙面']]
- for(const i of doc.items.filter(i=>i.room===room&&!i.stored&&!i.hidden))
+ for(const i of doc.items.filter(i=>i.room===room&&!i.stored&&!i.hidden&&i.asset!=='living-piano'))
   for(const f of surfaces(i))result.push(['top:'+i.id+':'+f.id,i.name+' · '+f.label+' · '+Math.round(surfacePlane(i,f.id).y*100)+' cm'])
  return result
 }
@@ -17,7 +17,7 @@ export function findPlacement(doc,item,p){
  if(!p||p.mount==='auto')return findSpace(doc,item,item.room)
  const r=doc.rooms.find(r=>r.id===p.room)
  if(!r||!mounts(item.type).includes(p.mount))return null
- const target=p.mount==='top'?doc.items.find(i=>i.id===p.target&&!i.stored&&!i.hidden&&i.room===p.room):null
+ const target=p.mount==='top'?doc.items.find(i=>i.id===p.target&&i.asset!=='living-piano'&&!i.stored&&!i.hidden&&i.room===p.room):null
  const plane=target&&surfacePlane(target,p.face)
  if(p.mount==='top'&&!plane)return null
  const [l,n,h,s]=r.bounds
@@ -43,7 +43,7 @@ export function findPlacement(doc,item,p){
 export function raySupports(doc,ray,accept=()=>true,lift=()=>0,margin=.035){
  if(Math.abs(ray.direction.y)<1e-7)return []
  const all=[]
- for(const item of doc.items.filter(i=>!i.hidden&&!i.stored&&accept(i)))for(const f of surfaces(item)){
+ for(const item of doc.items.filter(i=>!i.hidden&&!i.stored&&i.asset!=='living-piano'&&accept(i)))for(const f of surfaces(item)){
   const p=surfacePlane(item,f.id),height=p.y+lift(item.id),
    distance=(height-ray.origin.y)/ray.direction.y
   if(distance<0)continue

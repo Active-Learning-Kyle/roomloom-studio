@@ -34,7 +34,7 @@ export const adapter=`
     for(const s of revealStates){s.o.visible=false;s.lastPop=-1}
     let stopped=false,raf=0,coverDelay=0,lastRender=-Infinity,kind='sequence',currentPose,timeline,startedAt=null
     let labelledRoom=sequence[0]||'whole',lastMotion='',scaleMin=1,scaleMax=1
-    let orbitUnlocked=false,orbitDragging=false,orbitResumeAt=0,orbitZoom=1,lastOrbitFrame=null,orbitWasMoving=false
+    let manuallyFramed=false,orbitUnlocked=false,orbitDragging=false,orbitResumeAt=0,orbitZoom=1,lastOrbitFrame=null,orbitWasMoving=false
     const counts=Object.fromEntries(sequence.map(id=>[id,ordered[id].length]))
     const settled=new Set(),seenHolds=new Set()
     body.dataset.showcaseState='transition';body.dataset.showcaseMotion='turn';body.dataset.showcaseRoom=labelledRoom
@@ -107,7 +107,7 @@ export const adapter=`
       const distance=eye.position.distanceTo(control.target)
       control.minDistance=distance*.56;control.maxDistance=distance*2.4
       control.autoRotate=false
-      control.addEventListener('start',()=>{orbitDragging=true;orbitWasMoving=false;orbitResumeAt=performance.now();control.autoRotate=false})
+      control.addEventListener('start',()=>{manuallyFramed=true;orbitDragging=true;orbitWasMoving=false;orbitResumeAt=performance.now();control.autoRotate=false})
       control.addEventListener('end',()=>{orbitDragging=false;orbitResumeAt=performance.now();orbitWasMoving=false})
       control.update();renderer.shadowMap.needsUpdate=true
       kind='whole'
@@ -153,6 +153,22 @@ export const adapter=`
             if(f.motion==='hold'){roomFrame(id,f.p);seenHolds.add(id)}
           }
         }else{
+          if(resized){
+            const previous=readPose(),portrait=matchMedia('(orientation:portrait)').matches
+            if(manuallyFramed){
+              const ratio=poseAngles(previous).radius/readyOrbitFitRadius(doc.rooms,eye.aspect,previous)
+              const fit=readyOrbitFitRadius(doc.rooms,aspect,previous)
+              control.minDistance=fit*.56;control.maxDistance=fit*2.4
+              eye.position.sub(control.target).setLength(fit*ratio).add(control.target)
+            }else{
+              const pose=entryOverview(doc.rooms,aspect,portrait)
+              control.target.set(...pose.target);eye.position.set(...pose.position);eye.fov=pose.fov
+              const fit=poseAngles(pose).radius
+              control.minDistance=fit*.56;control.maxDistance=fit*2.4
+              orbitZoom=1
+            }
+            orbitWasMoving=false
+          }
           eye.aspect=w/h;eye.updateProjectionMatrix()
           const dt=lastOrbitFrame===null?0:Math.min(.10,Math.max(0,(now-lastOrbitFrame)/1000));lastOrbitFrame=now
           const speed=orbitUnlocked?readyOrbitSpeed(now,orbitResumeAt,orbitDragging,reduced):0

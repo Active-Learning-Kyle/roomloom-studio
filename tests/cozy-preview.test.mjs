@@ -93,10 +93,10 @@ test('refined public welcome keeps the two entry routes, versioned assets and is
  assert.match(css,/\.cozy-tips\{\s*top:var\(--safe-top\);bottom:auto/)
  assert.match(css,/@media\(orientation:portrait\)/)
  assert.match(css,/@media\(orientation:landscape\) and \(max-height:530px\)/)
- const liveCss=read('docs/cozy-model-preview/welcome-detail26-r32.css')
+ const liveCss=read('docs/cozy-model-preview/welcome-detail26-r38.css')
  assert.ok(liveCss.includes(css))
  for(const rule of ['#careBirthHint','.careThemeGrid','#hamsterObservation','#tutorialNext'])assert.ok(liveCss.includes(rule),rule)
- const versions=['welcome-detail26-r32.css','tips-detail26-r26.js','boot-detail26-r18-unified.js','editor-detail26-r37.js'].map(name=>html.match(new RegExp(name.replace('.','\\.')+'\\?v=([^"]+)'))?.[1])
+ const versions=['welcome-detail26-r38.css','tips-detail26-r26.js','boot-detail26-r18-unified.js','editor-detail26-r38.js'].map(name=>html.match(new RegExp(name.replace('.','\\.')+'\\?v=([^"]+)'))?.[1])
  assert.ok(versions[0]&&versions.every(v=>v===versions[0]))
 })
 

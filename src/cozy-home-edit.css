@@ -1,0 +1,93 @@
+/* Shared stage frame: boot GL, native camera and touch overlay share its edges. */
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage{
+ --frame-left:env(safe-area-inset-left,0px);--frame-right:env(safe-area-inset-right,0px);
+ --frame-top:calc(env(safe-area-inset-top,0px) + clamp(86px,12dvh,132px));
+ --frame-bottom:calc(env(safe-area-inset-bottom,0px) + clamp(140px,19dvh,198px));
+ --hero-left:var(--frame-left);--hero-right:var(--frame-right);--hero-top:var(--frame-top);--hero-bottom:var(--frame-bottom);--rise:0px;
+ --dock-width:min(84vw,540px);--dock-gap:clamp(14px,3dvh,34px)
+}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #entryScreen{
+ position:absolute!important;left:var(--frame-left)!important;right:var(--frame-right)!important;
+ margin:0 auto!important;width:var(--dock-width)!important;top:auto!important;
+ bottom:calc(env(safe-area-inset-bottom,0px) + var(--dock-gap))!important;height:auto!important;
+ transform:none!important;flex-direction:column;align-items:stretch!important;justify-content:center;gap:6px!important
+}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #entryScreen{
+ bottom:calc(env(safe-area-inset-bottom,0px) + var(--dock-gap) + 14px)!important
+}
+html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #cozyStartHeading{font-size:clamp(16px,2.35dvh,23px)!important;text-align:center!important;margin:0 0 4px!important}
+html[data-design=hig] body.cozyWelcome[data-phase=entry] #entryScreen button{min-height:46px}
+@media(orientation:portrait){
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage{--frame-top:calc(env(safe-area-inset-top,0px) + clamp(113px,15dvh,150px));--frame-bottom:calc(env(safe-area-inset-bottom,0px) + clamp(138px,18dvh,186px))}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #loadingTips{top:calc(env(safe-area-inset-top,0px) + clamp(72px,9.6dvh,96px));width:94%;gap:4px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #stage{
+  --zone:54px;--frame-top:calc(env(safe-area-inset-top,0px) + 54px);--frame-bottom:calc(env(safe-area-inset-bottom,0px) + 71px);
+  --dock-width:min(66vw,466px);--dock-gap:10px;--label:14px;--tip-size:12px;--tip-icon:27px
+ }
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) :is(.cozy-brand,#cozyMusicQuick){top:calc(env(safe-area-inset-top,0px) + 7px)!important;translate:none!important;transform:none!important}
+ html[data-design=hig] body.cozyWelcome #stage .cozy-brand{left:max(15px,env(safe-area-inset-left))!important}
+ html[data-design=hig] body.cozyWelcome #stage #cozyMusicQuick{right:max(15px,env(safe-area-inset-right))!important;min-height:40px!important;padding:5px 13px!important}
+ html[data-design=hig] body.cozyWelcome #stage .cozy-brand b{font-size:22px!important}
+ html[data-design=hig] body.cozyWelcome #stage .cozy-brand span{font-size:10px!important}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing],[data-phase=entry]) #loadingTips{top:env(safe-area-inset-top);height:54px;width:min(55vw,calc(100vw - 290px));gap:5px}
+ html[data-design=hig] body.cozyWelcome #stage #loadingTips .cozy-tip-text{gap:0 9px}
+ html[data-design=hig] body.cozyWelcome #stage #loadingTips h2{font-size:13px}
+ html[data-design=hig] body.cozyWelcome #stage #loadingTips p{font-size:11px}
+ html[data-design=hig] body.cozyWelcome #stage .cozy-hero-label #coverRoomLabel{font-size:13px;left:14px;top:7px}
+ html[data-design=hig] body.cozyWelcome #stage .cozy-hero-label #coverHint{left:12px;right:auto;transform:none;bottom:5px;font-size:12px}
+ html[data-design=hig] body.cozyWelcome[data-phase=entry] #entryScreen{flex-direction:row;gap:12px!important}
+ html[data-design=hig] body.cozyWelcome[data-phase=entry] #entryScreen button{width:auto!important;min-width:0;flex:1;min-height:44px!important;height:44px!important;padding:0 12px!important;font-size:16px!important}
+ html[data-design=hig] body.cozyWelcome[data-phase=entry] #entryScreen #enterHome{flex:1.45;padding-right:29px!important}
+ html[data-design=hig] body.cozyWelcome:is([data-phase=loading],[data-phase=processing]) #entryScreen{bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important}
+ html[data-design=hig] body.cozyWelcome #stage #cozyStartHeading{display:none!important}
+ html[data-design=hig] body.cozyWelcome #stage #liveProgress .download-meta{margin-top:5px;font-size:13px}
+}
+@media(orientation:landscape) and (max-width:690px){
+ html[data-design=hig] body.cozyWelcome #stage #loadingTips :is(h2,.cozy-tip-visual){display:none}
+}
+
+#dialogBody .moveButtons,#dialogBody .storedRow,#inspectorFields .moveButtons,.turnRow{display:grid;gap:8px;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#inspectorFields .moveButtons{margin:10px 0}
+#inspectorFields .moveButtons button,.turnRow button,.relocate button,#dialogBody .inventoryCard{min-height:44px;padding-inline:6px}
+.turnRow{grid-template-columns:1fr minmax(48px,.95fr) 1fr;margin:4px 0 8px}
+.turnRow input{width:100%;text-align:center;min-width:0}
+#dialogBody .storedRow{grid-template-columns:minmax(0,1fr) auto}
+.storedList,.relocate{display:grid;gap:10px;min-width:0}
+.relocate .hint{margin:0}
+.relocate [role=status]{color:#974c39}
+.relocate [role=status]:empty,.relocate [hidden]{display:none}
+.relocate select,.relocate label,.relocate .positionFields{min-width:0;max-width:100%}
+.relocate .positionFields{display:grid;grid-template-columns:minmax(96px,2fr) minmax(0,3fr);gap:10px}
+#dialogBody .inventoryCard{display:flex;align-items:center;gap:12px;width:100%;min-width:0;text-align:left;background:#f0f3ea;border:1px solid #d4dfcf;border-radius:14px;padding:10px 14px;color:#384e3f}
+.inventoryCard div{display:grid;flex:1;gap:4px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.inventoryCard small{font-size:13px;color:#556556}
+#dialogBody .inventoryCard .catalogThumb{width:64px;flex:0 0 64px}
+.inventoryCard>span:last-child{font-size:21px}
+#dialogBody .storedList:not(:empty){margin-block:10px}
+#dialogBody .storageTab{display:flex;justify-content:space-between;gap:4px;align-items:center;width:100%;min-height:46px;color:#35513f;background:#e8efe3;text-align:left}
+
+
+#dragAcross{width:100%;min-height:42px;margin:0 0 8px}
+.inventoryCard img{width:66px;height:45px;border-radius:9px;object-fit:contain;background:#f0efe6}
+body:not(.cozyWelcome):not(.walking) #stage #toast.cozyNotice:not([data-ui-position]){
+ top:14%!important;min-height:0;width:fit-content;max-width:75%;padding:9px 16px;border-radius:16px
+}
+body:not(.cozyWelcome):not(.walking) #stage #toast.cozyNotice:not([data-ui-position]) .cozyNoticeTitle{font-size:15px;font-weight:600}
+#inspectorFields .cols input[type=number]{padding-inline:3px}
+
+@media (orientation:landscape) and (max-height:560px){
+ #dialog:has(.relocate){width:min(684px,calc(100vw - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-width:none}
+ #dialog:has(.relocate) .dialoghead{padding:3px 14px;min-height:44px}
+ #dialog:has(.relocate) #dialogBody{padding:8px 14px 12px;max-height:calc(100dvh - 80px);overflow:auto}
+ #dialogBody .relocate{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px;align-items:end}
+ #dialogBody .relocate>.hint{grid-column:1/-1}
+ #dialogBody .relocate .moveAngle{min-width:0}
+ #dialogBody .relocate .turnRow{margin:1px 0 0;gap:4px}
+ #dialogBody .relocate .positionFields{gap:6px}
+ #dialogBody .relocate :is(input,select){width:100%;min-height:44px;padding-inline:5px}
+ #dialogBody .relocate label{margin:0}
+ #dialogBody .relocate .moveButtons{grid-column:1/-1}
+ #dialogBody .relocate [role=status]:not(:empty){grid-column:1/-1}
+}

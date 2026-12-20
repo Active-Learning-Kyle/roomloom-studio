@@ -1,3 +1,4 @@
+import {digitalPiano} from './digital-piano.js'
 import { createOverviewWallSwitch, markSurveyWalls, styleOverviewWall } from './overview-walls.js'
 import {bathShowerFixtureModel,removeLegacyShowerFitting,trimBathWallACBack} from './bath-shower-fixtures.js'
 import {markLampShade,lampShadeBounds,lampShadeHit} from './lamp-shade.js'
@@ -611,6 +612,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
   templates.set('fixed-6',showerModel())
   templates.set('bath-heater',bathShowerFixtureModel())
   templates.set('bed-fan',deskFanModel())
+  templates.set('living-piano',digitalPiano())
   splitInputTemplates(templates)
   function shellVisible() {
     renderer.shadowMap.needsUpdate = true
@@ -874,28 +876,8 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
           if (m.isMesh && !m.userData.protectedKeys) {
             m.material = m.material.clone()
             m.userData.shared = true
-            if(i.color && i.asset==='living-piano'){
-              // The dark original primitive contains both casing and black keys.
-              // Split by the measured key-zone; keep white keys/pedals unchanged.
-              if(m.material.color.r<.045&&m.material.color.g<.045){
-                const keyMaterial=m.material.clone(),caseMaterial=m.material
-                const g=m.geometry.clone(),p=g.attributes.position,index=g.index
-                const n=index?.count||p.count;g.clearGroups()
-                let run=0,previous=-1
-                for(let q=0;q<n;q+=3){
-                  let key=true
-                  for(let j=0;j<3;j++){const k=index?index.getX(q+j):q+j;const x=p.getX(k),y=p.getY(k);if(x<-.115||x>-.025||y<.713||y>.741)key=false}
-                  const kind=key?1:0
-                  if(kind!==previous){if(previous>=0)g.addGroup(run,q-run,previous);run=q;previous=kind}
-                }
-                if(previous>=0)g.addGroup(run,n-run,previous)
-                const a=g.index?g.index.array:Array.from({length:p.count},(_,i)=>i),by=[[],[]]
-                for(const group of g.groups)by[group.materialIndex].push(...a.slice(group.start,group.start+group.count))
-                g.clearGroups();g.setIndex(by[0]);const keys=g.clone();keys.setIndex(by[1])
-                const part=new T.Mesh(keys,keyMaterial);m.add(part);part.userData.shared=false;part.userData.protectedKeys=true
-                caseMaterial.color.set(i.color);m.geometry=g
-                m.userData.shared=false;m.userData.pianoFinish=true
-              }
+            if(i.asset==='living-piano'){
+              if(i.color && m.userData.pianoFinish)m.material.color.set(i.color)
             }else if(i.asset?.startsWith('kenney-'))applyCatalogTint(m,i.color,i.catalogPalette===true)
             else if(i.color)m.material.color.set(i.color)
             if (['living-tv-screen','living-monitor','closet-monitor'].includes(i.asset)) {
@@ -1635,7 +1617,7 @@ export async function view(host, onPick, onDrag, onMeasure, asset, onRoom, isBat
             obj=source.clone(true)
             obj.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone()
               if(i.asset?.startsWith('kenney-'))applyCatalogTint(m,i.color,true)
-              else if(i.color)m.material.color.set(i.color)
+              else if(i.color && (i.asset!=='living-piano'||m.userData.pianoFinish))m.material.color.set(i.color)
               if(!i.asset?.startsWith('kenney-'))sampleFinish(m,i.asset,i.color)
             })
             softDetails(obj,i.asset,i.color)

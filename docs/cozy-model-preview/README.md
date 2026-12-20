@@ -1,8 +1,8 @@
-# 窩居 · Cozy Room — Detail 26.37
+# 窩居 · Cozy Room — Detail 26.38
 
-**[正式遊戲入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r37)**
+**[正式遊戲入口](https://active-learning-kyle.github.io/roomloom-studio/cozy-model-preview/?v=18.5-detail26-r38)**
 
-發布版本：`18.5-detail26-r37`。改善多人避讓、坡道接地與上下層選點。
+發布版本：`18.5-detail26-r38`。支援跨房間搬動家具、全屋收納與旋轉擺放，並更新開場排版和客廳電鋼琴。
 
 [查看四季主題與操作方式](../../README.md#倉鼠小屋的四季)
 
@@ -20,15 +20,11 @@ python3 -m http.server 8000 --directory docs
 
 ```bash
 npm ci
-# 已附模型。如需重建，請先安裝 Python 3 和 NumPy，依序執行以下三個腳本。
-python3 tools/bake-grounded-dig.py
-python3 tools/bake-pudding.py
-python3 tools/bake-cloudcoat.py
-node tools/build-detail26-r37.mjs
+node tools/build-detail26-r38.mjs
 npm test
 ```
 
-26.37 使用獨立版本的主程式。Service worker 會在成功讀取新入口後切換快取。若短時間仍顯示舊頁，重新載入即可。
+26.38 使用獨立版本的主程式。Service worker 會在成功讀取新入口後切換快取。若短時間仍顯示舊頁，重新載入即可。
 
 已附四個模型檔。若要從原始網格重建，先執行 `node tools/bake-hamster-poses.mjs`，再用已安裝 NumPy 和 SciPy 的 Python 執行 `python3 tools/bake-sleep-r3.py`。
 

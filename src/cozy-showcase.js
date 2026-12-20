@@ -116,6 +116,12 @@ export function furniturePop(progress,index,count){
 }
 export const furnitureScale=q=>.78+.22*q
 export function furnitureLift(q){return .125*(1-Math.min(1,Math.max(0,q)))}
+// The stage can be wider than tall on a portrait tablet. Give the
+// floor plan a diagonal view there and align it lengthwise on tall phones.
+export function entryOverview(rooms,aspect,portrait){
+ const bearing=portrait ? .29+.31*ease((aspect-.76)/.24) : -1.22-.15*ease((aspect-2.4)/.6)
+ return showcaseWholePose(rooms,aspect,bearing,portrait ? .43 : .46)
+}
 export function buildShowcaseTimeline(rooms,aspect,sequence,counts,initialPose,portrait=aspect<.9){
  let previous=initialPose||showcaseWholePose(rooms,aspect,-Math.PI/2+.10),cursor=0
  const segments=[],holds={}
@@ -132,7 +138,7 @@ export function buildShowcaseTimeline(rooms,aspect,sequence,counts,initialPose,p
   previous=wide
  }
  // End the continuous reveal at a full-house composition suited to the viewport.
- const hero=showcaseWholePose(rooms,aspect,portrait?.60:-1.05,portrait?.43:.46)
+ const hero=entryOverview(rooms,aspect,portrait)
  append('whole','turn',previous,hero,wideTurnSeconds(previous,hero)+.12)
  return {segments,holds,duration:cursor,whole:hero}
 }

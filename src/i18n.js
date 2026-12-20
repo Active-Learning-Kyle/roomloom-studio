@@ -1,6 +1,12 @@
 import {productName,productTitle,BRAND_EN} from './brand.js'
 import {catalogEnglish} from './catalog.js'
 const english = {
+  '已放入「添加物品」的收纳箱':'Stored under Add items → Storage',
+  '目标房间':'Destination','一起移动':'Move together','放回原位':'Original position','确认摆放':'Place',
+  '移动到':'Move to','全屋拖动':'Drag across rooms','全部房间':'All rooms','没有匹配的物品':'No matching items',
+  '原位已被占用，请重新选择位置':'The original spot is unavailable. Choose a new position.',
+  '这里放不下，请转向或换一个放置面':'No fit here. Rotate or choose a different surface.',
+  '旋转时已避让':'Adjusted by','拖到目标房间的空位':'Drag to a clear spot in the destination room','已收纳':'Stored','请先分开移动挂件或台面物品':'Move wall and tabletop items separately',
   '自選配樂 · Selected Theme':'Selected Theme','鋼琴配樂 · Piano Theme':'Piano Theme',
   '请选取有效的音频文件（不超过 50 MB）':'Choose a valid audio file (up to 50 MB)','编辑记录':'Edit history','选择本机音乐':'Choose local music','恢复内置配乐':'Restore built-in music','本機音樂僅本次使用，不會上傳。':'Local music is used only for this session and is never uploaded.','本機配樂請使用裝置音量鍵。':'Use device volume buttons for your local track.',
   ...catalogEnglish,
